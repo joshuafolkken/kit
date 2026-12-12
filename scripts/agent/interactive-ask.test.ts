@@ -1,18 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { interactive_ask } from './interactive-ask'
 
-// joshuafolkken/kit#2201: the interactive-tool set the lane-child refusal reads, and the extractor that
-// lifts a refused ask out of an exit record's `permission_denials` for the parent's park comment.
-
-describe('is_interactive_tool', () => {
-	it('reads AskUserQuestion as an interactive tool', () => {
-		expect(interactive_ask.is_interactive_tool('AskUserQuestion')).toBe(true)
-	})
-
-	it('reads an ordinary tool as not interactive', () => {
-		expect(interactive_ask.is_interactive_tool('Bash')).toBe(false)
-	})
-})
+// joshuafolkken/kit#2201: the extractor that lifts a refused ask out of an exit record's
+// `permission_denials` for the parent's park comment.
 
 describe('refused_ask_of', () => {
 	// The measured case: a child reached for AskUserQuestion, was refused, and its question and options

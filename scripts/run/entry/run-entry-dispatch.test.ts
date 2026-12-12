@@ -14,7 +14,7 @@ vi.mock('#scripts/gh/git-gh-issue-read')
 vi.mock('#scripts/notify/telegram-notify', () => ({
 	telegram_notify: { confirm: async () => true },
 }))
-vi.mock('#scripts/run/run-stage-read', () => ({
+vi.mock('#scripts/run/stage/run-stage-read', () => ({
 	run_stage_read: { read_stage: async () => ({ state: 'fresh' }) },
 }))
 vi.mock('#scripts/issue/issue-watch', () => ({
@@ -23,7 +23,7 @@ vi.mock('#scripts/issue/issue-watch', () => ({
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: () => false },
 }))
-vi.mock('#scripts/run/run-prep-cli', () => ({
+vi.mock('#scripts/run/prep/run-prep-cli', () => ({
 	run_prep_cli: {
 		gather: async () => ({ content: { kind: 'ok', trust: { is_body_trusted: true } } }),
 		to_parts: () => ({ state: { state: 'OPEN' } }),
@@ -31,14 +31,14 @@ vi.mock('#scripts/run/run-prep-cli', () => ({
 }))
 vi.mock('./run-entry-spill', () => ({ run_entry_spill: { fit: () => '' } }))
 vi.mock('./run-entry-sync', () => ({ run_entry_sync: { sync: async () => undefined } }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { mark: async () => true } }))
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { mark: async () => true } }))
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { print_section: () => 0, print_once: () => 0 },
 }))
-vi.mock('#scripts/run/run-halfrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-halfrun-resume', () => ({
 	run_halfrun_resume: { is_pending: async () => false },
 }))
-vi.mock('#scripts/run/run-prrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-prrun-resume', () => ({
 	run_prrun_resume: { resume_token: async () => undefined },
 }))
 

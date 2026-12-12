@@ -131,6 +131,23 @@ function refuse_unready(state: CutState, note?: string): number {
 	return report(UNREADY_VERDICT, FAILURE_EXIT_CODE)
 }
 
+// The next step for a lane tree nobody holds — an adopt-branch merge conflict stop releases the hold
+// (joshuafolkken/kit#9622), and a resume refuses every tree without one as `stale`.
+function not_held_note(issue: string): string {
+	return `No hold is taken in this tree, so a resume refuses its cut as stale. Retake it with \`pnpm josh run:hold ${issue} --fullrun\`.`
+}
+
+// A cut taken without the hold could only be refused at its resume, so it is not written.
+function refuse_not_held(state: CutState, issue: string): number {
+	return refuse_unready(state, `${not_held_note(issue)} Then reissue the cut.`)
+}
+
+// A cut already written without the hold stays stale after the hold is retaken, since the record names
+// no owner to hand the run back to; the uncommitted tree is what carries the work on.
+function not_held_resume_note(issue: string): string {
+	return `${not_held_note(issue)} Then clear this cut with \`pnpm josh run:cut --end ${issue}\` and continue implementing from the uncommitted tree.`
+}
+
 // Below the shared context threshold there is no accumulation a cut would drop, so the resume it would
 // relaunch costs more than it saves; the current process carries the run on to the gate uncut.
 function report_under_threshold(): number {
@@ -222,7 +239,9 @@ const run_cut_report = {
 	UNKNOWN_VERDICT,
 	UNREADABLE_VERDICT,
 	UNREADY_VERDICT,
+	refuse_not_held,
 	refuse_unready,
+	not_held_resume_note,
 	last_verdict,
 	report,
 	report_bad_handoff,

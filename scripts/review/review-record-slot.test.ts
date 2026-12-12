@@ -146,6 +146,15 @@ describe('review_record_slot — refusals', () => {
 
 		expect(review_record_slot.expand([...FROM_SLOT, '3=fixed']).refusal).toContain('no finding 3')
 	})
+
+	it('refuses the removed --comment flag with a usage that no longer names it (#9509)', () => {
+		review_submit_cli.run([], FINDINGS)
+
+		const { refusal } = review_record_slot.expand([...FROM_SLOT, '--comment'])
+
+		expect(refusal).toContain('Usage: josh review:record --from-slot')
+		expect(refusal).not.toContain('--comment')
+	})
 })
 
 describe('review_record_slot.run — the review:record entry', () => {

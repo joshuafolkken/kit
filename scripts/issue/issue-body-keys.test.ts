@@ -28,7 +28,11 @@ const OTHER_BODY_TEXT: ReadonlySet<string> = new Set([
 	'- レーンのディレクトリ:',
 	'- 返却:',
 	'- ツリー:',
+	'- 見込み:',
 	'## 実機証跡',
+	'## 週次計測',
+	'### 見込みどおり減らなかった規則',
+	'### 前週との比較（',
 	'## 受け入れ条件の対応',
 	'## 規模承認（',
 	'## 追加要件',
@@ -39,6 +43,7 @@ const OTHER_BODY_TEXT: ReadonlySet<string> = new Set([
 	'### 理由',
 	'### 次の一手',
 	'### 影響を受ける既存の利用者',
+	'### 方式の選択',
 ])
 
 function source_files(): ReadonlyArray<string> {

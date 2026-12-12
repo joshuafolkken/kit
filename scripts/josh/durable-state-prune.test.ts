@@ -19,7 +19,7 @@ const {
 	LANE_ENDED,
 	LANE_STATE,
 } = durable_state_root.PREFIX
-const { LANE_PLAN, SHIP_RESULT, WAKE_LOG } = durable_state_root.PREFIX
+const { LANE_PLAN, REVIEW_RECORD, SHIP_RESULT, WAKE_LOG } = durable_state_root.PREFIX
 const PREFIXES: ReadonlyArray<string> = Object.values(durable_state_root.PREFIX)
 const KEY = '0123456789abcdef'
 const RUNNING_TEXT = '{"state":"running"}'
@@ -88,6 +88,20 @@ describe('durable_state_prune.prune_stale — logs and notes', () => {
 		prune(directory)
 
 		expect(exist([stale_note, fresh_note])).toStrictEqual([false, true])
+	})
+
+	// joshuafolkken/kit#9509: a review round record outlives the log retention and goes after 90 days.
+	it('keeps a review record past the log retention and removes one past its own', () => {
+		const directory = directory_of('prune-review')
+		const kept = write_aged(path.join(directory, `${REVIEW_RECORD}1.md`), STALE_DAYS)
+		const stale = write_aged(
+			path.join(directory, `${REVIEW_RECORD}2.md`),
+			durable_state_prune.REVIEW_RECORD_RETENTION_DAYS + 1,
+		)
+
+		prune(directory)
+
+		expect(exist([kept, stale])).toStrictEqual([true, false])
 	})
 })
 

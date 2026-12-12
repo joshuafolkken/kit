@@ -2,11 +2,11 @@ import type { Notice } from './run-board-header-notice'
 import { run_board_labels } from './run-board-labels'
 import type { NowLine } from './run-board-now'
 import { run_board_row_key } from './run-board-row-key'
-import type { CueName } from './run-board-sound-cues'
-import { run_board_theme_host_sample } from './run-board-theme-host-sample'
-import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { ThemeTimeline, TimelineMessage } from './run-board-theme-host-types'
-import type { ThemeRun } from './run-board-theme-run'
+import type { CueName } from './sound/run-board-sound-cues'
+import { run_board_theme_host_sample } from './theme/host/run-board-theme-host-sample'
+import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
+import type { ThemeTimeline, TimelineMessage } from './theme/host/run-board-theme-host-types'
+import type { ThemeRun } from './theme/run-board-theme-run'
 
 // Demo mode's NOTICE, PROGRESS and ROW on the board in no theme (`w`, `a`, `d`): what demo mode's timeline
 // holds — the demo's own sample texts (`run-board-theme-host-sample.ts`) — drawn where the real board

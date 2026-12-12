@@ -17,7 +17,6 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 		issue_get_title: vi.fn(),
 		pr_get_url: vi.fn(),
 		pr_get_body: vi.fn(),
-		pr_get_review_comments: vi.fn(),
 		pr_get_comments: vi.fn(),
 		pr_merge: vi.fn(),
 		pr_comment: vi.fn(),
@@ -101,7 +100,6 @@ const BASE_INPUT: FollowupInput = {
 	branch_name: 'test-branch',
 	issue_number: '42',
 	notify_config: undefined,
-	coderabbit_ignore_reason: undefined,
 	ai_review_ignore_reason: undefined,
 	is_skip_watch: true,
 	should_merge: false,
@@ -129,13 +127,10 @@ function setup_run_mocks(): void {
 		review_decision: undefined,
 		head_sha: CHECKED_SHA,
 	})
-	vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue('[]')
 	vi.mocked(git_pr_ai_review.handle_ai_review_findings).mockResolvedValue([])
 	vi.mocked(telegram_notify.send_or_report).mockResolvedValue(true)
 	vi.mocked(git_gh_command.pr_merge).mockResolvedValue()
 }
-
-const UNREADABLE_CR_NOTE = 'CodeRabbit line comments could not be read'
 
 function setup_skip_policy_mocks(): void {
 	vi.stubEnv(session_language.ENV_KEY, 'en')
@@ -252,45 +247,12 @@ describe('git_pr_followup.run — --merge flag', () => {
 	})
 })
 
-// cspell:words coderabbit coderabbitai
-const UNRESOLVED_CODERABBIT_COMMENT = {
-	body: '_⚠️ Potential issue_\n\nPossible null dereference in parser.',
-	html_url: 'https://github.com/owner/repo/pull/1#discussion_r1',
-	user: { login: 'coderabbitai[bot]' },
-}
-
-const IGNORE_REASON = 'Tracked in follow-up Issue #999'
-
-describe('git_pr_followup.run — temporary CodeRabbit skip (kit#753)', () => {
+// A check named CodeRabbit is no longer known to `followup`: the run neither waits for it, nor
+// retriggers it, nor writes a skip note for it — the run's checks are whatever the wait returned.
+describe('git_pr_followup.run — no CodeRabbit handling', () => {
 	beforeEach(setup_skip_policy_mocks)
 
-	it('does not throw on unresolved CodeRabbit comments without an ignore reason', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(
-			JSON.stringify([UNRESOLVED_CODERABBIT_COMMENT]),
-		)
-
-		await git_pr_followup.run({ ...BASE_INPUT, should_merge: true })
-
-		expect(git_gh_command.pr_merge).toHaveBeenCalledWith(BASE_INPUT.branch_name, CHECKED_SHA)
-		expect(vi.mocked(git_gh_command.pr_comment)).not.toHaveBeenCalled()
-	})
-
-	it('includes a skip note in the completion notification for unresolved comments', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(
-			JSON.stringify([UNRESOLVED_CODERABBIT_COMMENT]),
-		)
-
-		await git_pr_followup.run({ ...BASE_INPUT, should_merge: false })
-
-		expect(notify_body()).toContain('kit#753')
-		expect(notify_body()).toContain(UNRESOLVED_CODERABBIT_COMMENT.html_url)
-	})
-})
-
-describe('git_pr_followup.run — CodeRabbit skip audit trail (kit#753)', () => {
-	beforeEach(setup_skip_policy_mocks)
-
-	it('includes a skip note when the CodeRabbit check was not passing at merge time', async () => {
+	it('writes no skip note for a pending check named CodeRabbit and posts nothing', async () => {
 		vi.mocked(git_pr_checks.wait_for_pr_success).mockResolvedValue({
 			rollup: [
 				{ name: 'CodeRabbit', status: 'pending' },
@@ -303,82 +265,8 @@ describe('git_pr_followup.run — CodeRabbit skip audit trail (kit#753)', () => 
 
 		await git_pr_followup.run({ ...BASE_INPUT, should_merge: false })
 
-		expect(notify_body()).toContain('CodeRabbit check skipped (kit#753)')
-		expect(notify_body()).toContain('pending')
-	})
-
-	it('still posts the audit comment when an ignore reason is supplied', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(
-			JSON.stringify([UNRESOLVED_CODERABBIT_COMMENT]),
-		)
-		vi.mocked(git_gh_command.pr_comment).mockResolvedValue('')
-
-		await git_pr_followup.run({
-			...BASE_INPUT,
-			coderabbit_ignore_reason: IGNORE_REASON,
-		})
-
-		const [, comment_body] = vi.mocked(git_gh_command.pr_comment).mock.calls[0] ?? []
-
-		expect(comment_body).toContain('intentionally left unresolved')
-		expect(comment_body).toContain(IGNORE_REASON)
-	})
-})
-
-// joshuafolkken/kit#973: `pr_get_review_comments` turned every failure into `'[]'`, so an unreadable
-// listing passed as "nothing unresolved". CodeRabbit does not block the merge at all right now
-// (kit#753), so this cannot block either — but it must say so rather than pass in silence.
-describe('git_pr_followup.run — CodeRabbit comments that could not be read (kit#973)', () => {
-	beforeEach(setup_skip_policy_mocks)
-
-	// `undefined` is a failed read; the object is the rate-limit shape — valid JSON, not a listing.
-	it.each([undefined, '{"message":"API rate limit exceeded"}'])(
-		'records that the listing went unread (%s)',
-		async (listing) => {
-			vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(listing)
-
-			await git_pr_followup.run({ ...BASE_INPUT, should_merge: false })
-
-			expect(notify_body()).toContain(UNREADABLE_CR_NOTE)
-		},
-	)
-
-	it('still merges, because CodeRabbit is non-blocking under kit#753', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(undefined)
-
-		await git_pr_followup.run({ ...BASE_INPUT, should_merge: true })
-
-		expect(git_gh_command.pr_merge).toHaveBeenCalledWith(BASE_INPUT.branch_name, CHECKED_SHA)
-	})
-
-	// The audit trail an ignore reason leaves on the two branches around this one.
-	it('records an ignore reason on the pull request when one was supplied', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(undefined)
-		vi.mocked(git_gh_command.pr_comment).mockResolvedValue('')
-
-		await git_pr_followup.run({ ...BASE_INPUT, coderabbit_ignore_reason: IGNORE_REASON })
-
-		const [, comment_body] = vi.mocked(git_gh_command.pr_comment).mock.calls[0] ?? []
-
-		expect(comment_body).toContain(UNREADABLE_CR_NOTE)
-		expect(comment_body).toContain(IGNORE_REASON)
-	})
-
-	it('posts nothing to the pull request when no ignore reason was supplied', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(undefined)
-
-		await git_pr_followup.run({ ...BASE_INPUT, should_merge: false })
-
+		expect(notify_body()).not.toContain('skipped')
 		expect(vi.mocked(git_gh_command.pr_comment)).not.toHaveBeenCalled()
-	})
-
-	// `[]` is an answer: the PR has no line comments, so there is nothing to record.
-	it('says nothing when the pull request genuinely has no line comments', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue('[]')
-
-		await git_pr_followup.run({ ...BASE_INPUT, should_merge: false })
-
-		expect(notify_body()).not.toContain(UNREADABLE_CR_NOTE)
 	})
 })
 

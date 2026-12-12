@@ -15,6 +15,10 @@ When: `CLAUDE.md` → "Pre-commit Self-Review"; in a workflow, as `run:chain` an
 The reviewer is a `reviewer` agent (round 2: `reviewer-verification`), never nested, on the model
 `pnpm josh review:brief` prints.
 
+Writing or correcting a review record file (`/tmp/review-N-*.md`) → Write, then Edit
+(`prompts/collaboration-workflow/file-edits.md`). A throwaway script → `pnpm josh scratch:run <path>`
+(`scripts/scratch/scratch-run-cli.ts`).
+
 Re-run after fixes until **no high or medium findings remain or the round cap below is reached** (the
 first review counts).
 
@@ -66,7 +70,7 @@ merge is refused: `prompts/collaboration-workflow/report-format.md` → "PR 本�
 
 ## Review level (decided by `pnpm josh review:brief --level-only`, never by judgement)
 
-Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets 1 round with Sonnet (Anthropic default), `medium` up to 2. Documentation, prompts and tests only get `low`; executable changes also get `low` at 20 added/deleted lines or fewer, including tests. Larger executable diffs, binary files and unreadable sizes stay `medium`. Model overrides still apply.
+Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets 1 round, `medium` up to 2. Documentation, prompts and tests only get `low`; executable changes also get `low` at 20 added/deleted lines or fewer, including tests. Larger executable diffs, binary files and unreadable sizes stay `medium`. Model overrides still apply.
 
 ---
 

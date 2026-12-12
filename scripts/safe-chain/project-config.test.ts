@@ -3,7 +3,7 @@ import path from 'node:path'
 import { yaml_document } from '#scripts/lib/yaml-document'
 import { release_age } from '#scripts/version/release-age'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { project_config } from './project-config'
 
 const make_directory = temporary_directory()
@@ -45,6 +45,13 @@ function age_hours(content: string): unknown {
 describe('project_config.merge_project_config', () => {
 	it('mirrors the pnpm exclusions, including scoped packages', () => {
 		const result = project_config.merge_project_config('', WORKSPACE)
+
+		expect(exclusions(result)).toEqual(EXPECTED_EXCLUSIONS)
+	})
+
+	it('does not mirror versioned exclusions, which Safe Chain cannot match', () => {
+		const workspace = `${WORKSPACE}  - '@joshuafolkken/kit@1.3954.0'\n  - nx@21.6.5\n`
+		const result = project_config.merge_project_config('', workspace)
 
 		expect(exclusions(result)).toEqual(EXPECTED_EXCLUSIONS)
 	})
@@ -180,5 +187,16 @@ describe('project_config.sync_project_config', () => {
 		expect(project_config.sync_project_config(root)).toBe(true)
 		expect(exclusions(readFileSync(config_path, 'utf8'))).toEqual(EXPECTED_EXCLUSIONS)
 		expect(project_config.sync_project_config(root)).toBe(false)
+	})
+
+	it('warns about versioned exclusions it does not mirror', () => {
+		const root = make_directory('safe-chain-versioned-')
+		const warn = vi.spyOn(console, 'warn').mockReturnValue()
+
+		writeFileSync(path.join(root, WORKSPACE_FILE), `${WORKSPACE}  - nx@21.6.5\n`)
+		project_config.sync_project_config(root)
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('nx@21.6.5'))
+		warn.mockRestore()
 	})
 })

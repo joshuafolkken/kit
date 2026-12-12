@@ -143,7 +143,39 @@ describe('run_handoff_cli.run', () => {
 		expect(code).toBe(1)
 		expect(lines).toEqual(expect.arrayContaining(['final message: none — read the log', 'exit: 1']))
 	})
+})
 
+// joshuafolkken/kit#9616: a kickoff new is answered at its final message naming the Issue.
+describe('run_handoff_cli.run — kickoff new settles', () => {
+	it('starts kickoff new settling at a line naming the Issue, kickoff #N at its exit', async () => {
+		const { ports, requests } = fake()
+
+		await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, BRIEF_FILE], ports)
+		await run_handoff_cli.run(['kickoff', '5', BRIEF_FLAG, BRIEF_FILE], ports)
+
+		const settling = JSON.stringify({ type: 'result', result: `Filed ${ISSUE_URL}` })
+
+		expect(requests[0]?.settles?.(settling)).toBe(true)
+		expect(requests[1]?.settles).toBeUndefined()
+	})
+
+	it('says a settled kickoff was answered at its final message and still checks the filing', async () => {
+		const { ports, lines } = fake({
+			launch_attached: async (_request, on_spawn) => {
+				on_spawn?.(PID)
+
+				return { kind: 'completed', pid: PID, exit_code: 0, settled: true }
+			},
+		})
+		const code = await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, BRIEF_FILE], ports)
+
+		expect(code).toBe(0)
+		expect(lines).toEqual(expect.arrayContaining([`created: ${ISSUE_URL}`]))
+		expect(lines.some((line) => line.startsWith('exit: settled'))).toBe(true)
+	})
+})
+
+describe('run_handoff_cli.run — detached runs', () => {
 	it('starts fullrun in the background and points at a one-shot run:progress', async () => {
 		const { ports, lines, requests } = fake()
 		const code = await run_handoff_cli.run(['fullrun', '12', BRIEF_FLAG, BRIEF_FILE], ports)

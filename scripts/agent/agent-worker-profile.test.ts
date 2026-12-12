@@ -17,12 +17,16 @@ const UNSET = { kind: 'unset' }
 const HAIKU = { name: HAIKU_NAME, model: HAIKU_MODEL, effort: 'low', when: 'Mechanical work' }
 const SONNET_MODEL = 'claude-sonnet-5-5'
 const OPUS_MODEL = 'claude-opus-5-5'
+const FABLE_MODEL = 'claude-fable-5-2'
+const FABLE_NAME = 'fable'
+const CONSULTATION_REFUSAL = 'is a consultation model'
 const SONNET = { name: SONNET_NAME, model: SONNET_MODEL, effort: 'medium', when: 'A brief' }
 const OPUS = { name: OPUS_NAME, model: OPUS_MODEL, effort: 'high', when: 'A core rebuild' }
 const WORKER = { default: SONNET_NAME, profiles: [HAIKU, SONNET, OPUS] }
 const KIT_ROOT = path.resolve(import.meta.dirname, '../..')
 const LIGHT_BODY =
 	'## 背景\n\n- 種別: 非不具合\n- 規模見積もり: 約 1 ファイル / 20 行（テスト含む）'
+const HEAVY_BODY = '## 背景\n\n- 互換性: 破壊的変更'
 const fixture = { directory: '' }
 const make_directory = temporary_directory()
 
@@ -89,7 +93,7 @@ describe('agent_worker_profile.read — a josh.worker setting', () => {
 		],
 		['an effort outside low to max', with_sonnet({ effort: 'none' }), 'effort none is not one of'],
 		['an unsafe model', with_sonnet({ model: 'claude\nrm' }), 'is not a safe model'],
-		['a consultation model', with_sonnet({ model: 'claude-fable-5-1' }), 'is a consultation model'],
+		['a consultation model', with_sonnet({ model: 'claude-fable-5-1' }), CONSULTATION_REFUSAL],
 		['a missing default', { profiles: WORKER.profiles }, 'josh.worker.default'],
 	])('rejects %s with the reason', (_label, worker, reason) => {
 		write_worker(worker)
@@ -97,6 +101,32 @@ describe('agent_worker_profile.read — a josh.worker setting', () => {
 
 		expect(result.kind).toBe('rejected')
 		expect(result.kind === 'rejected' ? result.note : '').toContain(reason)
+	})
+})
+
+function read_kind(worker: object): string {
+	write_worker(worker)
+	const result = agent_worker_profile.read(fixture.directory)
+
+	return result.kind === 'rejected' ? result.note : result.kind
+}
+
+// joshuafolkken/kit#9530: only the escalation-only top profile may name a consultation model.
+describe('agent_worker_profile.read — a consultation model on top', () => {
+	const FABLE = { name: FABLE_NAME, model: FABLE_MODEL, effort: 'medium', when: 'Escalation only' }
+	const ON_TOP = { default: SONNET_NAME, escalate: true, profiles: [SONNET, OPUS, FABLE] }
+
+	it('accepts it as the top profile escalation alone reaches', () => {
+		expect(read_kind(ON_TOP)).toBe('settings')
+	})
+
+	it.each([
+		['escalate off', { ...ON_TOP, escalate: false }],
+		['it is the default', { ...ON_TOP, default: FABLE_NAME }],
+		['it is not the top', { ...ON_TOP, profiles: [SONNET, FABLE, OPUS] }],
+		['it is the only profile', { ...ON_TOP, default: FABLE_NAME, profiles: [FABLE] }],
+	])('refuses it (joshuafolkken/kit#5616) when %s', (_name, worker) => {
+		expect(read_kind(worker)).toContain(CONSULTATION_REFUSAL)
 	})
 })
 
@@ -116,16 +146,31 @@ describe('agent_worker_profile.read — no josh.worker setting', () => {
 })
 
 describe("agent_worker_profile.read — kit's own setting (joshuafolkken/kit#8760)", () => {
-	it('routes between Sonnet and an Opus default', () => {
+	it('routes between Sonnet and an Opus default, with Fable on top for escalation', () => {
 		const read = agent_worker_profile.read(KIT_ROOT)
 		if (read.kind !== 'settings') throw new Error(`expected settings, got ${read.kind}`)
 		const models = read.settings.profiles.map((profile) => profile.agent.model)
 
 		expect(read.settings.route).toBe(true)
-		expect(models).toEqual([SONNET_MODEL, OPUS_MODEL])
+		expect(read.settings.escalate).toBe(true)
+		expect(models).toEqual([SONNET_MODEL, OPUS_MODEL, FABLE_MODEL])
 		expect(agent_worker_profile.for_labels(read.settings, [])).toMatchObject({
 			worker: { agent: { model: OPUS_MODEL } },
 		})
+	})
+
+	// joshuafolkken/kit#9530: Fable is reached only by escalation, never by the routing of an unlabelled Issue.
+	it.each<[string, string]>([
+		['a light body', LIGHT_BODY],
+		['a breaking-change body', HEAVY_BODY],
+	])('never routes an unlabelled Issue with %s to Fable', async (_name, body) => {
+		const result = await agent_worker_profile.resolve(
+			KIT_ROOT,
+			async () => [],
+			async () => await body,
+		)
+
+		expect(result.kind === 'worker' ? result.worker.agent.model : result.kind).not.toBe(FABLE_MODEL)
 	})
 })
 
@@ -152,7 +197,7 @@ describe('agent_worker_profile.resolve — josh.worker.route', () => {
 
 	it.each<[string, boolean, string | undefined, string]>([
 		['the switch off', false, LIGHT_BODY, 'default'],
-		['a heavy body', true, '## 背景\n\n- 互換性: 破壊的変更', 'route'],
+		['a heavy body', true, HEAVY_BODY, 'route'],
 		['a body read that failed', true, undefined, 'default'],
 	])('keeps the default with %s', async (_name, route, body, reason) => {
 		expect(await routed_choice(route, [], body)).toBe(`${SONNET_NAME} by ${reason}`)

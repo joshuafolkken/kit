@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_cli } from './run-board-cli'
 import { run_board_every } from './run-board-every'
 import { run_board_fixture } from './run-board-fixture'
@@ -7,9 +8,8 @@ import { run_board_gather, type GatherRead } from './run-board-gather'
 import { run_board_gather_record, type RecordSetup } from './run-board-gather-record'
 import type { RoundState, WorkerSeed } from './run-board-gather-thread'
 import type { MachineGauges } from './run-board-machine'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_state } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#8161: the live board's worker records the frames `--chat` and `--once` answer from,
 // every five seconds, so the board's own thread only draws.
@@ -90,6 +90,28 @@ function recorded(
 	}
 
 	return frames
+}
+
+// `run` at the color level `setup` forces: a spawned worker draws and keys its frames under it
+// (`worker_environment`), but in process both read the test runner's env, which may force color.
+function at_level<T>(setup: RecordSetup, run: () => T): T {
+	vi.stubEnv('FORCE_COLOR', setup.color_level)
+
+	try {
+		return run()
+	} finally {
+		vi.unstubAllEnvs()
+	}
+}
+
+// A piped wopr board's recorded frames over a round, and the once key it draws under, for `icons`.
+function wopr_once(icons: RecordSetup['icons']): Counted & { key: string } {
+	const setup: RecordSetup = { ...SETUP, theme: 'wopr', icons, is_tty: false }
+
+	return at_level(setup, () => ({
+		...recorded(setup, round_of(START)),
+		key: once_key('wopr', false, icons),
+	}))
 }
 
 // The chat and once keys saved by `records` records.
@@ -222,9 +244,7 @@ describe('run_board_gather_record.round_recorder’s frames', () => {
 	] as const)(
 		'keys the once frame by the theme, icons %s and terminal it was started with (#8505)',
 		(icons, clock) => {
-			const setup: RecordSetup = { ...SETUP, theme: 'wopr', icons, is_tty: false }
-			const { store, saves } = recorded(setup, round_of(START))
-			const key = once_key('wopr', false, icons)
+			const { store, saves, key } = wopr_once(icons)
 
 			expect(saves).toContain(key)
 			expect(store.load(key)?.text).toContain(`${clock} `)

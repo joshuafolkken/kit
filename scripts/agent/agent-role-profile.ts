@@ -174,10 +174,17 @@ function resolved_effort(override: Override, fallback: AgentEffort): EffortResul
 // **A launched main line never runs on a consultation model** (joshuafolkken/kit#5616): a scheduler or
 // worker on one is itself a consultation main line, which `consultation-handoff` refuses its
 // `run:entry` / `run:hold`, so every launcher refuses the profile here instead. A reviewer runs neither.
+// `validate_safe` skips that refusal for the one exception: the escalation-only top `josh.worker`
+// profile (joshuafolkken/kit#9530), whose lane is a lane child that `consultation-handoff` lets enter.
+function validate_safe(profile: AgentProfile, model_key: string): ProfileResult {
+	return is_safe_value(profile.model)
+		? { kind: 'profile', profile }
+		: rejection(model_key, profile.model, 'is not a safe model')
+}
+
 function validate(profile: AgentProfile, model_key: string): ProfileResult {
-	if (!is_safe_value(profile.model)) {
-		return rejection(model_key, profile.model, 'is not a safe model')
-	}
+	const safe = validate_safe(profile, model_key)
+	if (safe.kind === 'rejected') return safe
 
 	if (profile.role !== REVIEWER && consultation_provider(profile.model) !== undefined) {
 		return rejection(model_key, profile.model, 'is a consultation model')
@@ -256,23 +263,9 @@ function resolve(
 }
 
 // The reviewer for one review round: round 1 as `resolve(REVIEWER)` does, any later round the
-// verification pass's own profile.
-function reduced_review(result: ProfileResult, environment: AgentEnvironment): ProfileResult {
-	if (result.kind === 'rejected') return result
-	const { profile } = result
-	if (profile.provider !== 'anthropic' || trimmed(environment['JOSH_REVIEWER_MODEL'])) return result
-
-	return { kind: 'profile', profile: { ...profile, model: SONNET_MODEL } }
-}
-
-function resolve_review(
-	round: number,
-	environment: AgentEnvironment = process.env,
-	is_reduced = false,
-): ProfileResult {
-	const result = resolve_stage(REVIEWER, environment, { round })
-
-	return is_reduced && round === FIRST_REVIEW_ROUND ? reduced_review(result, environment) : result
+// verification pass's own profile. Every level's round 1 runs on the reviewer's own model.
+function resolve_review(round: number, environment: AgentEnvironment = process.env): ProfileResult {
+	return resolve_stage(REVIEWER, environment, { round })
 }
 
 // The model a consultation main line hands its investigation to. Its key moves the Claude model alone,
@@ -314,6 +307,7 @@ const agent_role_profile = {
 	resolve_review,
 	role_keys,
 	validate,
+	validate_safe,
 	warn_of_default,
 	with_phase,
 }

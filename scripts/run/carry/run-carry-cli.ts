@@ -1,15 +1,15 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { backlog_preflight } from '#scripts/backlog/backlog-preflight'
 import { backlogrun_launch } from '#scripts/backlog/backlogrun-launch'
 import { cost_cli } from '#scripts/cost-runtime/cost-cli'
 import { cost_verdict } from '#scripts/cost-runtime/cost-verdict'
 import { lane_limit_history } from '#scripts/lane/lane-limit-history'
+import { cli_entry } from '#scripts/lib/cli-entry'
+import { run_cli_fault } from '#scripts/run/cut/run-cli-fault'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import { run_cli_fault } from '#scripts/run/run-cli-fault'
-import { run_headless } from '#scripts/run/run-headless'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import {
 	run_carry,
 	type CarryClaim,
@@ -32,7 +32,6 @@ import { run_carry_end } from './run-carry-end'
 // something a loop can branch on. `--json` is the one exception, and it is still one line: the whole
 // record has to reach a resumed session, and prose on standard error cannot be read back.
 
-const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const BEGAN_VERDICT = 'began'
@@ -452,6 +451,6 @@ const run_carry_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_carry_cli }

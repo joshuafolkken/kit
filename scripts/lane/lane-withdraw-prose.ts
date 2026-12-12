@@ -20,6 +20,8 @@ interface Prose {
 	heads: Record<Withdrawer, Heads>
 	open_tail: string
 	closed_tail: string
+	// Leads the in-run undo under the shared open tail: a withdrawn issue is excluded until `--retry`.
+	resume: string
 }
 
 const EN: Prose = {
@@ -48,6 +50,7 @@ const EN: Prose = {
 		'Its lane child was stopped and the lane closed. The Issue stays open: this run does not resume it, and the next run offers it again.',
 	closed_tail:
 		'Its lane child was stopped and the lane closed, so it no longer holds a lane and is not resumed.',
+	resume: 'To resume it in this run:',
 }
 
 const JA: Prose = {
@@ -74,23 +77,28 @@ const JA: Prose = {
 	open_tail:
 		'レーンの子を止めてレーンを閉じた。Issue は開いたまま: 今回のランでは再開せず、次のランで再び提示される。',
 	closed_tail: 'レーンの子を止めてレーンを閉じたので、レーンを持たず、再開もされない。',
+	resume: '今のランで再開するなら',
 }
 
 function prose_of(): Prose {
 	return session_language.is_japanese(session_language.resolve_session_lang().lang) ? JA : EN
 }
 
-function tail_of(prose: Prose, by: Withdrawer, is_closed: boolean): string {
-	if (is_closed) return prose.closed_tail
+// A closed issue's tail, or an open one's own tail (a yield stays in the run), has no undo line.
+function tail_of(prose: Prose, by: Withdrawer, is_closed: boolean, issue: string): Array<string> {
+	if (is_closed) return [prose.closed_tail]
 
-	return prose.heads[by].open_tail ?? prose.open_tail
+	const own_tail = prose.heads[by].open_tail
+	if (own_tail !== undefined) return [own_tail]
+
+	return [prose.open_tail, `${prose.resume} \`pnpm josh run:add ${issue} --retry\``]
 }
 
-function comment(by: Withdrawer, is_closed: boolean, reason: string): string {
+function comment(by: Withdrawer, is_closed: boolean, reason: string, issue: string): string {
 	const prose = prose_of()
 	const head = is_closed ? prose.heads[by].closed : prose.heads[by].open
 
-	return [head, tail_of(prose, by, is_closed), `- Why: ${reason}`].join('\n')
+	return [head, ...tail_of(prose, by, is_closed, issue), `- Why: ${reason}`].join('\n')
 }
 
 const lane_withdraw_prose = { comment }

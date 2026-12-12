@@ -64,6 +64,10 @@ const CONSULTATION_ROUTE: ReadonlyArray<string> = [
 	// joshuafolkken/kit#9166: the brief path comes from the command, never a shared fixed one.
 	'hand it to `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`',
 	'imperative request with investigation, a plan and a filing plan',
+]
+
+// joshuafolkken/kit#9520: these ride only on a turn that asks for no-filing work.
+const NO_FILING_ROUTE: ReadonlyArray<string> = [
 	'「起票せずに」',
 	'investigator and producer subagents, never edited by this session',
 	'the producer is dispatched with `isolation: "worktree"` and never edits this checkout',
@@ -76,7 +80,13 @@ const CONSULTATION_ROUTE: ReadonlyArray<string> = [
 	'each closing note also shows the declaration',
 	// A no-news reply to an automated notice repeats none of the closing notes.
 	reply_close.QUIET_NOTICE_EXEMPTION,
+	// joshuafolkken/kit#9305: the no-filing summary points to its full procedure.
+	'`prompts/collaboration-workflow/no-filing.md`',
 ]
+
+function no_filing_line(): string {
+	return agent_session_role.scope_line({}, linked, true)
+}
 
 // joshuafolkken/kit#7293: the consultation scope must not read as unconditional filing permission.
 describe('agent_session_role.scope_line', () => {
@@ -102,11 +112,12 @@ describe('agent_session_role.scope_line', () => {
 		expect(line).toContain('`pnpm josh scratch:run <path>`')
 	})
 
-	// joshuafolkken/kit#9305: the no-filing summary points to its full procedure.
-	it('points the no-filing summary to its procedure document outside a worker lane', () => {
-		expect(agent_session_role.scope_line({}, linked)).toContain(
-			'`prompts/collaboration-workflow/no-filing.md`',
-		)
+	it.each(NO_FILING_ROUTE)('names the no-filing route on a no-filing turn: %s', (phrase) => {
+		expect(no_filing_line()).toContain(phrase)
+	})
+
+	it.each(NO_FILING_ROUTE)('leaves the no-filing route off any other turn: %s', (phrase) => {
+		expect(agent_session_role.scope_line({}, linked)).not.toContain(phrase)
 	})
 
 	it('keeps the worker lane line free of the filing plan', () => {
@@ -126,7 +137,10 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 	it.each([
 		'each request goes to a producer at once',
 		'requests whose files do not overlap may go to separate producers at the same time on the same branch',
-		'overlapping or ordered ones go to one producer in arrival order',
+		// 2026-12-09: a fresh producer per request keeps each context short instead of auto-compacting.
+		'overlapping or ordered ones go in arrival order, each to a fresh producer started after the previous checkpoint',
+		'a fresh producer also takes each round of review findings or follow-ups',
+		'only a correction to the request a producer is building goes to it by SendMessage',
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',
 		// 2026-12-02: the user's measure is the time until everything is released.
@@ -135,8 +149,8 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 		'a deliverable whose files overlap no other may be built on its own `wip/<name>`',
 		'before the finish a producer merges the others into the one kept, and the finish and the run happen once',
 		'each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`)',
-	])('names the checkpoint route outside a worker lane: %s', (phrase) => {
-		expect(agent_session_role.scope_line({}, linked)).toContain(phrase)
+	])('names the checkpoint route on a no-filing turn: %s', (phrase) => {
+		expect(no_filing_line()).toContain(phrase)
 	})
 })
 

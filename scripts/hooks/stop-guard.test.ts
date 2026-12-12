@@ -1,4 +1,5 @@
 import { agent_headless } from '#scripts/agent/agent-headless'
+import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { backlog_ready } from '#scripts/backlog/backlog-ready'
 import { backlog_stalled_detect } from '#scripts/backlog/backlog-stalled-detect'
 import { git_gh_repo } from '#scripts/gh/git-gh-repo'
@@ -12,11 +13,11 @@ import { stop_rules } from '#scripts/rules/stop-rules'
 import { stop_rules_fixture } from '#scripts/rules/stop-rules-fixture'
 import { run_carry, type CarryRead } from '#scripts/run/carry/run-carry'
 import { run_cut_report } from '#scripts/run/cut/run-cut-report'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
 import { run_hold_cli } from '#scripts/run/hold/run-hold-cli'
 import { run_hold_session } from '#scripts/run/hold/run-hold-session'
-import { run_headless } from '#scripts/run/run-headless'
-import { run_stranded_detect } from '#scripts/run/run-stranded-detect'
+import { run_stranded_detect } from '#scripts/run/stranded/run-stranded-detect'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
@@ -179,6 +180,44 @@ describe('write_stop_decision — the session language is wired', () => {
 		)
 
 		expect(written).toEqual([])
+	})
+})
+
+// joshuafolkken/kit#9533: the stop reads this turn's `design-consultant` dispatch from the transcript tail.
+const DESIGN_REFUSAL = '⛔ design consultation'
+const DESIGN_TIMESTAMP = '2026-12-08T00:00:00.000Z'
+const DESIGN_DECISION = 'Auto-decided: a'
+
+function design_tail(block: Record<string, unknown>): string {
+	const content = '設計: layout'
+	const prompt = { type: 'user', timestamp: DESIGN_TIMESTAMP, message: { role: 'user', content } }
+	const message = { model: 'claude-opus-5-5', content: [block] }
+
+	return [prompt, { type: 'assistant', timestamp: DESIGN_TIMESTAMP, message }]
+		.map((line) => JSON.stringify(line))
+		.join('\n')
+}
+
+describe('write_stop_decision — the design consultation is wired', () => {
+	beforeEach(() => {
+		vi.stubEnv(agent_headless.KEY, undefined)
+		vi.stubEnv('JOSH_DESIGN_MODEL', undefined)
+		vi.spyOn(agent_session_role, 'is_launched').mockReturnValue(false)
+	})
+
+	it('refuses a design turn whose tail holds no design-consultant dispatch', async () => {
+		const tail = design_tail({ type: 'text', text: 'done' })
+		const written = await decide_in(write_stop_decision, 'ja', DESIGN_DECISION, tail)
+
+		expect(written.join('')).toContain(DESIGN_REFUSAL)
+	})
+
+	it('lets a design turn stop once its tail holds the dispatch on the design model', async () => {
+		const input = { subagent_type: 'design-consultant', model: 'fable', prompt: 'weigh it' }
+		const tail = design_tail({ type: 'tool_use', id: 'toolu_1', name: 'Agent', input })
+		const written = await decide_in(write_stop_decision, 'ja', DESIGN_DECISION, tail)
+
+		expect(written.join('')).not.toContain(DESIGN_REFUSAL)
 	})
 })
 

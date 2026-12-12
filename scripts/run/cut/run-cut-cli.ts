@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { cost_cli, type CostVerdict } from '#scripts/cost-runtime/cost-cli'
 import { cost_verdict } from '#scripts/cost-runtime/cost-verdict'
@@ -8,12 +7,13 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_relaunch } from '#scripts/lane/lane-relaunch'
 import { openai_lane_supervisor } from '#scripts/lane/openai-lane-supervisor'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { review_record_pinned } from '#scripts/review/review-record-pinned'
+import { run_cli_fault } from '#scripts/run/cut/run-cli-fault'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_hold_owner } from '#scripts/run/hold/run-hold-owner'
-import { run_cli_fault } from '#scripts/run/run-cli-fault'
-import { run_step_section } from '#scripts/run/run-step-section'
+import { run_step_section } from '#scripts/run/step/run-step-section'
 import { run_cut, type CutState } from './run-cut'
 import { run_cut_args, type Request } from './run-cut-args'
 import { run_cut_conclude } from './run-cut-conclude'
@@ -38,7 +38,6 @@ import { run_cut_review } from './run-cut-review'
 // it acts on (joshuafolkken/kit#5953), so the reader never opens the whole document. `--json` is still
 // one line: the whole record has to reach a resuming session.
 
-const ARGV_OFFSET = 2
 const COMMAND = 'run:cut'
 
 const {
@@ -59,6 +58,7 @@ const {
 	SUCCESS_EXIT_CODE,
 	UNDER_THRESHOLD_VERDICT,
 	UNREADY_VERDICT,
+	refuse_not_held,
 	refuse_unready,
 	report,
 	report_bad_handoff,
@@ -280,6 +280,27 @@ async function is_concluding(request: CutCommand, state: CutState): Promise<bool
 	return request.deliverable_url !== undefined || !(await is_lane_branch(state))
 }
 
+// A lane tree's answer before it is cut, or `undefined` to cut: a concluding or unready tree, a tree the
+// run no longer holds — an adopt-branch merge conflict stop releases the hold (joshuafolkken/kit#9622),
+// and a cut written without it could only be refused `stale` at its resume — then the pre-gate price.
+async function lane_refusal(
+	request: CutCommand,
+	phase: string,
+	state: CutState,
+): Promise<number | undefined> {
+	if (await is_concluding(request, state)) return await answer_unready(request, phase, state)
+
+	if (state.is_held) return await pre_gate_answer(phase)
+
+	// Recorded like every other refusal, so the implementation-cut guard stops asking for a cut this
+	// command can only refuse (`run-cut-ready.ts`).
+	return await declined(
+		{ issue: request.issue, phase },
+		state,
+		refuse_not_held(state, request.issue),
+	)
+}
+
 async function cut(target: string, request: CutCommand, phase: string): Promise<number> {
 	const { issue, handoff_path } = request
 	const lane = await lane_registry.find_open_lane(issue)
@@ -287,12 +308,9 @@ async function cut(target: string, request: CutCommand, phase: string): Promise<
 	if (lane === undefined) return await cut_outside_lane(target, { issue, phase, handoff_path })
 
 	const state = await run_cut.current_state()
+	const refused = await lane_refusal(request, phase, state)
 
-	if (await is_concluding(request, state)) return await answer_unready(request, phase, state)
-
-	const answered = await pre_gate_answer(phase)
-
-	if (answered !== undefined) return answered
+	if (refused !== undefined) return refused
 
 	clear_expired(target)
 	if (!has_matching_supervisor(lane, issue)) return report_missing_supervisor(issue)
@@ -434,6 +452,6 @@ const run_cut_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_cut_cli }

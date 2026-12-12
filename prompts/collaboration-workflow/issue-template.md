@@ -41,7 +41,7 @@
 
 ## 発火点
 
-<AI の振る舞いを変える Issue のみ。その規則が破れる瞬間に最初に呼ばれるツールコール名を 1 つだけ書く（例 `Bash` / `Edit` / `Read` / `Write` / `AskUserQuestion`、回答を判定する規則は `Stop`）>
+<AI の振る舞いを変える Issue のみ。その規則が破れる瞬間に最初に呼ばれるツールコール名を 1 つだけ書く（例 `Bash` / `Edit` / `Read` / `Write` / `Agent`、回答を判定する規則は `Stop`）>
 
 ## ベースライン
 
@@ -97,7 +97,7 @@
 | `- 判定規則: <条件> なら <A>、そうでなければ <B>（#<計測 Issue>）` | なし                                   | 計測で選ぶ。`人の判断: 要` との併記を拒否。適用は `operating-rules.md` → "decision-autonomy"                                                         |
 | `- 中止条件: <計測で確かめる条件>`                                 | なし                                   | 調べた結果しだいで実装せず閉じる（`人の判断: 要` なら park）。出口は `josh issue:premise-unmet`（`scripts/issue/issue-premise-unmet-cli.ts`）        |
 | `- 実施可能条件: #<PR> のマージ後 <K> マージ`                      | `not-before`（待つ間）                 | 追跡計測。元の PR のマージ後に lane ledger が K 件（既定 10、上限 30）のマージを記録するまで着手しない                                               |
-| `- 実施可能日: <UTC>`                                              | `not-before`（待つ間）                 | 外部の期限など暦そのものに意味がある待ち（`YYYY-MM-DDTHH:MMZ`）。追跡計測には使わない（`measurement.md`）                                            |
+| `- 実施可能日: <UTC>`                                              | `not-before`（待つ間）                 | 外部の期限など暦そのものに意味がある待ち（`YYYY-MM-DDTHH:MMZ`）。追跡計測には使わない（例外は常設の週次計測 Issue、`measurement.md`）                |
 | ``- 計測宣言: `<command>` <= <数値>``                              | なし（閉じたら `measured`）            | 追跡計測の既定。比較は `<=` `<` `>=` `>`                                                                                                             |
 | `- 計測宣言なし: <理由>`                                           | なし                                   | 追跡計測の値を 1 コマンドで出せない（Actions の記録・外部サービスなど）                                                                              |
 | ``- 前提: `<command>` <= <数値>``                                  | なし                                   | 判断に使った数値。書式と解析は `- 計測宣言:` と共有（`scripts/issue/measure-declaration.ts`）。複数行可                                              |

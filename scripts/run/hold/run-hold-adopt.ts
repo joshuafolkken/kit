@@ -1,6 +1,6 @@
 import { stamp_file } from '#scripts/josh/stamp-file'
-import { run_halfrun_resume } from '#scripts/run/run-halfrun-resume'
-import { run_label } from '#scripts/run/run-label'
+import { run_halfrun_resume } from '#scripts/run/entry/run-halfrun-resume'
+import { run_label } from '#scripts/run/label/run-label'
 import { run_hold } from './run-hold'
 
 // `josh run:hold --adopt <N>` — a `new` run's hand-over once its Issue is filed (joshuafolkken/kit#4156).

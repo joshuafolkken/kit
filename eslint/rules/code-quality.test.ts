@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { code_quality_rules } from './code-quality.js'
+import { code_quality_rules, code_quality_test_rules } from './code-quality.js'
+import { sonarjs_rules } from './sonarjs.js'
 
 interface NoRestrictedEntry {
 	selector: string
@@ -118,6 +119,35 @@ describe('code_quality_rules — id-length max (issue #428 Gap 2)', () => {
 		const { min } = get_id_length_options()
 
 		expect(min).toBe(2)
+	})
+})
+
+// joshuafolkken/kit#9524: dropping the file line cap leaves every function limit as it was.
+describe('code_quality_rules — function limits without a file cap (issue #9524)', () => {
+	it('configures no max-lines', () => {
+		expect(code_quality_rules).not.toHaveProperty('max-lines')
+	})
+
+	it('keeps every function limit unchanged', () => {
+		const code_lines = { skipBlankLines: true, skipComments: true }
+
+		expect({
+			complexity: code_quality_rules.complexity,
+			'max-depth': code_quality_rules['max-depth'],
+			'max-lines-per-function': code_quality_rules['max-lines-per-function'],
+			'max-params': code_quality_rules['max-params'],
+			'max-statements': code_quality_rules['max-statements'],
+			'sonarjs/cognitive-complexity': sonarjs_rules['sonarjs/cognitive-complexity'],
+			test_function_lines: code_quality_test_rules['max-lines-per-function'],
+		}).toStrictEqual({
+			complexity: ['error', 5],
+			'max-depth': ['error', 2],
+			'max-lines-per-function': ['error', { max: 25, ...code_lines }],
+			'max-params': ['error', 4],
+			'max-statements': ['error', 10],
+			'sonarjs/cognitive-complexity': ['error', 4],
+			test_function_lines: ['error', { max: 35, ...code_lines }],
+		})
 	})
 })
 

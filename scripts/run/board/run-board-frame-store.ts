@@ -5,7 +5,7 @@ import { stamp_file } from '#scripts/josh/stamp-file'
 import { MS_PER_MINUTE, MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { z } from 'zod'
 import { run_board_icons, type Icons } from './run-board-icons'
-import type { Theme } from './run-board-theme-defs'
+import type { Theme } from './theme/run-board-theme-defs'
 
 // The last frame `run:board --chat` and `--once` drew, kept per checkout and per form in `/tmp`, so a
 // progress question asked again within a minute is answered from it without reading anything — a read

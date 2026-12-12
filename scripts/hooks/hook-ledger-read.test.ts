@@ -82,4 +82,18 @@ describe('hook_ledger_read.group', () => {
 			[stop, 'b', 1],
 		])
 	})
+
+	it('groups lines an older ledger named by two scope wordings as one session scope', async () => {
+		const directory = ledger({
+			'2026-11-09': [
+				line(TODAY, 'Session scope: consultation and operations only; …'),
+				line(TODAY, 'Session scope: consultation, filing and'),
+			],
+		})
+		const groups = hook_ledger_read.group(await hook_ledger_read.read_lines(directory, 1, NOW))
+
+		expect(groups.map((group) => [group.rule, group.lines.length])).toStrictEqual([
+			['session scope', 2],
+		])
+	})
 })

@@ -13,10 +13,4 @@ describe('background metrics guidance', () => {
 		expect(BACKGROUND).toContain('`metrics --accept` writes must finish before verification starts')
 		expect(BACKGROUND).toContain('existing `josh ship` pre-detach sequence')
 	})
-
-	it('leaves carried comment rounds to flush even without a child marker', () => {
-		const ledger = read_repo_file('.claude/skills/workflow-commands/observation-ledger.md')
-
-		expect(ledger).toContain('a lane, including one without a child marker, leaves that to')
-	})
 })

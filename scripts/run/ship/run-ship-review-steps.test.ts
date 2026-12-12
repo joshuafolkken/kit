@@ -386,15 +386,14 @@ describe('run_ship_review_steps.round_two_stage — the verification pass after 
 		answer_round_two('required')
 
 		expect(await run_ship_review_steps.round_two_stage(ISSUE)).toHaveProperty('code', OK)
-		expect(commands()).toStrictEqual([DECIDE, LINT, TEST, BRIEF_TWO, ATTEST, `${RECORD} --comment`])
+		expect(commands()).toStrictEqual([DECIDE, LINT, TEST, BRIEF_TWO, ATTEST, RECORD])
 		expect(launch).toHaveBeenCalledOnce()
 		expect(stamps.write_text_stamp).toHaveBeenCalledWith(expect.any(String), BRIEF)
 		expect(review_in_mock.mock.calls[0]?.[0]).toContain('round-2 verification pass')
 		expect(review_in_mock.mock.calls[0]?.[1]).toBe(2)
 	})
 
-	// joshuafolkken/kit#3645: the passing round above records with `--comment` — no commit is left for
-	// its lines to ride — while a blocking one keeps the tree, where the fix's commit carries them.
+	// joshuafolkken/kit#9509: a blocking round 2 records like the passing one above, to the local store.
 	it.each([
 		[MEDIUM, MEDIUM],
 		[`fixed ${MEDIUM}`, MEDIUM],

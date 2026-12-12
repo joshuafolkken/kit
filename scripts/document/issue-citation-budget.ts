@@ -6,8 +6,9 @@
 // `issue-citation-budget.test.ts` fails `pnpm josh gate` when an agent-read document cites more issue
 // numbers than its entry records, and when it cites fewer — a reduction must lower its entry in the
 // same PR, so the ceiling follows the count down and never sits loose above it. A document absent from
-// the list has a ceiling of zero. History belongs in `docs/maintainers/<topic>-rationale.md`, which
-// this budget does not hold (`docs/maintainers/residency-rationale.md` → "The issue-citation ratchet").
+// the list has a ceiling of zero. History belongs in the procedure's section of a rationale page —
+// `docs/maintainers/overview-rationale.md`, `workflow-commands-rationale.md`, or for any other
+// procedure its own `<topic>-rationale.md` — which this budget does not hold (`docs/maintainers/residency-rationale.md` → "The issue-citation ratchet").
 //
 // The ratchet is exact rather than block-quantized like `document-byte-budget.ts`: a single added
 // citation is the growth this exists to refuse, so there is no headroom to quantize.
@@ -48,7 +49,7 @@ const ISSUE_CITATION_BUDGET: ReadonlyArray<CitationBudget> = [
 	{ path: 'prompts/refactoring.md', citations: 1 },
 	{ path: 'prompts/review-rubric.md', citations: 1 },
 	{ path: 'prompts/sonar-hotspot-handling.md', citations: 2 },
-	{ path: 'prompts/testing-guide.md', citations: 3 },
+	{ path: 'prompts/testing-guide.md', citations: 2 },
 ]
 
 const BUDGET_FILE = 'scripts/document/issue-citation-budget.ts'
@@ -63,7 +64,7 @@ function recorded_citations_for(relative_path: string): number {
 }
 
 function over_budget_message(relative_path: string, current: number, recorded: number): string {
-	const hint = `move the history to docs/maintainers/<topic>-rationale.md, or record ${current.toString()} in ${BUDGET_FILE} so the reason shows in the PR diff`
+	const hint = `move the history to the procedure's section in docs/maintainers/overview-rationale.md or workflow-commands-rationale.md (another procedure: its <topic>-rationale.md), or record ${current.toString()} in ${BUDGET_FILE} so the reason shows in the PR diff`
 
 	return `${relative_path} cites ${current.toString()} issue numbers, over its ceiling of ${recorded.toString()}. Cut the citations — ${hint}.`
 }

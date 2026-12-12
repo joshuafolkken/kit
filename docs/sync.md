@@ -8,7 +8,7 @@ pnpm josh sync
 
 Unlike `josh init` (which skips existing files), `josh sync` is designed for keeping managed files up to date. Most managed files are overwritten; `pnpm-workspace.yaml` and `.claude/settings.json` are merged (see below).
 
-> **`josh sync` follows the recorded profile.** A project recording `josh.profile: basic` (or the pre-rename `static`) gets only the files `josh init` gives a `basic` project ([init.md → Project profiles](./init.md#project-profiles)): no workflows, `.codex/*`, `.coderabbit.yaml`, Sonar or config files, and `.claude/settings.json` only when `package.json` also records `josh.workflow: "github"`. Every other project gets the `full` set this page lists.
+> **`josh sync` follows the recorded profile.** A project recording `josh.profile: basic` (or the pre-rename `static`) gets only the files `josh init` gives a `basic` project ([init.md → Project profiles](./init.md#project-profiles)): no workflows, `.codex/*`, Sonar or config files, and `.claude/settings.json` only when `package.json` also records `josh.workflow: "github"`. Every other project gets the `full` set this page lists.
 
 ## What gets synced
 
@@ -23,8 +23,8 @@ These files are copied verbatim from the package, with one path transformation a
 ```text
 AGENTS.md           GEMINI.md
 CODE_OF_CONDUCT.md
-.cursorrules        .coderabbit.yaml    .gitattributes
-.mcp.json           .prettierignore     SECURITY.md
+.cursorrules        .gitattributes      .mcp.json
+.prettierignore     SECURITY.md
 tsconfig.sonar.json
 .github/workflows/ci.yml
 .github/workflows/auto-tag.yml
@@ -52,12 +52,15 @@ The Codex project files are managed by kit. Sync overwrites both files, and rewr
 | `hooks`                                 | Replaces kit's hooks with the distributed ones and removes a hook kit has retired. Every other hook stays, after kit's.                             |
 | `permissions.allow`, `permissions.deny` | Keeps every kit entry present — a kit `deny` you removed comes back — and keeps your own entries after them. An entry kit has withdrawn is removed. |
 | `statusLine`                            | Your own status line is kept. Only a file without one gets kit's, which runs `pnpm josh usage:tee` to record Claude rate limits for `run:board`.    |
+| `model`                                 | Your own model is kept. Only a file without one gets kit's `opus`.                                                                                  |
+| `modelSettings`                         | Your own entries are kept, per model id and per setting. kit's `autoCompactWindow` is added only for a model id or setting you have not set.        |
 | Other keys kit ships                    | Set to kit's value. Inside an object such as `env` or `enabledPlugins`, kit's entries win and your own entries stay.                                |
 | Keys kit does not ship                  | Left as they are (`permissions.defaultMode`, for example).                                                                                          |
 
 - A hook is kit's when its command runs kit's hook launcher (`scripts/hooks/run-hook.sh`) or the installed `dist/josh.js`, or is exactly one of the six `pnpm josh <command>` hooks kit distributed before 2026-09-13 (`audit:provision`, `batch:guard`, `format:edited`, `investigation:guard`, `rule:guard`, `session:lang`).
 - A kit `deny` cannot be removed from the project file: the list is part of the verification gate's guardrail. If one is wrong for your project, open an issue on kit.
 - An entry kit stops shipping inside an object (an `env` variable, an `enabledPlugins` entry) cannot be told from one you added, so it stays until you delete it. A withdrawn `allow` / `deny` entry is the exception: kit names it and sync removes it.
+- `statusLine`, `model` and `modelSettings` are the keys where your value wins (`CONSUMER_OWNED_MERGES` in `scripts/sync/claude-settings-merge.ts`). kit does not record what it distributed, so a later change to kit's default does not reach a project that already received the earlier one.
 - `josh sync --force` replaces the file with the distributed one, dropping your additions.
 - A file that is not a JSON object is replaced with the distributed one. The merge rewrites the file as plain JSON, so comments in it are not kept.
 - The `echo` reminder hooks kit distributed before the hook launcher cannot be told from your own, so one left over from an older kit stays until you delete it.
@@ -110,6 +113,7 @@ What else a consumer should know about the files above. Each item is the behavio
 `josh init` and `josh sync` also write `.aikido` from the workspace:
 
 - `minimumReleaseAgeExclude` → `safe-chain.npm.minimumPackageAgeExclusions`. Edit the exceptions in `pnpm-workspace.yaml`, then run `josh sync`.
+- Versioned entries (`<pkg>@<version>`) are **not** mirrored, and `josh sync` warns: Safe Chain matches exclusions by package name only, so a versioned entry works in pnpm but never in CI's `setup-pnpm`. To install a package younger than the window in CI, write its name without a version (e.g. `'@joshuafolkken/kit'`) in `minimumReleaseAgeExclude`. Cost: every version of that package skips the age check in pnpm and Safe Chain, with no expiry, so a hijacked fresh release is not held back; remove the entry once the version is taken in. Or wait until the version passes the age window.
 - `minimumReleaseAge` (minutes, floored to whole hours) → `safe-chain.minimumPackageAgeHours`. With no window declared, the field is left alone.
 - Other `.aikido` sections are kept byte-for-byte.
 
@@ -235,6 +239,8 @@ Rationale: `docs/maintainers/sync-rationale.md` → "The self-sync refusal".
   - In a project [moved to npm](./registry-migration.md), the `fix-gh-packages` step kit wrote is removed from `prepare`, and an old kit-managed `postinstall` becomes `prepare`. A custom script is left as it is.
 
   Run `pnpm install` afterwards. Rationale: `docs/maintainers/sync-rationale.md` → "The package.json migrations".
+
+- `.coderabbit.yaml` — kit no longer distributes it, and sync leaves an existing one in place. Delete it and uninstall the CodeRabbit GitHub App: `josh followup` no longer exempts CodeRabbit's check, so a red one stops the merge.
 
 ## When to run
 

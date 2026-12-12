@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { package_file } from '#scripts/claude/skill-fixture'
-import { run_board_theme_defs } from '#scripts/run/board/run-board-theme-defs'
+import { run_board_theme_defs } from '#scripts/run/board/theme/run-board-theme-defs'
 import { describe, expect, it } from 'vitest'
 import { theme_inspirations_table } from './theme-inspirations-table'
 
@@ -24,7 +24,7 @@ describe('missing_themes', () => {
 	})
 
 	it('names a table row the definitions lack', () => {
-		expect(missing_themes(['wopr', 'ghost'], ['wopr'])).toStrictEqual(['ghost'])
+		expect(missing_themes(['wopr', 'retired'], ['wopr'])).toStrictEqual(['retired'])
 		expect(missing_themes(['wopr'], ['wopr', 'orphan'])).toStrictEqual([])
 	})
 })

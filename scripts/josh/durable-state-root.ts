@@ -52,6 +52,7 @@ const PREFIX = {
 	INVESTIGATION: 'josh-investigation-record-',
 	GH_USAGE: 'josh-gh-usage-',
 	UNIT_RUNS: 'josh-unit-runs-',
+	REVIEW_RECORD: 'josh-review-record-',
 } as const
 
 // **How each record stays bounded** — one entry per prefix, so a record added above without one does not
@@ -83,6 +84,7 @@ const BOUND: Readonly<Record<keyof typeof PREFIX, Bound>> = {
 	INVESTIGATION: 'age',
 	GH_USAGE: 'count',
 	UNIT_RUNS: 'count',
+	REVIEW_RECORD: 'age',
 }
 
 interface BoundedStore {
@@ -110,13 +112,13 @@ const OUTSIDE_STORE: ReadonlyArray<OutsideStore> = [
 	{
 		path: '~/.claude/josh/sounds',
 		bound: 'size',
-		source: 'scripts/run/board/run-board-sound-prune.ts',
+		source: 'scripts/run/board/sound/run-board-sound-prune.ts',
 	},
 	// A served board's sounds in its browser's IndexedDB, by the same two rules.
 	{
 		path: 'IndexedDB josh-run-board-sounds',
 		bound: 'size',
-		source: 'scripts/run/board/run-board-web-sound-store.ts',
+		source: 'scripts/run/board/web/run-board-web-sound-store.ts',
 	},
 	// Each launch removes every other build's directory.
 	{

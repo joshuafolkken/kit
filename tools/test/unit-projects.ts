@@ -1,6 +1,7 @@
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { unit_setup_files } from '#scripts/test/unit-setup-files'
 import { vitest_cli_excludes } from '#scripts/test/vitest-cli-excludes'
+import { no_theme_root } from '#tools/test/no-theme-root'
 import { PURE_FILES } from '#tools/test/pure-files'
 import { VITEST_INCLUDE_GLOBS } from '#tools/test/vitest-include-globs'
 
@@ -105,6 +106,10 @@ function unit_environment(source: EnvironmentSource): Record<string, string> {
 		// `auto` would probe GitHub and keep its answer in the repository's shared cache, which the
 		// developer's own sessions read; a test that exercises `auto` sets it and isolates that cache.
 		JOSH_GH_TRANSPORT: 'graphql',
+		// **Theme add-on discovery is pinned to a project that does not exist** (`no-theme-root.ts`): a
+		// theme repository a developer keeps beside the checkout joined kit's themes, and the suites
+		// comparing the theme list, the demo footer and the goldens failed on that machine alone.
+		...no_theme_root.ENVIRONMENT,
 		TZ: UNIT_TIME_ZONE,
 	}
 }

@@ -14,11 +14,11 @@ vi.mock('#scripts/hooks/lane-plan-guard', () => ({
 	lane_plan_guard: { reason: vi.fn().mockReturnValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-watcher-hook', () => ({
+vi.mock('#scripts/run/watcher/run-watcher-hook', () => ({
 	run_watcher_hook: { watcher_hook_reason: vi.fn().mockResolvedValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-parent-cut-hook', () => ({
+vi.mock('#scripts/run/cut/run-parent-cut-hook', () => ({
 	run_parent_cut_hook: {
 		current_state: vi.fn(),
 		parent_cut_reason: vi.fn().mockResolvedValue(undefined),
@@ -30,7 +30,7 @@ vi.mock('#scripts/issue/issue-watch-hook', () => ({
 }))
 
 const { pretool_guard } = await import('./pretool-guard')
-const { run_parent_cut_hook } = await import('#scripts/run/run-parent-cut-hook')
+const { run_parent_cut_hook } = await import('#scripts/run/cut/run-parent-cut-hook')
 
 const TRANSCRIPT = path.join(
 	temporary_directory('suite')('pretool-guard-demoted-'),
@@ -51,13 +51,16 @@ function refusal(reason: string): GuardOutcome {
 	return { reason, notice: undefined, fault: undefined }
 }
 
-// The envelope the hook writes and the reasons it hands the ledger for `gh issue view 7 --comments`,
+// The envelope the hook writes and the reasons it hands the ledger for `gh issue view 7 --json body,comments`,
 // a read `direct-issue-read` refuses rather than rewrites.
 async function responded(demoted: ReadonlyArray<string>): Promise<[string, Array<unknown>]> {
 	vi.spyOn(hook_demoted, 'rules').mockReturnValue(new Set(demoted))
 	const record = vi.spyOn(hook_ledger, 'record_reason').mockResolvedValue(undefined)
 	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
-	const payload = { tool_name: 'Bash', tool_input: { command: 'gh issue view 7 --comments' } }
+	const payload = {
+		tool_name: 'Bash',
+		tool_input: { command: 'gh issue view 7 --json body,comments' },
+	}
 
 	await pretool_guard.respond(JSON.stringify({ ...payload, transcript_path: TRANSCRIPT }))
 

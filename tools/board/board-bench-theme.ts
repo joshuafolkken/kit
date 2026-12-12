@@ -5,14 +5,15 @@ import { run_board_cells_diff } from '#scripts/run/board/run-board-cells-diff'
 import type { TerminalSize } from '#scripts/run/board/run-board-fit'
 import { run_board_motion_fixture, type Scene } from '#scripts/run/board/run-board-motion-fixture'
 import { run_board_screen } from '#scripts/run/board/run-board-screen'
-import { run_board_theme, type Theme } from '#scripts/run/board/run-board-theme'
-import { run_board_theme_layer } from '#scripts/run/board/run-board-theme-layer'
-import { run_board_theme_layout } from '#scripts/run/board/run-board-theme-layout'
-import { run_board_theme_roles } from '#scripts/run/board/run-board-theme-roles'
+import { run_board_theme, type Theme } from '#scripts/run/board/theme/run-board-theme'
+import { run_board_theme_layer } from '#scripts/run/board/theme/run-board-theme-layer'
+import { run_board_theme_layout } from '#scripts/run/board/theme/run-board-theme-layout'
+import { run_board_theme_registry } from '#scripts/run/board/theme/run-board-theme-registry'
+import { run_board_theme_roles } from '#scripts/run/board/theme/run-board-theme-roles'
 import {
 	run_board_theme_stress_fixture,
 	type StressBoard,
-} from '#scripts/run/board/run-board-theme-stress-fixture'
+} from '#scripts/run/board/theme/run-board-theme-stress-fixture'
 import { board_bench_stats, type Stages } from './board-bench-stats'
 
 // `josh board:bench`'s theme frames on one stress board: a theme's switch frame — its look's restyle and
@@ -22,6 +23,7 @@ import { board_bench_stats, type Stages } from './board-bench-stats'
 
 const { cells_of, copy } = run_board_cells
 const { SCENES, START_MS, run_in } = run_board_motion_fixture
+const { factory_of } = run_board_theme_registry
 const { timed, cpu_ms, kept } = board_bench_stats
 const TICK_MS = 50
 const ENCODER = new TextEncoder()
@@ -87,7 +89,7 @@ function noted(found: ThemeBench, stages: Stages, scene: Scene, frame: number): 
 function scene_turns(found: ThemeBench, bench: Bench, theme: Theme, scene: Scene): void {
 	const { cells, view } = run_board_theme_stress_fixture.stress_board(bench.board)
 	const layout = run_board_theme_layout.layout_of(view, run_board_theme_roles.grid_of(cells), cells)
-	const run = run_in(scene, theme, layout?.row_text ?? '')
+	const run = run_in(scene, theme, layout?.row_text ?? '', factory_of)
 	const turned: Turned = {
 		layer: run_board_theme_layer.theme_layer(run, view),
 		base: cells,
@@ -120,7 +122,7 @@ function switched(stages: Stages, bench: Bench, theme: Theme): void {
 	const { view, text, size } = run_board_theme_stress_fixture.stress_board(bench.board)
 	const start = cpu_ms()
 	const canvas = cells_of(size)
-	const layer = run_board_theme_layer.theme_layer(run_in('idle', theme, ''), view)
+	const layer = run_board_theme_layer.theme_layer(run_in('idle', theme, '', factory_of), view)
 
 	copy(base_in(stages, theme, text, size), canvas)
 	timed(stages, 'theme', () => {

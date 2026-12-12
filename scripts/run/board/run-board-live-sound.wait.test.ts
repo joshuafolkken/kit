@@ -1,12 +1,15 @@
 import { setImmediate as turn } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_live_sound } from './run-board-live-sound'
-import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import type { Readied } from './run-board-sound-showing'
-import { run_board_sound_showing_fixture, type Preparer } from './run-board-sound-showing-fixture'
-import type { TypingSound } from './run-board-sound-typing'
-import { run_board_theme_opening_ms } from './run-board-theme-opening-ms'
+import { run_board_sound_prepare_ask } from './sound/run-board-sound-prepare-ask'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import type { Readied } from './sound/run-board-sound-showing'
+import {
+	run_board_sound_showing_fixture,
+	type Preparer,
+} from './sound/run-board-sound-showing-fixture'
+import type { TypingSound } from './sound/run-board-sound-typing'
+import { run_board_theme_opening_ms } from './theme/run-board-theme-opening-ms'
 
 // The start after a new build, where a preparer renders the theme's sounds: the loading box stays until
 // the preparer answers for the theme and its opening on this screen — ready, failed, or gone — and

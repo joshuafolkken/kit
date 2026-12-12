@@ -11,7 +11,7 @@ import { rule_list } from './rule-list'
 // **The measurement is the load-bearing half.** Without the 0-of-6 figure the row reads as a
 // precaution, and a precaution is the first thing dropped when the enumeration is next trimmed.
 const TOPIC_FILE = '.claude/skills/workflow-commands/pre-gate-cut.md'
-const RATIONALE_FILE = 'docs/maintainers/pre-gate-cut-rationale.md'
+const RATIONALE_FILE = 'docs/maintainers/workflow-commands-rationale.md'
 const COMMANDS_DOCUMENT = 'docs/josh-commands-automation.md'
 const RUN_COMMANDS_DOCUMENT = 'docs/josh-commands-run.md'
 const DISPATCH_MARK = '`JOSH_LANE_CHILD`'

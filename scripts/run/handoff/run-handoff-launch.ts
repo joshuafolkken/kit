@@ -10,11 +10,12 @@ import { backlogrun_launch } from '#scripts/backlog/backlogrun-launch'
 import { durable_state } from '#scripts/josh/durable-state'
 import { JOSH_TMP_DIRECTORY } from '#scripts/lib/josh-temporary-directory'
 import type { LaunchRequest } from '#scripts/run/detached-launch'
-import { run_headless } from '#scripts/run/run-headless'
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { run_headless } from '#scripts/run/headless/run-headless'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import type { WorkflowHandoff, WorkflowKeyword } from './run-handoff-args'
 import { run_handoff_opening } from './run-handoff-opening'
 import { run_handoff_route } from './run-handoff-route'
+import { run_handoff_rules } from './run-handoff-rules'
 
 // The child `josh run:handoff` starts: the role its keyword runs as, the prompt, the argv and the log.
 //
@@ -73,9 +74,13 @@ function scratch_line(scratch: string): string {
 	return `Write every file a \`*-file\` argument reads (body, plan, rationale, brief) under \`${scratch}/\`, never under a fixed name directly in \`${JOSH_TMP_DIRECTORY}/\`: other sessions in this checkout write there.`
 }
 
-// The keyword line comes first, so the child reads it as the explicit invocation it is.
+// The keyword line comes first, so the child reads it as the explicit invocation it is; an investigated
+// `kickoff new` brief is followed by the rules it files by (`run-handoff-rules.ts`).
 function prompt_of(handoff: WorkflowHandoff, brief: string, scratch: string): string {
+	const rules = run_handoff_rules.embedded(handoff, brief)
 	const parts = [handoff.line, PREAMBLE, scratch_line(scratch), brief.trim()]
+
+	if (rules !== undefined) parts.push(rules)
 
 	return agent_safe_text.printable(parts.join('\n\n'))
 }

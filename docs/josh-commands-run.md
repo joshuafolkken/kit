@@ -427,6 +427,10 @@ A filing option the parked Issue then waits on (no close, no fold) adds `- 順�
 
 A body off the schema is refused before any write, naming the missing piece, printing the schema as the usage does.
 
+A body recommending a tier A option that needs no permission (`run_park_body.auto_pick`) is refused next, exit `1`, no write: the child decides it, records `Auto-decided: …` with `issue:comment` and continues (`scripts/run/park/run-park-self-decided.ts`). `親` permission, tier C and `推奨なし` still park.
+
+A body from a Claude session is refused too when the session has not dispatched `design-consultant` on `JOSH_DESIGN_MODEL` (default `fable`), or when it has no `相談: …` line; the posted body ends with a `josh:design-consultation park calls=<N>` marker (`scripts/agent/design-consultation.ts`).
+
 A body on the schema is then judged against the Issue's trusted sources before any write (`scripts/run/park/run-park-answered.ts`); `--clear` is not judged, and the `backlog:drive` yield-cap park is a `run:stalled` stop, not a `run:park`.
 
 - **Unanswered** — parks as below.
@@ -512,7 +516,9 @@ pnpm josh run:ending 2118 --output <path> --repo joshuafolkken/app-kit
 
 <!-- /usage -->
 
-**Output / exit codes:** stdout is one token; the reason and basis go to stderr. For `abandoned` the reason line is followed by a park body in the `josh run:park` schema — pass the stderr to `run:park --body-file` unchanged. `merged`, `cut`, `outage` (the API was unreachable) and `abandoned` exit 0; `unreadable` exits 1. Completion is the CLOSED Issue, never `is_error: false`.
+**Output / exit codes:** stdout is one token; the reason and basis go to stderr. For `abandoned` the reason line is followed by a park body in the `josh run:park` schema. `merged`, `cut`, `outage` (the API was unreachable) and `abandoned` exit 0; `unreadable` exits 1. Completion is the CLOSED Issue, never `is_error: false`.
+
+A body recommending nothing (a refused ask) goes to `run:park --body-file` unchanged. A body recommending re-dispatch is a tier A pick that `run:park` refuses: re-dispatch the lane directly and record `Auto-decided` instead of parking.
 
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:ending` in detail".
 
@@ -788,6 +794,18 @@ The flush is residual: a run's lines ride its own commit, so it commits only a l
 
 **Every linked checkout and lane child skips `main:sync` and `observations:flush`**; the checkout keeps its branch, and its ledger lines merged with its own pull request.
 
+### `josh run:board:build`
+
+<!-- usage: run:board:build -->
+
+Rebuild the web board with the theme add-ons this project installs, for `run:board --serve`.
+
+```bash
+pnpm josh run:board:build   # after installing, removing or updating a theme add-on; then restart `run:board --serve`
+```
+
+<!-- /usage -->
+
 ### `josh ship`
 
 <!-- usage: ship -->
@@ -833,7 +851,7 @@ A re-run resumes: a per-issue stage record, honored only where git state agrees,
 
 A lane child always ships with `--review`, after its in-implement round 1. The `review` stage reuses a round 1 attested on this branch whose tree held, or moved only where round 2 reads, and ends `skipped` (`done` when an owed interaction review then runs); any other round 1 is reviewed again. A gate stage that reuses a green record ends `skipped` too.
 
-Round 2 re-runs only on a moved tree or base, or a stale review. A round 1 gone stale is not rerun: round 2 reads the whole change, and stale again after round 2 holds the ship (`prompts/review.md` → "Review round cap").
+Round 2 re-runs only on a moved tree or base, or a stale review — a person's issue update taken in after it; a tick or a `josh issue:defer` edit is none. A round 1 gone stale is not rerun: round 2 reads the whole change, and stale again after round 2 holds the ship (`prompts/review.md` → "Review round cap").
 
 The review stage's `ship-stage` line carries the reason after `|` (`reused: …` or `ran: … — <cause>`), and `lane:breakdown` prints it beside the stage.
 

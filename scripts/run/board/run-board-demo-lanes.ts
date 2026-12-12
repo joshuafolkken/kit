@@ -1,5 +1,5 @@
+import { run_board_render_title } from './render/run-board-render-title'
 import { run_board_fit, type PlanLine } from './run-board-fit'
-import { run_board_render_title } from './run-board-render-title'
 import { run_board_row_key, type KeySection } from './run-board-row-key'
 
 // joshuafolkken/kit#8917: demo mode's sample lanes. A themed board in demo mode with no lane of its own

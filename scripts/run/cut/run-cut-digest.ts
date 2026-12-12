@@ -1,6 +1,5 @@
 import path from 'node:path'
-import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
-import { own_session } from '#scripts/cost-runtime/own-session'
+import { own_transcript } from '#scripts/cost-runtime/own-transcript'
 import { duplicate_reads } from '#scripts/delegation/duplicate-read-guard'
 import { json_value } from '#scripts/lib/json-value'
 import { transcript_record, type TranscriptRecord } from '#scripts/lib/transcript-record'
@@ -95,27 +94,14 @@ function digest_of(text: string, cwd: string): SessionDigest {
 	return { read: read_files_of(text, cwd), decisions: decisions_of(text) }
 }
 
-// The running session's own transcript, or `undefined`. Only a session that names itself is read: the
-// newest-file fallback could pick another session filed under the checkout (a Codex lane's reviewer).
-function own_transcript(cwd: string, environment: NodeJS.ProcessEnv): string | undefined {
-	if (own_session.session_id_of(environment) === undefined) return undefined
-
-	const files = cost_transcript.list_sessions_across(cost_transcript.transcript_directories(cwd))
-	const selection = own_session.select_own_session(files, environment)
-	if (selection.kind === 'absent') return undefined
-
-	const file = files[selection.index]
-
-	return file === undefined ? undefined : cost_transcript.read_optional(file)
-}
-
 // The running session's own digest, or `undefined` when its transcript cannot be found — a cut is
-// never refused for want of one.
+// never refused for want of one. Only a session that names itself is read: the newest-file fallback
+// could pick another session filed under the checkout (a Codex lane's reviewer).
 function own_digest(
 	cwd: string,
 	environment: NodeJS.ProcessEnv = process.env,
 ): SessionDigest | undefined {
-	const text = own_transcript(cwd, environment)
+	const text = own_transcript.read(cwd, environment)
 
 	return text === undefined ? undefined : digest_of(text, cwd)
 }

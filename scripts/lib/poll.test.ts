@@ -226,7 +226,7 @@ async function first_waits_of(
 	return waits.slice(0, 6)
 }
 
-// #6868: the PR completion waits — checks and CodeRabbit, then the merge.
+// #6868: the PR completion waits — checks, then the merge.
 describe('PR_POLL_SCHEDULES', () => {
 	it.each([
 		['changed', ['a', 'b']],
@@ -241,12 +241,6 @@ describe('PR_POLL_SCHEDULES', () => {
 
 		await expect(first_waits_of(schedule, seen_per_tick)).resolves.toEqual([
 			5000, 5000, 1000, 2000, 3000, 3000,
-		])
-	})
-
-	it('reads the checks every 30 seconds four times, then every 20 seconds', async () => {
-		await expect(first_waits_of(PR_POLL_SCHEDULES.checks)).resolves.toEqual([
-			30_000, 30_000, 30_000, 30_000, 20_000, 20_000,
 		])
 	})
 

@@ -17,7 +17,7 @@
 - ファイルは範囲を指定する（宣言 1 つは `pnpm josh code:symbol <file> <name>`、他は `sed -n '120,180p' <file>` か `Read` の `offset` / `limit`）
 - 一覧は件数を絞る（`--limit`、`| head -30`）、JSON は必要な項目だけ取り出す（`gh api … --jq '…'`）
 - 全量が要るときは、ファイルへ落として（`> <file>`）から範囲を読む
-- 退避された `tool-results/<id>.txt` → `grep -n` ／ `sed -n` で読む（`lane-spilled-read` 行、`pnpm josh rule:list`）
+- 退避された `tool-results/<id>.txt` → `grep -n` ／ `sed -n` で読む。レーン子の範囲なし `Read` には hook が `limit` を足す（`lane-spilled-read` 行、`pnpm josh rule:list`）
 
 ## 切り詰められた出力を、完全な出力として読まない
 
@@ -34,6 +34,11 @@
 境界は判定が残るかどうか: 入力を最後まで読むフィルタ（`tail` ／ `grep` ／ `cut` ／ `sort` ／ `uniq` ／ `wc` ／ `tee`、`exit` も外部コマンドも `<`・`>`・`&`（比較を含む）も使わない `awk`、`p`・`d`・`s///` だけの `sed`）だけのパイプは `;` 鎖の中でも `pipefail` 付きに書き換えて通り、`head`・先頭一致で止まる `grep`・`2>/dev/null` などのリダイレクトを伴う形は拒否される（`scripts/rules/piped-verification.ts`）。
 
 対象は結果が合否を意味するコマンドだけ — `gate` ／ `check*` ／ `lint*` ／ `cspell*` ／ `test*` ／ `eval`。**`git log | head` や `gh issue list | head` は対象外であり、意図的にそうしている。** `latest:scope` ／ `review:brief` も、判定ではなく答えを印字するので `$(...)` で受けてよい。
+
+## 記録ファイルと使い捨てスクリプト
+
+- 記録ファイル（`/tmp/review-N-*.md` など）を書く・直す → Write、次に Edit（`file-edits.md`）
+- 使い捨てスクリプト → `pnpm josh scratch:run <path>`（`scripts/scratch/scratch-run-cli.ts`）
 
 ## 検査
 

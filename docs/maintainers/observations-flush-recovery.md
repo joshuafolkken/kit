@@ -5,7 +5,7 @@ For kit maintainers.
 Run `pnpm josh observations:flush` from the primary checkout on the default branch.
 The command refuses unrelated changes or staged changes without modifying them.
 
-It carries, archives, stages, commits and lands the PR in a dedicated worktree,
+It archives, stages, commits and lands the PR in a dedicated worktree,
 without using the source index. Only index.lock conflicts are retried, up to five attempts
 at 250ms intervals. Another writer's lock is never deleted.
 
@@ -51,10 +51,7 @@ Compare read-only and preserve the occurrence count of repeated lines.
 4. If records are missing, extract only the missing occurrences of additional records, preserving
    their original archive month and order. Do not reapply whole archives. Inspect the required patch
    before saving it through the safe flush path.
-5. Compare `archived-comment-rounds.txt` with existing `<issue>-comment-rounds.md` files.
-   Do not restore all markers: a marker for an issue whose source file remains would incorrectly
-   suppress the next carry. Recover only markers whose records are saved and source files are absent.
-6. After recovery, confirm zero missing original records, zero missing additional records and zero
+5. After recovery, confirm zero missing original records, zero missing additional records and zero
    increases beyond the required occurrences. Confirm the same object ID remains with
    `git stash list --format='%H %s'`.
 

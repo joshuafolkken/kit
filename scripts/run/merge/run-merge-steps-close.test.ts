@@ -13,7 +13,7 @@ const make_directory = temporary_directory('suite')
 vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 	git_gh_issue_write: { issue_add_label: vi.fn(), issue_try_comment: vi.fn() },
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 vi.mock('#scripts/lane/lane-reap', () => ({ lane_reap: { reap_child: vi.fn() } }))
 vi.mock('#scripts/epic/epic-close', () => ({ epic_close: { close_completed_epics: vi.fn() } }))
 

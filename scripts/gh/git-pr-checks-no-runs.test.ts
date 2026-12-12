@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { git_gh_exec } from './git-gh-exec'
-import { CODE_RABBIT, make_pr_snapshot } from './git-pr-checks-fixture'
+import { make_pr_snapshot, OTHER_CHECK } from './git-pr-checks-fixture'
 import { git_pr_checks_no_runs, NO_RUNS_GRACE_MS, NoRunsError } from './git-pr-checks-no-runs'
 import type { PrStateSnapshot } from './git-pr-checks-parse'
 
@@ -24,7 +24,7 @@ function runs(count: number): string {
 
 function absent_snapshot(head_sha = HEAD): PrStateSnapshot {
 	return make_pr_snapshot({
-		rollup: [{ name: CODE_RABBIT, status: 'pass' }],
+		rollup: [{ name: OTHER_CHECK, status: 'pass' }],
 		merge_state_status: 'BLOCKED',
 		head_sha,
 	})

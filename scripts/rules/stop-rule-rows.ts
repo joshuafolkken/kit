@@ -44,6 +44,17 @@ const ROWS: ReadonlyArray<StopRule> = [
 		},
 	},
 	{
+		id: 'lane-index',
+		about: {
+			title: 'Lane child index permission',
+			topic: '`.claude/skills/workflow-commands/chain-rule.md` → "A lane child"',
+			entry: STOP_GUARD,
+			fires:
+				'a dispatched lane child whose last reply asks a person for permission to change the git index. Blocks the stop; hands over `pnpm josh git -y`',
+			quiet: 'not a lane child, or a reply naming an index command without asking for permission',
+		},
+	},
+	{
 		id: 'filing-offer',
 		about: {
 			title: 'Offer to file',
@@ -65,6 +76,19 @@ const ROWS: ReadonlyArray<StopRule> = [
 				'any session whose last reply recommends deciding, investigating or filing later with no `#N`, filing draft or reason not to track in that paragraph. Blocks the stop',
 			quiet:
 				'an owner in the same paragraph, inside a fence or quote, a named third-party `owner/repo`, or an unknown owner',
+		},
+	},
+	{
+		id: 'design-consultation',
+		about: {
+			title: 'Design decision goes to the design model',
+			topic:
+				'`.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model"',
+			entry: STOP_GUARD,
+			fires:
+				'a reply with an `Auto-decided:` line or a `推奨と理由` table, or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop',
+			quiet:
+				'a launched session, a delegated unit, a main line already on the design model, or neither signal',
 		},
 	},
 ]

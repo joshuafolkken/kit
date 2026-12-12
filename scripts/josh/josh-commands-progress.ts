@@ -1,4 +1,4 @@
-import { run_board_theme_aliases } from '#scripts/run/board/run-board-theme-aliases'
+import { run_board_theme_aliases } from '#scripts/run/board/theme/run-board-theme-aliases'
 import { OPTIONAL_ENV_FILE_FLAGS, type CommandEntry } from './josh-command-types'
 
 // The run's progress, board and hand-off commands, split out of `josh-commands-run.ts` when each
@@ -6,7 +6,7 @@ import { OPTIONAL_ENV_FILE_FLAGS, type CommandEntry } from './josh-command-types
 // the map keeps its order.
 
 // joshuafolkken/kit#8917: the `--theme` values — the board's name after `josh-` — and their aliases,
-// read off `run-board-theme-defs.ts` (`THEMES`, `THEME_ALIASES`), so the usage never drifts from them.
+// read off `run-board-theme-names.ts` (`THEMES`, `THEME_ALIASES`), so the usage never drifts from them.
 const THEME_VALUES = run_board_theme_aliases.value_text()
 const THEME_ALIAS_TEXT = run_board_theme_aliases.alias_text()
 const THEME_FLAG = '--theme <value>'
@@ -60,6 +60,53 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'run:board:build': {
+		script: 'scripts/run/board/run-board-build-main.ts',
+		description:
+			'Rebuild the web board with the theme add-ons this project installs, for `run:board --serve`',
+		category: 'AI tools',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{
+					arguments: '',
+					note: 'after installing, removing or updating a theme add-on; then restart `run:board --serve`',
+				},
+			],
+		},
+	},
+	'theme:new': {
+		script: 'scripts/theme/theme-new.ts',
+		description:
+			'Start a theme add-on repository, `josh-theme-<name>`, beside the project’s main checkout',
+		category: 'AI tools',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{
+					arguments: 'neon',
+					note: 'writes `../josh-theme-neon` with kit’s version as its peer range',
+				},
+				{
+					arguments: 'neon --kit ../kit-packs/kit.tgz',
+					note: 'installs kit from a local tarball or directory instead of the registry',
+				},
+			],
+		},
+	},
+	'theme:build': {
+		script: 'scripts/theme/theme-build.ts',
+		description:
+			'Bundle a theme add-on repository’s `src/index.ts` into the one `dist/index.js` it exports',
+		category: 'AI tools',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'run from the theme repository, as its `pnpm build`' },
+				{ arguments: '--watch', note: 'rebuilds on every change, as its `pnpm dev`' },
+			],
+		},
+	},
 	'run:board': {
 		script: 'scripts/run/board/run-board-main.ts',
 		// `--every` pushes its frame as a Telegram, so the credentials come from `.env` as for `run:carry`.
@@ -67,7 +114,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Draw a live board of the running backlogrun, redrawn every second',
 		category: 'AI tools',
 		reference: [
-			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>] | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac|ghost] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
+			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>] | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
 			'automation',
 			['files', 'network'],
 		],
@@ -123,7 +170,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					names: [THEME_FLAG],
-					description: `draws a live board in a theme, each the work its board is named after: ${THEME_VALUES}. \`JOSH_BOARD_THEME=<value>\` sets it for every board (\`backlogrun\` too), \`--theme\` wins; unknown names are refused; \`--chat\` and \`--every\` never take it.`,
+					description: `draws a live board in a theme, each the work its board is named after: ${THEME_VALUES}. \`JOSH_BOARD_THEME=<value>\` sets it for every board (\`backlogrun\` too), \`--theme\` wins and refuses an unknown name; an unknown variable draws none; \`--chat\` and \`--every\` never take it.`,
 				},
 				{
 					names: ['--theme <alias>'],
@@ -142,7 +189,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: [THEME_FLAG],
 					description:
-						'sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie and magi the teletype for now; skynet the film’s letters and reboot; rk800, isac and ghost each their own letters. A Mac plays them through one resident player; frames trail them by the output latency.',
+						'sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie and magi the teletype for now; skynet the film’s letters and reboot; rk800 and isac each their own letters. A Mac plays them through one resident player; frames trail them by the output latency.',
 				},
 				{
 					names: ['--icons <emoji|letters|shapes>'],
@@ -223,7 +270,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:pickup': {
-		script: 'scripts/run/run-pickup-cli.ts',
+		script: 'scripts/run/pickup/run-pickup-cli.ts',
 		description:
 			'Pick the lanes up after a manual cut: launch what the epics offer, then each liveness and the watcher line',
 		category: 'AI tools',
@@ -292,7 +339,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			'Replay the live board on a virtual clock, one JSON beat line per beat it writes; `--seed` is taken and ignored',
 		category: 'AI tools',
 		reference: [
-			'[--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac|ghost] [--icons emoji|letters|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]',
+			'[--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac] [--icons emoji|letters|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]',
 			'automation',
 			['files', 'network'],
 		],
@@ -379,7 +426,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	wait: {
-		script: 'scripts/run/run-wait-main.ts',
+		script: 'scripts/run/wait/run-wait-main.ts',
 		description:
 			'Wait until a pid or process ends or a file exists, or one ship:wait chunk (done | pending)',
 		category: 'AI tools',

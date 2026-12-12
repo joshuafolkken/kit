@@ -27,22 +27,22 @@ vi.mock('#scripts/issue/issue-watch', () => ({
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: () => false },
 }))
-vi.mock('#scripts/run/run-prep-cli', () => ({
+vi.mock('#scripts/run/prep/run-prep-cli', () => ({
 	run_prep_cli: { gather: gather_mock, to_parts: () => ({ state: { state: 'OPEN' } }) },
 }))
 vi.mock('./run-entry-spill', () => ({ run_entry_spill: { fit: () => '' } }))
 vi.mock('./run-entry-branch', () => ({
 	run_entry_branch: { switch_to_issue_branch: async () => undefined },
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { mark: async () => true } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { mark: async () => true } }))
 vi.mock('#scripts/run/event/run-event-plan', () => ({ run_event_plan: { emit_plan: vi.fn() } }))
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { print_section: () => 0, print_once: () => 0 },
 }))
-vi.mock('#scripts/run/run-halfrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-halfrun-resume', () => ({
 	run_halfrun_resume: { is_pending: async () => false },
 }))
-vi.mock('#scripts/run/run-prrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-prrun-resume', () => ({
 	run_prrun_resume: { resume_token: async () => undefined },
 }))
 

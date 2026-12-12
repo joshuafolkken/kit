@@ -1,6 +1,6 @@
 import { git_command } from '#scripts/git/git-command'
 import { run_hold } from '#scripts/run/hold/run-hold'
-import { PROCESS_NONE } from '#scripts/run/run-liveness'
+import { PROCESS_NONE } from '#scripts/run/liveness/run-liveness'
 import { lane_await } from './lane-await'
 import { lane_handed_child } from './lane-handed-child'
 import type { LaneInfo } from './lane-registry'

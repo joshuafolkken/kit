@@ -35,8 +35,12 @@ vi.mock(import('#scripts/gate/since-green'), async (original) => {
 vi.mock('#scripts/gate/tree-verdict', () => ({
 	tree_verdict: { read: vi.fn(), record: vi.fn(), record_path: (): string => 'unused-record' },
 }))
+// The reuse of a green stage record is `lint-related-reuse.test.ts`'s; here every stage runs.
+vi.mock('./eslint-reuse', () => ({
+	eslint_reuse: { reusing_stage: vi.fn(async (run: () => Promise<unknown>) => await run()) },
+}))
 vi.mock('#scripts/gate/structural-checks', () => ({
-	structural_checks: { run_structural: vi.fn(async () => 0) },
+	structural_checks: { run_structural: vi.fn(async () => 0), is_due: vi.fn(() => true) },
 }))
 vi.mock('#scripts/document/document-checks', () => ({
 	document_checks: { check_files: vi.fn(() => 0) },

@@ -67,24 +67,26 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// Reproducing the original: one scene an event, the audit and its closing list. Crossed the 4096
 	// block with each stage's scope (work tree only; what lands on main), under the user's standing
 	// permission to raise rather than trim (2026-11-29).
-	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 8192 },
+	// The theme authors' skill, shipped as the josh-theme plugin (S8).
+	{ path: '.claude-theme/skills/board-theme-author/SKILL.md', bytes: 8192 },
+	{ path: '.claude-theme/skills/board-theme-author/theme-fidelity.md', bytes: 8192 },
 	// An effect's time, motion and frame rate (the user's rules, 2026-12-05). Crossed the 4096 block
 	// with periods of an effect's own (`next_change`) and the boundary rules, its checking split out.
-	{ path: '.claude/skills/board-theme/theme-motion.md', bytes: 8192 },
+	{ path: '.claude-theme/skills/board-theme-author/theme-motion.md', bytes: 8192 },
 	// Checking and reporting a motion change, split out of theme-motion.md (2026-12-06).
 	{ path: '.claude/skills/board-theme/theme-motion-check.md', bytes: 4096 },
 	// The finish stage's rules: wording, reading time, placing, working (the user's, 2026-11-29).
-	{ path: '.claude/skills/board-theme/theme-finish.md', bytes: 4096 },
+	{ path: '.claude-theme/skills/board-theme-author/theme-finish.md', bytes: 4096 },
 	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917). The rules,
 	// the sound and the video file each crossed a block when the sentences shortened to make room
 	// for the session's rules went back to their wording: the user authorised raising the skill's
 	// ceilings rather than trimming (2026-11-29, as relayed to the producing agent).
-	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 12_288 },
+	{ path: '.claude-theme/skills/board-theme-author/theme-rules.md', bytes: 12_288 },
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
-	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 12_288 },
+	{ path: '.claude-theme/skills/board-theme-author/theme-sound.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
-	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
+	{ path: '.claude-theme/skills/board-theme-author/theme-video.md', bytes: 8192 },
 	// Crossed the 4096 block with demo mode's switches, the served page's FPS entry and the colour of a
 	// new mark (2026-12-06), raised one block per `residency.md` → "at-ceiling".
 	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 8192 },
@@ -110,6 +112,7 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `issue:consolidate`'s usage section (joshuafolkken/kit#6609) crossed the 57344 block.
 	// `session:resume`'s usage section (joshuafolkken/kit#9076) crossed the 61440 block.
 	// `producer:brief`'s `--owns` / `--others` (2026-12-05, no-filing F28) crossed the 65536 block.
+	// `measure:weekly`'s usage section (joshuafolkken/kit#9568) crossed the 65536 block.
 	{ path: 'docs/josh-commands-automation.md', bytes: 69_632 },
 	// The run reference crossed a block in eleven lanes (joshuafolkken/kit#4775 …
 	// joshuafolkken/kit#6540), so joshuafolkken/kit#6676 split its board, lane and session commands
@@ -117,7 +120,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The drive's own `run:stalled` retry under `run:add --retry` (joshuafolkken/kit#7076) crossed the 53248 block.
 	// `run:park`'s required `--outcome` in its example (joshuafolkken/kit#7850) crossed the 57344 block.
 	// `run:add --retry --withdrawn` (joshuafolkken/kit#8619) crossed the 61440 block.
-	{ path: 'docs/josh-commands-run.md', bytes: 65_536 },
+	// `run:park`'s design-consultation refusal (joshuafolkken/kit#9546) crossed the 65536 block.
+	{ path: 'docs/josh-commands-run.md', bytes: 69_632 },
 	// The finished rows' icons, `⏩` already done among them (joshuafolkken/kit#7095), crossed the 20480 block.
 	// The parked row's next action from `run:park --outcome` (joshuafolkken/kit#7850) crossed the 24576 block.
 	// `run:board --timing` (joshuafolkken/kit#7929) crossed the 28672 block.
@@ -160,7 +164,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'docs/josh-commands.md', bytes: 81_920 },
 	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block.
 	{ path: 'docs/labels-and-run-states.md', bytes: 12_288 },
-	{ path: 'prompts/coding-standards.md', bytes: 4096 },
+	// Crossed the 4096 block with the scripts/tools distribution boundary and its per-pair sources
+	// (joshuafolkken/kit#9555).
+	{ path: 'prompts/coding-standards.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/file-edits.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/gh-rest.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/glossary.md', bytes: 4096 },
@@ -174,10 +180,11 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/collaboration-workflow/issue-template.en.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/issue-template.md', bytes: 24_576 },
 	{ path: 'prompts/collaboration-workflow/lane-instructions.md', bytes: 4096 },
-	{ path: 'prompts/collaboration-workflow/measurement.md', bytes: 4096 },
+	// The standing weekly measurement Issue's section (joshuafolkken/kit#9568) crossed the 4096 block.
+	{ path: 'prompts/collaboration-workflow/measurement.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/operating-rules.md', bytes: 12_288 },
-	{ path: 'prompts/collaboration-workflow/output-bounds.md', bytes: 4096 },
+	{ path: 'prompts/collaboration-workflow/output-bounds.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/overview.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/plan-comment.md', bytes: 4096 },
 	// #7854: concise-reply's hand-back and recommendation lines, durable-rules' guard line.

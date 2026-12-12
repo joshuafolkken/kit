@@ -3,7 +3,6 @@ import { firing_point } from './firing-point'
 
 describe('firing_point.classify', () => {
 	it('matches a hook-deliverable tool call name', () => {
-		expect(firing_point.classify('AskUserQuestion')).toBe('delivered')
 		expect(firing_point.classify('Bash')).toBe('delivered')
 	})
 
@@ -22,9 +21,13 @@ describe('firing_point.classify', () => {
 		expect(firing_point.classify('Stop')).toBe('delivered')
 	})
 
-	it('reports a real but undeliverable tool as a mismatch', () => {
-		expect(firing_point.classify('WebSearch')).toBe('not-delivered')
-	})
+	// joshuafolkken/kit#9581: no row binds on the interactive ask any more, so the matcher dropped it.
+	it.each([['WebSearch'], ['AskUserQuestion']])(
+		'reports the real but undeliverable %s as a mismatch',
+		(name) => {
+			expect(firing_point.classify(name)).toBe('not-delivered')
+		},
+	)
 
 	it('reports a name that is not a tool call at all as not in the table', () => {
 		expect(firing_point.classify('SomethingMadeUp')).toBe('unknown')

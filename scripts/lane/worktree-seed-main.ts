@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { run_board_serve_bundle } from '#scripts/run/board/run-board-serve-bundle'
+import { run_board_serve_bundle } from '#scripts/run/board/serve/run-board-serve-bundle'
 import { worktree_seed } from './worktree-seed'
 
 // The `josh worktree:seed` entry: warm the current worktree from the main checkout, install and build

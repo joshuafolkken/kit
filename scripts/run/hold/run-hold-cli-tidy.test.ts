@@ -1,8 +1,8 @@
 import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
-import { run_maintenance } from '#scripts/run/run-maintenance'
-import { run_preflight } from '#scripts/run/run-preflight'
+import { run_maintenance } from '#scripts/run/hold/run-maintenance'
+import { run_preflight } from '#scripts/run/preflight/run-preflight'
 import { run_ship_lap } from '#scripts/run/ship/run-ship-lap'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,12 +15,12 @@ vi.mock('#scripts/git/git-command', () => ({
 	git_command: { git_directories: vi.fn(), status: vi.fn() },
 }))
 
-vi.mock('#scripts/run/run-preflight', () => ({
+vi.mock('#scripts/run/preflight/run-preflight', () => ({
 	run_preflight: { CLEAN_VERDICT: 'clean', check: vi.fn() },
 }))
 
-vi.mock('#scripts/run/run-maintenance', () => ({ run_maintenance: { sweep: vi.fn() } }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/hold/run-maintenance', () => ({ run_maintenance: { sweep: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 vi.mock('#scripts/lane/lane-registry', () => ({ lane_registry: { find_open_lane: vi.fn() } }))
 
 const sweep = vi.mocked(run_maintenance.sweep)

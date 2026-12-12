@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
-import { run_step_section } from '#scripts/run/run-step-section'
+import { run_step_section } from '#scripts/run/step/run-step-section'
 import { run_pause, type PauseRequest, type PauseResult, type StepReport } from './run-pause'
 
 // `josh run:pause <M> --for <N>` — the argument parsing and the report around `run-pause.ts`. One
@@ -11,7 +11,6 @@ import { run_pause, type PauseRequest, type PauseResult, type StepReport } from 
 // pause" once per session (joshuafolkken/kit#5842), the section the paused run follows.
 
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const USAGE = 'Usage: josh run:pause <issue> --for <prerequisite>'
 const OPTIONS = { for: { type: 'string' } } as const
 
@@ -69,6 +68,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_pause_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_pause_cli }

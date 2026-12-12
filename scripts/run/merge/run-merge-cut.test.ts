@@ -17,7 +17,7 @@ vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 		read_label_names: vi.fn(),
 	},
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 vi.mock('./run-merge-ship', () => ({ run_merge_ship: { cause: vi.fn() } }))
 
 const { run_merge_steps } = await import('./run-merge-steps')

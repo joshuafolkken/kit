@@ -5,8 +5,8 @@ import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { session_cite } from '#scripts/issue/session-cite'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import { run_investigation_record } from '#scripts/run/run-investigation-record'
-import { run_label } from '#scripts/run/run-label'
+import { run_label } from '#scripts/run/label/run-label'
+import { run_investigation_record } from '#scripts/run/ship/run-investigation-record'
 import { lane_close, type CloseKind } from './lane-close'
 import { lane_preserve, type KeptWork } from './lane-preserve'
 import { lane_reap } from './lane-reap'
@@ -103,7 +103,7 @@ async function note_issue(
 	const { by, is_closed, reason } = withdrawal
 	const is_noted = await git_gh_issue_write.issue_try_comment(
 		issue,
-		lane_withdraw_prose.comment(by, is_closed, reason),
+		lane_withdraw_prose.comment(by, is_closed, reason, issue),
 	)
 
 	if (stash !== undefined) {

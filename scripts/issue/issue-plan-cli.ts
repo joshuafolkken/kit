@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 import { fileURLToPath } from 'node:url'
+import { design_consultation } from '#scripts/agent/design-consultation'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { issue_body_or_comment } from '#scripts/issue/issue-body-or-comment'
 import { PLANNED_LABEL } from '#scripts/issue/issue-labels'
@@ -47,8 +48,9 @@ const OPTIONS = {
 } as const
 
 // The plan is read last, from the path the flags named; an empty plan refuses like a missing one. A
-// plan without its existing-consumers section throws its refusal, printed as-is like a read failure,
-// before any write (`plan-consumers-section.ts`).
+// plan without its existing-consumers section, or weighing approaches with no design consultation,
+// throws its refusal, printed as-is like a read failure, before any write
+// (`plan-consumers-section.ts`, `design-consultation.ts`).
 function with_plan(
 	flags: Omit<PlanRequest, 'plan'>,
 	file_path: string | undefined,
@@ -57,11 +59,12 @@ function with_plan(
 	const plan = cli_body.read_file_or_stdin(file_path)
 
 	if (plan.trim().length === 0) return undefined
-	const refusal = plan_consumers_section.refusal_of(plan)
+	const refusal =
+		plan_consumers_section.refusal_of(plan) ?? design_consultation.refusal_of('plan', plan)
 
 	if (refusal !== undefined) throw new Error(refusal)
 
-	return { ...flags, plan }
+	return { ...flags, plan: design_consultation.marked('plan', plan) }
 }
 
 // An optional string flag, trimmed; given blank it is `''`, which the caller refuses.

@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -18,6 +18,8 @@ const LEGACY_WORKER: AgentProfile = { ...DEFAULT_PROFILES.worker, model: LEGACY_
 const OUTDATED = 'Claude Code 2.1.156 cannot run claude-opus-5-5'
 const SONNET = 'claude-sonnet-5-5'
 const HAIKU = 'claude-haiku-5-5'
+const GIT = '.git'
+const HAIKU_LABEL = 'worker:haiku'
 const SHIP_ARGS: ReadonlyArray<string> = [
 	'-p',
 	'--verbose',
@@ -62,6 +64,21 @@ function worker_directory(): string {
 	return directory
 }
 
+// A linked work tree of `main` whose own `josh.worker` names a consultation model the check refuses.
+function linked_lane(main: string): string {
+	const git_directory = path.join(main, GIT, 'worktrees', 'lane')
+	const lane = make_directory('agent-argv-lane-')
+	const fable = { name: 'fable', model: 'claude-fable-5-2', effort: 'high', when: 'Design' }
+	const worker = { default: 'fable', profiles: [fable] }
+
+	mkdirSync(git_directory, { recursive: true })
+	writeFileSync(path.join(git_directory, 'commondir'), '../..\n')
+	writeFileSync(path.join(lane, GIT), `gitdir: ${git_directory}\n`)
+	writeFileSync(path.join(lane, PACKAGE_JSON), JSON.stringify({ josh: { worker } }))
+
+	return lane
+}
+
 // joshuafolkken/kit#7354: `josh.worker` caps the ship phase; without it the launch is byte-identical.
 describe('the ship phase under josh.worker', () => {
 	it('keeps the ship model, effort and argv unchanged and reads no labels without the setting', async () => {
@@ -74,7 +91,7 @@ describe('the ship phase under josh.worker', () => {
 	})
 
 	it('relaunches the ship phase on the weaker profile the Issue label selects', async () => {
-		const built = await ship_argv(worker_directory(), async () => ['worker:haiku'])
+		const built = await ship_argv(worker_directory(), async () => [HAIKU_LABEL])
 
 		expect(built).toMatchObject({ kind: 'argv', profile: { model: HAIKU, effort: 'low' } })
 		expect(built.kind === 'argv' && built.argv.args).toContain(HAIKU)
@@ -84,6 +101,13 @@ describe('the ship phase under josh.worker', () => {
 		const built = await ship_argv(worker_directory(), async () => await undefined)
 
 		expect(built).toMatchObject({ kind: 'rejected' })
+	})
+
+	// joshuafolkken/kit#9576: the ship-stop relaunch reads the setting where the dispatch reads it.
+	it('reads the main work tree’s setting past a lane setting the check refuses', async () => {
+		const built = await ship_argv(linked_lane(worker_directory()), async () => [HAIKU_LABEL])
+
+		expect(built).toMatchObject({ kind: 'argv', profile: { model: HAIKU, effort: 'low' } })
 	})
 })
 
@@ -118,12 +142,13 @@ describe('a stored lane profile across a cut', () => {
 
 // joshuafolkken/kit#3926: a verification round builds under its own reviewer profile.
 describe('a review round', () => {
-	it.each(['low', 'medium'])('launches the model selected for a %s first round', (level) => {
+	// joshuafolkken/kit#9567: every level's first round launches the reviewer's model.
+	it.each(['low', 'medium'])('launches the reviewer model for a %s first round', (level) => {
 		check.mockReturnValue({ kind: 'ready' })
 		const built = agent_argv.review_in(`${level} — review the brief`, 1, LANE, {
 			JOSH_AGENT_PROVIDER: 'anthropic',
 		})
-		const model = level === 'low' ? SONNET : DEFAULT_PROFILES.reviewer.model
+		const { model } = DEFAULT_PROFILES.reviewer
 
 		expect(built).toMatchObject({ kind: 'argv', profile: { model } })
 		expect(built.kind === 'argv' && built.argv.args).toContain(model)

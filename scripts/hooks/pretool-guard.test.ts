@@ -19,11 +19,11 @@ vi.mock('#scripts/hooks/lane-plan-guard', () => ({
 	lane_plan_guard: { reason: vi.fn().mockReturnValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-watcher-hook', () => ({
+vi.mock('#scripts/run/watcher/run-watcher-hook', () => ({
 	run_watcher_hook: { watcher_hook_reason: vi.fn().mockResolvedValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-parent-cut-hook', () => ({
+vi.mock('#scripts/run/cut/run-parent-cut-hook', () => ({
 	run_parent_cut_hook: {
 		current_state: vi.fn(),
 		parent_cut_reason: vi.fn().mockResolvedValue(undefined),
@@ -41,9 +41,9 @@ vi.mock('#scripts/lane/lane-phase', () => ({
 
 const { lane_phase } = await import('#scripts/lane/lane-phase')
 const mark_implement = vi.mocked(lane_phase.mark_implement)
-const { run_watcher_hook } = await import('#scripts/run/run-watcher-hook')
+const { run_watcher_hook } = await import('#scripts/run/watcher/run-watcher-hook')
 const watcher_hook_reason = vi.mocked(run_watcher_hook.watcher_hook_reason)
-const { run_parent_cut_hook } = await import('#scripts/run/run-parent-cut-hook')
+const { run_parent_cut_hook } = await import('#scripts/run/cut/run-parent-cut-hook')
 const parent_cut_reason = vi.mocked(run_parent_cut_hook.parent_cut_reason)
 const { lane_plan_guard } = await import('#scripts/hooks/lane-plan-guard')
 const lane_plan_reason = vi.mocked(lane_plan_guard.reason)
@@ -152,7 +152,10 @@ describe('pretool_outcome', () => {
 			const payload = edit_payload_with_transcript()
 			const asynchronous = await pretool_outcome_async(payload)
 
-			expect(pretool_outcome(payload).reason).toContain(agent_session_role.scope_line())
+			// joshuafolkken/kit#9520: the refusal carries the no-filing procedure on every turn.
+			expect(pretool_outcome(payload).reason).toContain(
+				agent_session_role.scope_line(undefined, undefined, true),
+			)
 			expect(asynchronous.reason).toBe(pretool_outcome(payload).reason)
 		},
 	)

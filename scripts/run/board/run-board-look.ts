@@ -1,8 +1,8 @@
 import { run_board_icons, type Icons } from './run-board-icons'
-import { run_board_serve, type Surface, type Watch } from './run-board-serve'
-import { run_board_serve_option, type ServeOptions } from './run-board-serve-option'
-import { run_board_sound_option } from './run-board-sound-option'
-import { run_board_theme, type Theme } from './run-board-theme'
+import { run_board_serve, type Surface, type Watch } from './serve/run-board-serve'
+import { run_board_serve_option, type ServeOptions } from './serve/run-board-serve-option'
+import { run_board_sound_option } from './sound/run-board-sound-option'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
 
 // What a board a person sees is drawn with: its theme, its icons (`run-board-icons.ts`) and the
 // launch's sound, none where the saved switch decides (`run-board-sound-option.ts`) — read off
@@ -37,8 +37,8 @@ const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const SERVED_NOTICE = 'run:board is served at'
 
-// `--chat` and `--every` never take the theme or the icons, so a `JOSH_BOARD_THEME` or a
-// `JOSH_BOARD_ICONS` naming none never refuses them.
+// `--chat` and `--every` never take the theme or the icons, so a `JOSH_BOARD_ICONS` naming none never
+// refuses them, nor a `JOSH_BOARD_THEME` naming none warns on them.
 function theme_environment(argv: ReadonlyArray<string>): NodeJS.ProcessEnv {
 	return argv.some((argument) => PASSED_ON_FLAGS.has(argument)) ? {} : process.env
 }
@@ -54,7 +54,7 @@ function look_of(
 	if (sounded === undefined) return REFUSED
 	const themed = run_board_theme.choose(sounded.argv, environment)
 
-	if (themed === undefined) return { refusal: run_board_theme.refusal(sounded.argv, environment) }
+	if (themed === undefined) return REFUSED
 	const drawn = run_board_icons.choose(themed.argv, environment, themed.theme)
 
 	if (drawn === undefined) return { refusal: run_board_icons.refusal(themed.argv, environment) }

@@ -42,6 +42,32 @@ describe('lane_transcript_calls.parse — head', () => {
 	})
 })
 
+describe('lane_transcript_calls.parse — input key', () => {
+	const command = 'git status'
+
+	it('keys identical inputs alike and an input with an added argument apart', () => {
+		const raw = [
+			use_line('a', { command }),
+			use_line('b', { command }),
+			use_line('c', { command, run_in_background: false }),
+		]
+		const keys = lane_transcript_calls.parse(SOURCE, raw.join('\n')).map((call) => call.input_key)
+
+		expect(keys[0]).toBe(keys[1])
+		expect(keys[2]).not.toBe(keys[0])
+	})
+
+	it('keys a re-issue that differs only in description or timeout alike', () => {
+		const raw = [
+			use_line('a', { command, description: 'Show status' }),
+			use_line('b', { command, description: 'Show the tree status', timeout: 60_000 }),
+		]
+		const keys = lane_transcript_calls.parse(SOURCE, raw.join('\n')).map((call) => call.input_key)
+
+		expect(keys[0]).toBe(keys[1])
+	})
+})
+
 describe('lane_transcript_calls.parse — timing', () => {
 	it('times a foreground call as the gap from its use line to its result line', () => {
 		const command = 'pnpm josh lint:related'
@@ -60,6 +86,7 @@ describe('lane_transcript_calls.parse — timing', () => {
 				output: 'ok',
 				file_path: undefined,
 				head: command,
+				input_key: expect.any(String),
 				is_error: false,
 			},
 		])
@@ -149,6 +176,35 @@ describe('lane_transcript_calls.parse — tolerance', () => {
 		expect(call?.output).toBe('one\n\ntwo')
 		expect(call?.command).toBeUndefined()
 	})
+})
+
+describe('lane_transcript_calls.parse — odd shapes', () => {
+	it('reads a null text part as empty and keeps the parts beside it', () => {
+		const parts: unknown = JSON.parse('[{"text":null},{"text":"two"}]')
+		const raw = [use_line('j', {}), result_line('j', parts)].join('\n')
+		const [call] = lane_transcript_calls.parse(SOURCE, raw)
+
+		expect(call?.output).toBe('\ntwo')
+	})
+
+	it('reads a result whose list holds a non-block item as no output', () => {
+		const raw = [use_line('f', {}), result_line('f', [{ text: 'kept?' }, 7])].join('\n')
+		const [call] = lane_transcript_calls.parse(SOURCE, raw)
+
+		expect(call?.output).toBe('')
+	})
+
+	it('records no call for a non-tool_use block, and a call with no command for a non-object input', () => {
+		const text = { type: 'text', id: 'h', name: 'Bash', input: { command: 'ls' } }
+		const odd = { type: 'tool_use', id: 'i', name: 'Bash', input: 'ls' }
+		const lines = [text, odd].map((block) =>
+			JSON.stringify({ timestamp: START, message: { content: [block] } }),
+		)
+		const calls = lane_transcript_calls.parse(SOURCE, lines.join('\n'))
+
+		expect(calls).toHaveLength(1)
+		expect(calls[0]?.command).toBeUndefined()
+	})
 
 	it('skips a malformed line, a line without a timestamp and a non-message line', () => {
 		const raw = [
@@ -160,5 +216,25 @@ describe('lane_transcript_calls.parse — tolerance', () => {
 		].join('\n')
 
 		expect(lane_transcript_calls.parse(SOURCE, raw)).toHaveLength(1)
+	})
+})
+
+describe('lane_transcript_calls.parse — missing ids', () => {
+	it('records no call for a tool_use without an id, nor a result without a tool_use_id', () => {
+		const use = { type: 'tool_use', name: 'Bash', input: { command: 'ls' } }
+		const result = { type: 'tool_result', content: 'x' }
+		const lines = [use, result].map((block) =>
+			JSON.stringify({ timestamp: START, message: { content: [block] } }),
+		)
+
+		expect(lane_transcript_calls.parse(SOURCE, lines.join('\n'))).toHaveLength(0)
+	})
+
+	it('reads a text part whose text is null or absent as empty', () => {
+		const content: unknown = JSON.parse('[{"text":null},{},{"text":"a"}]')
+		const raw = [use_line('n', {}), result_line('n', content)].join('\n')
+		const [call] = lane_transcript_calls.parse(SOURCE, raw)
+
+		expect(call?.output).toBe('\n\na')
 	})
 })

@@ -1,9 +1,9 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_fresh } from './run-board-fresh'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import type { BoardLayout } from './run-board-layout'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_spot } from './run-board-spot'
 
 // joshuafolkken/kit#3784: the header's third line's time and words are emphasized for about three

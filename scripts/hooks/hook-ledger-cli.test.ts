@@ -7,7 +7,7 @@ import { hook_ledger_cli, type LedgerContext } from './hook-ledger-cli'
 import type { InterruptIssue } from './hook-ledger-issues'
 
 // joshuafolkken/kit#6664: `josh hook:ledger --period 7` prints one row per hook and rule from the
-// ledger's jsonl — its refusals, those the same session's same call later went through, and the
+// ledger's jsonl — its refusals, those the same session then ran unchanged, and the
 // `route:interrupt` Issues naming the rule, `unknown` when that listing could not be read.
 
 const make_directory = temporary_directory('suite')
@@ -109,7 +109,7 @@ describe('hook_ledger_cli.run — the table', () => {
 		const output = await printed(['--period', '7'], context_of(issues))
 
 		expect(output.split('\n')).toStrictEqual([
-			'| hook | rule | refusals | passed later | interrupts |',
+			'| hook | rule | refusals | passed unchanged | interrupts |',
 			'| --- | --- | --- | --- | --- |',
 			`| ${GUARD} | batch | 2 | 1 | 1 |`,
 			`| ${GUARD} | investigation | 1 | 1 | 0 |`,

@@ -86,7 +86,7 @@ beforeEach(() => {
 describe('run_ship_review_steps.round_two_stage — an owed whole-change round', () => {
 	it('briefs the whole change under its own checkpoint, asking no delta decision', async () => {
 		expect(await run_ship_review_steps.round_two_stage(ISSUE)).toHaveProperty('code', 0)
-		expect(commands()).toStrictEqual([WHOLE_BRIEF, ATTEST, `${RECORD} --comment`])
+		expect(commands()).toStrictEqual([WHOLE_BRIEF, ATTEST, RECORD])
 		expect(checkpoints()).toContainEqual(expect.stringContaining('-two-whole-'))
 	})
 

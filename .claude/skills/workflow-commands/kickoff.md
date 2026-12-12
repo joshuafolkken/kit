@@ -32,6 +32,8 @@ the tree (`working-tree-hold.md`).
 epic` writes only the repository it runs in, and the promote arm stops when that repository is not
 checked out here. A third-party owner is Tier C: stop rather than file.
 
+## `kickoff new`
+
 - `kickoff new` or `kickoff new "<title>"`: (0) **Scope assessment** per `split-assessment.md` — one
   deliverable takes the **single-issue path**, several "Split path" below. A `run:handoff`
   child → the directory its prompt names (`prompts/collaboration-workflow/shell-body.md` → "安全な書き方").
@@ -40,11 +42,12 @@ checked out here. A third-party owner is Tier C: stop rather than file.
     "<title>" --body-file .josh/tmp/body.md --over-cap` plus the labels the words typed after `new` name
     ("Words typed after `new`", below; body per `issue-template.md` → "Step 1: Issue 作成テンプレ") —
     its duplicate scan runs first, and a candidate covering the same work stops the run (`SKILL.md` →
-    `issue-scout.md`). Capture `<N>`. (3) Post the plan as `kickoff #<N>` does — its `--planned` sends the Telegram. (4)
+    `issue-scout.md`). Capture `<N>`. (3) Post the plan as `kickoff #<N>` does (`pnpm josh issue:plan <N>
+    --body-file <path> --title "<title>" --planned`) — its `--planned` sends the Telegram. (4)
     **Stop**.
   - Brief with `- 調査済み: はい` (`- Investigated: yes`): no code search, no investigator (`kickoff #<N>`
-    too). Copy its `## 背景` lines into the body and its consumers section into the plan; no size line in
-    the plan (`issue:plan` reads the body's). `Write` both new files in one response.
+    too). Copy its `## 背景` lines into the body as they stand and its consumers section into the plan; no size line in
+    the plan (`issue:plan` reads the body's). `Write` both new files in one response. Rules embedded in the prompt → read no document they come from (`scripts/run/handoff/run-handoff-rules.ts`).
 
 `pnpm josh issue:file` lints the body and applies the classification labels it declares (`issue-template.md` → "`## 背景` 直下の宣言と分類ラベル"; `docs/josh-commands-backlog.md` → `josh issue:file`).
 `issue:file` printed `worker profiles (josh.worker …)` → add `--label worker:<name>`, the weakest whose `when` fits (`docs/josh-commands-backlog.md` → `josh issue:file`).

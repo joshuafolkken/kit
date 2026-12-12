@@ -5,18 +5,21 @@ description: Show a `run:board` look change on the live board's demo mode or as 
 
 # Show and build run:board looks
 
-Kit-only. A theme is a row in `scripts/run/board/run-board-theme-defs.ts` (`THEME_DEFS`: board name,
+Kit-only. A theme is a value (and its aliases) in `scripts/run/board/theme/run-board-theme-names.ts`
+(`THEMES`, `THEME_ALIASES`), a row in `run-board-theme-defs.ts` (`THEME_DEFS`: board name,
 opening line, typing voice, typed end, sound score) and a module the theme host draws
 (`run-board-theme-registry.ts`, `run-board-theme-<value>-*.ts`).
 
+Steps 0, 1, 2 and 4 → the `josh-theme` plugin's [author skill](../../../.claude-theme/skills/board-theme-author/SKILL.md), plus the lines below.
+
 | Read | When |
 |---|---|
-| [What a theme carries](theme-rules.md) | Deciding a theme's items, events, places, timing, names |
-| [Motion](theme-motion.md), [check](theme-motion-check.md) | An effect's time, motion, period or pace; the frame rate |
-| [Sound](theme-sound.md) | Deciding and building its sounds |
-| [From video](theme-video.md) | Finding and measuring the original's look and sound |
-| [Fidelity](theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
-| [Finishing](theme-finish.md) | The finish stage: wording, reading time, placing, working |
+| [What a theme carries](../../../.claude-theme/skills/board-theme-author/theme-rules.md) | Deciding a theme's items, events, places, timing, names |
+| [Motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md), [check](theme-motion-check.md) | An effect's time, motion, period or pace; the frame rate |
+| [Sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md) | Deciding and building its sounds |
+| [From video](../../../.claude-theme/skills/board-theme-author/theme-video.md) | Finding and measuring the original's look and sound |
+| [Fidelity](../../../.claude-theme/skills/board-theme-author/theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
+| [Finishing](../../../.claude-theme/skills/board-theme-author/theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it; viewing from a work tree |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
 | [Serving](serve-design.md) | Serving the board to a remote client (browser, app) |
@@ -26,38 +29,16 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 ## 0. Show the change
 
-- Before proposing or filing a look change, unasked:
-  - It moves → the live board's demo mode, in the work tree that holds the change (step 4).
-  - It does not move → a `printf` command in the reply that prints the frame before and after the
-    change, for the user to paste into a terminal — you cannot see the screen.
-- Base the `printf` on a real colored frame, taken afresh for each proposal, never a hand-drawn board:
-  `FORCE_COLOR=3 pnpm josh run:board --once --theme <theme> > .josh/tmp/scratch/<theme>-frame.ans`.
-- Skip it for a fix that only restores the existing look.
+- Also before filing a look change; the demo mode runs in the work tree that holds the change.
 
 ## 1. Pick the subject
 
 - Candidates: #8384.
-- Decide every item of [what a theme carries](theme-rules.md) → "Checklist" before asking for approval.
-- Names of the work as text on the board → [finishing](theme-finish.md) → "Wording". No asset
-  file and no recorded sound of the work in the repository (#8365, [sound](theme-sound.md)).
-- A logo: an exact copy of the work's logo in the repository is the user's call per theme — ask. A
-  plain mark drawn in characters needs no asking.
+- No asset file and no recorded sound of the work in the repository: #8365.
 
 ## 2. Measure the original
 
-- The study stage ([fidelity](theme-fidelity.md) → "Three stages"): reproduce the original
-  faithfully, stricter than `principles.md` → "reproduce-first": invent no element, shape, motion,
-  value or sound. A degraded copy is not acceptable ([fidelity](theme-fidelity.md) → "Inspired by
-  the original").
-- An addition of our own → none: such touches are the user's, in the finish stage.
-- Find and read the original yourself from video: [from video](theme-video.md). Do not ask the user
-  for timestamps or screenshots.
-- Write down colors (hex), characters, speeds and the order of motion. Keep only the numbers.
-- What you could not confirm on a frame is written "unconfirmed", never filled from memory.
-- Copy the text, order, colors and layout an image shows as they are. Report what you filled in from
-  memory or invention.
-- A terminal draws no true curve: line characters are smooth but thin, blocks bold but square — let
-  the user compare both.
+- The study stage is stricter than `principles.md` → "reproduce-first".
 
 ## 3. Build it in kit
 
@@ -67,10 +48,10 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - An Issue → the usual lanes.
 - Decide yourself how what you found maps to IDLE / PROGRESS / ROW / NOTICE / OPENING / ENDING and
   the ground look, and build. The user reviews the result, not a menu of options.
-- Time, motion, periods and paces: [motion](theme-motion.md).
-- Name each part's source in its code comment: [from video](theme-video.md) → "Catalogue".
+- Time, motion, periods and paces: [motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md).
+- Name each part's source in its code comment: [from video](../../../.claude-theme/skills/board-theme-author/theme-video.md) → "Catalogue".
 - Place every part by kit's layout and check it on real bases: [wiring](theme-wiring.md).
-- Sound: decide it by waveform values ([sound](theme-sound.md)).
+- Sound: decide it by waveform values ([sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md)).
 
 ## 4. Show it
 
@@ -116,13 +97,13 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Both cases: the 0-hit search, the correspondence table, the golden replay and the motion test
   below.
 - Before handing the branch over → search the theme's sources, tests and goldens for every name on
-  the replace list ([finishing](theme-finish.md) → "Wording"), letter-spaced forms too → 0 hits. A
+  the replace list ([finishing](../../../.claude-theme/skills/board-theme-author/theme-finish.md) → "Wording"), letter-spaced forms too → 0 hits. A
   name kept on the user's decision → list it with the reason.
 - The Issue body and the PR body carry a correspondence table:
   - words replaced (original → now);
   - effects and sounds changed from the original;
   - words kept on the user's decision, each with its reason;
-  - sounds ([sound](theme-sound.md) → "The original's sound"): a sound effect "synthesised from
+  - sounds ([sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md) → "The original's sound"): a sound effect "synthesised from
     measured values, no recording"; a tune "original's note sequence → arranged".
 - Found but not started in the session → out of the brief; list it in the reply for the user.
 - The brief carries the decided numbers and the existing behavior that must not change, and lists

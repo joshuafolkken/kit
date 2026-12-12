@@ -1,7 +1,7 @@
 import { lane_await } from '#scripts/lane/lane-await'
 import { lane_process_table, type TableRead } from '#scripts/lane/lane-process-table'
 import { lane_snapshot_trace } from '#scripts/lane/lane-snapshot-trace'
-import { PROCESS_ALIVE } from '#scripts/run/run-liveness'
+import { PROCESS_ALIVE } from '#scripts/run/liveness/run-liveness'
 import { backlog_arrival_added, type EventReader, type TickReader } from './backlog-arrival-added'
 
 // What one `backlog:drive` tick reads once and shares (joshuafolkken/kit#7016): the process table every

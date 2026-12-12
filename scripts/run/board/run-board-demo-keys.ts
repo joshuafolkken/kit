@@ -1,11 +1,11 @@
-import { run_board_theme_host_sample, type DemoKey } from './run-board-theme-host-sample'
-import type { PartName } from './run-board-theme-host-types'
+import { run_board_theme_host_sample, type DemoKey } from './theme/host/run-board-theme-host-sample'
+import type { PartName } from './theme/host/run-board-theme-host-types'
 
 // Demo mode's keys on a live board (joshuafolkken/kit#8917, Issue 4-4), read by the keys that play them
 // (`run-board-theme-keys.ts`) and by the footer that names them (`run-board-demo-footer.ts`): `/` enters
 // and leaves it, `s` `a` `d` `w` play the demo's IDLE, PROGRESS, ROW and NOTICE, `q` and `e` the opening
-// and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_run.THEME_VALUES`:
-// the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
+// and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_defs.THEME_VALUES`:
+// `0` none, then `WORK_KEYS` in order. `f` switches the effects' motion between ticks off and on
 // (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
 // frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too.
 
@@ -14,7 +14,11 @@ const SMOOTH_KEY = 'f'
 const SMOOTH_NAME = 'SMOOTH'
 const CEILING_KEY = 'c'
 const CEILING_NAME = 'FPS'
-const THEME_KEYS = '0123456789y'
+// joshuafolkken/kit#45: the works' keys, one per place among the shown works in order — kept in this
+// one string, so a key is changed here alone; a work past its last key has none.
+const WORK_KEYS = '123456789tyuiopghjklbnm,.'
+// `0` picks no theme, the first value.
+const THEME_KEYS = `0${WORK_KEYS}`
 const EVENT_OF_KEY: ReadonlyMap<string, DemoKey> = new Map([
 	['s', 'i'],
 	['a', 'p'],
@@ -56,6 +60,11 @@ function theme_index(key: string): number | undefined {
 	return index === -1 ? undefined : index
 }
 
+// The works that have a key, in order: those past the last key are left out.
+function keyed<Value>(values: ReadonlyArray<Value>): ReadonlyArray<Value> {
+	return values.slice(0, THEME_KEYS.length)
+}
+
 const run_board_demo_keys = {
 	CEILING_KEY,
 	CEILING_NAME,
@@ -67,6 +76,7 @@ const run_board_demo_keys = {
 	THEME_KEYS,
 	effect_name,
 	key_name,
+	keyed,
 	theme_index,
 }
 

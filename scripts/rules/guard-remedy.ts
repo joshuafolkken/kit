@@ -31,13 +31,14 @@ const HOLD_RELEASE = 'the hook releases the hold itself; it blocks only when tha
 const FILING_OFFER = 'the filing needs a title and a body only the model can write'
 const LANE_STOP_PARK =
 	'the reason, options and recommendation are known only to the model that stopped'
+const LANE_INDEX =
+	'the hook judges a finished reply; resolving the conflict and continuing is the model’s work'
 const CONCISE_REPLY = 'the shorter reply is prose only the model can write'
 const REPLY_CLOSE =
 	'whether anything is left, and what, is known only to the model that did the work'
 const DEFERRAL_OWNER =
 	'which Issue owns the deferral, or why it is not tracked, is the model’s call'
 const NARROW_ENOUGH = 'which reading is narrow enough to keep is the author’s call'
-const BODY_TO_FILE = 'the body moves to a file the call does not name'
 
 function rewrite(): GuardRemedy {
 	return { remedy: 'rewrite', why: REWRITTEN }
@@ -59,7 +60,6 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'shell-body': judgment(
 		"which part of the body the shell was meant to expand is the author's, not the hook's",
 	),
-	'raw-field-body': judgment(BODY_TO_FILE),
 	'credential-body': judgment(
 		'which text is the credential, and what replaces it, is the author’s',
 	),
@@ -70,7 +70,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	// A standalone `gh issue comment <N> --body-file <path>` run as `pnpm josh issue:comment`; an inline
 	// `--body` is refused, since `issue:comment` trims it and expands `\n` (joshuafolkken/kit#7330).
 	'direct-issue-comment': rewrite(),
-	'direct-issue-read': rewrite(), // a standalone `gh issue view <N>` run as `pnpm josh issue:read <N>`
+	'direct-issue-read': rewrite(), // a `gh issue view <N>` (flags, `cd` lead, loop) run as `pnpm josh issue:read <N>…`
 	'direct-git-status': judgment(
 		'the refusal is spent once per run and its reissue passes, so a rewrite saves at most one ' +
 			'round trip while trading the long-format listing the call asked for for porcelain',
@@ -88,17 +88,14 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'poll-loop': judgment(ANOTHER_COMMAND),
 	'poll-loop-child': judgment(ANOTHER_COMMAND),
 	'lane-park': judgment(ANOTHER_COMMAND),
-	'lane-split-park': judgment(ANOTHER_COMMAND),
-	'lane-interactive-ask': judgment(ANOTHER_COMMAND),
-	'agent-model': judgment("which model fits the unit is the author's call"),
-	'investigator-foreground': judgment('which reads go beside the dispatch is the author’s call'),
+	'agent-model': rewrite(), // a `general-purpose` dispatch given the routine `sonnet` model
+	'investigator-foreground': rewrite(), // an `investigator` given `run_in_background: false`
 	'consultation-investigation': judgment(NARROW_ENOUGH),
 	'consultation-investigation-codex': judgment(NARROW_ENOUGH),
 	'consultation-handoff': judgment(ANOTHER_COMMAND),
 	'lane-carry-conflict': judgment(ANOTHER_COMMAND),
-	'lane-switch-main': judgment(ANOTHER_COMMAND),
 	'lane-direct-tool': rewrite(), // a one-command line behind `pnpm josh reserved-run <weight> --`
-	'lane-spilled-read': judgment(ANOTHER_COMMAND),
+	'lane-spilled-read': rewrite(), // a lane child's spilled-result `Read` given a `limit`
 	'timed-rerun': judgment(ANOTHER_COMMAND),
 	'oracle-consulted': judgment(ANOTHER_COMMAND),
 	'test-declared': judgment(ANOTHER_COMMAND),
@@ -123,10 +120,12 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'stop-notify': judgment(STOP_NOTIFY),
 	'filing-offer': judgment(FILING_OFFER),
 	'lane-stop-park': judgment(LANE_STOP_PARK),
+	'lane-index': judgment(LANE_INDEX),
 	'deferral-owner': judgment(DEFERRAL_OWNER),
 	'hold-release': judgment(HOLD_RELEASE),
 	'concise-reply': judgment(CONCISE_REPLY),
 	'reply-close': judgment(REPLY_CLOSE),
+	'design-consultation': judgment('the question the design unit weighs is the model’s to write'),
 }
 
 // A row family shares one class: `oracle-consulted:pkg:scout` is an `oracle-consulted` row.

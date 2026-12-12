@@ -28,7 +28,7 @@ vi.mock('#scripts/notify/telegram-notify', () => ({ telegram_notify: { confirm: 
 vi.mock('#scripts/run/event/run-event-stream-emit', () => ({
 	run_event_stream_emit: { emit: emit_mock, current_events: events_mock },
 }))
-vi.mock('#scripts/run/run-ending', async () => {
+vi.mock('#scripts/run/ending/run-ending', async () => {
 	const { agent_exit_record } = await import('#scripts/agent/agent-exit-record')
 
 	return {

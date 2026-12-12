@@ -10,9 +10,9 @@ import { run_board_read } from './run-board-read'
 import { run_board_read_fixture } from './run-board-read-fixture'
 import type { StallProbes } from './run-board-stall'
 import type { DrawKind, DrawTimer } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
 import { run_board_timing } from './run-board-timing'
 import { run_board_type_rows } from './run-board-type-rows'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#7929: `run:board --timing` says what the first board waited on, phase by phase.
 

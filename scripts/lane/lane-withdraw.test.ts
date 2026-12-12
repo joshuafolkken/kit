@@ -7,8 +7,8 @@ import { issue_state_cli, type StateRead } from '#scripts/issue/issue-state-cli'
 import { session_language } from '#scripts/josh/session-language'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import { run_investigation_record } from '#scripts/run/run-investigation-record'
-import { run_label } from '#scripts/run/run-label'
+import { run_label } from '#scripts/run/label/run-label'
+import { run_investigation_record } from '#scripts/run/ship/run-investigation-record'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_close, type CloseOutcome } from './lane-close'
 import { lane_preserve } from './lane-preserve'
@@ -152,6 +152,10 @@ describe('lane_withdraw.withdraw — the issue stays open', () => {
 
 		expect(try_comment).toHaveBeenCalledWith(ISSUE, expect.stringContaining(STAYS_OPEN))
 		expect(try_comment).toHaveBeenCalledWith(ISSUE, expect.stringContaining('next run'))
+		expect(try_comment).toHaveBeenCalledWith(
+			ISSUE,
+			expect.stringContaining(`pnpm josh run:add ${ISSUE} --retry`),
+		)
 		expect(lane_withdraw.describe(outcome, ISSUE)).toContain('The Issue stays open')
 	})
 })

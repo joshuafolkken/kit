@@ -3,7 +3,7 @@ import { run_board_look, type BoardLook, type LookChoice } from './run-board-loo
 
 const { start } = vi.hoisted(() => ({ start: vi.fn() }))
 
-vi.mock('./run-board-serve', () => ({ run_board_serve: { start } }))
+vi.mock('./serve/run-board-serve', () => ({ run_board_serve: { start } }))
 
 const { choice_of, draw_chosen } = run_board_look
 const PORT = 7373
@@ -45,10 +45,12 @@ describe('run_board_look.choice_of', () => {
 		expect(choice_of(['--serve', 'nope'])).toStrictEqual({ refusal: '' })
 	})
 
-	it('names the variable that names no theme', () => {
+	it('draws no theme where the variable names none, warning on stderr', () => {
 		vi.stubEnv('JOSH_BOARD_THEME', 'nope')
+		const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
 
-		expect(choice_of(['--once'])).toMatchObject({ refusal: expect.stringContaining('nope') })
+		expect(chosen(['--once']).look.theme).toBeUndefined()
+		expect(write).toHaveBeenCalledWith(expect.stringContaining('install josh-theme-nope'))
 	})
 
 	it('never reads the theme variable for `--chat` or `--every`', () => {

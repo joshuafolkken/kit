@@ -1,7 +1,10 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import type { HookContext } from '#scripts/hooks/hook-context'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { delivered_rules } from './delivered-rules'
 import { lane_spilled_read } from './lane-spilled-read'
@@ -15,6 +18,8 @@ const SPILLED =
 	'/Users/someone/.claude/projects/-Users-someone-kit-lanes-5040/session/tool-results/b3mcr32i7.txt'
 const SOURCE = '/Users/someone/kit/scripts/rules/delivered-rules.ts'
 const PAGE = 40
+const SPILL_LINE_BYTES = 100
+const SPILL_LINES = 200
 const is_lane_child: HookContext = hook_context_fixture.of('/lanes/5040', {})
 const is_not_lane_child: HookContext = hook_context_fixture.of('/person', {})
 
@@ -81,5 +86,44 @@ describe('the row rule:value scores', () => {
 	it('hands over the narrowed read in its refusal', () => {
 		expect(lane_spilled_read.LANE_SPILLED_READ_REASON).toContain('grep -n')
 		expect(lane_spilled_read.LANE_SPILLED_READ_REASON).toContain('sed -n')
+	})
+})
+
+// joshuafolkken/kit#9535: the whole read is given a `limit` in place of the refusal.
+const SPILL_DIRECTORY = path.join(
+	temporary_directory('suite')('lane-spilled-read-'),
+	'tool-results',
+)
+const SPILL_LINE = `${'x'.repeat(SPILL_LINE_BYTES - 1)}\n`
+
+function spill_on_disk(): string {
+	mkdirSync(SPILL_DIRECTORY, { recursive: true })
+	const target = path.join(SPILL_DIRECTORY, 'b3mcr32i7.txt')
+
+	writeFileSync(target, SPILL_LINE.repeat(SPILL_LINES))
+
+	return target
+}
+
+function no_tail(): string {
+	return ''
+}
+
+describe('lane_spilled_read.spilled_read_input — the rewrite', () => {
+	it("gives a lane child's whole Read of a spilled result the lines that fit in 4 KB", () => {
+		const target = spill_on_disk()
+		const limit = Math.floor(lane_spilled_read.SPILL_READ_BYTES / SPILL_LINE_BYTES)
+		const rewritten = lane_spilled_read.spilled_read_input(read_of(target), no_tail, is_lane_child)
+
+		expect(rewritten).toStrictEqual({ file_path: target, limit })
+	})
+
+	it.each([
+		['a paginated Read in a lane child', { limit: PAGE }, is_lane_child],
+		['a whole Read outside a lane child', {}, is_not_lane_child],
+	])('leaves %s', (_label, page, context) => {
+		const call = read_of(spill_on_disk(), page)
+
+		expect(lane_spilled_read.spilled_read_input(call, no_tail, context)).toBeUndefined()
 	})
 })

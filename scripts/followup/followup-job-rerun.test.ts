@@ -285,7 +285,7 @@ describe('rerun_failed_jobs — an observation that cannot be posted', () => {
 
 describe('rerun_failed_jobs — nothing to read, or a rerun refused', () => {
 	it.each([
-		['a check from another app', { id: DETECT_E2E_ID, name: 'CodeRabbit', conclusion: CANCELLED }],
+		['a check from another app', { id: DETECT_E2E_ID, name: 'Acme', conclusion: CANCELLED }],
 		['a status context', { context: 'deploy', state: 'error' }],
 	])('reads no job for %s', async (_label, item) => {
 		answer_checks([item])

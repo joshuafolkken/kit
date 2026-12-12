@@ -40,6 +40,7 @@ const POOL: ReadonlyArray<OpenIssueData> = [
 function idle_ports(overrides: Partial<IdlePorts>): IdlePorts {
 	return {
 		read_issues: async () => POOL,
+		read_release_age: async () => undefined,
 		emit: async (compose) => await compose(),
 		send: async () => true,
 		now_ms: () => NOW_MS,
@@ -286,5 +287,59 @@ describe('backlog_drive_idle.notify', () => {
 		})
 
 		await expect(backlog_drive_idle.notify(state(), failing)).resolves.toBeUndefined()
+	})
+})
+
+const DAY_MS = 86_400_000
+const HOUR_MS = 3_600_000
+const OWED_HOURS = 30
+const RELEASE_OWED = 'Release owed'
+
+async function sent_with(read_release_age: IdlePorts['read_release_age']): Promise<string> {
+	const sent: Array<string> = []
+
+	await backlog_drive_idle.notify(
+		state(),
+		idle_ports({
+			read_release_age,
+			send: async (body) => {
+				sent.push(body)
+
+				return true
+			},
+		}),
+	)
+
+	return sent.join('\n')
+}
+
+async function owed_age(): Promise<number> {
+	return OWED_HOURS * HOUR_MS
+}
+
+async function day_age(): Promise<number> {
+	return DAY_MS
+}
+
+async function unreadable_age(): Promise<number> {
+	throw new Error('fetch failed')
+}
+
+describe('backlog_drive_idle.notify — the oldest unreleased merge', () => {
+	it('adds one line once the oldest unreleased merge is past the limit', async () => {
+		expect(await sent_with(owed_age)).toContain(
+			`${RELEASE_OWED}: oldest unreleased merge ${String(OWED_HOURS)}h ago.`,
+		)
+	})
+
+	it('adds no line at or under the limit', async () => {
+		expect(await sent_with(day_age)).not.toContain(RELEASE_OWED)
+	})
+
+	it('still sends the notice when the release history cannot be read', async () => {
+		const body = await sent_with(unreadable_age)
+
+		expect(body).toContain(`#${String(PARKED)}`)
+		expect(body).not.toContain(RELEASE_OWED)
 	})
 })

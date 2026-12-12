@@ -402,20 +402,10 @@ function to_comments_json(raw: string): string {
 	return JSON.stringify(git_gh_pr_rest.to_pr_comments(raw))
 }
 
-// `git-pr-coderabbit.ts` parses `html_url` and `user.login` itself, so the review thread is handed on
-// as REST serves it.
-function as_served(raw: string): string {
-	return raw
-}
-
 // The conversation comments, mapped back into the shape `gh pr view --json comments` answered with —
 // `git-pr-ai-review.ts` reads `author.login` and `url`, which REST spells `user.login` / `html_url`.
 async function pr_get_comments(branch_name: string): Promise<string | undefined> {
 	return await read_comments(branch_name, git_gh_api_path.issue_comments_api_path, to_comments_json)
-}
-
-async function pr_get_review_comments(branch_name: string): Promise<string | undefined> {
-	return await read_comments(branch_name, git_gh_api_path.pull_comments_api_path, as_served)
 }
 
 const git_gh_pr_read = {
@@ -426,7 +416,6 @@ const git_gh_pr_read = {
 	pr_get_merge_state,
 	pr_view,
 	pr_get_comments,
-	pr_get_review_comments,
 }
 
 // The merge-gate snapshot needs the same branch → number resolution and the same detail read, and it

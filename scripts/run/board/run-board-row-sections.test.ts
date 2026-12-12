@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
+import { run_board_render_notes } from './render/run-board-render-notes'
 import { run_board_header } from './run-board-header'
 import { run_board_header_parts } from './run-board-header-parts'
 import type { BoardLayout, BoardRow } from './run-board-layout'
-import { run_board_render_fixture } from './run-board-render-fixture'
-import { run_board_render_notes } from './run-board-render-notes'
 import { run_board_row_sections } from './run-board-row-sections'
 import { run_board_seat } from './run-board-seat'
 

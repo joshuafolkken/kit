@@ -1,14 +1,15 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { design_consultation } from '#scripts/agent/design-consultation'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { issue_comment_cli, type CommentRequest } from '#scripts/issue/issue-comment-cli'
 import { NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { review_final_round } from '#scripts/review/review-final-round'
-import { run_step_section } from '#scripts/run/run-step-section'
+import { run_step_section } from '#scripts/run/step/run-step-section'
 import { run_park } from './run-park'
 import { run_park_answered, type ParkCheck } from './run-park-answered'
 import { run_park_body } from './run-park-body'
@@ -16,6 +17,7 @@ import { run_park_escalate } from './run-park-escalate'
 import { run_park_outcome } from './run-park-outcome'
 import { run_park_post_merge } from './run-park-post-merge'
 import { run_park_release } from './run-park-release'
+import { run_park_self_decided } from './run-park-self-decided'
 import { run_park_write } from './run-park-write'
 
 // `josh run:park <N> --body-file <path>` — park a lane child for a person's decision in one call: the
@@ -40,7 +42,6 @@ import { run_park_write } from './run-park-write'
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const CLEAR_FLAG = '--clear'
 const USAGE = `Usage: josh run:park <issue-number> --body-file <path> --outcome "<next action>" | <issue-number> ${CLEAR_FLAG} | <issue-number> ${run_park_escalate.ESCALATE_FLAG} "<reason>"\n\n${run_park_body.FORMAT}\n\n${issue_outcome.NEXT_FORMAT}`
 const CLEAR_OPTIONS = { clear: { type: 'boolean' } } as const
@@ -73,6 +74,30 @@ function is_next_missing(body: string): boolean {
 	return true
 }
 
+// **A park's options are weighed by the `design-consultant` unit** (joshuafolkken/kit#9546): a body the
+// session did not consult on, or without the unit's conclusion line, is refused before any write.
+function is_not_consulted(body: string): boolean {
+	const refusal = design_consultation.refusal_of('park', body)
+
+	if (refusal === undefined) return false
+
+	console.error(refusal)
+
+	return true
+}
+
+// The body's own refusals, in order: the schema, the next action, the outcome, a pick the child decides
+// itself, the consultation — so a self-decided park spends no consultation (joshuafolkken/kit#9588).
+function is_body_refused(issue_number: string, body: string): boolean {
+	return (
+		run_park_write.is_refused(body) ||
+		is_next_missing(body) ||
+		run_park_outcome.is_refused(body) ||
+		run_park_self_decided.is_refused(issue_number, body) ||
+		is_not_consulted(body)
+	)
+}
+
 // **A park asks only what the Issue has not answered** (joshuafolkken/kit#6531): after the schema,
 // `run_park_answered` judges the question against the Issue before any write. A visual-check park
 // on an issue that declares a post-merge check is refused first (`run_park_post_merge`,
@@ -81,9 +106,7 @@ async function stop_of(request: CommentRequest, directory: string): Promise<Park
 	const { body } = request
 
 	if (
-		run_park_write.is_refused(body) ||
-		is_next_missing(body) ||
-		run_park_outcome.is_refused(body) ||
+		is_body_refused(request.issue_number, body) ||
 		(await run_park_post_merge.is_refused(request.issue_number, body))
 	) {
 		return { exit_code: FAILURE_EXIT_CODE }
@@ -97,7 +120,8 @@ async function park(request: CommentRequest, directory: string): Promise<number>
 
 	if (stop !== undefined && 'exit_code' in stop) return stop.exit_code
 
-	const body = stop === undefined ? request.body : `${request.body}\n\n${stop.note}`
+	const noted = stop === undefined ? request.body : `${request.body}\n\n${stop.note}`
+	const body = design_consultation.marked('park', noted)
 	const is_parked = await run_park_write.write({ ...request, body }, directory)
 
 	return is_parked ? await release(request.issue_number, directory) : FAILURE_EXIT_CODE
@@ -152,6 +176,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_park_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_park_cli }

@@ -1,5 +1,4 @@
 import type { SnapshotObserver } from '#scripts/gh/git-pr-checks'
-import { is_coderabbit_check } from '#scripts/gh/git-pr-checks-eval'
 import { CHECK_STATUS_PENDING, type PrStateSnapshot } from '#scripts/gh/git-pr-checks-parse'
 
 // Which check `followup`'s CI wait waited on last (joshuafolkken/kit#5295). The `ci-wait` row alone
@@ -7,8 +6,7 @@ import { CHECK_STATUS_PENDING, type PrStateSnapshot } from '#scripts/gh/git-pr-c
 //
 // **A check is timed when it is seen pending and then settled**: its time is the interval from the
 // wait's first poll to the first poll that saw it settled. A check already settled at the first poll
-// held nothing up and is not recorded. CodeRabbit is left out — its wait is `coderabbit-wait`'s
-// (`followup-coderabbit-wait.ts`), so it is never counted twice. The clock is `performance.now()`'s
+// held nothing up and is not recorded. The clock is `performance.now()`'s
 // for the reason `git-followup-stages.ts` states.
 //
 // **A check seen pending again after it was seen settled — at the first poll too — was rerun** (joshuafolkken/kit#7202): its time then
@@ -50,7 +48,7 @@ function hold(path: CiPath, name: string): void {
 function observe(path: CiPath, snapshot: PrStateSnapshot, now_ms: number): void {
 	path.start_ms ??= now_ms
 	const elapsed_ms = now_ms - path.start_ms
-	const checks = snapshot.rollup.filter((check) => !is_coderabbit_check(check.name))
+	const checks = snapshot.rollup
 	const pending = new Set(
 		checks.filter((check) => check.status === CHECK_STATUS_PENDING).map((check) => check.name),
 	)

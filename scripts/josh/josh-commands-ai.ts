@@ -685,7 +685,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:watcher:guard': {
-		script: 'scripts/run/run-watcher-guard-cli.ts',
+		script: 'scripts/run/watcher/run-watcher-guard-cli.ts',
 		description:
 			'Guard: exits non-zero when lane children are in-flight but the watcher has not pinged recently',
 		category: 'AI tools',

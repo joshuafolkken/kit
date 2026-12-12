@@ -167,6 +167,18 @@ function line_for(declared: string): string {
 	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply's closing note, beside the line that tests, the gate and the review have not run, with: 起票せずに宣言中 — 「${declared}」 (${reply_close.QUIET_NOTICE_EXEMPTION})`
 }
 
+const REQUEST_SCHEMA = z.object({ prompt: z.string() })
+
+// A prompt that asks for no-filing work in its own words, without a session declaration
+// (joshuafolkken/kit#9520); the end phrase carries the no-filing phrase but asks for none.
+function is_requested(raw_payload: string): boolean {
+	const parsed = REQUEST_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
+	if (!parsed.success) return false
+	const { prompt } = parsed.data
+
+	return !is_ending(prompt) && unasked_filing.is_no_filing(prompt)
+}
+
 // The per-prompt line, `''` without a declaration. A failure costs only this line, never the hook's
 // other lines.
 function prompt_line(raw_payload: string): string {
@@ -194,6 +206,7 @@ const no_filing_declaration = {
 	end_on_resume,
 	is_declared,
 	is_ending,
+	is_requested,
 	PROGRESS_RULE,
 	prompt_line,
 	update,

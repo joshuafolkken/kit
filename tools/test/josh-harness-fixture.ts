@@ -110,8 +110,14 @@ function ledger_at(directory: string, issue: number): string {
 	return path.join(directory, observation_ledger.ledger_file(issue))
 }
 
-function ledger_text(directory: string, issue: number): string {
-	return readFileSync(ledger_at(directory, issue), 'utf8')
+// The review record store file `review:record` named in its confirmation — the store sits in the
+// environment's own run state (joshuafolkken/kit#9509), so the child's word is where it landed.
+function recorded_at(stdout: string): string {
+	return /\bin (?<target>\S+\.md)\.$/mu.exec(stdout)?.groups?.['target'] ?? ''
+}
+
+function recorded_text(stdout: string): string {
+	return readFileSync(recorded_at(stdout), 'utf8')
 }
 
 async function carry_target(opened: JoshEnvironment): Promise<string> {
@@ -151,7 +157,7 @@ async function record_round(opened: JoshEnvironment): Promise<void> {
 	const checked = await josh_harness.run(opened, [RECORD, '--check', '--issue', issue])
 
 	expect([recorded.exit_code, checked.exit_code]).toStrictEqual([0, 0])
-	expect(ledger_text(opened.root, ROUND_ISSUE)).toContain(`#${issue}`)
+	expect(recorded_text(recorded.stdout)).toContain(`#${issue}`)
 }
 
 // The gate runs its checks as `pnpm josh <check>` in the environment; a `josh` that resolved to a
@@ -204,9 +210,10 @@ const josh_harness_fixture = {
 	carry_target,
 	describe_environment,
 	ledger_at,
-	ledger_text,
 	open_environments,
 	path_without_pnpm,
+	recorded_at,
+	recorded_text,
 	stop_leftovers_after_each,
 }
 

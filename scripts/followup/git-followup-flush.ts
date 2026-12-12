@@ -9,8 +9,8 @@ import { observations_flush } from '#scripts/observations/observations-flush'
 // ride its own commit, so the ledger is usually clean by now and this
 // short-circuits; what it still catches is a line appended after that commit — an observation
 // recorded between the commit and the merge — which would otherwise stay in the working tree after
-// the merge. A passing second review round is recorded on the issue with `review:record --comment`
-// so recording it does not restart the pull request's CI.
+// the merge. A review round is recorded in the local review record store
+// (`review-record-store.ts`), not the ledger, so recording it never dirties the tree.
 //
 // It commits onto the pull request's own branch before the merge, because a lane cannot reach the
 // default branch and uncommitted lines in the primary checkout are vulnerable to another run's stash.

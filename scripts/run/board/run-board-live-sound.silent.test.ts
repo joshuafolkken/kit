@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
-import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_player } from './sound/run-board-sound-player'
 
 // joshuafolkken/kit#8915: a board that heard no trill — launched `--sound off`, so no typing sound is
 // wired — stays silent when a key skips its opening, even with the switch flipped on by `s`. Its own

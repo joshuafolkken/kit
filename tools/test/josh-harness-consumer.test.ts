@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { josh_harness } from './josh-harness'
 import { josh_harness_fixture } from './josh-harness-fixture'
 
-const { RECORD, SCENARIO_TIMEOUT_MS, ledger_at, ledger_text } = josh_harness_fixture
+const { RECORD, SCENARIO_TIMEOUT_MS, recorded_text } = josh_harness_fixture
 
 const environment = josh_harness_fixture.open_environments(['consumer'])
 
@@ -19,8 +19,7 @@ describe('josh harness — scenarios from past defects', () => {
 			const result = await josh_harness.run(consumer, [RECORD, '--issue', '2402'])
 
 			expect(result.exit_code).toBe(0)
-			expect(result.stdout).toContain(ledger_at(consumer.root, 2402))
-			expect(ledger_text(consumer.root, 2402)).toContain('#2402')
+			expect(recorded_text(result.stdout)).toContain('#2402')
 		},
 		SCENARIO_TIMEOUT_MS,
 	)

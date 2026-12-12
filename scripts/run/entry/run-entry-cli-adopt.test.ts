@@ -1,7 +1,7 @@
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { git_command } from '#scripts/git/git-command'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import { run_hold_cli } from '#scripts/run/hold/run-hold-cli'
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#5629: `run:entry <N> --adopt` — a `new` run's entry once its Issue is filed. Kept
@@ -15,7 +15,7 @@ const mark_mock = vi.hoisted(() => vi.fn())
 const sync_mock = vi.hoisted(() => vi.fn())
 const record_step_mock = vi.hoisted(() => vi.fn())
 
-vi.mock('#scripts/run/run-step-progress', () => ({
+vi.mock('#scripts/run/step/run-step-progress', () => ({
 	run_step_progress: { record: record_step_mock },
 }))
 
@@ -39,20 +39,20 @@ vi.mock('#scripts/issue/issue-watch', () => ({
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: () => false },
 }))
-vi.mock('#scripts/run/run-prep-cli', () => ({
+vi.mock('#scripts/run/prep/run-prep-cli', () => ({
 	run_prep_cli: { gather: gather_mock, to_parts: () => ({ state: { state: 'OPEN' } }) },
 }))
 vi.mock('./run-entry-spill', () => ({ run_entry_spill: { fit: () => '' } }))
 vi.mock('./run-entry-sync', () => ({ run_entry_sync: { sync: sync_mock } }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { mark: mark_mock } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { mark: mark_mock } }))
 vi.mock('#scripts/run/event/run-event-plan', () => ({ run_event_plan: { emit_plan: vi.fn() } }))
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { print_section: () => 0, print_once: () => 0 },
 }))
-vi.mock('#scripts/run/run-halfrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-halfrun-resume', () => ({
 	run_halfrun_resume: { is_pending: async () => false },
 }))
-vi.mock('#scripts/run/run-prrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-prrun-resume', () => ({
 	run_prrun_resume: { resume_token: async () => undefined },
 }))
 

@@ -7,10 +7,12 @@ import type { DriveState } from './backlog-drive'
 import { backlog_drive_after_merge } from './backlog-drive-after-merge'
 import { backlog_drive_idle } from './backlog-drive-idle'
 
-// The parks `backlog:drive` sweeps on every watch pass (joshuafolkken/kit#9485). With nothing in flight
-// it decides each park whose own recommendation needs no person (`backlog_drive_after_merge.resolve`'s
-// `recommended` scope); a park with no recommendation, a tier C one or one a person must take stays. The
-// parks still waiting are then announced in one message, also while other lanes run, each once while it
+// The parks `backlog:drive` sweeps on every watch pass (joshuafolkken/kit#9485). It decides each park
+// whose own recommendation needs no person (`backlog_drive_after_merge.resolve`'s `recommended` scope),
+// also while other lanes run — a busy run is never idle, so an idle-only decision left such a park
+// waiting on a person (joshuafolkken/kit#9551); a `josh latest` alone waits for an idle pass. A park
+// with no recommendation, a tier C one or one a
+// person must take stays. The parks still waiting are then announced in one message, each once while it
 // stays parked. Best-effort: the loop is only reporting, so a failed read, decision or send is dropped.
 
 const PARKED = new Set([NEEDS_DECISION_LABEL])
@@ -23,6 +25,8 @@ interface SweepPorts {
 	resolve: (issue: string) => Promise<boolean>
 	// Whether a background `josh latest` already decides the issue (`backlog_drive_after_merge.is_busy`).
 	is_busy: (issue: string) => boolean
+	// Whether the issue's park recommends `josh latest` (`backlog_drive_after_merge.is_latest_parked`).
+	is_latest: (issue: string) => Promise<boolean>
 	send: (body: string) => Promise<boolean>
 	// Requeues a decided park's child (`run:add --retry`, as `backlog:triage --adopt` does): a named run
 	// already booked the parked issue done. `false` when it failed: the park is cleared, so a person reruns it.
@@ -57,10 +61,20 @@ function requeue_failed(issue: OpenIssueData): string {
 	return `- ${issue_cite.plain_for('telegram', issue.number)} ${issue.title} — decided, but \`run:add ${key} --retry\` failed`
 }
 
-async function is_decided(issue: OpenIssueData, ports: SweepPorts): Promise<boolean> {
+// `josh latest` updates the primary checkout for minutes, so its park waits for a pass with no lane in
+// flight rather than stall this one; it is not yet tried.
+async function is_held(key: string, is_idle: boolean, ports: SweepPorts): Promise<boolean> {
+	return !is_idle && (await ports.is_latest(key))
+}
+
+async function is_decided(
+	issue: OpenIssueData,
+	is_idle: boolean,
+	ports: SweepPorts,
+): Promise<boolean> {
 	const key = key_of(issue)
 
-	if (ports.tried.has(key)) return false
+	if (ports.tried.has(key) || (await is_held(key, is_idle, ports))) return false
 	ports.tried.add(key)
 	if (!(await ports.resolve(key))) return false
 	if (!(await ports.requeue(key))) await ports.send(requeue_failed(issue))
@@ -71,13 +85,14 @@ async function is_decided(issue: OpenIssueData, ports: SweepPorts): Promise<bool
 // One at a time: each decision runs `issue:comment` and `run:park --clear` on the shared checkout.
 async function undecided(
 	parked: ReadonlyArray<OpenIssueData>,
+	is_idle: boolean,
 	ports: SweepPorts,
 ): Promise<Array<OpenIssueData>> {
 	const left: Array<OpenIssueData> = []
 
 	for (const issue of parked) {
 		// eslint-disable-next-line no-await-in-loop -- decisions share one checkout, so they run in turn
-		if (!(await is_decided(issue, ports))) left.push(issue)
+		if (!(await is_decided(issue, is_idle, ports))) left.push(issue)
 	}
 
 	return left
@@ -110,9 +125,8 @@ async function sweep_with(state: DriveState, ports: SweepPorts): Promise<void> {
 
 	forget_gone(ports.tried, labelled)
 	const parked = labelled.filter((issue) => !ports.is_busy(key_of(issue)))
-	const waiting = state.in_flight.length === 0 ? await undecided(parked, ports) : parked
 
-	await announce(waiting, ports)
+	await announce(await undecided(parked, state.in_flight.length === 0, ports), ports)
 }
 
 async function send_parked(body: string): Promise<boolean> {
@@ -132,6 +146,7 @@ const DEFAULT_PORTS: SweepPorts = {
 	resolve: async (issue) =>
 		await backlog_drive_after_merge.resolve(issue, undefined, 'recommended'),
 	is_busy: backlog_drive_after_merge.is_busy,
+	is_latest: async (issue) => await backlog_drive_after_merge.is_latest_parked(issue),
 	send: send_parked,
 	requeue,
 	notified: new Set(),

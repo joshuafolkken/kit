@@ -27,12 +27,6 @@ const pr_raw_schema = z.object({
 	merged: z.boolean().optional(),
 })
 
-const pull_comment_schema = z.object({
-	body: z.string().optional(),
-	html_url: z.string().optional(),
-	user: z.object({ login: z.string().optional() }).optional(),
-})
-
 const ai_review_pull_comment_schema = z.object({
 	body: z.string().optional(),
 	url: z.string().optional(),
@@ -182,7 +176,6 @@ export {
 	package_name_schema,
 	rollup_item_schema,
 	pr_raw_schema,
-	pull_comment_schema,
 	rest_comment_schema,
 	ai_review_pull_comment_schema,
 	pr_info_schema,

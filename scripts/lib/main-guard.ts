@@ -5,8 +5,8 @@
 
 // A statement at the start of a line, so a comment or a string that only names `process.argv[1]` or
 // `main()` is neither. The call is top-level alone or as the first statement of a top-level `try`, the
-// shape `epic.ts` had.
-const MAIN_GUARD = /^if \(process\.argv\[1\] ===/mu
+// shape `epic.ts` had. The guard is the inline argv read or its `cli-entry.ts` form.
+const MAIN_GUARD = /^if \((?:process\.argv\[1\] ===|cli_entry\.is_main\()/mu
 const UNCONDITIONAL_MAIN = /^(?:try \{\n\s+)?(?:await |void )?main\(/mu
 
 const GUARD_REASON = 'main guard'

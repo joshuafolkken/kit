@@ -25,6 +25,11 @@ PR の効果を測る後続 Issue の起票:
 
 計測を記録し終えた → `pnpm josh issue:measured <N> --evidence-file <path>`（`shell-body.md`）。`.claude/skills/workflow-commands/issue-comments.md` →「A measurement-only Issue」。
 
+## 常設の週次計測 Issue
+
+- 規則（hook・ガード）を変える PR の効果 → 計測 Issue を起票せず、ラベル `measure:weekly` の常設 Issue に `pnpm josh issue:comment <N>` で ``- 見込み: `<hook:ledger の規則>` <減る|0> <説明> (#<PR>)`` を 1 行（`scripts/measure/measure-weekly.ts`）。
+- 週次の実施 → `pnpm josh measure:weekly <N>`。前週比較と「見込みどおり減らなかった規則」を 1 コメントし、閉じずに `- 実施可能日:` を 7 日後へ移す（`scripts/measure/measure-weekly-cli.ts`）。
+
 ## 期待効果に届かなかったとき
 
 - 計測が期待効果に届かなかった → 同じ `issue:measured` に `--unmet` を足す。

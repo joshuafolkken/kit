@@ -1,11 +1,11 @@
 import { figure_format } from '#scripts/lib/figure-format'
+import { run_board_render_icon } from './render/run-board-render-icon'
 import { run_board_estimate } from './run-board-estimate'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
 import type { BoardRow } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
 import type { PinnedIssue } from './run-board-pinned-graphql'
-import { run_board_render_icon } from './run-board-render-icon'
 
 // joshuafolkken/kit#8607: one pinned issue as the watch panel draws it — `icon number time`. The icon
 // is the one its row in the run leads with (`run-board-render-icon.ts`), ✅ once GitHub reads it

@@ -144,12 +144,12 @@ describe('run_ship_return.return_control when no relaunch started', () => {
 	})
 })
 
-// joshuafolkken/kit#4466: a ship waiting on its merge holds no lane place, so a red CI or a CodeRabbit
+// joshuafolkken/kit#4466: a ship waiting on its merge holds no lane place, so a red CI or a review
 // finding that needs judgement must still bring a child back to fix it.
 describe('run_ship_return.return_control on a merge wait that needs judgement', () => {
 	it.each([
 		['a red CI check', 'X e2e  fail  https://github.com/o/r/actions/runs/1'],
-		['a CodeRabbit finding', 'CodeRabbit left 1 unresolved actionable comment'],
+		['a review finding', 'A reviewer left 1 unresolved actionable comment'],
 	])('relaunches the lane child with %s in its prompt', async (_case, output) => {
 		expect(await run_ship_return.return_control(ISSUE, 'followup', RESUME, output)).toBe(
 			'relaunched',

@@ -4,7 +4,7 @@ import { run_board_icons, type Icons } from './run-board-icons'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import type { BoardPorts } from './run-board-state'
-import { run_board_theme, type Theme } from './run-board-theme'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
 
 // The live board's drawing path replayed under a virtual clock, each beat it writes as one JSON `Beat`
 // line (joshuafolkken/kit#8750). It reads the run once, as `--frame` does, and draws through the live
@@ -108,7 +108,8 @@ function is_refused(frame: FrameOptions, counts: Counts): boolean {
 }
 
 // The theme and the icons the arguments, else the environment, name, as the live board takes them, with
-// the arguments left; undefined where either names none.
+// the arguments left; undefined where `--theme` names no theme or the icons name none. A theme only the
+// environment names, not loaded, is warned of on stderr and drawn as none (`run_board_theme.choose`).
 function look_of(argv: ReadonlyArray<string>, environment: NodeJS.ProcessEnv): Look | undefined {
 	const themed = run_board_theme.choose(argv, environment)
 
@@ -252,7 +253,7 @@ async function run(argv: ReadonlyArray<string>, ports: BoardPorts): Promise<numb
 	return 0
 }
 
-const run_board_replay = { lines_of, options_of, replay, run }
+const run_board_replay = { USAGE, lines_of, options_of, replay, run }
 
 export { run_board_replay }
 export type { Beat }

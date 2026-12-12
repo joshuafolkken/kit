@@ -12,7 +12,7 @@ vi.mock('#scripts/hooks/lane-plan-guard', () => ({
 	lane_plan_guard: { reason: vi.fn().mockReturnValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-watcher-hook', () => ({
+vi.mock('#scripts/run/watcher/run-watcher-hook', () => ({
 	run_watcher_hook: { watcher_hook_reason: vi.fn().mockResolvedValue(undefined) },
 }))
 
@@ -20,7 +20,7 @@ vi.mock('#scripts/run/run-watcher-hook', () => ({
 // session that owns a carry record, so a refusal shows which ancestry the call was judged under.
 const { OWNER_REASON } = vi.hoisted(() => ({ OWNER_REASON: 'owner refused' }))
 
-vi.mock('#scripts/run/run-parent-cut-hook', () => ({
+vi.mock('#scripts/run/cut/run-parent-cut-hook', () => ({
 	run_parent_cut_hook: {
 		current_state: vi.fn((context: { ancestry: () => ReadonlySet<number> }) => ({
 			ancestry: context.ancestry,

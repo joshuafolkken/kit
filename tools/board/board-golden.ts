@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { run_board_replay, type Beat } from '#scripts/run/board/run-board-replay'
-import { run_board_theme_defs, type Theme } from '#scripts/run/board/run-board-theme-defs'
+import { run_board_theme_defs, type Theme } from '#scripts/run/board/theme/run-board-theme-defs'
 import { board_compare_report } from './board-compare-report'
 
 // The gate's look check (joshuafolkken/kit#8766): each theme's board replayed on a fixed clock and seed
@@ -32,7 +32,6 @@ const TICKS: Readonly<Record<GoldenTheme, number>> = {
 	magi: 140,
 	rk800: 154,
 	isac: 120,
-	ghost: 100,
 }
 const GOLDEN_DIRECTORY = fileURLToPath(new URL('golden/', import.meta.url))
 // Set to record the golden replays again instead of comparing with them.

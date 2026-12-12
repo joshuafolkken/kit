@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { run_board_frame_pace } from '#scripts/run/board/run-board-frame-pace'
-import { run_board_theme_host_state } from '#scripts/run/board/run-board-theme-host-state'
+import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { describe, expect, it } from 'vitest'
 import { board_smooth_record } from './board-smooth-record'
 

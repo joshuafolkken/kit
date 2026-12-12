@@ -3,12 +3,12 @@ import { utimesSync } from 'node:fs'
 import { issue_watch } from '#scripts/issue/issue-watch'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_attest } from './review-attest'
 import { review_carried } from './review-carried'
 import type { ReviewCheckout } from './review-checkout'
 import { review_finding_ledger } from './review-finding-ledger'
+import { review_record_store } from './review-record-store'
 import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_stamps } from './review-stamps'
@@ -108,7 +108,7 @@ function set_up_lost_carry(): void {
 	state.brief = open_brief()
 	spy_reviewed_at(BEFORE_BRIEF)
 	vi.spyOn(review_reviewed_tree, 'is_identical_here').mockResolvedValue(true)
-	vi.spyOn(observation_ledger_home, 'read').mockResolvedValue(`${BOUNDARY}\n${FIXED_LINE}`)
+	vi.spyOn(review_record_store, 'read_kept').mockResolvedValue(`${BOUNDARY}\n${FIXED_LINE}`)
 }
 
 function tear_down(): void {
@@ -124,7 +124,7 @@ describe('review_carried.is_lost_carry — the brief that unmarked it (ac-ed06e7
 
 	it('is one where nothing answered the brief, without a mark to read', async () => {
 		expect(await is_lost()).toBe(true)
-		expect(observation_ledger_home.read).toHaveBeenCalledWith(state.brief.checkout.root)
+		expect(review_record_store.read_kept).toHaveBeenCalledWith(state.brief.checkout.root)
 	})
 
 	it.each(['42-lane', 'main'])('is none once a reviewer on %s attested', async (branch) => {
@@ -255,7 +255,7 @@ describe('review_carried.is_lost_carry — the records behind it', () => {
 	})
 
 	it.each([undefined, `${BOUNDARY}\n${CLEAN}`])('is none on the ledger %j', async (content) => {
-		vi.mocked(observation_ledger_home.read).mockResolvedValue(content)
+		vi.mocked(review_record_store.read_kept).mockResolvedValue(content)
 
 		expect(await is_lost()).toBe(false)
 	})

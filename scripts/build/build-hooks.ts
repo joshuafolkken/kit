@@ -117,14 +117,26 @@ function prune_stale_outputs(out_directory: string, outputs: ReadonlyArray<strin
 // entry's output path, so its guard would match `argv[1]` and its main would run beside the hook's:
 // `stop-guard` ran `josh run:hold`'s, `josh notify`'s and `josh run:tidy`'s on every stop, and their
 // stdout ahead of the envelope made the harness drop the refusal (joshuafolkken/kit#4123). Only the
-// launched entry runs a main, so every other module's guard is built as `false`.
-const SELF_INVOKE_GUARD = 'process.argv[1] === fileURLToPath(import.meta.url)'
+// launched entry runs a main, so every other module's guard is built as `false` — the inline argv
+// read or its `cli-entry.ts` form (joshuafolkken/kit#9557).
+const SELF_INVOKE_GUARDS: ReadonlyArray<string> = [
+	'process.argv[1] === fileURLToPath(import.meta.url)',
+	'cli_entry.is_main(import.meta.url)',
+]
 
 type SourceTransform = (source: string, file_path: string) => string
 
+function without_guards(source: string): string {
+	let stripped = source
+
+	for (const guard of SELF_INVOKE_GUARDS) stripped = stripped.replaceAll(guard, 'false')
+
+	return stripped
+}
+
 function strip_guards(entries: ReadonlySet<string>): SourceTransform {
 	return function strip(source: string, file_path: string): string {
-		return entries.has(file_path) ? source : source.replaceAll(SELF_INVOKE_GUARD, 'false')
+		return entries.has(file_path) ? source : without_guards(source)
 	}
 }
 

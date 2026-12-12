@@ -41,7 +41,7 @@ vi.mock(import('./run-board-saved-state'), async (original) => {
 		},
 	}
 })
-vi.mock(import('./run-board-tick-worker'), () => ({
+vi.mock(import('./tick/run-board-tick-worker'), () => ({
 	run_board_tick_worker: { drawer_of: () => ({ ask: vi.fn(), feed: vi.fn() }) },
 }))
 

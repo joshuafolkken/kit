@@ -8,7 +8,7 @@ import {
 	PROCESS_NONE,
 	PROCESS_UNKNOWN,
 	type ProcessTrace,
-} from '#scripts/run/run-liveness'
+} from '#scripts/run/liveness/run-liveness'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_cut } from './run-cut'
 import { run_cut_cli_fixture } from './run-cut-cli-fixture'

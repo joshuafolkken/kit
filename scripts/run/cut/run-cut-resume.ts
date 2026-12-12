@@ -2,12 +2,12 @@ import { cost_cli } from '#scripts/cost-runtime/cost-cli'
 import { cost_verdict } from '#scripts/cost-runtime/cost-verdict'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { error_text } from '#scripts/lib/error-message'
+import { run_repair_attempt } from '#scripts/run/add/run-repair-attempt'
 import { run_event_resume } from '#scripts/run/event/run-event-resume'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_hold } from '#scripts/run/hold/run-hold'
 import { run_hold_owner } from '#scripts/run/hold/run-hold-owner'
-import { run_repair_attempt } from '#scripts/run/run-repair-attempt'
 import { run_cut, type RunCut } from './run-cut'
 import { run_cut_report } from './run-cut-report'
 import { run_cut_review } from './run-cut-review'
@@ -24,6 +24,7 @@ const {
 	RESUME_IMPL_VERDICT,
 	RESUME_VERDICT,
 	SUCCESS_EXIT_CODE,
+	not_held_resume_note,
 	report,
 	report_busy,
 	report_handed_off,
@@ -131,6 +132,14 @@ function is_over_threshold_resume(cut_record: RunCut): boolean {
 	return cost_cli.session_verdict() === cost_verdict.OVER_VERDICT
 }
 
+// A tree without a hold is stale for that alone, so the refusal names the hold and how to take it back
+// (joshuafolkken/kit#9622): the uncommitted work is still here to continue once the record is cleared.
+function report_stale_tree(cut_record: RunCut, is_held: boolean): number {
+	if (!is_held) console.error(not_held_resume_note(cut_record.issue))
+
+	return report_stale(cut_record)
+}
+
 async function verify_and_adopt(
 	target: string,
 	cut_record: RunCut,
@@ -147,7 +156,7 @@ async function verify_and_adopt(
 
 	if (verdict === HANDED_OFF_VERDICT) return report_handed_off(cut_record)
 
-	if (verdict === 'stale') return report_stale(cut_record)
+	if (verdict === 'stale') return report_stale_tree(cut_record, state.is_held)
 
 	if (verdict === INCOMPLETE_VERDICT) return report_incomplete(cut_record)
 

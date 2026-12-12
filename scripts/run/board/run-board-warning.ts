@@ -1,6 +1,6 @@
 import { styleText } from 'node:util'
+import { run_board_render_title } from './render/run-board-render-title'
 import { run_board_labels } from './run-board-labels'
-import { run_board_render_title } from './run-board-render-title'
 
 // The line a `run:board` frame says a failure on: a failed read in its header (`run-board-header.ts`),
 // a failed redraw over the last frame (`run-board-live.ts`). It stands apart from the header so the

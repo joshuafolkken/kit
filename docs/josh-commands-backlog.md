@@ -305,7 +305,7 @@ It accepts a PR as well as an issue and prints the comment URL.
 
 To record a conclusion, see [the board's `--outcome` and `--evidence-url`](josh-commands-board.md).
 
-The body travels through [`cli-body.ts`](../scripts/josh/cli-body.ts), shared with `notify` / `followup`; `--body` and `--body-file` at once is refused. The `raw-field-body` row of `pnpm josh rule:list` refuses the `-f body=@…` misfire before it runs, so the literal `@<path>` cannot reach GitHub.
+The body travels through [`cli-body.ts`](../scripts/josh/cli-body.ts), shared with `notify` / `followup`; `--body` and `--body-file` at once is refused.
 
 Detail: `docs/maintainers/josh-commands-backlog-rationale.md` → "`josh issue:comment` in detail".
 
@@ -388,6 +388,8 @@ pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned 
 <!-- /usage -->
 
 A plan without `### 影響を受ける既存の利用者` (entries, or `なし（<reason>）`) is refused.
+
+A plan with `### 方式の選択` is refused in a Claude session that has not dispatched `design-consultant` on `JOSH_DESIGN_MODEL` (default `fable`), or without a `相談: …` line; a recorded one ends with a `josh:design-consultation plan calls=<N>` marker (`scripts/agent/design-consultation.ts`).
 
 Before any write, the plan's files are counted against the estimate in force (the plan's `- 規模見積もり:` line, else the issue body's):
 

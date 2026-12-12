@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_observe, type ObservePlan } from './run-observe'
 import { run_observe_state } from './run-observe-state'
@@ -8,7 +8,6 @@ import { run_observe_state } from './run-observe-state'
 // joshuafolkken/kit#8128: `josh run:observe` — the argument side of `run-observe.ts`.
 
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const COMMAND_SEPARATOR = '--'
 const USAGE = [
 	'Usage: josh run:observe start <issue> --at <offset>... --sample "<command>" -- <command...>',
@@ -114,6 +113,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_observe_cli = { request_of, run, USAGE }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_observe_cli }

@@ -13,7 +13,9 @@ vi.mock('#scripts/epic/epic-busy', () => ({
 	epic_busy: { read_repository: vi.fn(), is_holder: vi.fn() },
 }))
 vi.mock('#scripts/lane/lane-registry', () => ({ lane_registry: { list_lanes: vi.fn() } }))
-vi.mock('#scripts/run/run-preflight', () => ({ run_preflight: { read_child_state: vi.fn() } }))
+vi.mock('#scripts/run/preflight/run-preflight', () => ({
+	run_preflight: { read_child_state: vi.fn() },
+}))
 vi.mock('#scripts/git/git-command', () => ({ git_command: { git_directories: vi.fn() } }))
 vi.mock('#scripts/run/hold/run-hold', () => ({
 	run_hold: { read_hold: vi.fn(), hold_path: vi.fn(), is_stop_marked: vi.fn() },
@@ -24,7 +26,7 @@ vi.mock('#scripts/run/carry/run-carry', () => ({
 
 const { epic_busy } = await import('#scripts/epic/epic-busy')
 const { lane_registry } = await import('#scripts/lane/lane-registry')
-const { run_preflight } = await import('#scripts/run/run-preflight')
+const { run_preflight } = await import('#scripts/run/preflight/run-preflight')
 const { git_command } = await import('#scripts/git/git-command')
 const { run_hold } = await import('#scripts/run/hold/run-hold')
 const { run_carry } = await import('#scripts/run/carry/run-carry')

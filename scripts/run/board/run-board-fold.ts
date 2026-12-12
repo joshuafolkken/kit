@@ -1,3 +1,4 @@
+import { run_board_render_section } from './render/run-board-render-section'
 import { run_board_cut_styled } from './run-board-cut-styled'
 import {
 	run_board_fit,
@@ -11,7 +12,6 @@ import {
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_lamps, type PanelSpan } from './run-board-lamps'
 import { run_board_pinned_footer } from './run-board-pinned-footer'
-import { run_board_render_section } from './run-board-render-section'
 import { run_board_spot } from './run-board-spot'
 import type { BoardPorts } from './run-board-state'
 

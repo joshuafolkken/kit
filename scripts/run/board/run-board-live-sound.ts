@@ -1,28 +1,28 @@
 import type { KeyReading } from './run-board-keys'
 import { run_board_preparing } from './run-board-preparing'
-import { run_board_sound_desk, type BoardPlayer } from './run-board-sound-desk'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import type { Score } from './run-board-sound-score'
+import type { BoardPorts } from './run-board-state'
+import { run_board_sound_desk, type BoardPlayer } from './sound/run-board-sound-desk'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import type { Score } from './sound/run-board-sound-score'
 import {
 	run_board_sound_showing,
 	type Readied,
 	type Shown,
 	type Voice,
-} from './run-board-sound-showing'
-import type { EventKind, TypingSound } from './run-board-sound-typing'
-import { run_board_sound_wait } from './run-board-sound-wait'
-import type { BoardPorts } from './run-board-state'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
-import type { PartName } from './run-board-theme-host-types'
-import { run_board_theme_opening_ms } from './run-board-theme-opening-ms'
-import { run_board_theme_sound } from './run-board-theme-sound'
+} from './sound/run-board-sound-showing'
+import type { EventKind, TypingSound } from './sound/run-board-sound-typing'
+import { run_board_sound_wait } from './sound/run-board-sound-wait'
+import type { PartName } from './theme/host/run-board-theme-host-types'
+import { run_board_theme_defs, type Theme } from './theme/run-board-theme-defs'
+import { run_board_theme_opening_ms } from './theme/run-board-theme-opening-ms'
+import { run_board_theme_sound } from './theme/run-board-theme-sound'
 
 // The live board's one-shot sounds (joshuafolkken/kit#8917): a theme's typed end and its score's sound of
 // each event and part, each played once and let go, so it sounds over the trill and any other sound
 // still playing, under the sound switch. Each is played by the board's player — this machine's where it
 // names none (joshuafolkken/kit#9182, `run-board-sound-desk.ts`).
 
-const { THEME_DEFS } = run_board_theme_defs
+const { row_of } = run_board_theme_defs
 const { desk_of } = run_board_sound_desk
 const { is_sounding, readied, warm } = run_board_sound_showing
 const { start_parts } = run_board_theme_opening_ms
@@ -93,7 +93,7 @@ function heard(trill: Pick<TypingSound, 'hush'>, player?: BoardPlayer): void {
 // The theme's typed end played once (joshuafolkken/kit#8697); nothing in no theme or a theme with none.
 function typed_end_of(theme: Theme | undefined, player?: BoardPlayer): () => void {
 	return () => {
-		const file = theme === undefined ? undefined : THEME_DEFS[theme].typed_end()
+		const file = theme === undefined ? undefined : row_of(theme).typed_end()
 
 		run_board_sound_desk.played(desk_of(player), file)
 	}
@@ -126,7 +126,7 @@ function as_is<T>(_name: unknown, _ms: number, resolve: () => T): T {
 function score_of(keys: KeyReading, shown: Shown): Score | undefined {
 	const theme = shown()
 
-	return theme === undefined || !is_sounding(keys) ? undefined : THEME_DEFS[theme].score
+	return theme === undefined || !is_sounding(keys) ? undefined : row_of(theme).score
 }
 
 // The shown theme's sound files, read and never rendered here (`run-board-sound-wait.ts`): an event's,
@@ -188,7 +188,7 @@ function skipped(
 
 	run_board_sound_desk.hush(desk)
 	if (theme === undefined || keys === undefined || desk.trills.size === 0) return
-	if (is_sounding(keys)) run_board_sound_desk.played(desk, THEME_DEFS[theme].score.appear())
+	if (is_sounding(keys)) run_board_sound_desk.played(desk, row_of(theme).score.appear())
 }
 
 // The theme `shown` names, the trill put in its voice each time it changes (Issue 4-4: demo mode's
@@ -198,7 +198,7 @@ function voicer(typing: TypingSound, shown: Shown, voice: Voice): Shown {
 		const theme = shown()
 
 		if (theme !== undefined && theme !== voice.theme) {
-			typing.revoice?.(run_board_theme_sound.voice_of(theme, voice.letter_ms))
+			typing.revoice?.(run_board_theme_sound.voice_of(row_of(theme), voice.letter_ms))
 			voice.theme = theme
 		}
 
@@ -214,7 +214,7 @@ function pacer(typing: TypingSound, voice: Voice): TypingSound['pace'] {
 		voice.letter_ms = letter_ms
 
 		if (voice.theme !== undefined) {
-			typing.revoice?.(run_board_theme_sound.voice_of(voice.theme, letter_ms))
+			typing.revoice?.(run_board_theme_sound.voice_of(row_of(voice.theme), letter_ms))
 		}
 	}
 }
@@ -325,4 +325,4 @@ const run_board_live_sound = {
 
 export { run_board_live_sound }
 
-export { type Shown } from './run-board-sound-showing'
+export { type Shown } from './sound/run-board-sound-showing'

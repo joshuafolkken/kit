@@ -4,8 +4,9 @@ import { review_brief } from './review-brief'
 
 const RUBRIC_PATH = '/pkg/prompts/review-rubric.md'
 
-test('a low review brief prints the resolved Sonnet default', () => {
-	const resolved = agent_role_profile.resolve_review(1, { CLAUDE_CODE_SESSION_ID: 'session' }, true)
+// joshuafolkken/kit#9567: a low review runs on the reviewer's own model.
+test('a low review brief prints the resolved Opus reviewer default', () => {
+	const resolved = agent_role_profile.resolve_review(1, { CLAUDE_CODE_SESSION_ID: 'session' })
 	if (resolved.kind === 'rejected') throw new Error(resolved.note)
 	const brief = review_brief.compose({
 		level: 'low',
@@ -19,7 +20,7 @@ test('a low review brief prints the resolved Sonnet default', () => {
 		rubric_path: RUBRIC_PATH,
 	})
 
-	expect(brief).toContain('model=claude-sonnet-5-5 (sonnet) effort=medium')
+	expect(brief).toContain('model=claude-opus-5-5 (opus) effort=medium')
 })
 
 test('the review brief hands orchestration the resolved reviewer profile', () => {

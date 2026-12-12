@@ -6,9 +6,12 @@ import { read_pull_by_etag } from '#scripts/gh/git-gh-pr-read'
 import { git_closes_keyword } from '#scripts/git/git-closes-keyword'
 import { read_json_listing } from '#scripts/git/parse-json-array'
 import { issue_read, type IssueComment } from '#scripts/issue/issue-read'
-import { review_comment_round } from '#scripts/review/review-comment-round'
 import { z } from 'zod'
 import { historical_log_evidence } from './historical-log-evidence'
+
+// The heading a review round posted on its issue opened with, before rounds moved to the local store
+// (joshuafolkken/kit#9509): no round is posted any more, but the past issues still hold them.
+const REVIEW_ROUND_HEADING = '### Review round recorded after the pull request opened'
 
 type EvidenceKind =
 	'plan' | 'handoff' | 'review-record' | 'commit' | 'merge' | 'ship-review' | 'pinned'
@@ -55,8 +58,7 @@ function point(
 
 function comment_kind(comment: IssueComment): EvidenceKind | undefined {
 	if (backlog_plan_comment.plan_of([comment]) !== undefined) return 'plan'
-	const [heading] = review_comment_round.body_of([]).split('\n', 1)
-	if (heading !== undefined && comment.body.startsWith(heading)) return 'review-record'
+	if (comment.body.startsWith(REVIEW_ROUND_HEADING)) return 'review-record'
 	if (/^#{1,3} (?:Handoff|引き継ぎ)(?:\s|$)/imu.test(comment.body)) return 'handoff'
 
 	return undefined

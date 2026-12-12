@@ -1,6 +1,6 @@
 import { run_carry, type CarryRead } from '#scripts/run/carry/run-carry'
 import type { EndedRun } from '#scripts/run/carry/run-carry-ended'
-import { run_stranded_detect } from '#scripts/run/run-stranded-detect'
+import { run_stranded_detect } from '#scripts/run/stranded/run-stranded-detect'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_read_fixture } from './run-board-read-fixture'
 import { run_board_single } from './run-board-single'

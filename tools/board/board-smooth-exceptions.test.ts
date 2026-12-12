@@ -1,4 +1,4 @@
-import { run_board_theme_host_settle } from '#scripts/run/board/run-board-theme-host-settle'
+import { run_board_theme_host_settle } from '#scripts/run/board/theme/host/run-board-theme-host-settle'
 import { describe, expect, it } from 'vitest'
 import { board_smooth_exceptions, type Kind } from './board-smooth-exceptions'
 

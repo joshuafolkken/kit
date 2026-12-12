@@ -24,7 +24,7 @@ vi.mock('#scripts/git/git-common-directory', () => ({
 vi.mock('#scripts/lane/lane-handoff', () => ({
 	lane_handoff: { is_handed_off: vi.fn(() => false) },
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 
 const ISSUE = '6404'
 const SUCCESS = 0

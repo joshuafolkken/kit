@@ -57,7 +57,7 @@ describe('lane_ci_path_stats.table', () => {
 		const other: LedgerEntry = {
 			kind: 'stage',
 			at: AT,
-			stage: 'coderabbit-wait',
+			stage: 'review',
 			elapsed_ms: 1,
 			last_check: 'e2e',
 			check_ms: { e2e: 1 },

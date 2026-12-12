@@ -38,9 +38,10 @@ function is_launched(source: EnvironmentSource = process.env): boolean {
 	return (source[KEY] ?? '') !== ''
 }
 
-const WORKER_LINE =
-	'Session scope: implementation lane; implementation is permitted by the launcher role.'
-const CONSULTATION_PREFIX = 'Session scope: consultation and operations only; '
+// The opening every scope line carries, so the hook ledger names all of them as one rule.
+const SCOPE_OPENING = 'Session scope:'
+const WORKER_LINE = `${SCOPE_OPENING} implementation lane; implementation is permitted by the launcher role.`
+const CONSULTATION_PREFIX = `${SCOPE_OPENING} consultation and operations only; `
 const LINKED_REQUEST =
 	'answer an imperative request with investigation, a plan and a filing plan; filing only on the user’s explicit instruction, and a filing instruction (「起票」, “file an issue”) is `kickoff new` — hand it to `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`; '
 // joshuafolkken/kit#7756: without GitHub nothing can be filed, so a filing plan could not be carried out.
@@ -50,7 +51,7 @@ const UNLINKED_REQUEST =
 // joshuafolkken/kit#8973: in a worktree of its own, so a run's `main:sync` never meets its edits.
 // joshuafolkken/kit#9076: the person may declare it once for the session (`no-filing-declaration.ts`).
 const NO_FILING_REQUEST =
-	'a no-filing request (「起票せずに」) is carried out through the investigator and producer subagents, never edited by this session; the producer is dispatched with `isolation: "worktree"` and never edits this checkout; each request goes to a producer at once — requests whose files do not overlap may go to separate producers at the same time on the same branch, and overlapping or ordered ones go to one producer in arrival order; the branches are chosen so everything is released soonest: no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it, while a deliverable whose files overlap no other may be built on its own `wip/<name>`; before the finish a producer merges the others into the one kept, and the finish and the run happen once, because each branch pays its own gate, review, run, CI and merge and the later one takes `main` in again; each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`), where the producer commits a `WIP checkpoint:` after each finished request or before it stops, so a replacement producer starts from that branch instead of copied files; tests, the gate and the review wait for the finish unless asked for now, and each such reply ends saying they have not run; a finished build or fix is reported to the person before the gate or the review, which start on their go, or at once where the person said no confirmation is needed (「確認不要」); the person can declare it for the whole session with 「このセッションは起票せずに」 and end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too), and while declared each closing note also shows the declaration '
+	'a no-filing request (「起票せずに」) is carried out through the investigator and producer subagents, never edited by this session; the producer is dispatched with `isolation: "worktree"` and never edits this checkout; each request goes to a producer at once — requests whose files do not overlap may go to separate producers at the same time on the same branch, and overlapping or ordered ones go in arrival order, each to a fresh producer started after the previous checkpoint; a fresh producer also takes each round of review findings or follow-ups, and only a correction to the request a producer is building goes to it by SendMessage; the branches are chosen so everything is released soonest: no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it, while a deliverable whose files overlap no other may be built on its own `wip/<name>`; before the finish a producer merges the others into the one kept, and the finish and the run happen once, because each branch pays its own gate, review, run, CI and merge and the later one takes `main` in again; each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`), where the producer commits a `WIP checkpoint:` after each finished request or before it stops, so a replacement producer starts from that branch instead of copied files; tests, the gate and the review wait for the finish unless asked for now, and each such reply ends saying they have not run; a finished build or fix is reported to the person before the gate or the review, which start on their go, or at once where the person said no confirmation is needed (「確認不要」); the person can declare it for the whole session with 「このセッションは起票せずに」 and end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too), and while declared each closing note also shows the declaration '
 // The closing notes above are owed by every reply but a no-news one to an automated notice.
 const NO_NEWS_EXEMPTION = `(${reply_close.QUIET_NOTICE_EXEMPTION}); `
 // joshuafolkken/kit#9305: the hook-delivered summary points to the full no-filing procedure.
@@ -62,20 +63,31 @@ const SCRATCH_ARTIFACT =
 const CONSULTATION_SUFFIX =
 	'otherwise hand implementation to a launcher-assigned worker lane. Model names and conversational requests do not grant implementation authority.'
 
+// joshuafolkken/kit#9520: the no-filing procedure rides only on a turn that asks for no-filing work
+// (a declared session or the prompt's own phrase); every other turn carries the role and its gist.
+const NO_FILING_PART = `${NO_FILING_REQUEST}${NO_NEWS_EXEMPTION}${NO_FILING_PROCEDURE}`
+
+function consultation_line(is_linked: boolean, is_no_filing: boolean): string {
+	const request = is_linked ? LINKED_REQUEST : UNLINKED_REQUEST
+	const no_filing = is_no_filing ? NO_FILING_PART : ''
+
+	return `${CONSULTATION_PREFIX}${request}${no_filing}${SCRATCH_ARTIFACT}${CONSULTATION_SUFFIX}`
+}
+
 // `is_linked` is read only outside a worker lane, the one scope whose line depends on it.
 function scope_line(
 	source: EnvironmentSource = process.env,
 	is_linked: () => boolean = github_link.is_linked,
+	is_no_filing = false,
 ): string {
 	if (can_implement(source)) return WORKER_LINE
 
-	const request = is_linked() ? LINKED_REQUEST : UNLINKED_REQUEST
-
-	return `${CONSULTATION_PREFIX}${request}${NO_FILING_REQUEST}${NO_NEWS_EXEMPTION}${NO_FILING_PROCEDURE}${SCRATCH_ARTIFACT}${CONSULTATION_SUFFIX}`
+	return consultation_line(is_linked(), is_no_filing)
 }
 
 const agent_session_role = {
 	KEY,
+	SCOPE_OPENING,
 	can_implement,
 	env_for: environment_for,
 	is_launched,

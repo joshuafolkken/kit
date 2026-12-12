@@ -1,12 +1,12 @@
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { describe, expect, it, vi } from 'vitest'
+import type { GithubRateLimit } from './render/run-board-render-quota-github'
 import type { ClosedIssue } from './run-board-closed'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_github, type Gather } from './run-board-github'
 import type { BoardLanes } from './run-board-lane-state'
 import type { BoardPlan } from './run-board-layout'
 import type { LocalRead } from './run-board-read'
-import type { GithubRateLimit } from './run-board-render-quota-github'
 import { run_board_state, type BoardState, type Pace } from './run-board-state'
 import type { ItemStatus } from './run-board-status'
 

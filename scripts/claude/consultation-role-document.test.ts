@@ -160,7 +160,7 @@ describe('no-filing finish', () => {
 describe('parallel no-filing producers', () => {
 	it.each([
 		'ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）',
-		'重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準',
+		'重なる・順序が要る → 同じ `wip/<name>` で来た順に、前の `producer` のチェックポイントの後に次を渡す。途中の依頼も同じ基準',
 		'brief は 1 体が読むファイルの塊 1 つに絞る',
 	])('lets disjoint requests run on parallel producers: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
@@ -235,7 +235,7 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる',
 		'記録の直後に run へ渡す',
 		'記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える',
-		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
+		'依頼・仕上げの指摘（1 巡ごと）・了承後の gate・同じブランチの続き → 1 件ごとに新しい `producer`',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
 		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
 	])('states it in no-filing.md: %s', (requirement) => {
@@ -266,6 +266,41 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	)('leaves no depth switch in %s: %s', (path, word) => {
 		expect(read_unwrapped(path)).not.toContain(word)
 	})
+})
+
+// 2026-12-09: a producer run had a median of 96 API calls against a lane's 20; a fresh producer per
+// request keeps each context short instead of leaning on auto-compaction, which drops detail.
+describe('a fresh producer per request', () => {
+	it.each([
+		'前の `producer` のチェックポイントの後に次を渡す',
+		'引き継ぎはブランチとチェックポイント（文脈を短く保ち、自動圧縮に頼らない）',
+		'SendMessage で返すのは作業中の `producer` へのその依頼の訂正だけ',
+	])('routes each request to a fresh producer in no-filing.md: %s', (requirement) => {
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
+	})
+
+	it.each([
+		'You carry one request: the brief',
+		'goes to a fresh producer that starts from your checkpoint (`git merge wip/<name>`)',
+		'Only a correction to the request you are building comes to you (SendMessage)',
+		'the main line runs the review and a fresh producer fixes its findings',
+	])('tells the producer it carries one request: %s', (phrase) => {
+		expect(read_unwrapped(PRODUCER)).toContain(phrase)
+	})
+
+	it.each(['同じ `producer` に SendMessage', '文脈が尽きかけたとき'])(
+		'retires the long-running producer route from no-filing.md: %s',
+		(word) => {
+			expect(read_unwrapped(NO_FILING)).not.toContain(word)
+		},
+	)
+
+	it.each(['joins your queue', 'come back to you (SendMessage)'])(
+		'retires the long-running producer route from producer.md: %s',
+		(word) => {
+			expect(read_unwrapped(PRODUCER)).not.toContain(word)
+		},
+	)
 })
 
 // joshuafolkken/kit#9179: a handoff brief listed unstarted items and its Issue rebuilt the decided work.
@@ -325,7 +360,7 @@ describe('no-filing procedure in its own document', () => {
 	it.each(['Each extra branch pays its own gate', 'alone knows which of the three is right'])(
 		'keeps the reason in the rationale: %s',
 		(phrase) => {
-			expect(read_unwrapped('docs/maintainers/principles-rationale.md')).toContain(phrase)
+			expect(read_unwrapped('docs/maintainers/overview-rationale.md')).toContain(phrase)
 		},
 	)
 

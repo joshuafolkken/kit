@@ -8,15 +8,15 @@ import {
 	NEEDS_HUMAN_MERGE_LABEL,
 } from '#scripts/issue/issue-labels'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_condition } from './render/run-board-render-condition'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_fit } from './run-board-fit'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_human_merge } from './run-board-human-merge'
 import { run_board_layout, type BoardPlan, type BoardRow } from './run-board-layout'
 import { run_board_link } from './run-board-link'
 import { run_board_reason } from './run-board-reason'
-import { run_board_render_condition } from './run-board-render-condition'
-import { run_board_render_fixture } from './run-board-render-fixture'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 const ISSUE = 6221
 const PR = 6225

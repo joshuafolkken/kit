@@ -350,7 +350,7 @@ describe('pr_merge', () => {
 })
 
 // `gh pr comment <branch>` and `gh pr merge <branch>` both failed for a branch with no pull request
-// and the callers let that surface — folding it into a silent success would lose a CodeRabbit ignore
+// and the callers let that surface — folding it into a silent success would lose an ignore
 // reason, or merge nothing while reporting a merge.
 //
 // joshuafolkken/kit#1048: what they could not say is *why*. A rate-limited or unauthenticated lookup
@@ -397,6 +397,6 @@ describe('git_gh_pr', () => {
 	// The reads and the writes share one branch → number memo, which is what makes it one memo rather
 	// than one per import site.
 	it('exposes the REST reads alongside the writes', () => {
-		expect(typeof git_gh_pr.pr_get_review_comments).toBe('function')
+		expect(typeof git_gh_pr.pr_get_comments).toBe('function')
 	})
 })

@@ -176,7 +176,8 @@ describe('get_ai_copy_files - dotfiles and config', () => {
 		const result = init_logic.get_ai_copy_files()
 
 		expect(result).toContain('.cursorrules')
-		expect(result).toContain('.coderabbit.yaml')
+		// Retired with kit #9566: CodeRabbit is no longer part of the review.
+		expect(result).not.toContain('.coderabbit.yaml')
 		expect(result).toContain('.gitattributes')
 		expect(result).not.toContain(GITIGNORE_DEST)
 		expect(result).toContain('.mcp.json')

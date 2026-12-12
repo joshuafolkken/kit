@@ -6,9 +6,9 @@ import { run_board_display } from './run-board-display'
 import { run_board_frame_store } from './run-board-frame-store'
 import type { LocalRead } from './run-board-read'
 import type { BoardPorts, BoardState } from './run-board-state'
-import { run_board_theme, type Theme } from './run-board-theme'
-import { run_board_tick } from './run-board-tick'
-import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
+import { run_board_tick } from './tick/run-board-tick'
+import { run_board_tick_draw, type DrawPorts } from './tick/run-board-tick-draw'
 
 // The chat frame `run:board --chat` answers with, and `--every <minutes>`, which pushes that same frame
 // off-screen on a schedule with no model in between. The frame needs no model, so a plain background

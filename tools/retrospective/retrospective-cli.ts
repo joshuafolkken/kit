@@ -5,6 +5,7 @@ import { defect_report_cli } from '#scripts/issue/defect-report-cli'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { observation_ledger_line } from '#scripts/observations/observation-ledger-line'
 import { review_finding_ledger } from '#scripts/review/review-finding-ledger'
+import { review_record_store } from '#scripts/review/review-record-store'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_event_scope, type EventScope } from '#scripts/run/event/run-event-scope'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
@@ -91,6 +92,7 @@ async function read_run(): Promise<RunRead> {
 
 async function gather(cwd: string): Promise<RetrospectiveInputs> {
 	const ledger = await read_ledger(cwd)
+	const records = await review_record_store.read()
 	const run_read = await read_run()
 	const tree = read_tree(cwd)
 	const audit_summary = await cost_audit_cli.summary(cwd)
@@ -101,8 +103,8 @@ async function gather(cwd: string): Promise<RetrospectiveInputs> {
 		defects,
 		cost: tree.cost,
 		sessions: tree.sessions,
-		findings: review_finding_ledger.category_counts(ledger),
-		zero_rounds: review_finding_ledger.zero_round_count(ledger),
+		findings: review_finding_ledger.category_counts(records),
+		zero_rounds: review_finding_ledger.zero_round_count(records),
 		observations: ledger_entries(ledger),
 		events: run_read.events,
 		scope: run_read.scope,

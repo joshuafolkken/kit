@@ -119,14 +119,10 @@ function printed(): string {
 }
 
 // Keep environment values out of assertion failure output.
-function profile_arguments(): ReadonlyArray<readonly [number, boolean, boolean | undefined]> {
+function profile_arguments(): ReadonlyArray<readonly [number, boolean]> {
 	return vi
 		.mocked(agent_role_profile.resolve_review)
-		.mock.calls.map(([round, environment, reduced]) => [
-			round,
-			Object.is(environment, process.env),
-			reduced,
-		])
+		.mock.calls.map(([round, environment]) => [round, Object.is(environment, process.env)])
 }
 
 beforeEach(() => {
@@ -152,7 +148,7 @@ describe('review:brief automatic final round', () => {
 		await expect(review_brief_cli.run([])).resolves.toBe(0)
 		expect(printed()).toContain(review_round.FINAL_LINE)
 		expect(printed()).toContain(WHOLE_CHANGE)
-		expect(profile_arguments()).toEqual([[review_brief.SECOND_ROUND, true, false]])
+		expect(profile_arguments()).toEqual([[review_brief.SECOND_ROUND, true]])
 		expect(lane_ledger_write.record_round_one).toHaveBeenCalledWith({
 			issue: 6243,
 			verdict: 'skipped',
@@ -166,7 +162,7 @@ describe('review:brief automatic final round', () => {
 		vi.spyOn(agent_role_profile, 'resolve_review')
 
 		await expect(review_brief_cli.run(['--round', '1'])).resolves.toBe(0)
-		expect(profile_arguments()).toEqual([[1, true, false]])
+		expect(profile_arguments()).toEqual([[1, true]])
 		expect(review_round_one_skip.eligible_issue).not.toHaveBeenCalled()
 		vi.mocked(scoped_green.refusal_for).mockReturnValue('not checked')
 		await expect(review_brief_cli.run([])).resolves.toBe(1)
@@ -175,16 +171,17 @@ describe('review:brief automatic final round', () => {
 })
 
 describe('review:brief tiny executable diff', () => {
-	it('prints low and the reduced profile for 20 lines (ac-267e5f8b)', async () => {
+	// joshuafolkken/kit#9567: a low round 1 runs on the reviewer's model, not Sonnet.
+	it('prints low and the reviewer profile for 20 lines (ac-267e5f8b)', async () => {
 		stub_change([OTHER_FILE])
 		vi.mocked(review_size.read).mockResolvedValue(20)
 		const resolve = vi.spyOn(agent_role_profile, 'resolve_review')
 
 		await review_brief_cli.run(['--round', '1'])
 
-		expect(resolve.mock.calls[0]?.[2]).toBe(true)
+		expect(resolve).toHaveBeenCalledExactlyOnceWith(1, process.env)
 		expect(printed()).toContain('low')
-		expect(printed()).toContain('sonnet')
+		expect(printed()).toContain('opus')
 	})
 })
 
@@ -197,7 +194,7 @@ describe('review:brief --full-change', () => {
 		await expect(review_brief_cli.run(['--full-change'])).resolves.toBe(0)
 		expect(printed()).toContain(review_round.FINAL_LINE)
 		expect(printed()).toContain(WHOLE_CHANGE)
-		expect(profile_arguments()).toEqual([[review_brief.SECOND_ROUND, true, false]])
+		expect(profile_arguments()).toEqual([[review_brief.SECOND_ROUND, true]])
 		expect(record).toHaveBeenCalledWith(review_brief.SECOND_ROUND)
 		expect(review_stamps.round_one_stamp.write).not.toHaveBeenCalled()
 		expect(review_stamps.briefed_stamp.write).toHaveBeenCalledWith(

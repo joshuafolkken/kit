@@ -2,7 +2,7 @@ import { lstatSync } from 'node:fs'
 import type { AgentResult } from '#scripts/agent/agent-event'
 import type { LaneInfo } from '#scripts/lane/lane-registry'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
-import { run_liveness } from '#scripts/run/run-liveness'
+import { run_liveness } from '#scripts/run/liveness/run-liveness'
 
 // joshuafolkken/kit#6577: what each open lane's transcript says — its result and when it was last
 // written. The board reads it every second, so a transcript is parsed again only once it changed.

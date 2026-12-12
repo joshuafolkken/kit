@@ -8,7 +8,6 @@ import type { ShellShapeId } from './shell-shape-corpus-fixture'
 const ORACLE_PKG_SCOUT = 'oracle-consulted:pkg:scout'
 
 const HEREDOC: ShellShapeId = 'heredoc-mention'
-const QUOTED: ShellShapeId = 'quoted-mention'
 const SUBSHELL: ShellShapeId = 'subshell'
 const SEMICOLON: ShellShapeId = 'semicolon-chain'
 const TIME_FLAG_GATE: ShellShapeId = 'time-flag-gate'
@@ -23,7 +22,6 @@ const FILING_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	'direct-issue-read': [HEREDOC],
 	'issue-comments': [],
 	'shell-body': [],
-	'raw-field-body': [QUOTED, HEREDOC],
 	'credential-body': [],
 	'file-body': [],
 	'file-rewrite': [],
@@ -47,7 +45,9 @@ const GUARD_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	'repo-admin': [],
 	'protected-file': [HEREDOC],
 	'memory-durable-write': [],
-	egress: ['curl-data-file', MULTILINE_FIELD, SEMICOLON, HEREDOC, 'name-prefix'],
+	// The corpus heredoc is a quoted `cat <<'EOF'`, whose body is data (#9539); a shell's heredoc is
+	// pinned in `egress-guard-heredoc.test.ts`.
+	egress: ['curl-data-file', MULTILINE_FIELD, SEMICOLON, 'name-prefix'],
 	'direct-pr-create': [SEMICOLON, HEREDOC],
 	'pr-merge': [SEMICOLON, HEREDOC],
 	'poll-loop': [],
@@ -67,9 +67,7 @@ const LANE_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 		'pipe',
 		HEREDOC,
 	],
-	'lane-split-park': [],
 	'lane-park': ['command-substitution', HEREDOC],
-	'lane-interactive-ask': [],
 	'agent-model': [],
 	'investigator-foreground': [],
 	'reviewer-foreground': [],
@@ -78,7 +76,6 @@ const LANE_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	'consultation-handoff': [],
 	'unordered-stop': [],
 	'lane-carry-conflict': [HEREDOC],
-	'lane-switch-main': [SUBSHELL, HEREDOC],
 	'round-one-check-related': [],
 	'repeat-check-related': [],
 	// The corpus heredoc is `cat`'s, which runs nothing; a shell's heredoc is pinned in its own test.

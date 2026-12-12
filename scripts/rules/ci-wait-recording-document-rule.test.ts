@@ -45,10 +45,10 @@ describe('observation-ledger.md — the commit path', () => {
 		expect(LEDGER).toContain('Nothing is held in the primary checkout for later.')
 	})
 
-	// joshuafolkken/kit#3645: a passing later round stays off the tree, so nothing is pushed for it.
-	it('records a round that passes after the pull request opened on the Issue', () => {
+	// joshuafolkken/kit#3645: a later round stays off the tree, so nothing is pushed for it.
+	it('keeps review round lines out of the ledger', () => {
 		expect(LEDGER).toContain(
-			'A review round that passes after the pull request opened is recorded on the Issue',
+			"A review round's `- rf:`, `- ri:`, `- rx:` and `- rb:` lines are not in the ledger",
 		)
 	})
 })

@@ -30,22 +30,12 @@ const { run_ship_review_record } = await import('./run-ship-review-record')
 const ISSUE = '8385'
 const FIXED_MEDIUM = 'fixed bug-risks:medium:a.ts:7 — misses a null. More prose.'
 const BLOCKING_HIGH = 'bug-risks:high:a.ts:7 — misses a null. More prose.'
-const PASSING = { is_passing: true, note: 'ok' }
-const STOPPING = { is_passing: false, note: 'stop' }
 
 beforeEach(() => {
 	josh_mock.mockReset().mockResolvedValue({ code: 0, out: '' })
 	scoped_pair_mock.mockReset().mockResolvedValue({ code: 0, out: '' })
 	stop_log_record.mockClear()
 	verdict_text.value = ''
-})
-
-describe('run_ship_review_record.record_flags', () => {
-	it('adds --comment to a passing round 2 only', () => {
-		expect(run_ship_review_record.record_flags('2', PASSING)).toStrictEqual(['--comment'])
-		expect(run_ship_review_record.record_flags('2', STOPPING)).toStrictEqual([])
-		expect(run_ship_review_record.record_flags('1', PASSING)).toStrictEqual([])
-	})
 })
 
 describe('run_ship_review_record.outcome_for_round', () => {
@@ -84,7 +74,6 @@ describe('run_ship_review_record.record_and_route', () => {
 	it('records the interaction slot with --interaction and passes a clean round', async () => {
 		const result = await run_ship_review_record.record_and_route(
 			ISSUE,
-			'1',
 			run_ship_review.round_one_outcome,
 			'interaction',
 		)
@@ -99,7 +88,6 @@ describe('run_ship_review_record.record_and_route', () => {
 
 		const result = await run_ship_review_record.record_and_route(
 			ISSUE,
-			'1',
 			run_ship_review.round_one_outcome,
 		)
 
@@ -111,7 +99,6 @@ describe('run_ship_review_record.record_and_route', () => {
 
 		const result = await run_ship_review_record.record_and_route(
 			ISSUE,
-			'1',
 			run_ship_review.round_one_outcome,
 		)
 

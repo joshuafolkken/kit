@@ -3,7 +3,7 @@
 // (`run-board-frame-loop.ts`) and by the live rate that says how well it was kept
 // (`run-board-timing-frames.ts`).
 
-import { run_board_theme_host_state } from './run-board-theme-host-state'
+import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
 
 const { CLOCK_GRAIN_MS } = run_board_theme_host_state
 

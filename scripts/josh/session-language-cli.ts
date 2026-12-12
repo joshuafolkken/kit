@@ -1,7 +1,9 @@
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { backlogrun_launch } from '#scripts/backlog/backlogrun-launch'
+import { github_link } from '#scripts/discovery/github-link'
 import { no_filing_declaration } from '#scripts/hooks/no-filing-declaration'
 import { confirmation_ledger } from '#scripts/notify/confirmation-ledger'
+import { design_stop } from '#scripts/rules/design-consultation'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { session_handoff_line } from './session-handoff-line'
 import { session_language, type Resolution } from './session-language'
@@ -80,19 +82,33 @@ function progress_line(is_live: boolean, declared: string): string {
 
 // `handoff` is `session_handoff_line`'s answer for this prompt's payload, `declared` the session's
 // no-filing declaration line (`no-filing-declaration.ts`); each `''` when it has none.
+// `is_no_filing` — declared, or the prompt's own no-filing phrase — puts the no-filing procedure in
+// the scope line (joshuafolkken/kit#9520). `design` is `design_stop.prompt_hint`'s line
+// (joshuafolkken/kit#9533).
+function is_line(line: string | undefined): line is string {
+	return line !== undefined && line !== ''
+}
+
+interface PromptNotes {
+	handoff?: string
+	declared?: string
+	is_no_filing?: boolean
+	design?: string
+}
+
 function prompt_lines(
 	resolution: Resolution,
 	is_live: boolean,
-	handoff = '',
-	declared = '',
+	{ handoff, declared = '', is_no_filing = declared !== '', design }: PromptNotes = {},
 ): Array<string> {
 	return [
-		agent_session_role.scope_line(),
+		agent_session_role.scope_line(process.env, github_link.is_linked, is_no_filing),
 		format_line(resolution),
 		progress_line(is_live, declared),
 		handoff,
 		declared,
-	].filter((line) => line !== '')
+		design,
+	].filter(is_line)
 }
 
 // A person's prompt is the answer to every confirmation this checkout left open
@@ -105,7 +121,10 @@ async function print_prompt_lines(
 	const payload = await read_payload()
 	const handoff = session_handoff_line.handoff_line(payload)
 	const declared = no_filing_declaration.prompt_line(payload)
-	const lines = prompt_lines(resolve_session_lang(), await is_run_live(), handoff, declared)
+	const is_no_filing = declared !== '' || no_filing_declaration.is_requested(payload)
+	const design = design_stop.prompt_hint(payload)
+	const notes = { handoff, declared, is_no_filing, design }
+	const lines = prompt_lines(resolve_session_lang(), await is_run_live(), notes)
 
 	for (const line of lines) console.info(line)
 }
@@ -122,5 +141,5 @@ const session_language_cli = {
 	resolve_session_lang,
 }
 
-export type { LivePorts }
+export type { LivePorts, PromptNotes }
 export { session_language_cli }

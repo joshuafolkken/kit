@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { test_pinned_logic } from './test-pinned-logic'
+import { test_symbol_facts } from './test-symbol-facts'
 import { test_symbol_select, type ChangedLines, type SymbolInput } from './test-symbol-select'
 import type { Source } from './test-symbol-users'
 
@@ -118,6 +120,48 @@ describe('test_symbol_select.select_from — a destructured member', () => {
 		const input = input_of(sources, [pack.file], new Map([[pack.file, [1]]]))
 
 		expect(test_symbol_select.select_from(input).tests).toEqual([relay_test.file])
+	})
+
+	it('leaves out the users of a destructured name when another member changes', () => {
+		const pair: Source = {
+			file: pack.file,
+			text: 'function one() { return 1 }\nfunction two() { return 2 }\nconst pack = { one, two }\nexport { pack }\n',
+		}
+		const sources = [pair, opened, relay, relay_test]
+		const input = input_of(sources, [pair.file], new Map([[pair.file, [2]]]))
+
+		expect(test_symbol_select.select_from(input).tests).toEqual([])
+	})
+})
+
+// joshuafolkken/kit#9612: a new row of `durable-state-root.ts`'s `PREFIX` reached 1511 test files.
+describe('test_symbol_select.select_from — a new row of a nested `as const` table', () => {
+	const root: Source = {
+		file: 'src/root.ts',
+		text: `const PREFIX = {\n\tlog: 'log-',\n\tnew: 'new-',\n} as const\nconst root = { PREFIX }\nexport { root }\n`,
+	}
+	const reader: Source = {
+		file: 'src/log.test.ts',
+		text: `import { root } from './root'\nit('l', () => root.PREFIX.log)\n`,
+	}
+
+	it('reaches none of the readers of the other rows', () => {
+		const input = input_of([root, reader], [root.file], new Map([[root.file, [3]]]))
+
+		expect(test_symbol_select.select_from(input).tests).toEqual([])
+	})
+})
+
+describe('test_symbol_select.HUB_KEYS', () => {
+	it('names a declaration the repository has, so a rename cannot drop a stop unseen', () => {
+		const missing = [...test_symbol_select.HUB_KEYS].filter((key) => {
+			const [file = '', name = ''] = key.split('::', 2)
+			const text = readFileSync(file, 'utf8')
+
+			return !test_symbol_facts.read_file(ts, () => undefined, file, text).declarations.has(name)
+		})
+
+		expect(missing).toEqual([])
 	})
 })
 

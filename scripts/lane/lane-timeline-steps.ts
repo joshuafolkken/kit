@@ -5,7 +5,7 @@ import type { ToolCall } from './lane-transcript-calls'
 
 // The timed steps inside `josh lane:breakdown <issue> --timeline`'s stages (joshuafolkken/kit#7737):
 // from the ledger, each ship stage's laps, each `run:chain`, `test:related` and `test:pinned`, the
-// followup's CI and CodeRabbit waits and each review round's verdict; from the transcripts, what the
+// followup's CI wait and each review round's verdict; from the transcripts, what the
 // ledger does not time — each `lint:related` and each review pass. The ship stages are numbered by
 // attempt: a ship preflight or the pre-detach checks open one, unless one of the two ran just before.
 
@@ -24,11 +24,7 @@ const DETAIL_SEPARATOR = '; '
 const EVENT_LEAD_MS = 1000
 const LINT_RELATED = 'lint:related'
 const REVIEW_PASSES = ['round ', 'interaction']
-const WAIT_STAGES: ReadonlySet<string> = new Set([
-	lane_ledger.CI_WAIT_STAGE,
-	lane_ledger.CODERABBIT_WAIT_STAGE,
-	lane_ledger.CODERABBIT_RATE_LIMIT_STAGE,
-])
+const WAIT_STAGES: ReadonlySet<string> = new Set([lane_ledger.CI_WAIT_STAGE])
 
 // One step: timed from its start, or a point without `ms`.
 interface Step {

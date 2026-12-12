@@ -27,7 +27,7 @@ const DELIVERY = `${WORKFLOW_PROMPT_DIRECTORY}/rule-delivery.md`
 const RESIDENCY = `${WORKFLOW_PROMPT_DIRECTORY}/residency.md`
 // joshuafolkken/kit#3177 moved the measurements, the rejected mechanisms and the resident-rule list
 // out of the topic files into these English rationale documents, so the markers follow them there.
-const RATIONALE = 'docs/maintainers/turn-batching-rationale.md'
+const RATIONALE = 'docs/maintainers/overview-rationale.md'
 const RESIDENCY_RATIONALE = 'docs/maintainers/residency-rationale.md'
 const SUITE_PATH = 'scripts/rules/turn-batching-rule.test.ts'
 // The trigger that now delivers the rule. Named once: the enumeration, the residency list and this

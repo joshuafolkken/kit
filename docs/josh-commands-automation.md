@@ -48,6 +48,25 @@ Candidates follow `prompts/refactoring.md` §4.1–§4.3. The scope stops before
 
 Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh refactor:scan` in detail".
 
+### `josh refactor:single-importer`
+
+<!-- usage: refactor:single-importer -->
+
+List non-test files exactly one other non-test file imports — candidates to keep as one file.
+
+```bash
+pnpm josh refactor:single-importer
+```
+
+<!-- /usage -->
+
+```
+scripts/run/step/run-step-once.ts  ← scripts/run/step/run-step-section.ts
+1 file with a single importer
+```
+
+- Lists the non-test `scripts/` and `tools/` files that exactly one other file imports — the candidates the "1 つにする" criterion (`prompts/coding-standards.md` → "📁 新規作成時の手順") asks a person to judge. A test importing a file does not count as an importer. Never fails on candidates; it is a listing, not a check.
+
 ### `josh rename`
 
 <!-- usage: rename -->
@@ -112,7 +131,7 @@ pnpm josh pretool:guard   # run by the PreToolUse hook, the pending tool call as
 
 <!-- /usage -->
 
-It also runs the duplicate-read and large-read guards. A refusal leaves through `hookSpecificOutput.permissionDecision`; a call no guard claims writes nothing.
+It also runs the duplicate-read guard and the large-read rewrite. A refusal leaves through `hookSpecificOutput.permissionDecision`; a call no guard claims writes nothing.
 
 Only a launcher-assigned `worker` may edit source. Other roles retain explicit record writes and
 recognized reads/operations; unverified shell or patch inputs are refused on every attempt.
@@ -124,7 +143,7 @@ Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh pret
 ```json
 "PreToolUse": [
 	{
-		"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch|TaskStop",
+		"matcher": "Bash|Edit|Read|Write|Agent|Task|Glob|Grep|WebFetch|TaskStop",
 		"hooks": [
 			{
 				"type": "command",
@@ -145,7 +164,7 @@ Every kit hook command, Claude Code and Codex alike, has this shape (`scripts/in
 
 #### The batching guard
 
-- The batch guard reaches `Bash`, `Edit`, `Read`, `Write`, `Glob`, `Grep`, `WebFetch`; `AskUserQuestion`, `Agent` and `Task` in the matcher are the rule guard's. All but `Write` (a notice only) are refusable. Refused only when two single-call turns are closed behind it, the call is bundleable, and it touches nothing the sequence already touched.
+- The batch guard reaches `Bash`, `Edit`, `Read`, `Write`, `Glob`, `Grep`, `WebFetch`; `Agent`, `Task` and `TaskStop` in the matcher are the rule guard's. All but `Write` (a notice only) are refusable. Refused only when two single-call turns are closed behind it, the call is bundleable, and it touches nothing the sequence already touched.
 - **In a dispatched lane child** (`JOSH_LANE_CHILD`): off, except a chain of single-call `grep` / `rg` / `find` / `fd` / read-only `sed` searches, which the `search-batching` row refuses unless the investigation guard refuses the same call (`scripts/lane/lane-guard-policy.ts`). Why: `docs/maintainers/josh-commands-automation-rationale.md` → "The batching guard is off in a lane child".
 - **Fires more than once per run**: again every `REFIRE_EVERY` further single-call turns (the notice every `NOTICE_REFIRE_EVERY`); a batched turn starts a fresh sequence.
 - Set `JOSH_BATCH_GUARD` to `off` / `0` / `false` / `no` to disable.
@@ -203,11 +222,10 @@ Refuses a second whole-file read of a path whose content has not changed since t
 
 #### The large-read guard
 
-Refuses a whole-file read (no `offset` or `limit`) of a file over 32 KB: its result stays in context and is re-billed on every later call. Grep for the part needed and read it with `offset` / `limit`.
+Rewrites a whole-file read (no `offset` or `limit`) of a file over 32 KB rather than refusing it: the call is given the `limit` of lines that fit in 32 KB, and a note names the `offset` the rest starts at. A whole read's result stays in context and is re-billed on every later call. Grep for the part needed and read it with `offset` / `limit`.
 
-- The repeat goes through: a whole read of a file whose latest read in the transcript was refused — by this guard or the duplicate-read guard — is allowed, so a run that needs the whole file issues the call again. A read of another file in between does not change that.
-- A failed stat (missing file, glob) allows the call.
-- **In a dispatched lane child it is a `notice`, not a refusal**, sharing the duplicate-read row of the lane-child enumeration.
+- A failed stat (missing file, glob) leaves the call as typed.
+- A rewrite ends no turn, so it runs in a lane child too.
 - Set `JOSH_LARGE_READ_GUARD` to `off` / `0` / `false` / `no` to disable.
 
 #### The rule guard
@@ -295,7 +313,7 @@ Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh stop
 
 <!-- usage: hook:ledger -->
 
-Print Claude Code hook refusals per hook and rule over a period: refusals, the same call passing later, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work.
+Print Claude Code hook refusals per hook and rule over a period: refusals, the refused call passing unchanged next, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work.
 
 ```bash
 pnpm josh hook:ledger --period 7                    # a 7-day period's refusals per rule
@@ -306,13 +324,28 @@ pnpm josh hook:ledger --restore batching            # make a demoted rule block 
 
 <!-- /usage -->
 
-Reads the hook ledger, `<git common dir>/josh/hook-ledger/<date>.jsonl`. The ledger keeps no tool-use id, so `passed later` matches a refused call by its tool and command head. It counts a later call in the same transcript that came back without `is_error`. `interrupts` prints `unknown` when the Issue listing cannot be read.
+Reads the hook ledger, `<git common dir>/josh/hook-ledger/<date>.jsonl`. `passed unchanged` finds the refused call by tool and command head (the ledger keeps no tool-use id).
+It counts the refusal when the session's next call without `is_error` has the same tool and whole input. `interrupts` prints `unknown` when the Issue listing cannot be read.
 
-`--demote` lists a rule with at least 10 refusals over the period, half or more of them passing later.
+`--demote` lists a rule with at least 10 refusals over the period, half or more of them passing unchanged; the owner decides `--apply`.
 `--apply` adds those rules to the tracked `.josh/hook-demoted.json`; `--restore <rule>` takes one back out.
 
 The PreToolUse guard returns a demoted rule's refusal as an `additionalContext` notice under a header saying the call ran,
 and lets the call run; the ledger still records the refusal. A rule not demoted still blocks.
+
+### `josh measure:weekly`
+
+<!-- usage: measure:weekly -->
+
+Comment the hook ledger's last 7 days beside last week's and the prospects that fell short on the standing weekly measurement issue, then move its start time a week on without closing it.
+
+```bash
+pnpm josh measure:weekly 9600   # post the weekly comment and re-arm the issue for next week
+```
+
+<!-- /usage -->
+
+The prospect lines, the comparison and the re-arm: `prompts/collaboration-workflow/measurement.md` → "常設の週次計測 Issue".
 
 ### `josh session:lang`
 
@@ -695,7 +728,7 @@ Rows match by an identifier built from the criterion's text, so a reworded crite
 
 **Behavior:** waits for CI (every 10 s, a 32-minute budget, `JOSH_CI_TIMEOUT_SECONDS`), merges, then closes completed epics and the Issue, removes `in-progress` and flushes the ledger. A person's unacknowledged update stops it unmerged ([`josh issue:ack`](josh-commands-backlog.md#josh-issueack)). Give the call its longest timeout.
 
-**Check report:** a green run's completion notification lists under `Checks:` each failed check left in the green snapshot (`required` / `not required`), each job re-run as flaky and each retriggered rate-limited CodeRabbit review. A red run or a merged-PR re-run writes no list; `--notify-message` names its failures.
+**Check report:** a green run's completion notification lists under `Checks:` each failed check left in the green snapshot (`required` / `not required`), and each job re-run as flaky. A red run or a merged-PR re-run writes no list; `--notify-message` names its failures.
 
 **Output / exit codes:** exits non-zero naming the failing check on a red run; prints a per-stage timing block (`followup stage: <name> <n> s`) on both success and failure.
 
@@ -743,12 +776,9 @@ pnpm josh observations:flush
 
 It commits only the ledger lines (`.josh/observations/`) no run's own commit carried — lines written outside any run.
 
-It first carries the closed issues' comment rounds no lane carries into `<N>-comment-rounds.md`, in the same pull request.
+It archives:
 
-Then it archives:
-
-- Each closed issue's `<N>.md` and `<N>-comment-rounds.md` move, verbatim and in name order, into `archive-YYYY-MM.md` for the month the issue closed. The state and close date come from one GitHub GraphQL query per 100 issues.
-- An archived rounds file's issue is listed in `archived-comment-rounds.txt`, so the carry does not read it again.
+- Each closed issue's `<N>.md` moves, verbatim and in name order, into `archive-YYYY-MM.md` for the month the issue closed. The state and close date come from one GitHub GraphQL query per 100 issues.
 - Open issues' files, date files, and issues GitHub did not answer stay where they are. A failed read moves nothing; the next flush retries.
 - Every reader still reads the archive files, so its counts do not change. The pull request body says lines were moved and none dropped.
 
@@ -824,7 +854,6 @@ Record a review round’s findings, or check a round was recorded.
 ```bash
 pnpm josh review:record --issue 2325 bug-risks:medium:src/foo.ts:42 tests:low:a.test.ts
 pnpm josh review:record --issue 2325                                                      # a zero-finding round — records one `none` line
-pnpm josh review:record --issue 2325 --comment                                            # a round that passed after the PR opened — an Issue comment, no append
 pnpm josh review:record --check --issue 2325                                              # the merge gate: was it recorded?
 pnpm josh review:record --issue 2325 --interaction                                        # the interaction review’s pass — a `- ri:` line
 pnpm josh review:record --from-slot --issue 2325 2=filed:#7                               # the findings the reviewer wrote with review:submit — each High or Medium `fixed` unless its line is given another; a Low needs one
@@ -832,15 +861,15 @@ pnpm josh review:record --from-slot --issue 2325 2=filed:#7                     
 
 <!-- /usage -->
 
-The findings are a `/code-review` round's, written as `- rf:` lines in the issue's ledger file (`.josh/observations/<N>.md`) — the one write path for findings. Each code round opens with a `- rb:<date> | #<N>` boundary line, so [`josh review:round2`](josh-commands-backlog.md#josh-reviewround2) reads only the latest round's lines.
+The findings are a `/code-review` round's, written as `- rf:` lines in the issue's local, uncommitted review record store — the one write path for findings. Each code round opens with a `- rb:<date> | #<N>` boundary line, so [`josh review:round2`](josh-commands-backlog.md#josh-reviewround2) reads only the latest round's lines.
+
+The store is `<common git dir>/josh/run-state/josh-review-record-<N>.md`, shared by lane worktrees and pruned 90 days after its last write.
 
 `--from-slot` records the findings written with [`josh review:submit`](josh-commands-run.md#josh-reviewsubmit) (`--interaction`: that slot's), each High or Medium `fixed` unless `<n>=<disposition>` names another for its 1-based line; a Low with none is refused (`dropped` records one left to the PR-body note). An unwritten slot or `<n>` past the last line is refused.
 
 **Behavior:** each positional is `'<category>:<severity>:<file>[ — <reason>]'` (quoted).
 
-A ledger round carries the closed issues' comment rounds into its commit, except in a lane child, which leaves them to [`josh observations:flush`](#josh-observationsflush).
-
-**`--check --issue <N>` is the merge gate** [`josh followup`](#josh-followup) runs: a `- rf:` line for the issue is `ok`, its absence is `missing`, no ledger `not-required`.
+**`--check --issue <N>` is the merge gate** [`josh followup`](#josh-followup) runs: a `- rf:` line for the issue is `ok`, its absence is `missing`, a checkout without `.josh/observations/` `not-required`.
 
 Related: [`josh review:findings`](josh-commands.md#josh-reviewfindings), [`josh observations:flush`](#josh-observationsflush).
 
@@ -1367,7 +1396,7 @@ pnpm josh pin:verify actions/checkout v4.2.2 11bd71901bbe5b1630ceea73d27597364c9
 
 <!-- /usage -->
 
-Resolves the tag through `repos/<owner>/<repo>/commits/refs/tags/<tag>` (fully qualified, so a branch never answers; an annotated tag peeled to its commit) and compares it with the SHA. Prints one line on stdout: `match` / `mismatch` with the resolved SHA, or `unreadable` with the `gh` failure reason — the `match` line is what a `--coderabbit-ignore-reason` cites. Only `match` exits zero.
+Resolves the tag through `repos/<owner>/<repo>/commits/refs/tags/<tag>` (fully qualified, so a branch never answers; an annotated tag peeled to its commit) and compares it with the SHA. Prints one line on stdout: `match` / `mismatch` with the resolved SHA, or `unreadable` with the `gh` failure reason. Only `match` exits zero.
 
 ### `josh repo:party`
 
@@ -1386,3 +1415,31 @@ pnpm josh repo:party                     # no argument: the session's own reposi
 Prints `first-party` / `third-party` / `unknown` on stdout, the two owners compared on stderr. Same owner as the session → `first-party`; else `third-party`; unreadable → `unknown`. The session owner is pinned at session start (`session-owner-pin.ts`), else `origin`.
 
 The `third-party-write` row of `delivered-rules.ts` refuses with it a `gh api` or `gh … -R`/`GH_REPO` write to a repo we do not own; it refuses any GraphQL mutation or expanded query regardless of repo.
+
+### `josh theme:build`
+
+<!-- usage: theme:build -->
+
+Bundle a theme add-on repository’s `src/index.ts` into the one `dist/index.js` it exports.
+
+```bash
+pnpm josh theme:build           # run from the theme repository, as its `pnpm build`
+pnpm josh theme:build --watch   # rebuilds on every change, as its `pnpm dev`
+```
+
+<!-- /usage -->
+
+The build a theme repository from `josh theme:new` runs as `pnpm build` and `pnpm dev`: `src/index.ts` and everything it imports in one `dist/index.js`, `@joshuafolkken/kit/theme` left an import the loading kit redirects to its own copy.
+
+### `josh theme:new`
+
+<!-- usage: theme:new -->
+
+Start a theme add-on repository, `josh-theme-<name>`, beside the project’s main checkout.
+
+```bash
+pnpm josh theme:new neon                              # writes `../josh-theme-neon` with kit’s version as its peer range
+pnpm josh theme:new neon --kit ../kit-packs/kit.tgz   # installs kit from a local tarball or directory instead of the registry
+```
+
+<!-- /usage -->

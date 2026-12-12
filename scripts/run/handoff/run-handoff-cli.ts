@@ -1,7 +1,6 @@
 #!/usr/bin/env tsx
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
 	agent_provider,
 	type AgentEnvironment,
@@ -11,6 +10,7 @@ import { git_command } from '#scripts/git/git-command'
 import type { AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import {
 	detached_launch,
@@ -20,7 +20,7 @@ import {
 } from '#scripts/run/detached-launch'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
 import { run_hold_block } from '#scripts/run/hold/run-hold-block'
-import { run_maintenance } from '#scripts/run/run-maintenance'
+import { run_maintenance } from '#scripts/run/hold/run-maintenance'
 import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_backlogrun } from './run-handoff-backlogrun'
 import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
@@ -40,11 +40,8 @@ import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 // `prrun` are started in the background and handed back as a log and `run:progress --once`. `backlogrun` is
 // `josh backlogrun` itself, which already starts its parent on the scheduler profile.
 
-const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-// The line `kickoff new …` — `kickoff #N` plans an existing Issue instead.
-const KICKOFF_NEW_LINE = /^kickoff\s+new(?:\s|$)/u
 const CLOSED_NOTE = 'the carry already marks the retrospective as run; nothing is owed'
 const USAGE =
 	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--held <name>]... [--again] | brief-path | retrospective | backlogrun [...]'
@@ -202,7 +199,7 @@ function waited_exit(
 
 	if (exit_code !== SUCCESS_EXIT_CODE) return FAILURE_EXIT_CODE
 
-	return KICKOFF_NEW_LINE.test(started.handoff.line)
+	return run_handoff_template.is_kickoff_new(started.handoff.line)
 		? filed_kickoff(started, message, ports)
 		: SUCCESS_EXIT_CODE
 }
@@ -218,7 +215,11 @@ async function waited(started: Started, ports: HandoffPorts): Promise<number> {
 
 	for (const line of result_lines(message)) ports.write(line)
 
-	ports.write(`exit: ${String(result.exit_code)}`)
+	ports.write(
+		result.settled === true
+			? 'exit: settled — answered at the final message; the child finishes its exit alone'
+			: `exit: ${String(result.exit_code)}`,
+	)
 
 	return waited_exit(started, result.exit_code, message, ports)
 }
@@ -270,6 +271,25 @@ function child_of(input: StartInput, scratch: string, cwd: string): HandoffChild
 	return { prompt, role: run_handoff_launch.role_of(keyword), provider, cwd, keyword }
 }
 
+// A `kickoff new` child is answered at its final message naming the Issue, not at its exit (#9616).
+function request_of(
+	input: StartInput,
+	built: BuiltArgv,
+	directory: string,
+	log: string,
+): LaunchRequest {
+	const { handoff, brief, wip_environment } = input
+	const request = run_handoff_wip.with_environment(
+		run_handoff_launch.request_of(built, directory, log, handoff.line),
+		{ ...wip_environment, ...run_handoff_template.environment_of(handoff, brief) },
+	)
+	const settles = run_handoff_template.is_kickoff_new(handoff.line)
+		? run_handoff_final.settles
+		: undefined
+
+	return { ...request, settles }
+}
+
 // One start time names both the log and the scratch directory, so each child's pair reads together.
 function started_of(input: StartInput, directory: string, ports: HandoffPorts): StartResult {
 	const { handoff, git_directory, digest } = input
@@ -280,10 +300,7 @@ function started_of(input: StartInput, directory: string, ports: HandoffPorts): 
 	if (built.kind === 'rejected') return { kind: 'refused', note: `could not start: ${built.note}` }
 
 	const log = run_handoff_launch.log_path(git_directory, handoff.keyword, now)
-	const request = run_handoff_wip.with_environment(
-		run_handoff_launch.request_of(built, directory, log, handoff.line),
-		{ ...input.wip_environment, ...run_handoff_template.environment_of(handoff, input.brief) },
-	)
+	const request = request_of(input, built, directory, log)
 	const started = { handoff, built, request, log, scratch, digest, git_directory, directory }
 
 	return { kind: 'started', started }
@@ -402,8 +419,8 @@ async function run(argv: ReadonlyArray<string>, ports: HandoffPorts = LIVE_PORTS
 
 const run_handoff_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) {
+	process.exitCode = await run(cli_entry.command_arguments())
 }
 
 export type { HandoffPorts }

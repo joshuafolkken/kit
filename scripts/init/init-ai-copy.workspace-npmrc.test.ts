@@ -37,9 +37,8 @@ describe('init_ai_copy.read_workspace_template', () => {
 		expect(init_ai_copy.read_workspace_template(template_path, destination)).toBe(TEMPLATE)
 	})
 
-	// kit's own file fences its minimatch override, which must not reach a consumer
-	// (joshuafolkken/kit#5500).
-	it('drops the kit-only regions of kit’s own workspace file and keeps the rest valid', () => {
+	// A kit-only override must not reach a consumer; kit's file carries none now (joshuafolkken/kit#7228).
+	it('keeps kit’s own workspace file valid with no kit-only override in it', () => {
 		const destination = path.join(project, WORKSPACE_YAML)
 		const content = init_ai_copy.read_workspace_template(package_path(WORKSPACE_YAML), destination)
 		const parsed = yaml_document.parse_yaml(content) as Record<string, Record<string, string>>

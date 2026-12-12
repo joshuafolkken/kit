@@ -1,5 +1,6 @@
 import { json_format } from '#scripts/config-merge/json-format'
 import { hook_command_rewrite } from '#scripts/init/hook-command-rewrite'
+import { init_logic_json_merge } from '#scripts/init/init-logic-json-merge'
 import { json_value } from '#scripts/lib/json-value'
 
 // The project settings file holds team-shared hooks and permissions, so sync must preserve project
@@ -9,8 +10,9 @@ import { json_value } from '#scripts/lib/json-value'
 //    and a retired one is dropped; every other handler is the project's and stays.
 //  - permissions: kit's `allow` / `deny` entries are always present, so a removed `deny` comes back;
 //    the project's own entries follow them, less the ones kit has withdrawn.
-//  - statusLine: the project's where it has one, kit's only where it has none — a project's own
-//    status line is a display choice kit's usage recorder must not take over.
+//  - statusLine, model, modelSettings: the project's where it has one, kit's only where it has none —
+//    a display or model choice is the project's, which kit's defaults must not take over. A
+//    modelSettings entry is kept per model id and per setting, so kit's missing ones are added.
 //  - any other key: kit's value where kit ships one, the project's where it does not. Objects merge
 //    entry by entry, so a project's own `env` variable or plugin survives beside kit's.
 //
@@ -19,10 +21,10 @@ import { json_value } from '#scripts/lib/json-value'
 
 type JsonObject = Record<string, unknown>
 type EntryMerge = (key: string, kit: unknown, own: unknown) => unknown
+type ValueMerge = (kit: unknown, own: unknown) => unknown
 
 const HOOKS_KEY = 'hooks'
 const PERMISSIONS_KEY = 'permissions'
-const STATUS_LINE_KEY = 'statusLine'
 // An entry kit stops shipping would otherwise stay in every merged file as if the project had added
 // it, so a permission kit withdraws could never be withdrawn. Withdrawing one means removing it from
 // kit's settings file and naming it here.
@@ -112,10 +114,36 @@ function merge_hooks(kit: unknown, own: unknown): unknown {
 	])
 }
 
+function own_or_kit(kit: unknown, own: unknown): unknown {
+	return own ?? kit
+}
+
+// Create-only per model id and then per setting, through the same missing-entry merge init applies.
+function merge_model_settings(kit: unknown, own: unknown): unknown {
+	if (!json_value.is_record(kit) || !json_value.is_record(own)) return own ?? kit
+	const kept = Object.entries(own).map(
+		([model, settings]) =>
+			[model, init_logic_json_merge.merge_owned_entries(settings, kit[model]) ?? settings] as const,
+	)
+
+	return {
+		...Object.fromEntries(kept),
+		...Object.fromEntries(init_logic_json_merge.missing_entries(own, kit)),
+	}
+}
+
+// The keys whose value is the project's choice rather than kit's — the one list where the project wins.
+const CONSUMER_OWNED_MERGES: ReadonlyMap<string, ValueMerge> = new Map([
+	['statusLine', own_or_kit],
+	['model', own_or_kit],
+	['modelSettings', merge_model_settings],
+])
+
 function merge_top_level(key: string, kit: unknown, own: unknown): unknown {
 	if (key === HOOKS_KEY) return merge_hooks(kit, own)
 	if (key === PERMISSIONS_KEY) return merge_permissions(kit, own)
-	if (key === STATUS_LINE_KEY) return own ?? kit
+	const consumer_owned = CONSUMER_OWNED_MERGES.get(key)
+	if (consumer_owned !== undefined) return consumer_owned(kit, own)
 
 	return merge_kit_value(kit, own)
 }

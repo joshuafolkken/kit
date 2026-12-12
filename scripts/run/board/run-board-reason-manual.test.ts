@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest'
 import { run_board_labels } from './run-board-labels'
 import type { BoardPlan, RowReason } from './run-board-layout'
 import { run_board_reason } from './run-board-reason'
-import { run_board_theme_glyphs } from './run-board-theme-glyphs'
+import { run_board_theme_glyphs } from './theme/run-board-theme-glyphs'
 
 // joshuafolkken/kit#9234: a row no pickup takes says why, with the command a person starts it by.
 

@@ -15,7 +15,7 @@ import {
 	PROCESS_NONE,
 	PROCESS_UNKNOWN,
 	type ProcessTrace,
-} from '#scripts/run/run-liveness'
+} from '#scripts/run/liveness/run-liveness'
 import { describe, expect, it, vi } from 'vitest'
 import { lane_adopt, type AdoptPorts, type LaneFacts } from './lane-adopt'
 import type { LaneInfo } from './lane-registry'

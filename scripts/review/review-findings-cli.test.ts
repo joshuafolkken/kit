@@ -1,25 +1,24 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
 import { review_findings_cli } from './review-findings-cli'
+import { review_record_store } from './review-record-store'
 
 const make_directory = temporary_directory('suite')
 const TEST_DIR = make_directory('review-findings-')
 
-// A checkout whose ledger directory holds one file per given content.
+// A review record store holding one issue's file per given content.
 function root_with(...contents: ReadonlyArray<string>): string {
-	const root = make_directory('review-findings-root-')
+	const home = make_directory('review-findings-root-')
+
+	mkdirSync(home, { recursive: true })
 
 	for (const [index, content] of contents.entries()) {
-		const file = path.join(root, observation_ledger.ledger_file(index + 1))
-
-		mkdirSync(path.dirname(file), { recursive: true })
-		writeFileSync(file, content, 'utf8')
+		writeFileSync(review_record_store.file_path(index + 1, home), content, 'utf8')
 	}
 
-	return root
+	return home
 }
 
 // 2026-11-10T12:00Z, so a 7-day period starts on 2026-11-03.
@@ -87,7 +86,7 @@ describe('review_findings_cli.run', () => {
 		)
 	})
 
-	it('reports nothing recorded for a missing ledger', async () => {
+	it('reports nothing recorded for a missing store', async () => {
 		expect(await report_of(path.join(TEST_DIR, 'absent'))).toBe(review_findings_cli.NO_FINDINGS)
 	})
 })

@@ -9,7 +9,7 @@ import {
 	run_liveness,
 	type LivenessVerdict,
 	type Traces,
-} from '#scripts/run/run-liveness'
+} from '#scripts/run/liveness/run-liveness'
 import type { LaneModel, World } from './lane-lifecycle-fixture'
 
 // What each reader answers of one lane (joshuafolkken/kit#4274), read through the real readers, and

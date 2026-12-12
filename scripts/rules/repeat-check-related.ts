@@ -41,7 +41,7 @@ const REPEAT_CHECK_RELATED_REASON =
 	'(`.claude/skills/workflow-commands/chain-rule.md` → "A lane child").'
 
 // It declares no `keeps`: skipping the check is the absence of a call, so the row is reported
-// unmeasured rather than scored on an act that does not exist (`lane-split-park.ts`).
+// unmeasured rather than scored on an act that does not exist (`git-force.ts`).
 const ROW = {
 	id: 'repeat-check-related',
 	is_trigger: bash_triggers.on_bash_command(round_one_check_related.is_full_reach_candidate),

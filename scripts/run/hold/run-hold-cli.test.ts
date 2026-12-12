@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
-import { run_preflight } from '#scripts/run/run-preflight'
+import { run_preflight } from '#scripts/run/preflight/run-preflight'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_hold } from './run-hold'
@@ -15,15 +15,15 @@ vi.mock('#scripts/git/git-command', () => ({
 
 // The claim now runs the preflight check before it takes the tree (joshuafolkken/kit#1965), so the
 // check is mocked here and defaulted to `clean`; the suite below drives the other verdicts.
-vi.mock('#scripts/run/run-preflight', () => ({
+vi.mock('#scripts/run/preflight/run-preflight', () => ({
 	run_preflight: { CLEAN_VERDICT: 'clean', check: vi.fn() },
 }))
 
 // The sweep a successful claim runs reads git and GitHub; `run-hold-cli-tidy.test.ts` pins the call.
-vi.mock('#scripts/run/run-maintenance', () => ({ run_maintenance: { sweep: vi.fn() } }))
+vi.mock('#scripts/run/hold/run-maintenance', () => ({ run_maintenance: { sweep: vi.fn() } }))
 
 // A numbered release strips the issue's `in-progress` on GitHub; `run-hold-cli-release.test.ts` pins it.
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 vi.mock('#scripts/lane/lane-registry', () => ({ lane_registry: { find_open_lane: vi.fn() } }))
 
 // A stop before commit asks the e2e record first; `run-hold-cli-stop.test.ts` pins the refusal.

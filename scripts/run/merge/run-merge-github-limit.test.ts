@@ -8,7 +8,7 @@ const resources_mock = vi.hoisted(() => vi.fn())
 const emit_mock = vi.hoisted(() => vi.fn())
 const events_mock = vi.hoisted(() => vi.fn())
 
-vi.mock('#scripts/run/run-ending', () => ({
+vi.mock('#scripts/run/ending/run-ending', () => ({
 	run_ending: { read_transcript: transcript_mock },
 }))
 vi.mock('#scripts/gh/gh-core-rate-limit', () => ({

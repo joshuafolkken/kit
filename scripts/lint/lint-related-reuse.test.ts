@@ -1,136 +1,123 @@
-import { scoped_green } from '#scripts/gate/scoped-green'
-import { tree_verdict, type TreeVerdict } from '#scripts/gate/tree-verdict'
-import { changed_paths } from '#scripts/git/changed-paths'
-import { git_command } from '#scripts/git/git-command'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { lint_parallel } from './lint-parallel'
-import { lint_related } from './lint-related'
+import path from 'node:path'
+import { unused_members_check } from '#scripts/exports/unused-members-check'
+import type { CheckRecords } from '#scripts/gate/check-reuse'
+import type { GateTree } from '#scripts/gate/gate-tree'
+import { structural_checks } from '#scripts/gate/structural-checks'
+import type { ChangedFileScope } from '#scripts/git/changed-file-scope'
+import { git_spawn } from '#scripts/git/git-spawn'
+import { review_tree } from '#scripts/review/review-tree'
+import { temporary_directory } from '#tools/test/temporary-directory'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReuseStore } from './eslint-reuse'
+import { lint_related_reuse } from './lint-related-reuse'
 
-vi.mock('./format-steps', () => ({ format_steps: { run_scoped: vi.fn(async () => 0) } }))
+// joshuafolkken/kit#9499: the structural and unused members stages ran on every `lint:related`, inputs
+// unchanged or not. They now reuse their green while no source moved — and a moved source runs them again.
 
-// joshuafolkken/kit#5657: a bare run on a tree it already answered for linted it again.
-
-vi.mock('#scripts/git/git-command', () => ({ git_command: { repository_root: vi.fn() } }))
-vi.mock('./lint-parallel', () => ({
-	lint_parallel: {
-		run_lint_checks: vi.fn(),
-		run_lint_parallel_checks: vi.fn(),
-		with_import_cycles: vi.fn(async (lint: Promise<number>) => await lint),
-	},
-}))
-// Mocked so no case reads or writes this checkout's real records.
-vi.mock('#scripts/gate/scoped-green', () => ({
-	scoped_green: { read_before: vi.fn(), record_if_green: vi.fn() },
-}))
-vi.mock(import('#scripts/gate/tree-verdict'), async (import_original) => {
-	const { tree_verdict: real } = await import_original()
-
-	return { tree_verdict: { ...real, read: vi.fn(), record: vi.fn() } }
-})
-// A fresh run's other checks, each mocked green as `lint-related.test.ts` mocks them.
-vi.mock(import('#scripts/gate/since-green'), async (import_original) => {
-	const { since_green: real } = await import_original()
-	const no_record = { fallback: real.FALLBACK.NO_RECORD }
-
-	return { since_green: { ...real, read_verdict: vi.fn(async () => no_record) } }
-})
-vi.mock('#scripts/git/changed-paths', () => ({
-	changed_paths: { read_changed_paths: vi.fn(async () => []) },
-}))
-vi.mock('#scripts/document/document-checks', () => ({
-	document_checks: { check_all: vi.fn(() => 0), check_files: vi.fn(() => 0) },
-}))
-vi.mock('#scripts/exports/unused-members-check', () => ({
-	unused_members_check: { spawn_unused_members: vi.fn(async () => ({ exit_code: 0, output: '' })) },
-}))
-vi.mock('#scripts/gate/structural-checks', () => ({
-	structural_checks: { run_structural: vi.fn(async () => 0) },
-}))
+const make_directory = temporary_directory('suite')
 const SOURCE = 'scripts/a.ts'
-const BEFORE_TREE = { files: { [SOURCE]: 'digest' }, base: 'a22b3479' }
-const FAILED = 1
-// A real file, since the narrowing drops a path the tree does not hold.
-const NARROWED_SOURCE = 'scripts/lint/lint-related.ts'
+const DOCUMENT = 'docs/a.md'
+const ROOT = '/repo'
+const RECORDED: GateTree = { files: { [SOURCE]: 'source-1', [DOCUMENT]: 'doc-1' }, base: 'base-a' }
+const DOCUMENT_MOVED: GateTree = { ...RECORDED, files: { ...RECORDED.files, [DOCUMENT]: 'doc-2' } }
+const SOURCE_MOVED: GateTree = { ...RECORDED, files: { ...RECORDED.files, [SOURCE]: 'source-2' } }
+const ALL: ChangedFileScope = { mode: 'all', files: [], reason: 'whole tree' }
+const GREEN = { exit_code: 0, output: '' }
 
-function kept(exit_code: number): TreeVerdict {
-	return { tree: 'b'.repeat(64), exit_code, tail: '\nkept lint tail\n', at: 'then' }
+function records_in(prefix: string): CheckRecords {
+	const directory = make_directory(`lint-related-reuse-${prefix}`)
+
+	return function record_of(label: string): string {
+		return path.join(directory, `${label}.json`)
+	}
 }
 
-function written_output(): string {
-	return vi
-		.mocked(process.stdout.write)
-		.mock.calls.map((call) => String(call[0]))
-		.join('')
+function store_on(records: CheckRecords, tree: GateTree): ReuseStore {
+	return { records, read_tree: async () => tree }
 }
 
 beforeEach(() => {
-	vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
-	vi.mocked(git_command.repository_root).mockResolvedValue(process.cwd())
-	vi.mocked(scoped_green.read_before).mockResolvedValue(BEFORE_TREE)
+	vi.spyOn(git_spawn, 'read').mockResolvedValue('')
+	vi.spyOn(review_tree, 'read_changed_tree').mockResolvedValue(RECORDED.files)
+	vi.spyOn(structural_checks, 'is_due').mockReturnValue(true)
 })
 
-describe('lint_related.run_related_lint on a tree it already answered for', () => {
-	it('lints nothing and prints the kept green verdict', async () => {
-		vi.mocked(tree_verdict.read).mockReturnValue(kept(0))
+afterEach(() => {
+	vi.restoreAllMocks()
+})
 
-		await expect(lint_related.run_related_lint([])).resolves.toBe(0)
+// How many times the structural checks ran over a first run on `RECORDED` and a second on `moved`.
+async function structural_runs(moved: GateTree, exit_code = 0): Promise<number> {
+	const run = vi.spyOn(structural_checks, 'run_structural').mockResolvedValue(exit_code)
+	const records = records_in('structural-')
 
-		expect(tree_verdict.read).toHaveBeenCalledWith(BEFORE_TREE, expect.any(String))
-		expect(lint_parallel.run_lint_checks).not.toHaveBeenCalled()
-		expect(lint_parallel.run_lint_parallel_checks).not.toHaveBeenCalled()
-		expect(scoped_green.record_if_green).not.toHaveBeenCalled()
-		expect(written_output()).toBe(
-			`reused: tree ${'b'.repeat(12)} green at then\n\nkept lint tail\n`,
+	await lint_related_reuse.structural(ALL, ROOT, store_on(records, RECORDED))
+	await lint_related_reuse.structural(ALL, ROOT, store_on(records, moved))
+
+	return run.mock.calls.length
+}
+
+function spawn_green(): ReturnType<typeof vi.spyOn> {
+	return vi.spyOn(unused_members_check, 'spawn_unused_members').mockResolvedValue(GREEN)
+}
+
+describe('lint_related_reuse.structural', () => {
+	it('reuses its green when only a file outside its inputs moved', async () => {
+		await expect(structural_runs(DOCUMENT_MOVED)).resolves.toBe(1)
+	})
+
+	it('runs again when a source input moved', async () => {
+		await expect(structural_runs(SOURCE_MOVED)).resolves.toBe(2)
+	})
+
+	it('records no green for a failed run', async () => {
+		await expect(structural_runs(RECORDED, 1)).resolves.toBe(2)
+	})
+
+	it('runs nothing and records nothing when not due', async () => {
+		vi.spyOn(structural_checks, 'is_due').mockReturnValue(false)
+		const run = vi.spyOn(structural_checks, 'run_structural')
+		const store = store_on(records_in('idle-'), RECORDED)
+
+		await expect(lint_related_reuse.structural(ALL, ROOT, store)).resolves.toBe(0)
+		expect(run).not.toHaveBeenCalled()
+	})
+})
+
+describe('lint_related_reuse.unused_members', () => {
+	it('reuses a whole scan green when only a file outside its inputs moved', async () => {
+		const run = spawn_green()
+		const records = records_in('unused-')
+
+		await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, RECORDED))
+		const reused = await lint_related_reuse.unused_members(
+			ROOT,
+			[SOURCE],
+			store_on(records, DOCUMENT_MOVED),
 		)
+
+		expect(run).toHaveBeenCalledTimes(1)
+		// The reused line names this stage, not eslint.
+		expect(reused.output).toMatch(/^unused-members: reused/u)
 	})
 
-	it('answers a kept red verdict red without linting', async () => {
-		vi.mocked(tree_verdict.read).mockReturnValue(kept(FAILED))
+	it('scans again when a source input moved', async () => {
+		const run = spawn_green()
+		const records = records_in('unused-moved-')
 
-		await expect(lint_related.run_related_lint([])).resolves.toBe(FAILED)
+		await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, RECORDED))
+		await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, SOURCE_MOVED))
 
-		expect(lint_parallel.run_lint_parallel_checks).not.toHaveBeenCalled()
-		expect(written_output()).toContain(' red at then — remove ')
-	})
-})
-
-describe('lint_related.run_related_lint on a tree it has not answered for', () => {
-	it('keeps the tail it printed for a re-run on the same tree', async () => {
-		vi.mocked(tree_verdict.read).mockReturnValue(undefined)
-		vi.mocked(lint_parallel.run_lint_parallel_checks).mockResolvedValue(0)
-
-		await expect(lint_related.run_related_lint([])).resolves.toBe(0)
-
-		const [entry] = vi.mocked(tree_verdict.record).mock.calls[0] ?? []
-
-		expect(entry).toMatchObject({ before: BEFORE_TREE, exit_code: 0 })
-		expect(entry?.tail).toContain('lint:related passed')
-		expect(written_output()).toContain(entry?.tail)
-	})
-})
-
-// joshuafolkken/kit#5712: each fresh run names the targets its timing line reports.
-describe('lint_related.run_related_lint — the timing line it asks for', () => {
-	const LABEL = 'josh lint:related'
-
-	it('names the whole tree on the cold fallback', async () => {
-		await lint_related.run_related_lint([])
-
-		expect(lint_parallel.run_lint_parallel_checks).toHaveBeenCalledExactlyOnceWith({
-			warm_daemon: false,
-			timing: { label: LABEL, targets: 'whole tree' },
-		})
+		expect(run).toHaveBeenCalledTimes(2)
 	})
 
-	it('names the file count on the warm narrowed run', async () => {
-		vi.mocked(changed_paths.read_changed_paths).mockResolvedValueOnce([NARROWED_SOURCE])
+	it('never records a narrowed scan as the whole program green', async () => {
+		const run = spawn_green()
+		const records = records_in('unused-narrowed-')
 
-		await lint_related.run_related_lint([])
+		await lint_related_reuse.unused_members(ROOT, [SOURCE], store_on(records, RECORDED))
+		await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, RECORDED))
 
-		expect(vi.mocked(lint_parallel.run_lint_checks).mock.calls[0]?.[3]).toStrictEqual({
-			warm_daemon: true,
-			timing: { label: LABEL, targets: '1 file(s)' },
-			call: { caller: 'lint:related', files: 1 },
-		})
+		expect(run).toHaveBeenCalledTimes(2)
 	})
 })

@@ -1,8 +1,8 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_link, type Link } from './run-board-link'
-import { run_board_render_fixture } from './run-board-render-fixture'
 
 // joshuafolkken/kit#7088: the repository's open and closed issues end the progress, on a screen and in
 // a chat alike, once the plan names the repository and the count has been read. joshuafolkken/kit#8514:

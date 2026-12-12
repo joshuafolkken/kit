@@ -14,8 +14,8 @@
 			"on": "a844f3e2d19bdbcd"
 		},
 		"codec n": {
-			"off": "4c7a44102ea1bd6a",
-			"on": "16e3fd0275bcb6cf"
+			"off": "6392cb9794361ea0",
+			"on": "cab196cfa32bec9a"
 		},
 		"nixie n": {
 			"off": "515812d537d630cf",
@@ -36,10 +36,6 @@
 		"isac n": {
 			"off": "dd97aadced32a892",
 			"on": "ada3b62a491e5eff"
-		},
-		"ghost n": {
-			"off": "0eb985f2714c7763",
-			"on": "a73bc38292fd7676"
 		}
 	}
 }

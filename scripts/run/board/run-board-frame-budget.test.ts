@@ -4,6 +4,7 @@ import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import string_width from 'string-width'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { run_board_render_stress_fixture } from './render/run-board-render-stress-fixture'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_gather, type Gatherer, type GatherState } from './run-board-gather'
 import {
@@ -14,12 +15,11 @@ import {
 import { run_board_labels } from './run-board-labels'
 import type { BoardPlan } from './run-board-layout'
 import type { LocalRead } from './run-board-read'
-import { run_board_render_stress_fixture } from './run-board-render-stress-fixture'
 import { run_board_spin } from './run-board-spin'
 import type { BoardPorts, BoardState } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
 import type { UsageMark } from './run-board-usage'
 import { run_board_usage_board } from './run-board-usage-board'
+import { run_board_tick } from './tick/run-board-tick'
 
 vi.mock('string-width', async (original) => {
 	const actual = await original<{ default: typeof string_width }>()

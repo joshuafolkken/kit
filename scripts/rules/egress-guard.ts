@@ -1,6 +1,7 @@
 import { bash_triggers } from './bash-triggers'
 import { direct_pr_create } from './direct-pr-create'
 import { git_argv, type ProgramCall } from './git-argv'
+import { inert_heredoc } from './inert-heredoc'
 import { keychain_read } from './keychain-read'
 import { launched_call } from './launched-call'
 import { nested_commands } from './nested-commands'
@@ -284,7 +285,9 @@ function is_egress_segment(segment: string): boolean {
 }
 
 function is_egress(command: string): boolean {
-	return nested_commands.commands_of(command).some((segment) => is_egress_segment(segment))
+	const scanned = inert_heredoc.scanned(command)
+
+	return nested_commands.commands_of(scanned).some((segment) => is_egress_segment(segment))
 }
 
 const EGRESS_REASON =

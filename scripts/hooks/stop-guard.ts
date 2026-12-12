@@ -12,6 +12,7 @@ import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { error_text } from '#scripts/lib/error-message'
 import { stdout_on_stderr } from '#scripts/lib/stdout-on-stderr'
+import { design_stop } from '#scripts/rules/design-consultation'
 import { lane_background } from '#scripts/rules/lane-background'
 import { lane_park } from '#scripts/rules/lane-park'
 import { last_prompt } from '#scripts/rules/last-prompt'
@@ -24,11 +25,11 @@ import { turn_filings } from '#scripts/rules/turn-filings'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_cut } from '#scripts/run/cut/run-cut'
 import { run_cut_report } from '#scripts/run/cut/run-cut-report'
+import { run_halfrun_resume } from '#scripts/run/entry/run-halfrun-resume'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import { run_hold, type RunHold } from '#scripts/run/hold/run-hold'
 import { run_hold_session } from '#scripts/run/hold/run-hold-session'
-import { run_halfrun_resume } from '#scripts/run/run-halfrun-resume'
-import { run_headless } from '#scripts/run/run-headless'
-import { run_stranded_detect } from '#scripts/run/run-stranded-detect'
+import { run_stranded_detect } from '#scripts/run/stranded/run-stranded-detect'
 import { time_hook_transcript } from '#scripts/time-runtime/time-hook-transcript'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 
@@ -157,6 +158,7 @@ async function build_context(
 		stop_hook_active: payload_tail.stop_hook_active,
 		cut_pending: is_cut_stop(tail),
 		filed: was_filed(tail),
+		design_consulted: design_stop.is_consulted(tail),
 		session_owner: repo_party.current_owner(),
 		...(await session_role_facts()),
 		headless_refusals: stop_rules.count_headless_refusals(tail),

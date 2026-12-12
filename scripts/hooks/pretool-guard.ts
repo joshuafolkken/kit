@@ -1,6 +1,5 @@
 import { duplicate_read_outcome } from '#scripts/delegation/duplicate-read-guard'
 import { investigation_outcome } from '#scripts/delegation/investigation-guard'
-import { large_read_outcome } from '#scripts/delegation/large-read-guard'
 import { issue_watch_hook } from '#scripts/issue/issue-watch-hook'
 import { hook_decision, type GuardOutcome, type TranscriptGuard } from '#scripts/josh/hook-decision'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
@@ -9,9 +8,9 @@ import { error_text } from '#scripts/lib/error-message'
 import { delivered_rules } from '#scripts/rules/delivered-rules'
 import { lane_background } from '#scripts/rules/lane-background'
 import { rule_rewrite, type RuleRewrite } from '#scripts/rules/rule-rewrite'
-import { run_parent_cut_hook } from '#scripts/run/run-parent-cut-hook'
-import { run_poll_hook } from '#scripts/run/run-poll-hook'
-import { run_watcher_hook } from '#scripts/run/run-watcher-hook'
+import { run_parent_cut_hook } from '#scripts/run/cut/run-parent-cut-hook'
+import { run_poll_hook } from '#scripts/run/watcher/run-poll-hook'
+import { run_watcher_hook } from '#scripts/run/watcher/run-watcher-hook'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { bash_revert } from './bash-revert'
 import { batch_outcome } from './batch-guard'
@@ -30,9 +29,9 @@ import { step_zero_notice } from './step-zero-notice'
 //
 // **The verdict is identical to running the three in turn**, and that is the whole point. Each guard
 // self-gates on the tool name inside its own `is_candidate` / trigger, so running all three on the
-// union matcher (`Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch|TaskStop`) refuses
-// exactly what the three separate entries did — `AskUserQuestion` is matched for the rule guard's
-// lane-child interactive-ask row, `Agent|Task` for its `agent-model` row, `Glob|Grep|WebFetch` for
+// union matcher (`Bash|Edit|Read|Write|Agent|Task|Glob|Grep|WebFetch|TaskStop`) refuses
+// exactly what the three separate entries did — `Agent|Task` is matched for the rule guard's
+// `agent-model` row, `Glob|Grep|WebFetch` for
 // its `consultation-investigation` row and `TaskStop` for its `unordered-stop` row; the investigation guard self-gates away from all of them, and
 // the batching guard counts `Glob|Grep|WebFetch` as the bundleable calls they are. A refusal from any
 // guard wins first; only when none refuses is a guard's non-blocking notice or fault (the
@@ -130,8 +129,8 @@ function clocked(
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['Read', 'Glob', 'Grep'])
 
 // The synchronous guards, in refusal order, and whether each acts on a read-only tool: batching
-// and investigation count one, duplicate-read refuses a re-read, large-read a whole large file. The
-// edit guards are skipped there by tool name (joshuafolkken/kit#6041) — safe because neither records
+// and investigation count one, duplicate-read refuses a re-read; a whole large read is given its `limit`
+// by `rule_rewrite.after_verdict` once these have judged it as typed (joshuafolkken/kit#9535). The edit guards are skipped there by tool name (joshuafolkken/kit#6041) — safe because neither records
 // a stamp, and neither fires on a read. The rule rows stay on every call: their
 // `consultation-investigation` row is triggered by `Glob` / `Grep`.
 const SYNC_GUARDS: ReadonlyArray<{
@@ -142,7 +141,6 @@ const SYNC_GUARDS: ReadonlyArray<{
 	{ outcome: clocked(batch_outcome), reads: true },
 	{ outcome: clocked(investigation_outcome), reads: true },
 	{ outcome: clocked(duplicate_read_outcome), reads: true },
-	{ outcome: clocked(large_read_outcome), reads: true },
 	{ outcome: lane_plan_outcome, reads: false },
 ]
 
@@ -311,7 +309,8 @@ async function record_refusal(
 
 // **The guards judge the call that will run.** A rewritten call reaches every guard already made
 // right, so the rewriting row stays quiet on it while any other guard's refusal still wins over the
-// rewrite. The Codex adapter cannot rewrite a call, so it goes on judging the call as typed.
+// rewrite. The large-read `limit` is added after the verdict, so the duplicate-read guard judges the
+// whole read as typed. The Codex adapter cannot rewrite a call, so it goes on judging the call as typed.
 // A consultation session's shell is stamped here for the `PostToolUse` revert (`bash-revert.ts`).
 async function respond(
 	raw_payload: string,
@@ -323,7 +322,7 @@ async function respond(
 	bash_revert.stamp(judged, context.cwd)
 	const outcome = await pretool_outcome_async(judged, context)
 
-	emit(judged, outcome, { rewrite, context })
+	emit(judged, outcome, { rewrite: rule_rewrite.after_verdict(judged, rewrite, context), context })
 	await record_refusal(judged, outcome, { context })
 }
 

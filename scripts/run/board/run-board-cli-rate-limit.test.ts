@@ -2,10 +2,10 @@ import { stripVTControlCharacters } from 'node:util'
 import { gh_core_rate_limit, type CoreRateLimit } from '#scripts/gh/gh-core-rate-limit'
 import { git_gh_transport } from '#scripts/gh/git-gh-transport'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { GithubRateLimit } from './render/run-board-render-quota-github'
 import { run_board_cli } from './run-board-cli'
 import { run_board_fixture } from './run-board-fixture'
 import type { Quotas } from './run-board-quota-read'
-import type { GithubRateLimit } from './run-board-render-quota-github'
 
 // joshuafolkken/kit#6559: the live board reads GitHub's core rate limit through the shared reader, one
 // plain frame draws it on the usage row, and a failed read leaves the board drawn without it.

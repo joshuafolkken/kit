@@ -7,7 +7,7 @@ import { git_spawn } from '#scripts/git/git-spawn'
 import { lane_registry } from '#scripts/lane/lane-registry'
 import { lane_residents } from '#scripts/lane/lane-residents'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
-import { run_label } from '#scripts/run/run-label'
+import { run_label } from '#scripts/run/label/run-label'
 import { run_stale, type StalePorts } from './run-stale'
 
 // The live ports of `josh run:stale`: the `in-progress` listing `epic:next` reads, the label's age

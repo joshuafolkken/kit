@@ -11,6 +11,7 @@ import { delivered_rules } from './delivered-rules'
 const PROMPT = 'Summarize the diff'
 const SONNET = 'sonnet'
 const GENERAL_PURPOSE = 'general-purpose'
+const INVESTIGATOR = 'investigator'
 
 function agent_call(
 	input: Record<string, unknown>,
@@ -34,7 +35,7 @@ describe('agent_model.is_unnamed_model — the refusal', () => {
 		['an absent type with a model', agent_call({ model: SONNET })],
 		[
 			'a named agent type, whose definition carries its model',
-			agent_call({ subagent_type: 'investigator' }),
+			agent_call({ subagent_type: INVESTIGATOR }),
 		],
 		[
 			'the named `claude` type with no model, whose definition decides its model',
@@ -45,6 +46,25 @@ describe('agent_model.is_unnamed_model — the refusal', () => {
 		['an input that is not an object', { name: 'Agent', input: PROMPT }],
 	])('lets %s through', (_case, call) => {
 		expect(agent_model.is_unnamed_model(call)).toBe(false)
+	})
+})
+
+describe('agent_model.model_input — the rewrite', () => {
+	it('adds `sonnet` to a general-purpose dispatch with no model', () => {
+		const call = agent_call({ subagent_type: GENERAL_PURPOSE })
+
+		expect(agent_model.model_input(call)).toEqual({
+			prompt: PROMPT,
+			subagent_type: GENERAL_PURPOSE,
+			model: SONNET,
+		})
+	})
+
+	it.each([
+		['an `opus` model', agent_call({ subagent_type: GENERAL_PURPOSE, model: 'opus' })],
+		['an investigator dispatch', agent_call({ subagent_type: INVESTIGATOR })],
+	])('leaves %s as typed', (_case, call) => {
+		expect(agent_model.model_input(call)).toBeUndefined()
 	})
 })
 

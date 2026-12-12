@@ -13,7 +13,7 @@ import {
 } from '#scripts/issue/issue-labels'
 import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
-import { run_ending } from '#scripts/run/run-ending'
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_dispatch_log } from './lane-dispatch-log'
 import { lane_dispatch_prepare } from './lane-dispatch-prepare'

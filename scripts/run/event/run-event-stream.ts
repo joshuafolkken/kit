@@ -5,6 +5,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
 import { z } from 'zod'
 import { run_event_kind, type EventKind } from './run-event-kind'
+import { run_event_stage } from './run-event-stage'
 
 // The run's append-only, ordered event stream — the surface a reader who was away rebuilds the run's
 // recent shape from. The report clock (`run-progress-clock.ts`) keeps only the
@@ -178,15 +179,24 @@ function drawn_lines(events: ReadonlyArray<RunEvent>): ReadonlySet<RunEvent> {
 	])
 }
 
+// A `setup` line that opens a lane — the line `lane:stats` measures a yielded Issue's offer wait from.
+function is_opening(event: RunEvent): boolean {
+	if (event.kind !== EVENT_KIND.SETUP) return false
+
+	return event.text.startsWith(run_event_stage.LANE_STAGE.OPENING)
+}
+
 // The lines the bound may drop, in the order it drops them: the ones that draw nothing first, then the
-// ones `run:board` draws from, each group oldest first.
+// ones `run:board` draws from, then the lane openings, each group oldest first.
 function droppable(events: ReadonlyArray<RunEvent>): ReadonlyArray<RunEvent> {
 	const kept = drawn_lines(events)
 	const disposable = events.filter((event) => DISPOSABLE_KINDS.has(event.kind) && !kept.has(event))
+	const ordinary = disposable.filter((event) => !is_opening(event))
 
 	return [
-		...disposable.filter((event) => !is_stage_start(event)),
-		...disposable.filter((event) => is_stage_start(event)),
+		...ordinary.filter((event) => !is_stage_start(event)),
+		...ordinary.filter((event) => is_stage_start(event)),
+		...disposable.filter((event) => is_opening(event)),
 	]
 }
 
@@ -202,7 +212,10 @@ function droppable(events: ReadonlyArray<RunEvent>): ReadonlyArray<RunEvent> {
 // while the run stands at it, and a run that starts on a full stream would otherwise show none.
 //
 // **A ship-stage `start` outlasts the other disposable lines**: each one is a phase on the lane's track,
-// so it is kept past the `done` lines and the heartbeats.
+// so it is kept past the `done` lines and the heartbeats. **A lane opening outlasts them all**: a yielded
+// Issue's offer wait is measured from it, and a week of setup lines otherwise rolled it off before the
+// window `lane:stats` reads (joshuafolkken/kit#9499). The cap still holds: once only positions and
+// openings are left, the oldest lines roll off as before.
 //
 // **The kept line carries the history**: on a stream the positions fill, every append still rolls off
 // the issue's previous stage line, so the newest one lists every stage its

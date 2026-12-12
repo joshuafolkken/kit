@@ -9,7 +9,7 @@ import type { RoundState } from './run-board-gather-thread'
 import { run_board_icons, type Icons } from './run-board-icons'
 import { run_board_round_change, type RoundInputs } from './run-board-round-change'
 import { run_board_state, type BoardPorts, type BoardState } from './run-board-state'
-import { run_board_theme, type Theme } from './run-board-theme'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
 
 // The frames `--chat` and `--once` answer from, recorded on the live board's worker thread
 // (joshuafolkken/kit#8161): the worker draws them from each round it gathers, so the board's own

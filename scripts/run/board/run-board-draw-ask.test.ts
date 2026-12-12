@@ -3,7 +3,7 @@ import { run_board_draw_ask, type DrawSink } from './run-board-draw-ask'
 import type { SectionKey } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import type { HitMap } from './run-board-hit'
-import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
+import { run_board_tick_draw, type DrawPorts } from './tick/run-board-tick-draw'
 
 // joshuafolkken/kit#9216: what a board's draw ports read crosses to the worker as data, and the ports
 // the worker builds from it read the same again, writing the base and the click spans into the answer;

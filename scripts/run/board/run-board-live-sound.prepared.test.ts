@@ -2,8 +2,8 @@ import { setImmediate as turn } from 'node:timers/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import type { TypingSound } from './run-board-sound-typing'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import type { TypingSound } from './sound/run-board-sound-typing'
 
 // The start after a new build, where the preparer makes the theme's sounds (design F, F1): the loading
 // box stays — the start has no write, so it writes no other box — while the start waits for the

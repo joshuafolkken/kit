@@ -6,9 +6,9 @@ import type { KeyInput } from './run-board-keys'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import { run_board_panel_fixture } from './run-board-panel-fixture'
-import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
-import type { TypingSound } from './run-board-sound-typing'
-import type { Theme } from './run-board-theme'
+import { run_board_sound_quiet } from './sound/run-board-sound-quiet-fixture'
+import type { TypingSound } from './sound/run-board-sound-typing'
+import type { Theme } from './theme/run-board-theme'
 
 // joshuafolkken/kit#8917 (Issue 4-3, 4-4): a theme is drawn by its theme run alone. A terminal without
 // 24-bit color draws a themed board as the board in no theme — no theme layer, no trill, Ctrl-C leaving

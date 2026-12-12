@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_render_section } from './render/run-board-render-section'
 import {
 	run_board_fit,
 	type DetailPart,
@@ -12,7 +13,6 @@ import {
 import { run_board_fold } from './run-board-fold'
 import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
-import { run_board_render_section } from './run-board-render-section'
 
 // joshuafolkken/kit#4172: a live board's sections fold and unfold with one key each; a folded section
 // is one ▸ line saying what it holds, and the lines it gave up go to the other sections.

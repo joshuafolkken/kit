@@ -1,11 +1,11 @@
 #!/usr/bin/env tsx
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { PORCELAIN_FLAG } from '#scripts/git/constants'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_worktree } from '#scripts/git/git-worktree'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { tree_sweep, type Registration, type TreeFacts, type Verdict } from './tree-sweep'
 
@@ -16,7 +16,6 @@ import { tree_sweep, type Registration, type TreeFacts, type Verdict } from './t
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const APPLY_FLAG = '--apply'
 const USAGE = `Usage: josh tree:sweep [${APPLY_FLAG}]`
 const LINE_SEPARATOR = '\n'
@@ -206,6 +205,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const tree_sweep_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { tree_sweep_cli }

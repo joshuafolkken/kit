@@ -1,44 +1,19 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { git_common_directory } from '#scripts/git/git-common-directory'
 import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { review_comment_round } from './review-comment-round'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_record_cli } from './review-record-cli'
 import type { review_record_interaction } from './review-record-interaction'
+import { review_record_store } from './review-record-store'
+import { review_record_store_fixture } from './review-record-store-fixture'
 
 vi.mock('#scripts/observations/observation-ledger-home', async (original) => {
 	const actual = await original<{ observation_ledger_home: typeof observation_ledger_home }>()
 
 	return { observation_ledger_home: { ...actual.observation_ledger_home, ledger_root: vi.fn() } }
-})
-
-const issue_comment_mock = vi.hoisted(() => vi.fn())
-
-vi.mock('#scripts/gh/git-gh-issue-write', () => ({
-	git_gh_issue_write: { issue_comment: issue_comment_mock },
-}))
-
-// The real probe reads this checkout's branch; `review-record-cli-push.test.ts` owns the pushed case.
-vi.mock('#scripts/run/ship/run-ship-probe', () => ({
-	run_ship_probe: { is_pushed_clean: vi.fn().mockResolvedValue(false) },
-}))
-
-const carry_mock = vi.hoisted(() => vi.fn())
-
-vi.mock('./review-comment-round', async (original) => {
-	const actual = await original<{ review_comment_round: typeof review_comment_round }>()
-
-	return {
-		review_comment_round: {
-			...actual.review_comment_round,
-			carry: carry_mock,
-			issue_lines: vi.fn().mockResolvedValue([]),
-		},
-	}
 })
 
 const reviewed_record_mock = vi.hoisted(() => vi.fn())
@@ -82,29 +57,25 @@ vi.mock('./review-record-pinned', () => ({
 const make_directory = temporary_directory('suite')
 const TEST_DIR = make_directory('review-record-')
 const NOW = new Date('2026-09-22T00:00:00Z')
-const COMMENT_URL = 'https://example.test/comment\n'
-const GH_REFUSED = new Error('gh refused')
+const INTERACTION = '--interaction'
 
-// These fixtures model a primary checkout; lane and failed-probe cases live in the lane test.
-beforeEach(() => {
-	vi.spyOn(git_common_directory, 'directories').mockReturnValue([TEST_DIR, TEST_DIR])
+afterEach(() => {
+	vi.restoreAllMocks()
 })
 
+// A checkout keeping the ledger, with the store under it.
 function root_of(name: string): string {
-	return path.join(TEST_DIR, name)
+	return review_record_store_fixture.kept_root(path.join(TEST_DIR, name))
 }
 
-function issue_file(root: string, issue: number): string {
-	return path.join(root, observation_ledger.ledger_file(issue))
+function issue_file(issue: number): string {
+	return review_record_store.file_path(issue)
 }
 
 function recorded_root(name: string): string {
-	const file = issue_file(root_of(name), 2343)
+	const line = '- rf:none | none | - | 2026-09-22 | #2343\n'
 
-	mkdirSync(path.dirname(file), { recursive: true })
-	writeFileSync(file, '- rf:none | none | - | 2026-09-22 | #2343\n', 'utf8')
-
-	return root_of(name)
+	return review_record_store_fixture.recorded_root(path.join(TEST_DIR, name), 2343, line)
 }
 
 async function quietly(run: () => Promise<number>): Promise<number> {
@@ -133,7 +104,7 @@ describe('review_record_cli.run', () => {
 		const code = await quietly(async () => await review_record_cli.run(argv, NOW, root))
 
 		expect(code).toBe(0)
-		expect(readFileSync(issue_file(root, 2325), 'utf8')).toBe(
+		expect(readFileSync(issue_file(2325), 'utf8')).toBe(
 			'- rb:2026-09-22 | #2325\n- rf:tests | medium | a.ts | 2026-09-22 | #2325\n- rf:security | low | b.ts | 2026-09-22 | #2325\n',
 		)
 	})
@@ -143,7 +114,7 @@ describe('review_record_cli.run', () => {
 
 		await quietly(async () => await review_record_cli.run(['--issue', '2325'], NOW, root))
 
-		expect(readFileSync(issue_file(root, 2325), 'utf8')).toBe(
+		expect(readFileSync(issue_file(2325), 'utf8')).toBe(
 			'- rb:2026-09-22 | #2325\n- rf:none | none | - | 2026-09-22 | #2325\n',
 		)
 	})
@@ -155,7 +126,7 @@ describe('review_record_cli.run', () => {
 		)
 
 		expect(code).toBe(1)
-		expect(existsSync(root)).toBe(false)
+		expect(await review_record_store.read()).toBe('')
 	})
 })
 
@@ -205,8 +176,8 @@ describe('review_record_cli.run — two parallel lanes', () => {
 		await quietly(async () => await review_record_cli.run(['--issue', '101'], NOW, root))
 		await quietly(async () => await review_record_cli.run(['--issue', '102'], NOW, root))
 
-		expect(readFileSync(issue_file(root, 101), 'utf8')).not.toContain('#102')
-		expect(readFileSync(issue_file(root, 102), 'utf8')).not.toContain('#101')
+		expect(readFileSync(issue_file(101), 'utf8')).not.toContain('#102')
+		expect(readFileSync(issue_file(102), 'utf8')).not.toContain('#101')
 		expect(
 			await quietly(
 				async () => await review_record_cli.run(['--check', '--issue', '101'], NOW, root),
@@ -232,7 +203,7 @@ describe('review_record_cli.run --check', () => {
 	})
 
 	it('exits 0 when no ledger is kept (not-required)', async () => {
-		const root = root_of('check-absent')
+		const root = path.join(TEST_DIR, 'check-absent')
 
 		expect(
 			await quietly(
@@ -252,35 +223,24 @@ describe('review_record_cli.run --check', () => {
 	})
 })
 
-// joshuafolkken/kit#3645: a round recorded after the pull request opened goes to the issue, so the
-// tree holds no pending ledger append for `pnpm josh followup` to push onto the open pull request.
-describe('review_record_cli.run --comment', () => {
-	const ZERO_LINE = '- rf:none | none | - | 2026-09-22 | #3645'
+// joshuafolkken/kit#9509: a round goes to the store, never the tree, so recording it after the push
+// leaves no file for `pnpm josh followup` to push onto the open pull request.
+describe('review_record_cli.run — the tree', () => {
+	it('writes nothing into the checkout it records for', async () => {
+		const root = root_of('tree-untouched')
+		const ledger_file = path.join(root, observation_ledger.ledger_file(9509))
 
-	it('posts the lines as an issue comment and appends nothing', async () => {
-		const root = root_of('comment')
+		await quietly(async () => await review_record_cli.run(['--issue', '9509'], NOW, root))
 
-		issue_comment_mock.mockReset().mockResolvedValue(COMMENT_URL)
-		const argv = ['--issue', '3645', '--comment', 'tests:low:b.ts']
-		const code = await quietly(async () => await review_record_cli.run(argv, NOW, root))
-
-		expect(code).toBe(0)
-		expect(issue_comment_mock).toHaveBeenCalledWith(
-			'3645',
-			review_comment_round.body_of(['- rf:tests | low | b.ts | 2026-09-22 | #3645']),
-		)
-		expect(existsSync(issue_file(root, 3645))).toBe(false)
-	})
-
-	it('keeps the ledger grammar readable inside the comment', () => {
-		expect(review_comment_round.body_of([ZERO_LINE]).split('\n')).toContain(ZERO_LINE)
+		expect(existsSync(ledger_file)).toBe(false)
+		expect(existsSync(issue_file(9509))).toBe(true)
 	})
 })
 
-// joshuafolkken/kit#2919: both halves default to the work tree the command runs in, so a lane records
-// into its own tree and checks the same one.
+// joshuafolkken/kit#2919: both halves default to the work tree the command runs in, so a lane's
+// `not-required` answer is its own checkout's.
 describe('review_record_cli.run — default ledger', () => {
-	it('appends to the running work tree and checks the same file', async () => {
+	it('records and checks against the running work tree', async () => {
 		const root = root_of('lane')
 
 		vi.mocked(observation_ledger_home.ledger_root).mockReturnValue(root)
@@ -289,58 +249,28 @@ describe('review_record_cli.run — default ledger', () => {
 			async () => await review_record_cli.run(['--check', '--issue', '2419'], NOW),
 		)
 
-		expect(readFileSync(issue_file(root, 2419), 'utf8')).toBe(
+		expect(readFileSync(issue_file(2419), 'utf8')).toBe(
 			'- rb:2026-09-22 | #2419\n- rf:none | none | - | 2026-09-22 | #2419\n',
 		)
 		expect(code).toBe(0)
 	})
 })
 
-// joshuafolkken/kit#3811: a round recorded to the ledger carries the closed issues' comment rounds with
-// it, and a carry that fails leaves the round recorded.
-describe('review_record_cli.run — carrying the comment rounds', () => {
-	it('carries them into the tree a ledger round is recorded in, and not from a comment round', async () => {
-		const root = root_of('carry')
-
-		carry_mock.mockReset().mockResolvedValue(2)
-		issue_comment_mock.mockReset().mockResolvedValue(COMMENT_URL)
-		await quietly(async () => await review_record_cli.run(['--issue', '3811'], NOW, root))
-		await quietly(
-			async () => await review_record_cli.run(['--issue', '3811', '--comment'], NOW, root),
-		)
-
-		expect(carry_mock).toHaveBeenCalledExactlyOnceWith(root)
-	})
-
+describe('review_record_cli.run — the reviewed tree', () => {
 	// joshuafolkken/kit#4620: the ship reuses a code round while the tree it recorded holds still.
-	it('records the reviewed tree for a ledger round, and not for a comment round', async () => {
+	it('records the reviewed tree for a code round, and not for an interaction round', async () => {
 		const root = root_of('reviewed-tree')
 
 		reviewed_record_mock.mockClear()
-		issue_comment_mock.mockReset().mockResolvedValue(COMMENT_URL)
 		await quietly(async () => await review_record_cli.run(['--issue', '4620'], NOW, root))
 		await quietly(
-			async () => await review_record_cli.run(['--issue', '4620', '--comment'], NOW, root),
+			async () => await review_record_cli.run(['--issue', '4620', INTERACTION], NOW, root),
 		)
 
 		expect(reviewed_record_mock).toHaveBeenCalledOnce()
 	})
 
-	it('records the round and exits 0 when the carry fails', async () => {
-		const root = root_of('carry-failed')
-
-		carry_mock.mockReset().mockRejectedValue(GH_REFUSED)
-		const code = await quietly(
-			async () => await review_record_cli.run(['--issue', '3811'], NOW, root),
-		)
-
-		expect(code).toBe(0)
-		expect(existsSync(issue_file(root, 3811))).toBe(true)
-	})
-})
-
-// joshuafolkken/kit#4620: a High is never fixed in place, so the reviewed tree never vouches for its file.
-describe('review_record_cli.run — the reviewed tree', () => {
+	// joshuafolkken/kit#4620: a High is never fixed in place, so the reviewed tree never vouches for it.
 	it('leaves the files a High cites out of the reviewed tree', async () => {
 		const root = root_of('reviewed-tree-high')
 
@@ -360,18 +290,14 @@ describe('review_record_cli.run — the reviewed tree', () => {
 
 // joshuafolkken/kit#4835: a round-1 fix can make the interaction review due after its brief opened.
 describe('review_record_cli.run — what the round made due', () => {
-	it('asks after a recorded code round, and not after an interaction or comment round', async () => {
+	it('asks after a recorded code round, and not after an interaction round', async () => {
 		const root = root_of('interaction-due')
 
 		report_due_mock.mockClear()
 		restart_mock.mockClear()
-		issue_comment_mock.mockReset().mockResolvedValue(COMMENT_URL)
 		await quietly(async () => await review_record_cli.run(['--issue', '4835'], NOW, root))
 		await quietly(
-			async () => await review_record_cli.run(['--issue', '4835', '--interaction'], NOW, root),
-		)
-		await quietly(
-			async () => await review_record_cli.run(['--issue', '4835', '--comment'], NOW, root),
+			async () => await review_record_cli.run(['--issue', '4835', INTERACTION], NOW, root),
 		)
 
 		expect(report_due_mock).toHaveBeenCalledExactlyOnceWith(4835, root)

@@ -1,5 +1,7 @@
 import type { BudgetWait } from '#scripts/gate/core-wait'
 import type { LaneAnswer } from '#scripts/lane/lane-capacity'
+import type { QuotaHold, QuotaView } from './render/run-board-render-quota'
+import { run_board_render_slot } from './render/run-board-render-slot'
 import type { RunActivity } from './run-board-activity'
 import { run_board_clocks } from './run-board-clocks'
 import { run_board_estimate } from './run-board-estimate'
@@ -22,15 +24,13 @@ import { run_board_machine_line, type MachineGauges } from './run-board-machine-
 import { run_board_now, type NowLine } from './run-board-now'
 import type { SessionOperations } from './run-board-operation-read'
 import type { ProcessGroups } from './run-board-process-groups'
-import type { QuotaHold, QuotaView } from './run-board-render-quota'
-import { run_board_render_slot } from './run-board-render-slot'
 import { run_board_row_key } from './run-board-row-key'
 import type { SeatRead } from './run-board-seat'
 import { run_board_setup_working } from './run-board-setup-working'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import type { LaneUsages, UsageScale } from './run-board-usage'
 import type { UsualTimes } from './run-board-usual'
 import { run_board_warning } from './run-board-warning'
+import { run_board_theme_defs, type Theme } from './theme/run-board-theme-defs'
 
 // The top of `run:board`: whether the run is moving, how long it has run, how fresh its last event is,
 // and how far through the plan it is (`lanes_tail`, the lanes rule's end, joshuafolkken/kit#8514). Every

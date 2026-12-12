@@ -213,8 +213,8 @@ function reject_bad_gateway(): void {
 	)
 }
 
-// joshuafolkken/kit#4717: every REST request through `exec_gh_api` — `review:record --comment` and
-// the pull-request writes `josh ship` makes — survives a transient 502 instead of stopping the stage.
+// joshuafolkken/kit#4717: every REST request through `exec_gh_api` — the pull-request
+// writes `josh ship` makes included — survives a transient 502 instead of stopping the stage.
 describe('exec_gh_api — a transient GitHub failure', () => {
 	it('posts on the retry after a 502 and writes one log line', async () => {
 		reject_bad_gateway()

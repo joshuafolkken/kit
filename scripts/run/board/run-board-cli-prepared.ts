@@ -1,8 +1,8 @@
 import type { ExitGuard } from './run-board-exit-record'
 import type { BoardLook } from './run-board-look'
-import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
-import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
+import { run_board_sound_prepare_thread } from './sound/run-board-sound-prepare-thread'
+import { run_board_sound_prune } from './sound/run-board-sound-prune'
 
 // The sound cache's work a live `run:board` starts on the process's own ports (`run-board-cli.ts` →
 // `watch`): its pruning, and which live boards get a sound preparer.

@@ -41,7 +41,8 @@ the `model` its definition names, briefed with the planned change and tests (wha
 briefed to return what that file asks for too. `producer`'s model: its definition.
 
 **The main line does not idle while the unit reads** — the reads of files this run will edit go in
-the same message (the `investigator-foreground` row of `pnpm josh rule:list`); then verify the unit's
+the same message; the hook moves a background dispatch to the foreground (the
+`investigator-foreground` row of `pnpm josh rule:list`); then verify the unit's
 cited lines. Independent units launch together; one needing another's answer waits.
 
 **When the Issue already names the file, function or rule, read that edit target in the main line.**
@@ -50,8 +51,8 @@ the main line decides what that means and what to change.
 
 ## A `general-purpose` subagent names its model
 
-**A `general-purpose` dispatch sets `model`** — `sonnet` for routine work, `opus` for judgment (the
-`agent-model` row of `pnpm josh rule:list`).
+**A `general-purpose` dispatch sets `model`** — `sonnet` for routine work, `opus` for judgment. One
+with no `model` is given `sonnet` by the hook (the `agent-model` row of `pnpm josh rule:list`).
 
 ## A consultation main line hands its investigation to a unit
 
@@ -59,3 +60,11 @@ the main line decides what that means and what to change.
 `JOSH_INVESTIGATION_MODEL`, Codex `gpt-6.1-sol` (`consultation-investigation` rows).
 Terminal UI render → `verify-ui` (narrow).
 Design on `claude-opus-5-5` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
+A launched session's `### 方式の選択` plan or `needs-decision` park → the same unit first
+(`scripts/agent/design-consultation.ts`).
+
+## A design decision goes to the design model
+
+An `Auto-decided:` line, a `推奨と理由` table, or a prompt request word (`JOSH_DESIGN_PROMPT_WORDS`)
+→ `kit:design-consultant` on `JOSH_DESIGN_MODEL` in the same turn, from a main line not on that
+model (`scripts/rules/design-consultation.ts`). Free prose is not caught.

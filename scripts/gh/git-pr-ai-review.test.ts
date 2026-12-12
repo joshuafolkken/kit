@@ -1,4 +1,3 @@
-// cspell:words coderabbit coderabbitai
 import { session_language } from '#scripts/josh/session-language'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -56,9 +55,9 @@ const CLAUDE_CLEAN_COMMENT = {
 	url: 'https://github.com/owner/repo/pull/2#issuecomment-2',
 }
 
-const CODERABBIT_ACTIONABLE_COMMENT = {
-	author: { login: 'coderabbitai[bot]' },
-	body: '<!-- summary by coderabbit.ai -->\n\nActionable comments posted: 3\n\nReview details...',
+const OTHER_BOT_COMMENT = {
+	author: { login: 'reviewer-app[bot]' },
+	body: '## Code Review\n\n### Issues\n\n#### Logic bug — oops',
 	url: 'https://github.com/owner/repo/pull/2#issuecomment-3',
 }
 
@@ -89,9 +88,9 @@ describe('handle_ai_review_findings — no blockers', () => {
 	})
 })
 
-describe('handle_ai_review_findings — CodeRabbit findings (temporary kit#753)', () => {
-	it('does not throw and returns audit notes for CodeRabbit actionable comments', async () => {
-		mocked_pr_get_comments.mockResolvedValue(JSON.stringify([CODERABBIT_ACTIONABLE_COMMENT]))
+describe('handle_ai_review_findings — other bots', () => {
+	it('reads a comment of another bot as no finding', async () => {
+		mocked_pr_get_comments.mockResolvedValue(JSON.stringify([OTHER_BOT_COMMENT]))
 
 		const skip_notes = await handle_ai_review_findings({
 			branch_name: BRANCH,
@@ -99,17 +98,14 @@ describe('handle_ai_review_findings — CodeRabbit findings (temporary kit#753)'
 			context: CONTEXT,
 		})
 
-		expect(skip_notes).toHaveLength(1)
-		expect(skip_notes[0]).toContain('kit#753')
-		expect(skip_notes[0]).toContain('3')
-		expect(skip_notes[0]).toContain(BOT_DATA_PREFIX)
+		expect(skip_notes).toStrictEqual([])
 		expect(mocked_pr_comment).not.toHaveBeenCalled()
 		expect(mocked_telegram_send).not.toHaveBeenCalled()
 	})
 
-	it('still throws on Claude blockers while returning CodeRabbit notes separately', async () => {
+	it('still throws on Claude blockers beside another bot comment', async () => {
 		mocked_pr_get_comments.mockResolvedValue(
-			JSON.stringify([CODERABBIT_ACTIONABLE_COMMENT, CLAUDE_BLOCKER_COMMENT]),
+			JSON.stringify([OTHER_BOT_COMMENT, CLAUDE_BLOCKER_COMMENT]),
 		)
 
 		await expect(
@@ -241,7 +237,7 @@ describe('handle_ai_review_findings — comments that could not be read', () => 
 
 	// An ignore reason gets past this for the reason it gets past a real finding: a person has looked.
 	// The note is what keeps a bypassed run from reporting like one that read the gate and found
-	// nothing — the CodeRabbit sibling records the same thing for the same reason.
+	// nothing.
 	it('lets an ignore reason past, recording it on the pull request and in the notes', async () => {
 		mocked_pr_get_comments.mockResolvedValue(undefined)
 

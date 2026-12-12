@@ -1,7 +1,7 @@
 import { issue_body_keys } from '#scripts/issue/issue-body-keys'
 import { markdown_section } from '#scripts/issue/markdown-section'
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import { split_assess } from '#scripts/split/split-assess'
 import type { WorkflowHandoff } from './run-handoff-args'
 
@@ -18,6 +18,7 @@ const DECLARED: ReadonlySet<string> = new Set(
 	Object.values(DECLARATIONS).map(({ prefix, yes }) => `${prefix} ${yes}`),
 )
 const MARK_VALUE = '1'
+const KICKOFF_NEW_LINE = /^kickoff\s+new(?:\s|$)/u
 const { heading, prefix, size_value, value } = issue_body_keys
 
 function declaration_line(): string {
@@ -55,7 +56,7 @@ function background_lines(): ReadonlyArray<string> {
 // tests included, which is what `issue:plan` compares it with.
 function text(): string {
 	return [
-		'Brief template for `kickoff` (delete each line whose `<kind> only` is not yours, then fill in every <…>; <N> counts every file the plan names, tests included):',
+		'Brief template for `kickoff` (delete each line whose `<kind> only` is not yours, then replace every <…> and nothing else — the rest of each line is the format `issue:file` lints, and the child copies it as it stands; <N> counts every file the plan names, tests included):',
 		'',
 		declaration_line(),
 		'',
@@ -65,6 +66,11 @@ function text(): string {
 		'',
 		'<file:line …>',
 	].join('\n')
+}
+
+// The line that files a new Issue, the one a brief's investigation and filing rules apply to.
+function is_kickoff_new(line: string): boolean {
+	return KICKOFF_NEW_LINE.test(line)
 }
 
 // A declaration quoted in a code fence is an example.
@@ -79,6 +85,6 @@ function environment_of(handoff: WorkflowHandoff, brief: string): Readonly<Recor
 	return { [run_headless_keys.HANDOFF_INVESTIGATED_KEY]: MARK_VALUE }
 }
 
-const run_handoff_template = { environment_of, is_investigated, text }
+const run_handoff_template = { environment_of, is_investigated, is_kickoff_new, text }
 
 export { run_handoff_template }

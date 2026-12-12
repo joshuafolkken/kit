@@ -13,9 +13,10 @@ const PORT_LITERALS: ReadonlyArray<string> = ['5173', '4173']
 // Source trees that ship or run code. Tests state the expected numbers on purpose and prose
 // documents them for the reader, so neither is a second definition.
 const SCANNED_DIRECTORIES: ReadonlyArray<string> = ['ports', 'scripts', 'eslint']
-const SCANNED_ROOT_FILES: ReadonlyArray<string> = [
+// Single files outside those trees, relative to the repository root.
+const SCANNED_FILES: ReadonlyArray<string> = [
 	'playwright.config.ts',
-	'playwright-config-fixture.ts',
+	'tools/playwright/playwright-config-fixture.ts',
 	'eslint.config.js',
 ]
 const SOURCE_EXTENSIONS: ReadonlyArray<string> = ['.ts', '.js']
@@ -35,9 +36,9 @@ function files_in(directory: string): Array<string> {
 
 function scanned_files(): Array<string> {
 	const nested = SCANNED_DIRECTORIES.flatMap((directory) => files_in(directory))
-	const root = SCANNED_ROOT_FILES.map((file) => path.join(REPO_ROOT, file))
+	const single = SCANNED_FILES.map((file) => path.join(REPO_ROOT, file))
 
-	return [...nested, ...root].filter((file) => file !== DEFINITION_FILE)
+	return [...nested, ...single].filter((file) => file !== DEFINITION_FILE)
 }
 
 // #4197: a literal preceded by `#` is an issue or PR reference (`kit#4173`), and one inside a

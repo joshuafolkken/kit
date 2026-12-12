@@ -90,6 +90,7 @@ const structural_checks = {
 	STRUCTURAL_GUARD_TARGETS,
 	failure_prefix,
 	failure_section,
+	is_due,
 	run_structural,
 }
 

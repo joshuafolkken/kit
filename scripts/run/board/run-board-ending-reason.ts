@@ -3,10 +3,10 @@ import { lane_withdrawer_text } from '#scripts/lane/lane-withdrawer-text'
 import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_stalled } from '#scripts/run/park/run-stalled'
+import { run_board_render_title } from './render/run-board-render-title'
 import { run_board_lane_stop } from './run-board-lane-stop'
 import type { BoardRow, RowRead, RowReason } from './run-board-layout'
 import { run_board_pause } from './run-board-pause'
-import { run_board_render_title } from './run-board-render-title'
 import type { ItemState, ItemStatus } from './run-board-status'
 
 // Why a child's park or withdraw ended it, in the ending event's own words — the reason its board row

@@ -1,6 +1,7 @@
 import { agent_event } from '#scripts/agent/agent-event'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { issue_cite } from '#scripts/issue/issue-cite'
+import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
 import { NEEDS_DECISION_LABEL, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
 import { json_value } from '#scripts/lib/json-value'
 import { transcript_record, type TranscriptBlock } from '#scripts/lib/transcript-record'
@@ -9,8 +10,8 @@ import { lane_park } from '#scripts/rules/lane-park'
 import { shell_segments } from '#scripts/rules/shell-segments'
 import { stop_decision } from '#scripts/rules/stop-decision'
 import type { RunCarry } from '#scripts/run/carry/run-carry'
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { run_stalled, type StallCause } from '#scripts/run/park/run-stalled'
-import { run_ending } from '#scripts/run/run-ending'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { time_josh_names } from '#scripts/time-runtime/time-josh-names'
 import { time_shell } from '#scripts/time-runtime/time-shell'
@@ -155,6 +156,17 @@ function park_event(child: string, short: string): string {
 		: run_stalled.park_event(child, short)
 }
 
+// A self-parked child's event: `parked (<label>)` for the first park label it carries, so a reader
+// can tell a person's stop from a mechanism's (`lane-breakdown-pause.ts`); a bare `parked` without one.
+function parked_event(child: string, labels: ReadonlyArray<string>): string {
+	const label = labels.find(
+		(name) => name === RUN_STALLED_LABEL || issue_human_stops_labelled.labels().has(name),
+	)
+	const cite = issue_cite.plain_for('program', child)
+
+	return label === undefined ? `${cite} parked` : `${cite} parked (${label})`
+}
+
 function park_options(
 	judgment: StallCause,
 	reason: ParkReason,
@@ -170,6 +182,13 @@ function is_guard_tripped(short: string, carry: RunCarry | undefined): boolean {
 	return carry !== undefined && run_merge.is_guard_tripped(carry.failures)
 }
 
-const run_merge_decision = { cause, is_decision, is_guard_tripped, park_event, park_options }
+const run_merge_decision = {
+	cause,
+	is_decision,
+	is_guard_tripped,
+	park_event,
+	park_options,
+	parked_event,
+}
 
 export { run_merge_decision }

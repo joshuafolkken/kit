@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 const unmark_mock = vi.hoisted(() => vi.fn())
 const reap_mock = vi.hoisted(() => vi.fn())
 
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: unmark_mock } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: unmark_mock } }))
 vi.mock('#scripts/lane/lane-reap', () => ({ lane_reap: { reap_child: reap_mock } }))
 
 const { run_merge_steps } = await import('./run-merge-steps')

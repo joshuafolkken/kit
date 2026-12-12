@@ -2,12 +2,13 @@ version: "0.2"
 import:
   - "./cspell/index.yaml"
 ignorePaths:
-  # A run:board frame captured as the theme host's test fixture: the board's text as it showed it,
-  # lane titles cut short and contributors' names included (#8917).
-  - "scripts/run/board/__snapshots__/run-board-theme-host-frame.ans"
+  # A run:board frame captured as the theme host's test fixture, gzipped and base64-encoded (#8917).
+  - "scripts/run/board/theme/host/run-board-theme-host-frame-fixture.ts"
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The board's demo keys for the works after the digits (`run-board-demo-keys.ts` → `WORK_KEYS`).
+  - tyuiopghjklbnm
   # Part of a video id (FWG3Dfss3Jc) a flux sound's code comment cites as the scene it suits.
   - Dfss
   # Parts of the video ids (ejleQd-l8Qg, ljlqltAzzKE, zZoBTajfBuE, k7uPmoGPdog) the flux sounds' code
@@ -85,17 +86,14 @@ words:
   - WOPR
   # The Terminator's network, the theme value `skynet` a run:board draws its work after (#8917).
   - skynet
-  # The theme value `isac` and the aliases of the rk800, isac and ghost boards; a lane decloaks on
-  # the ghost board's ROW.
+  # The theme value `isac` and the aliases of the rk800 and isac boards, and of the ghost add-on
+  # `docs/board-theme-authoring.md` shows.
   - isac
   - dbh
   - shd
   - gits
-  - decloak
-  - decloaks
-  - decloaking
   # The tools and `ffmpeg` filters the board-theme skill measures an original's video with
-  # (`.claude/skills/board-theme/theme-video.md`).
+  # (`.claude-theme/skills/board-theme-author/theme-video.md`).
   - dlp
   - signalstats
   - showspectrumpic
@@ -347,11 +345,11 @@ words:
   - CYBERLINES
   - unbuilds
   # The rk800 theme's menu title, and the maker's name the board-theme skill cites as a coined name
-  # a theme leaves out (`.claude/skills/board-theme/theme-finish.md`).
+  # a theme leaves out (`.claude-theme/skills/board-theme-author/theme-finish.md`).
   - JOSHKIT
   - CYBERLIFE
   # A PROGRESS whose cues are its whole sound keeps the typing trill off: `Palette.progress_untrilled`
-  # (`scripts/run/board/run-board-sound-score.ts`).
+  # (`scripts/run/board/sound/run-board-sound-score.ts`).
   - untrilled
   # British spellings in the rk800 theme's sources and the board-theme skill's documents, written
   # as their measurements' notes were.

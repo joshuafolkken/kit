@@ -10,7 +10,6 @@ import {
 	PR_HTML_URL,
 	pr_lookup_path,
 	PR_NUMBER,
-	pr_review_comments_path,
 	pr_routes,
 	RATE_LIMITED,
 	rest_pull_page,
@@ -264,7 +263,7 @@ describe('the reads keyed by the resolved number', () => {
 	})
 })
 
-// joshuafolkken/kit#973: both readers turned every failure into the string `'[]'`, which the merge
+// joshuafolkken/kit#973: the reader turned every failure into the string `'[]'`, which the merge
 // gate then read as "no reviewer left a finding". A rate limit reaching the gate as an answer is how
 // a PR merged with the gate never actually read.
 describe.each([
@@ -272,11 +271,6 @@ describe.each([
 		name: 'pr_get_comments',
 		path: pr_conversation_comments_path(),
 		read: git_gh_pr_read.pr_get_comments,
-	},
-	{
-		name: 'pr_get_review_comments',
-		path: pr_review_comments_path(),
-		read: git_gh_pr_read.pr_get_review_comments,
 	},
 ])('$name', ({ path, read }) => {
 	it('returns the listing gh printed', async () => {
@@ -359,8 +353,7 @@ describe('pr_get_comments prints why the listing could not be read', () => {
 	})
 })
 
-// Only the conversation listing is remapped: `git-pr-coderabbit.ts` parses the review thread as REST
-// serves it, while `git-pr-ai-review.ts` reads `author.login` and `url`.
+// The conversation listing is remapped: `git-pr-ai-review.ts` reads `author.login` and `url`.
 describe('pr_get_comments maps the listing into the shape gh answered with', () => {
 	const COMMENTS_PATH = pr_conversation_comments_path()
 

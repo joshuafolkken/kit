@@ -1,5 +1,5 @@
 import { process_identity } from '#scripts/josh/process-identity'
-import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/run-liveness'
+import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/liveness/run-liveness'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lane_handoff } from './lane-handoff'
 import { lane_process_table, type ProcessTable } from './lane-process-table'

@@ -27,7 +27,7 @@ function checked_paths(): ReadonlyArray<string> | undefined {
 const ISSUE = '5738'
 const DIRECTORY = 'lane-checkout'
 const EDITED = ['scripts/lane/lane-plan-auto.ts', 'docs/josh-commands-run.md']
-const CONSUMER = 'scripts/run/run-step-cli.ts'
+const CONSUMER = 'scripts/run/step/run-step-cli.ts'
 const YIELD_EXIT_CODE = 2
 
 function plan_naming(edited: ReadonlyArray<string>): string {

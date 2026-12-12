@@ -16,7 +16,7 @@ const restart_mock = vi.hoisted(() => vi.fn())
 const merge_state_mock = vi.hoisted(() => vi.fn())
 const transcript_mock = vi.hoisted(() => vi.fn())
 
-vi.mock('#scripts/run/run-ending', () => ({
+vi.mock('#scripts/run/ending/run-ending', () => ({
 	run_ending: {
 		read_transcript: transcript_mock,
 		read_exit: vi.fn(),
@@ -79,6 +79,7 @@ const { run_merge_cli } = await import('./run-merge-cli')
 const CHILD = '2987'
 const IN_PROGRESS = 'in-progress'
 const NEEDS_DECISION = 'needs-decision'
+const ALREADY_DONE = 'already-done'
 const CLOSED_STATE = { kind: 'state', state: { state: 'CLOSED', labels: [] } }
 const HUMAN_REVIEW = 'human-review'
 
@@ -232,8 +233,32 @@ describe('run_merge_cli.merge_child — a child the re-dispatch cap stopped', ()
 	})
 })
 
+describe('run_merge_cli.merge_child — the park label on a self-parked child', () => {
+	it.each([
+		[[IN_PROGRESS, NEEDS_DECISION], `#${CHILD} parked (needs-decision)`],
+		[[IN_PROGRESS, 'run:stalled'], `#${CHILD} parked (run:stalled)`],
+		[[IN_PROGRESS, ALREADY_DONE], `#${CHILD} parked (already-done)`],
+	])('writes the park label of %j on the park event', async (labels, text) => {
+		read_issue_mock.mockResolvedValue(open_with(labels))
+
+		await run_merge_cli.merge_child(context())
+
+		expect(emit_mock).toHaveBeenCalledWith('park', text)
+	})
+
+	it('writes a bare park when the child cannot be read', async () => {
+		read_issue_mock.mockResolvedValueOnce(open_with([IN_PROGRESS, NEEDS_DECISION]))
+		read_issue_mock.mockResolvedValueOnce({ kind: 'unreadable' })
+
+		const result = await run_merge_cli.merge_child(context())
+
+		expect(result.outcome).toBe('parked')
+		expect(emit_mock).toHaveBeenCalledWith('park', `#${CHILD} parked`)
+	})
+})
+
 describe('run_merge_cli.merge_child — in-progress on a settled child', () => {
-	it.each([NEEDS_DECISION, 'already-done'])(
+	it.each([NEEDS_DECISION, ALREADY_DONE])(
 		'drops in-progress from a child parked with %s',
 		async (label) => {
 			read_issue_mock.mockResolvedValue(open_with([IN_PROGRESS, label]))

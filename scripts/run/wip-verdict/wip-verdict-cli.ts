@@ -3,13 +3,13 @@
 // for the lane that takes it in. It rereads this worktree's own records first and writes nothing unless
 // each stands on the committed tree.
 
-import { fileURLToPath } from 'node:url'
 import { check_reuse } from '#scripts/gate/check-reuse'
 import { gate_skip } from '#scripts/gate/gate-skip'
 import { gate_tree, type GateTree } from '#scripts/gate/gate-tree'
 import { verification_inputs } from '#scripts/gate/verification-inputs'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { file_map_stamp } from '#scripts/josh/file-map-stamp'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { review_attest } from '#scripts/review/review-attest'
@@ -38,7 +38,6 @@ const INTERACTION_DUE =
 const INTERACTION_FLAG = '--interaction'
 const SUCCESS = 0
 const FAILURE = 1
-const ARGV_OFFSET = 2
 
 interface VerdictRequest {
 	branch: string
@@ -213,6 +212,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const wip_verdict_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { wip_verdict_cli }

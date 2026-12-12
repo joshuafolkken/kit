@@ -10,6 +10,11 @@
 			"name": "kit",
 			"source": "./.claude",
 			"description": "joshuafolkken/kit distributed skills: Issue-driven workflow commands, epic:* commands, post-dependency-update verification, the UI-verification gate."
+		},
+		{
+			"name": "josh-theme",
+			"source": "./.claude-theme",
+			"description": "joshuafolkken/kit's skill for writing a run:board theme add-on, enabled by a theme repository (josh theme:new)."
 		}
 	]
 }

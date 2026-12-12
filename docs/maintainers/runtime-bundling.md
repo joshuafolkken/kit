@@ -50,7 +50,8 @@ board starts it without tsx or an esbuild service (joshuafolkken/kit#8344,
   `dirname` as module-local values naming the module's source file, worked out from the output
   file at run time (`scripts/build/source-location.ts`). A path climbed from a module's own location
   resolves as from the source, and the dispatcher sets `argv[1]` to the source script, so the main
-  guard `process.argv[1] === fileURLToPath(import.meta.url)` fires for the launched script only — a
+  guard `process.argv[1] === fileURLToPath(import.meta.url)` (or its shared form
+  `cli_entry.is_main(import.meta.url)`, `scripts/lib/cli-entry.ts`) fires for the launched script only — a
   guarded module in another command's closure, or a command another command imports, runs as from
   source. A bundle therefore runs only when launched the dispatcher's way, never as `node <bundle>`.
 - **`tsx_arguments`** (only the optional `.env` flag) are applied in process before the import

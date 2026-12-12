@@ -1,6 +1,7 @@
 // joshuafolkken/kit#8505: a board setting named by its flag, else by its environment variable — the
 // theme (`--theme`, `JOSH_BOARD_THEME`) and the icons (`--icons`, `JOSH_BOARD_ICONS`) read alike: the
-// flag wins, an empty variable is unset, and a name the setting does not have is refused.
+// flag wins, an empty variable is unset, and a name the setting does not have is refused here; the theme
+// draws none where its variable alone named it (`run-board-theme.ts` → `uninstalled`).
 
 interface OptionSpec<Name extends string> {
 	flag: string

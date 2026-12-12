@@ -10,7 +10,7 @@
 
 // **The hook-deliverable set — the single source is the list `pnpm josh rule:list` renders.** The
 // `PreToolUse` guard is wired to the tools below (`scripts/hooks/pretool-guard.ts`), the
-// lane-child interactive-ask row triggers on `AskUserQuestion`, the `agent-model` row on
+// `agent-model` row on
 // `Agent|Task`, the `consultation-investigation` row on `Glob|Grep|WebFetch`, and the
 // `unordered-stop` row on `TaskStop`; the `Stop` hook's
 // `pnpm josh stop:guard` judges every finished reply. A firing point naming one of these can be
@@ -20,7 +20,6 @@ const HOOK_DELIVERABLE_TOOLS: ReadonlyArray<string> = [
 	'Edit',
 	'Read',
 	'Write',
-	'AskUserQuestion',
 	'Agent',
 	'Task',
 	'Glob',
@@ -34,8 +33,14 @@ const HOOK_DELIVERABLE_TOOLS: ReadonlyArray<string> = [
 // firing point naming one is not a typo — it is a rule whose enforcement stays with the parent's
 // self-restraint. Kept apart from
 // `HOOK_DELIVERABLE_TOOLS` so `not-delivered` (a real but undeliverable tool) reads differently from
-// `unknown` (not a tool call name at all).
-const KNOWN_UNDELIVERABLE_TOOLS: ReadonlyArray<string> = ['WebSearch', 'TodoWrite', 'NotebookEdit']
+// `unknown` (not a tool call name at all). `AskUserQuestion` left the matcher with the last row that
+// bound on it (joshuafolkken/kit#9581).
+const KNOWN_UNDELIVERABLE_TOOLS: ReadonlyArray<string> = [
+	'WebSearch',
+	'TodoWrite',
+	'NotebookEdit',
+	'AskUserQuestion',
+]
 
 type FiringPointVerdict = 'delivered' | 'not-delivered' | 'unknown'
 

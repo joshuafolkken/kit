@@ -5,10 +5,11 @@ import { issue_watch_hook } from '#scripts/issue/issue-watch-hook'
 import { lane_child_mark_keys } from '#scripts/lane/lane-child-mark-keys'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { delivered_rules } from '#scripts/rules/delivered-rules'
+import { lane_background } from '#scripts/rules/lane-background'
 import { rule_rewrite } from '#scripts/rules/rule-rewrite'
-import { run_parent_cut_hook } from '#scripts/run/run-parent-cut-hook'
-import { run_poll_hook } from '#scripts/run/run-poll-hook'
-import { run_watcher_hook } from '#scripts/run/run-watcher-hook'
+import { run_parent_cut_hook } from '#scripts/run/cut/run-parent-cut-hook'
+import { run_poll_hook } from '#scripts/run/watcher/run-poll-hook'
+import { run_watcher_hook } from '#scripts/run/watcher/run-watcher-hook'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -68,6 +69,11 @@ function ask(): string {
 	return payload_of('AskUserQuestion', { questions: [] })
 }
 
+// A backgrounded gate: `lane-background` refuses it for a lane child alone.
+function background_gate(): string {
+	return payload_of('Bash', { command: 'pnpm josh gate', run_in_background: true })
+}
+
 const ESLINT = { command: 'pnpm exec eslint .' }
 
 describe('pretool_outcome — the per-call context', () => {
@@ -106,16 +112,18 @@ describe('the rows and recorders read the per-call context, not the process', ()
 	it('delivers a lane row for a lane-marked context under an unmarked process', () => {
 		mark_lanes_by_context()
 
-		expect(delivered_rules.delivery(ask(), Date.now(), context_of(LANE_CWD, LANE_ENV))).toBe(
-			delivered_rules.LANE_INTERACTIVE_ASK_REASON,
-		)
+		expect(
+			delivered_rules.delivery(background_gate(), Date.now(), context_of(LANE_CWD, LANE_ENV)),
+		).toBe(lane_background.LANE_BACKGROUND_REASON)
 	})
 
 	it('stays quiet for an unmarked context under a lane-marked process', () => {
 		mark_lanes_by_context()
 		vi.stubEnv(lane_child_mark_keys.KEY, LANE_ISSUE)
 
-		expect(delivered_rules.delivery(ask(), Date.now(), context_of(LANE_CWD, {}))).toBeUndefined()
+		expect(
+			delivered_rules.delivery(background_gate(), Date.now(), context_of(LANE_CWD, {})),
+		).toBeUndefined()
 	})
 
 	it('rewrites a lane command for a lane-marked context alone', () => {
@@ -146,8 +154,8 @@ describe('pretool_outcome and pretool_outcome_async — the context reaches ever
 	it('refuses through the hook for a lane-marked context under an unmarked process', () => {
 		mark_lanes_by_context()
 
-		expect(pretool_outcome(ask(), context_of(LANE_CWD, LANE_ENV)).reason).toBe(
-			delivered_rules.LANE_INTERACTIVE_ASK_REASON,
+		expect(pretool_outcome(background_gate(), context_of(LANE_CWD, LANE_ENV)).reason).toBe(
+			lane_background.LANE_BACKGROUND_REASON,
 		)
 	})
 

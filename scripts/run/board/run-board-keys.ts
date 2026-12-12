@@ -1,10 +1,10 @@
 import type { SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
 import type { BoardStore, FoldStore, ThemeStore } from './run-board-fold-store'
-import type { CueName } from './run-board-sound-cues'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import type { TypingSound } from './run-board-sound-typing'
-import type { Theme } from './run-board-theme-defs'
+import type { CueName } from './sound/run-board-sound-cues'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import type { TypingSound } from './sound/run-board-sound-typing'
+import type { Theme } from './theme/run-board-theme-defs'
 
 // The keys a live `run:board` reads: one per section, folding it or unfolding it (`run-board-fold.ts`),
 // and `s`, flipping the sound on and off (joshuafolkken/kit#7953).

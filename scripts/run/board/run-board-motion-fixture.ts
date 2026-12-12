@@ -6,14 +6,21 @@ import type { FrameScreen } from './run-board-frame-loop'
 import type { MotionFrame, MotionRun } from './run-board-motion-check-fixture'
 import type { SpinPorts, Turning } from './run-board-spin-turn'
 import type { DrawTimer } from './run-board-state'
-import { run_board_theme_events } from './run-board-theme-events'
-import type { DemoKey } from './run-board-theme-host-sample'
-import { run_board_theme_layout } from './run-board-theme-layout'
-import { run_board_theme_registry } from './run-board-theme-registry'
-import { run_board_theme_roles } from './run-board-theme-roles'
-import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
-import { run_board_theme_stress_fixture, type StressBoard } from './run-board-theme-stress-fixture'
 import { run_board_type_rows } from './run-board-type-rows'
+import type { DemoKey } from './theme/host/run-board-theme-host-sample'
+import { run_board_theme_events } from './theme/run-board-theme-events'
+import { run_board_theme_layout } from './theme/run-board-theme-layout'
+import { run_board_theme_roles } from './theme/run-board-theme-roles'
+import {
+	run_board_theme_run,
+	type ThemeRegistry,
+	type ThemeRun,
+	type ThemeValue,
+} from './theme/run-board-theme-run'
+import {
+	run_board_theme_stress_fixture,
+	type StressBoard,
+} from './theme/run-board-theme-stress-fixture'
 
 // joshuafolkken/kit#8936: a theme's scene replayed through the real frame loop on a stress board, each
 // frame as the terminal took it — its writes, when, and how many cells they changed — for the motion
@@ -27,11 +34,14 @@ const START_MS = 1_000_000
 const SECONDS = 2
 
 // What is replayed: a theme (none: ''), on a board, in a scene, on a terminal taking `write_ms` a write.
+// `registry` gives the theme's factory: kit's registry for kit's themes, an add-on's own for an add-on —
+// the caller's choice, so the replay holds no theme of its own.
 interface Replay {
 	value: ThemeValue
 	board: StressBoard
 	scene: Scene
 	write_ms: number
+	registry: ThemeRegistry
 }
 
 // A replay spun for whole seconds, smoothness on or off; `timer`, handed the fixture's clock, times the
@@ -61,10 +71,15 @@ function copy_of(cells: Cells): Cells {
 	return to
 }
 
-// The theme run in `scene`: its opening as a fresh run starts it, its ending, or idle with the demo's
-// event `scene` playing.
-function run_in(scene: Scene, value: ThemeValue, row_text: string): ThemeRun {
-	const run = run_of(value, run_board_theme_registry.factory_of)
+// The theme run in `scene`, its factory from `registry`: its opening as a fresh run starts it, its ending,
+// or idle with the demo's event `scene` playing.
+function run_in(
+	scene: Scene,
+	value: ThemeValue,
+	row_text: string,
+	registry: ThemeRegistry,
+): ThemeRun {
+	const run = run_of(value, registry)
 
 	if (scene === 'opening') return run
 	if (scene === 'ending') play_part(run, 'ending', START_MS)
@@ -153,7 +168,7 @@ async function spin_seconds(
 async function spun_writes(spin: Spin): Promise<Spun> {
 	const { cells, view, size } = run_board_theme_stress_fixture.stress_board(spin.board)
 	const layout = run_board_theme_layout.layout_of(view, run_board_theme_roles.grid_of(cells), size)
-	const run = run_in(spin.scene, spin.value, layout?.row_text ?? '')
+	const run = run_in(spin.scene, spin.value, layout?.row_text ?? '', spin.registry)
 	const spun = recorded(spin.write_ms)
 	const turning: Turning = { ...view, typing: run_board_type_rows.NO_TYPING }
 	const screen: FrameScreen = { base: '', base_cells: cells, front: copy_of(cells) }

@@ -13,6 +13,7 @@ import {
 	IGNORE_FOR_RELEASE_LABEL,
 	IN_PROGRESS_LABEL,
 	INTERRUPT_ROUTE_LABEL,
+	MEASURE_WEEKLY_LABEL,
 	MEASURED_LABEL,
 	MEASURED_UNMET_LABEL,
 	NEEDS_DECISION_LABEL,
@@ -180,6 +181,12 @@ const WORKFLOW_LABELS: ReadonlyArray<LabelDefinition> = [
 		color: '6f42c1',
 		description:
 			'The measurement fell short of the expected effect — retire or shrink the mechanism',
+	},
+	{
+		name: MEASURE_WEEKLY_LABEL,
+		color: '6f42c1',
+		description:
+			'Standing weekly measurement — josh measure:weekly comments and re-arms it, never closed',
 	},
 	{
 		name: DEFERRED_LABEL,

@@ -1,5 +1,5 @@
 {
-	"version": "1.3954.0",
+	"version": "1.4010.0",
 	"name": "@joshuafolkken/kit",
 	"description": "Hand-off kit for Claude Code and Codex: backlogrun takes your GitHub Issues to tested, reviewed, merged PRs — in parallel and unattended — with the rules, hooks and checks that keep the agent on track",
 	"keywords": [
@@ -34,6 +34,7 @@
 		"worker": {
 			"default": "opus",
 			"route": true,
+			"escalate": true,
 			"profiles": [
 				{
 					"name": "sonnet",
@@ -46,6 +47,12 @@
 					"model": "claude-opus-5-5",
 					"effort": "medium",
 					"when": "Design judgement: a behaviour or breaking change, or work over the size guide"
+				},
+				{
+					"name": "fable",
+					"model": "claude-fable-5-2",
+					"effort": "medium",
+					"when": "Escalation only: an Issue the opus worker parked. Never label it at filing"
 				}
 			]
 		}
@@ -78,9 +85,11 @@
 		".claude/agents",
 		".claude/.claude-plugin",
 		".claude-plugin",
+		".claude-theme",
 		".codex",
 		".vscode",
 		".github",
+		"docs/board-theme-*.md",
 		"CLAUDE.md",
 		"AGENTS.md",
 		"GEMINI.md",
@@ -88,7 +97,6 @@
 		"SECURITY.md",
 		"THIRD-PARTY-NOTICES",
 		".cursorrules",
-		".coderabbit.yaml",
 		".gitattributes",
 		".mcp.json",
 		".prettierignore",
@@ -175,6 +183,14 @@
 		"./security-audit-cache": {
 			"types": "./dist/security-audit-cache/index.d.ts",
 			"default": "./dist/security-audit-cache/index.js"
+		},
+		"./theme": {
+			"types": "./dist/theme/index.d.ts",
+			"default": "./dist/theme/index.js"
+		},
+		"./theme/testing": {
+			"types": "./dist/theme/testing/index.d.ts",
+			"default": "./dist/theme/testing/index.js"
 		}
 	},
 	"peerDependencies": {
@@ -267,7 +283,6 @@
 		"@xterm/addon-unicode11": "^0.9.0",
 		"@xterm/headless": "^6.0.0",
 		"cspell": "^10.7.0",
-		"esbuild": "^0.28.2",
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.9",
 		"eslint-import-resolver-typescript": "^4.4.5",
@@ -295,6 +310,7 @@
 		"@xterm/addon-webgl": "^0.19.0",
 		"@xterm/xterm": "^6.0.0",
 		"csv-parse": "^7.0.3",
+		"esbuild": "^0.28.2",
 		"execa": "^10.2.1",
 		"flatted": "^3.5.1",
 		"import-meta-resolve": "^4.2.0",

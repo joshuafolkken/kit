@@ -112,6 +112,10 @@ describe('consultation-investigation — a Fable main line', () => {
 		expect(delivered(FABLE, tool, input)).toBe(ROW.reason)
 	})
 
+	it.each(['claude-fable-5-2', 'claude-fable-9-9'])('refuses a tree grep on %s', (model) => {
+		expect(delivered(model, 'Bash', { command: TREE_GREP })).toBe(ROW.reason)
+	})
+
 	it.each([
 		['a `Read` within the cap', 'Read', { file_path: ONE_FILE, limit: NARROW_LIMIT }],
 		['a grep of one file', 'Bash', { command: `grep -n guard ${ONE_FILE}` }],

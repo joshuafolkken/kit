@@ -12,7 +12,7 @@
 // stages its dispatched children run, and reads each stage's point-of-use sections as its own commands
 // print them (joshuafolkken/kit#7139).
 
-import { run_step_section_table } from '#scripts/run/run-step-section-table'
+import { run_step_section_table } from '#scripts/run/step/run-step-section-table'
 import type { ReadSetCost, SectionReference } from './entry-read-set'
 import { read_set_trim } from './read-set-trim'
 

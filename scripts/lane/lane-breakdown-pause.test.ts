@@ -1,3 +1,4 @@
+import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { describe, expect, it } from 'vitest'
 import { lane_breakdown, type Breakdown } from './lane-breakdown'
@@ -15,6 +16,9 @@ const BETWEEN = 'between ship stages'
 const SPAN = { from_ms: 0, to_ms: 100 * MINUTE_MS }
 const WAITING_ON_5582 = '#5544 waiting on #5582'
 const PAUSE_FOR_5582 = 'pause for #5582'
+const PARKED = '#5544 parked'
+const STALLED_PARK = '#5544 parked (run:stalled: session-unfinished)'
+const STALLED_ROW = 'park (run:stalled: session-unfinished)'
 
 function event(minute: number, text: string, kind = 'park'): RunEvent {
 	return { pos: minute, at: new Date(minute * MINUTE_MS).toISOString(), kind, text }
@@ -65,14 +69,14 @@ describe('lane_breakdown_pause.of', () => {
 	it("names the lane's waits on blockers and its parks, in order", () => {
 		const events = [
 			event(5, '#5544 waiting on #5582, #5583'),
-			event(6, '#5544 parked (run:stalled: session-unfinished)'),
-			event(7, '#5544 parked'),
+			event(6, PARKED),
+			event(7, STALLED_PARK),
 		]
 
 		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
 			'pause for #5582, #5583',
-			'park (run:stalled: session-unfinished)',
 			'park',
+			STALLED_ROW,
 		])
 	})
 
@@ -84,6 +88,80 @@ describe('lane_breakdown_pause.of', () => {
 		]
 
 		expect(lane_breakdown_pause.of(events, ISSUE, SPAN)).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9608: run:merge writes a bare park for a child a labelled park already parked.
+describe('lane_breakdown_pause.of — the bare park run:merge repeats', () => {
+	it("drops run:merge's bare park that repeats the labelled park before it", () => {
+		const events = [event(6, STALLED_PARK), event(7, PARKED)]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
+			STALLED_ROW,
+		])
+	})
+
+	it("drops run:merge's labelled park that repeats the labelled park before it", () => {
+		const events = [event(6, STALLED_PARK), event(7, `${PARKED} (run:stalled)`)]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
+			STALLED_ROW,
+		])
+	})
+
+	it('keeps a labelled park whose label differs from the labelled park before it', () => {
+		const events = [event(6, STALLED_PARK), event(7, `${PARKED} (needs-decision)`)]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN)).toHaveLength(2)
+	})
+
+	it('keeps a bare park after a bare park, or after a child launch that followed a labelled park', () => {
+		const events = [
+			event(6, STALLED_PARK),
+			event(7, '#5544 launched', 'child-launch'),
+			event(8, PARKED),
+			event(9, PARKED),
+		]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
+			STALLED_ROW,
+			'park',
+			'park',
+		])
+	})
+})
+
+// joshuafolkken/kit#9608: a bare park or a park on a person's label waits on a person.
+describe('lane_breakdown_pause.of — who a pause waited on', () => {
+	it('marks each pause human decision or mechanism', () => {
+		const [human_label] = issue_human_stops_labelled.labels()
+		const events = [
+			event(5, WAITING_ON_5582),
+			event(6, PARKED),
+			event(7, `${PARKED} (${String(human_label)})`),
+			event(8, `${PARKED} (stalled: session-unfinished)`),
+		]
+		const { HUMAN, MECHANISM } = lane_breakdown_pause.PAUSE_KIND
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.kind)).toStrictEqual([
+			MECHANISM,
+			HUMAN,
+			HUMAN,
+			MECHANISM,
+		])
+	})
+})
+
+// joshuafolkken/kit#9623: `run:merge` writes the child's own park label on a self-park.
+describe('lane_breakdown_pause.of — the label run:merge writes', () => {
+	it('reads needs-decision as human decision and run:stalled as mechanism', () => {
+		const events = [event(5, `${PARKED} (needs-decision)`), event(6, `${PARKED} (run:stalled)`)]
+		const { HUMAN, MECHANISM } = lane_breakdown_pause.PAUSE_KIND
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.kind)).toStrictEqual([
+			HUMAN,
+			MECHANISM,
+		])
 	})
 })
 

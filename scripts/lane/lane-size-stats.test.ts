@@ -135,10 +135,19 @@ describe('lane_size_stats.lines_ratio', () => {
 })
 
 describe('lane_size_stats.ratios', () => {
-	it('uses separate medians from the same merged lanes (ac-4b828b0f)', () => {
+	it('uses a separate 75th percentile per axis from the same merged lanes (ac-4b828b0f)', () => {
 		const entries = [size(1, 2, 300), size(2, 8, 100), merge(1), merge(2)]
 
-		expect(lane_size_stats.ratios(entries, WINDOW)).toEqual({ files: 2.5, lines: 2 })
+		expect(lane_size_stats.ratios(entries, WINDOW)).toEqual({ files: 4, lines: 3 })
+	})
+
+	// joshuafolkken/kit#9499: a tail of overruns raises the growth factor the table's median hides.
+	it('rises above the median the table prints on a tail of overruns', () => {
+		const lanes = [1, 1, 1, 4, 4].map((ratio, index) => size(index + 1, 2, ratio * 100))
+		const entries = [...lanes, ...lanes.map((lane) => merge(lane.issue))]
+
+		expect(lane_size_stats.lines_ratio(entries, WINDOW)).toBe(1)
+		expect(lane_size_stats.ratios(entries, WINDOW).lines).toBe(4)
 	})
 
 	it('omits only the axis with no declaration and preserves measured zero (ac-45cdc50c)', () => {

@@ -47,7 +47,7 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		is_read_only: true,
 		write_flags: ['--apply', '--restore'],
 		description:
-			'Print Claude Code hook refusals per hook and rule over a period: refusals, the same call passing later, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work',
+			'Print Claude Code hook refusals per hook and rule over a period: refusals, the refused call passing unchanged next, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work',
 		category: 'Development',
 		reference: [
 			'--period <days> [--demote [--apply]] | --restore <rule>',
@@ -63,6 +63,20 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 					note: 'record them in .josh/hook-demoted.json',
 				},
 				{ arguments: '--restore batching', note: 'make a demoted rule block again' },
+			],
+		},
+	},
+	// The standing weekly measurement Issue's run (joshuafolkken/kit#9568).
+	'measure:weekly': {
+		script: 'scripts/measure/measure-weekly-cli.ts',
+		is_read_only: false,
+		description:
+			"Comment the hook ledger's last 7 days beside last week's and the prospects that fell short on the standing weekly measurement issue, then move its start time a week on without closing it",
+		category: 'Development',
+		reference: ['<issue>', 'automation', ['network', 'files']],
+		usage: {
+			examples: [
+				{ arguments: '9600', note: 'post the weekly comment and re-arm the issue for next week' },
 			],
 		},
 	},

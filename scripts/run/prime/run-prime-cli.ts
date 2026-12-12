@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { backlog_drive_launch } from '#scripts/backlog/backlog-drive-launch'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_startup } from '#scripts/run/startup/run-startup'
 
 // `josh run:prime` — what a backlogrun owes once per repository before its first lane opens, in one
@@ -22,7 +22,6 @@ const CLEAN_VERDICT = 'clean'
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const NEWLINE = '\n'
-const ARGV_OFFSET = 2
 const should_forward_stderr = true
 
 function first_line(result: JoshResult): string {
@@ -110,8 +109,8 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) {
+	process.exitCode = await run(cli_entry.command_arguments())
 }
 
 const run_prime_cli = { run, STASH_MESSAGE }

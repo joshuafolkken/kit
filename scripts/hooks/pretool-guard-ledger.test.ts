@@ -16,11 +16,11 @@ vi.mock('#scripts/hooks/lane-plan-guard', () => ({
 	lane_plan_guard: { reason: vi.fn().mockReturnValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-watcher-hook', () => ({
+vi.mock('#scripts/run/watcher/run-watcher-hook', () => ({
 	run_watcher_hook: { watcher_hook_reason: vi.fn().mockResolvedValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-parent-cut-hook', () => ({
+vi.mock('#scripts/run/cut/run-parent-cut-hook', () => ({
 	run_parent_cut_hook: {
 		current_state: vi.fn(),
 		parent_cut_reason: vi.fn().mockResolvedValue(undefined),
@@ -59,13 +59,26 @@ async function recorded_reasons(command: string): Promise<Array<unknown>> {
 
 describe('pretool_guard.respond — the hook ledger', () => {
 	it('hands the ledger the reason it denied the call with', async () => {
-		expect(await recorded_reasons('gh issue view 7 --comments')).toEqual([
+		expect(await recorded_reasons('gh issue view 7 --json body,comments')).toEqual([
 			[HOOK, expect.stringContaining('⛔ direct issue read')],
 		])
 	})
 
 	it('hands the ledger no reason for a call it let through', async () => {
 		expect(await recorded_reasons(ALLOWED_COMMAND)).toEqual([[HOOK, undefined]])
+	})
+
+	// joshuafolkken/kit#9535: a call the hook rewrote is judged as rewritten, so it records no refusal.
+	it('hands the ledger no reason for a dispatch it rewrote', async () => {
+		const record = vi.spyOn(hook_ledger, 'record_reason').mockResolvedValue(undefined)
+		const tool_input = { prompt: 'Summarize', subagent_type: 'general-purpose' }
+
+		vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+		await pretool_guard.respond(
+			JSON.stringify({ tool_name: 'Agent', tool_input, transcript_path: TRANSCRIPT }),
+		)
+
+		expect(record.mock.calls.map((call) => call.slice(0, 2))).toEqual([[HOOK, undefined]])
 	})
 })
 

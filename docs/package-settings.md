@@ -2,10 +2,9 @@
 
 Every setting kit reads from the `josh` key of the project's `package.json`, in one place. Each one is optional, and kit reads none of them unless you write it: leave a setting out and kit behaves exactly as it would without it. A setting committed to `package.json` applies to every checkout, CI and every lane alike; an [environment variable](./environment-variables.md) set on one machine overrides the few that have one.
 
-Two example files show these settings:
+[`package.json.full-example.jsonc`](../package.json.full-example.jsonc) lists every setting, with a comment on its values, its default and what happens when you leave it out. Read it to learn what you can write. `package.json` cannot hold comments, so remove them when you copy a part of it.
 
-- [`package.json.full-example.jsonc`](../package.json.full-example.jsonc) lists every setting, with a comment on its values, its default and what happens when you leave it out. Read it to learn what you can write. `package.json` cannot hold comments, so remove them when you copy a part of it.
-- [`package.json.example`](../package.json.example) is plain JSON with the settings for hacco, ready to copy into your `package.json`. Replace the placeholder crate name `core` and path `crates/core`; the lane setup command has not been verified against hacco's layout. This example is not distributed by `josh sync`.
+Its values suit a Rust project such as hacco: replace the placeholder crate name `core` and path `crates/core`; the lane setup command has not been verified against hacco's layout. This example is not distributed by `josh sync`.
 
 `scripts/document/package-settings-reference.test.ts` checks that the rows below and the keys of the full example match the settings the schemas in `scripts/lib/package-manifest.ts` read, both ways, so a new setting cannot ship without a row here and a key there.
 
@@ -120,7 +119,8 @@ How kit uses it:
 - Routing: with `route: true`, an Issue with no `worker:` label runs on the first profile in `profiles` when its `## 背景` declares a size within the split guide, no `振る舞い変更` or `破壊的変更`, and no person's judgement; otherwise, or when its body cannot be read, it runs on `default`. A label always wins.
 - The revert switch: a routed Issue gets its profile's `worker:<name>` label at dispatch; one routed to `default` gets none. `route: false` returns every later dispatch of an unlabelled Issue to `default` in one step; an Issue already labelled keeps its label until it is removed.
 - Environment variables: the chosen profile wins over `JOSH_WORKER_MODEL` and `JOSH_WORKER_EFFORT`. Those two, and kit's defaults, decide only when `josh.worker` is unset.
-- Model and effort: a profile is held to the same rules as `JOSH_WORKER_MODEL` / `JOSH_WORKER_EFFORT`; a consultation model (Fable) is rejected. Every profile names an effort, because kit always passes one: give a model without an effort setting, such as Haiku, `"low"`.
+- Model and effort: a profile is held to the same rules as `JOSH_WORKER_MODEL` / `JOSH_WORKER_EFFORT`; a consultation model (Fable) is rejected, except on the escalation-only top profile. Every profile names an effort, because kit always passes one: give a model without an effort setting, such as Haiku, `"low"`.
+- The escalation-only top profile: with `escalate: true`, the last of two or more profiles that is not `default`. `josh issue:file` refuses its label, so only escalation reaches it.
 - The ship phase: once a lane reaches the gate it relaunches on the ship model (`JOSH_WORKER_SHIP_MODEL`, default `claude-sonnet-5-5`) at effort `low`, but never on a model above the Issue's profile: the weaker of the two, ranked by the order of `profiles`, wins. A ship model no profile names is kept.
 - Escalation: with `escalate: true`, a worker that is stuck on its profile parks with `josh run:park <N> --escalate "<reason>"`; the run moves the Issue's label to the next profile in `profiles` and resumes the same lane there. At the last profile the Issue goes to a person instead.
 

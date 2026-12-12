@@ -64,16 +64,14 @@ blocked depth-0 work is filed as before.
 
 - **A run's appended lines ride its own commit** — `pnpm josh git` stages `.josh/observations/`
   (`scripts/git/git-staging.ts`). **Record before the commit, not after the merge:** a finding recorded
-  with `pnpm josh review:record` before `pnpm josh git -y` is carried.
+  with `pnpm josh observation:record` before `pnpm josh git -y` is carried.
 - **A line that breaks the grammar is not carried** — the ledger is left out of the commit, which
   goes ahead.
-- **A review round that passes after the pull request opened is recorded on the Issue, not in the
-  ledger** — `pnpm josh review:record --issue <N> --comment` (`pnpm josh ship --review` does this for a
-  passing round 2), so CI does not restart; so does any code round on a pushed, clean tree, a
-  blocking round 2 included.
-  Once the Issue closes, the next ledger round outside a lane carries the comment's lines into
-  `<N>-comment-rounds.md` (`review-comment-round.ts`); a lane, including one without a child marker, leaves that to
-  `pnpm josh observations:flush`.
+- A review round's `- rf:`, `- ri:`, `- rx:` and `- rb:` lines are not in the ledger —
+  `pnpm josh review:record` writes them to the local, uncommitted store
+  `<common git dir>/josh/run-state/josh-review-record-<N>.md` (`review-record-store.ts`), shared by a
+  lane's worktrees and pruned 90 days after its last write. No commit carries them, so a round
+  recorded after the pull request opened restarts no CI. The ledger keeps only `- k:` lines.
 - **`pnpm josh followup` commits any other line appended after the run's commit onto the pull request,
   before the merge** — only when the ledger holds a pending append; a broken line refuses the merge.
 - **A lane carries its own lines, in its own pull request.**

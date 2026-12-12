@@ -83,7 +83,7 @@ describe('split-assessment.md states the lane:plan growth bar', () => {
 		const document = read_repo_file(SPLIT_ASSESSMENT)
 
 		expect(split_assess.DECLARED_GROWTH_FACTOR).toBe(2)
-		expect(document).toContain('median actual / declared ratios per axis, apart from speed')
+		expect(document).toContain('p75 actual / declared ratios per axis, apart from speed')
 		expect(document).toContain('unmeasured: 2')
 		expect(document).toContain('`lane:plan` answers `split` past declared files × files ratio')
 	})

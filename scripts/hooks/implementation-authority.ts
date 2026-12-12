@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { github_link } from '#scripts/discovery/github-link'
 import { hook_tool_payload } from '#scripts/josh/hook-tool-payload'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { json_value } from '#scripts/lib/json-value'
@@ -12,6 +13,7 @@ import { hook_context, type HookContext } from './hook-context'
 import { implementation_shell } from './implementation-shell'
 import { no_filing_declaration } from './no-filing-declaration'
 import { producer_checkpoint } from './producer-checkpoint'
+import { role_command } from './role-command'
 import { step_zero_notice } from './step-zero-notice'
 
 const HANDOFF =
@@ -202,7 +204,7 @@ function is_producer_work(raw_payload: string, cwd: string): boolean {
 // session declaration was recorded — which reads as a guard that mistook the producer for the main
 // session.
 const GRANT_MISSING =
-	' The command and the worktree are the producer’s, but the prompt this producer was dispatched under has no no-filing phrase (e.g. 「起票せずに」) and no session declaration (「このセッションは起票せずに」) is recorded. The person declares it, or the producer is dispatched again by a prompt carrying the phrase; a declaration made after the dispatch does not reach a producer already running.'
+	' The producer’s dispatch prompt has no no-filing phrase (「起票せずに」) and no 「このセッションは起票せずに」 declaration is recorded: after the person declares it, or with the phrase in the prompt, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
 
 function grant_hint(raw_payload: string, cwd: string): string {
 	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
@@ -241,13 +243,26 @@ function edit_refusal_tail(raw_payload: string, cwd: string): string | undefined
 	return is_refused_runtime_edit(raw_payload, cwd) ? HANDOFF : undefined
 }
 
+// A command the session's role is told to run (`role-command.ts`).
+function is_role_command(raw_payload: string, environment: HookContext['env']): boolean {
+	const payload = hook_tool_payload.parse(raw_payload)
+	if (payload?.tool_name !== 'Bash') return false
+
+	return role_command.allows(time_shell.bash_command(payload.tool_input), environment)
+}
+
+function is_unscoped(raw_payload: string, environment: HookContext['env']): boolean {
+	return agent_session_role.can_implement(environment) || is_role_command(raw_payload, environment)
+}
+
 function reason(
 	raw_payload: string,
 	context: HookContext = hook_context.from_process(),
 ): string | undefined {
-	if (agent_session_role.can_implement(context.env)) return undefined
+	if (is_unscoped(raw_payload, context.env)) return undefined
 
-	const scope = agent_session_role.scope_line(context.env)
+	// A refused edit is where the no-filing route is needed, so the refusal carries its procedure.
+	const scope = agent_session_role.scope_line(context.env, github_link.is_linked, true)
 	const tail = edit_refusal_tail(raw_payload, context.cwd)
 
 	if (tail !== undefined) return scope + tail
@@ -262,6 +277,12 @@ function is_producer(agent_type: string): boolean {
 	return PRODUCERS.has(agent_type)
 }
 
-const implementation_authority = { is_producer, is_producer_worktree_shell, reason }
+const implementation_authority = {
+	GRANT_MISSING,
+	UNKNOWN,
+	is_producer,
+	is_producer_worktree_shell,
+	reason,
+}
 
 export { implementation_authority }

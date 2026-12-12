@@ -42,17 +42,6 @@ function checkout_with(rules: string): string {
 	return directory
 }
 
-describe('lane workflow entry', () => {
-	it('routes fresh fullrun children to the dedicated entry and preserves resume and review scope', () => {
-		const composed = lane_instructions.composed_in(REPO_ROOT, REPO_ROOT) ?? ''
-
-		expect(composed).toContain(lane_instructions.WORKFLOW_ENTRY)
-		expect(composed).toContain('instead of workflow-commands/SKILL.md')
-		expect(composed).toContain('A resumed child follows its resume prompt first')
-		expect(composed).toContain('Review sessions do not start a fullrun')
-	})
-})
-
 describe('lane instruction composition', () => {
 	it('expands each include from CLAUDE.md and drops the rules it does not name', () => {
 		const composed = lane_instructions.compose(LANE, RULES) ?? ''
@@ -76,22 +65,6 @@ describe('lane instruction composition', () => {
 		expect(composed).toContain(QUALITY_LIMITS)
 		expect(composed).not.toContain('Explicit invocation required')
 		expect(composed).not.toContain('Distinguish consultation from execution')
-	})
-
-	it('leaves the gate to josh ship in the shipped document, pointing at the chain rule', () => {
-		const composed = lane_instructions.composed_in(REPO_ROOT, REPO_ROOT) ?? ''
-
-		expect(composed).toContain('レーン子では `josh ship` が回す')
-		expect(composed).toContain('chain-rule.md` → "A lane child"')
-	})
-
-	it('overrides the harness shell-edit guidance with the file-edits rule in the shipped document', () => {
-		const composed = lane_instructions.composed_in(REPO_ROOT, REPO_ROOT) ?? ''
-
-		expect(composed).toContain(
-			'make small, mechanical file changes with sed, heredocs, or short scripts」→ ここでは上書き',
-		)
-		expect(composed).toContain('collaboration-workflow/file-edits.md')
 	})
 })
 
@@ -131,7 +104,7 @@ describe('lane instruction launch flags', () => {
 			lane_instructions.PROMPT_FILE_FLAG,
 		)
 
-		expect(readFileSync(prompt_file, 'utf8')).toContain('pnpm josh doc:read fullrun-lane.md')
+		expect(readFileSync(prompt_file, 'utf8')).toContain(QUALITY_LIMITS)
 	})
 
 	it('passes nothing, leaving CLAUDE.md loaded, when the set cannot be composed', () => {

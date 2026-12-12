@@ -2,8 +2,11 @@ import { expect, vi } from 'vitest'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_motion_check_fixture, type MotionRun } from './run-board-motion-check-fixture'
 import { run_board_motion_fixture, type Scene } from './run-board-motion-fixture'
-import type { ThemeValue } from './run-board-theme-run'
-import { run_board_theme_stress_fixture, type StressBoard } from './run-board-theme-stress-fixture'
+import type { ThemeRegistry, ThemeValue } from './theme/run-board-theme-run'
+import {
+	run_board_theme_stress_fixture,
+	type StressBoard,
+} from './theme/run-board-theme-stress-fixture'
 
 // joshuafolkken/kit#8936: every theme and no theme, on one stress board, in every scene, replayed
 // through the real frame loop on a terminal that takes just under one refresh a write; every frame keeps
@@ -40,13 +43,20 @@ function board_of(columns: number, rows: number): StressBoard {
 	return board
 }
 
-// Expects `value` on `board` to write frames in every scene, each keeping every motion rule.
-async function expect_motion(board: StressBoard, value: ThemeValue): Promise<void> {
+// Expects `value` on `board` to write frames in every scene, each keeping every motion rule; its factory
+// from `registry`.
+async function expect_motion(
+	board: StressBoard,
+	value: ThemeValue,
+	registry: ThemeRegistry,
+): Promise<void> {
 	vi.stubEnv('FORCE_COLOR', '3')
 
 	try {
 		const runs = await Promise.all(
-			scenes_of(value).map(async (scene) => await motion_run({ value, board, scene }, WRITE_MS)),
+			scenes_of(value).map(
+				async (scene) => await motion_run({ value, board, scene, registry }, WRITE_MS),
+			),
 		)
 
 		expect(unwritten(runs)).toStrictEqual([])
@@ -56,6 +66,6 @@ async function expect_motion(board: StressBoard, value: ThemeValue): Promise<voi
 	}
 }
 
-const run_board_motion_board_fixture = { TIMEOUT_MS, VALUES, board_of, expect_motion }
+const run_board_motion_board_fixture = { MATRIX, TIMEOUT_MS, VALUES, board_of, expect_motion }
 
 export { run_board_motion_board_fixture }

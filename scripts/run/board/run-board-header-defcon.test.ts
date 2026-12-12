@@ -1,10 +1,10 @@
 import { stripVTControlCharacters, styleText } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
 import type { BoardLayout, BoardRow } from './run-board-layout'
-import { run_board_render_fixture } from './run-board-render-fixture'
-import { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 const { field_of, level_of } = run_board_header_defcon
 const { EMPTY_LAYOUT, NOW, header } = run_board_render_fixture

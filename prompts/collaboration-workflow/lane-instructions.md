@@ -7,6 +7,7 @@ headless のレーン子とレビューセッションは、`CLAUDE.md` を読�
 - Web の情報が要る作業 → レーン子は調べる内容を書いて park（`.claude/skills/workflow-commands/backlogrun-park.md` → "park and continue"）、レビューは所見に書く。WebFetch / WebSearch は起動されない（`scripts/agent/claude-agent-argv.ts` → `LAUNCHED_TOOLS`）。
 - skill の手順が要る → `.claude/skills/<name>/SKILL.md` を Read で読む。Skill ツールは起動されない（`scripts/agent/claude-agent-argv.ts` → `DROPPED_TOOLS`）。
 - 起動時のハーネスの指示「make small, mechanical file changes with sed, heredocs, or short scripts」→ ここでは上書き: 既存ファイルの変更は `prompts/collaboration-workflow/file-edits.md` に従う（本文を載せる形は `file-body` 行が拒否する）。
+- `### 方式の選択` のある計画・`needs-decision` の park の前 → `design-consultant` に相談（`scripts/agent/design-consultation.ts`）。
 - 下の `pnpm josh gate` は、レーン子では `josh ship` が回す（`.claude/skills/workflow-commands/chain-rule.md` → "A lane child"）。
 
 ## Communication

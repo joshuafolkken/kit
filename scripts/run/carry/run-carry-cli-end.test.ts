@@ -23,7 +23,7 @@ vi.mock('#scripts/josh/josh-run', () => ({
 vi.mock('./run-carry-stash', () => ({
 	run_carry_stash: { report_orphans: vi.fn().mockResolvedValue(undefined) },
 }))
-vi.mock('#scripts/run/run-stop-notify', () => ({
+vi.mock('#scripts/run/carry/run-stop-notify', () => ({
 	run_stop_notify: { plan: vi.fn(), announce: vi.fn() },
 }))
 vi.mock('#scripts/run/merge/run-merge-collect', () => ({

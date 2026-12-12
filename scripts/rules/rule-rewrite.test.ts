@@ -1,9 +1,13 @@
 import { writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { large_reads } from '#scripts/delegation/large-read-guard'
+import type { HookContext } from '#scripts/hooks/hook-context'
+import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { agent_model } from './agent-model'
 import { delivered_rules } from './delivered-rules'
 import { hook_context_line } from './hook-context-line'
 import { issue_comments } from './issue-comments'
@@ -20,6 +24,9 @@ const COMMENTS_READ = 'gh api --paginate repos/o/r/issues/7/comments --jq'
 const PIPED_LINT = 'pnpm josh lint:related 2>&1 | tail -5'
 const DESCRIPTION = 'Read the Issue'
 const TRANSCRIPT_FILE = 'transcript.jsonl'
+const LINE_BYTES = 100
+// Lines enough to pass the large-read budget, so a `limit` leaves some out.
+const LARGE_LINES = Math.ceil(large_reads.LARGE_READ_BYTES / LINE_BYTES) + 1
 const COMMENTS_TAIL = time_transcript_fixture.josh_call_line(
 	0,
 	time_transcript_fixture.BRANCH,
@@ -137,6 +144,65 @@ describe('rule_rewrite.rewrite', () => {
 
 		expect(rule_rewrite.rewrite(bash_payload(BODY_READ, missing))?.note).toBe(
 			issue_comments.COMMENTS_NOTE,
+		)
+	})
+})
+
+function large_read_payload(): { payload: string; context: HookContext } {
+	const file_path = path.join(make_directory('rule-rewrite-large-'), 'large.md')
+
+	writeFileSync(file_path, `${'x'.repeat(LINE_BYTES - 1)}\n`.repeat(LARGE_LINES))
+	const payload = JSON.stringify({
+		tool_name: 'Read',
+		tool_input: { file_path },
+		transcript_path: transcript([]),
+	})
+
+	return { payload, context: hook_context_fixture.of(path.dirname(file_path), {}) }
+}
+
+// joshuafolkken/kit#9535: the subagent rows reach the call through the fold; the large-read rewrite
+// waits for the guards' verdict.
+describe('rule_rewrite.rewrite — the subagent and large-read rewrites', () => {
+	it('gives a general-purpose dispatch with no model the routine one', () => {
+		const tool_input = { prompt: DESCRIPTION, subagent_type: 'general-purpose' }
+		const payload = JSON.stringify({
+			tool_name: 'Agent',
+			tool_input,
+			transcript_path: transcript([]),
+		})
+		const rewrite = rule_rewrite.rewrite(payload)
+
+		expect(rewrite?.input).toEqual({ ...tool_input, model: agent_model.DEFAULT_MODEL })
+		expect(rewrite?.note).toBe(agent_model.AGENT_MODEL_NOTE)
+	})
+
+	it('leaves a whole read of a large file whole for the guards to judge', () => {
+		const { payload, context } = large_read_payload()
+
+		expect(rule_rewrite.rewrite(payload, context)).toBeUndefined()
+	})
+})
+
+describe('rule_rewrite.after_verdict', () => {
+	it('gives a whole read of a large file a limit', () => {
+		const { payload, context } = large_read_payload()
+
+		expect(rule_rewrite.after_verdict(payload, undefined, context)?.input).toHaveProperty('limit')
+	})
+
+	it("keeps the rows' rewrite and its note when no limit applies", () => {
+		const rows = rule_rewrite.rewrite(bash_payload(BODY_READ))
+
+		expect(rule_rewrite.after_verdict(rows?.payload ?? '', rows)).toStrictEqual(rows)
+	})
+
+	it("puts the large-read note after the rows' note", () => {
+		const { payload, context } = large_read_payload()
+		const rows = { payload, input: {}, note: DESCRIPTION }
+
+		expect(rule_rewrite.after_verdict(payload, rows, context)?.note).toMatch(
+			new RegExp(`^${DESCRIPTION}\\n\\nℹ large read`, 'u'),
 		)
 	})
 })

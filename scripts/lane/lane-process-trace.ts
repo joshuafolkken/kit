@@ -5,7 +5,7 @@ import {
 	PROCESS_NONE,
 	PROCESS_UNKNOWN,
 	type ProcessTrace,
-} from '#scripts/run/run-liveness'
+} from '#scripts/run/liveness/run-liveness'
 import { process_tools } from './process-tools'
 
 const PROCESS_FOUND = 0

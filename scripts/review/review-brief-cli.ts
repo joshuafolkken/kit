@@ -377,11 +377,11 @@ async function run_review(
 	emit: Emit,
 	options: ReviewOptions = {},
 ): Promise<number> {
-	const { commit, tree, level } = reading
+	const { commit, tree } = reading
 	const refusal = refusal_for_round(reading, round)
 
 	if (refusal !== undefined) return report_error(refusal)
-	const resolved = agent_role_profile.resolve_review(round, process.env, level === 'low')
+	const resolved = agent_role_profile.resolve_review(round, process.env)
 
 	if (resolved.kind === 'rejected') return report_error(resolved.note)
 	agent_role_profile.warn_of_default()

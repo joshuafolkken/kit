@@ -8,17 +8,17 @@ import { run_board_layer_spin } from './run-board-layer-spin'
 import { run_board_layer_typing } from './run-board-layer-typing'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_repaint } from './run-board-repaint'
-import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_spin_place } from './run-board-spin-place'
 import { run_board_spin_turn, type SpinPorts, type Turning } from './run-board-spin-turn'
 import { run_board_spot, type Spot } from './run-board-spot'
-import { run_board_theme_events } from './run-board-theme-events'
-import { run_board_theme_held } from './run-board-theme-held'
-import { run_board_theme_layer } from './run-board-theme-layer'
-import type { LayoutView } from './run-board-theme-layout'
-import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
-import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 import { run_board_type_rows, type KeyedLine } from './run-board-type-rows'
+import { run_board_sound_probe } from './sound/run-board-sound-probe'
+import { run_board_theme_events } from './theme/run-board-theme-events'
+import { run_board_theme_held } from './theme/run-board-theme-held'
+import { run_board_theme_layer } from './theme/run-board-theme-layer'
+import type { LayoutView } from './theme/run-board-theme-layout'
+import { run_board_theme_notice_sound } from './theme/run-board-theme-notice-sound'
+import { run_board_theme_run, type ThemeRun } from './theme/run-board-theme-run'
 
 // The spinners of a live `run:board` frame turned between redraws. The frame is redrawn once a second,
 // on the second, and between redraws only the spinners' own cells change: the renderer draws a
@@ -145,7 +145,7 @@ function would_prepare(run: ThemeRun, ports: SpinPorts, at_ms: number): boolean 
 
 	if (trill?.is_first_showing?.() !== true) return false
 
-	return run_board_sound_wav.would_render(() => {
+	return run_board_sound_probe.would_render(() => {
 		readied(run, trill, at_ms)
 	})
 }
