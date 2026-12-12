@@ -86,7 +86,8 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			flags: [
 				{
 					names: ['--record <name>'],
-					description: 'the `wip/<name>` branch (prefix optional), whose tip must be HEAD.',
+					description:
+						'the `wip/<name>` branch (prefix optional), whose tip must be HEAD and contain the freshly fetched `origin/main`.',
 				},
 				{ names: ['--rounds <1|2>'], description: 'the round of the last review here.' },
 				{
