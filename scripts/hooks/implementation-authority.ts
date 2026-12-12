@@ -200,11 +200,12 @@ function is_producer_work(raw_payload: string, cwd: string): boolean {
 }
 
 // **A refusal that lacks only the grant names it** (joshuafolkken/kit#9382): an allowed command in a
-// producer's own worktree is refused when the dispatching prompt carried no no-filing phrase and no
-// session declaration was recorded — which reads as a guard that mistook the producer for the main
-// session.
+// producer's own worktree is refused when the person's prompt it was dispatched under carried no
+// no-filing phrase and no session declaration was recorded — which reads as a guard that mistook the
+// producer for the main session. The text names what is read (`is_no_filing_production`): never the
+// brief, so a producer does not take its wording for the grant.
 const GRANT_MISSING =
-	' The producer’s dispatch prompt has no no-filing phrase (「起票せずに」) and no 「このセッションは起票せずに」 declaration is recorded: after the person declares it, or with the phrase in the prompt, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
+	' Grant missing: the person’s own prompt before this producer’s dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded; the hook reads neither the brief nor the dispatch prompt, so their wording grants nothing. After the person says either, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
 
 function grant_hint(raw_payload: string, cwd: string): string {
 	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
@@ -229,8 +230,21 @@ function install_hint(raw_payload: string, cwd: string): string {
 	return INSTALL.test(command) && is_producer_worktree_shell(raw_payload, cwd) ? INSTALL_ALONE : ''
 }
 
+// **A refused git write in a producer's worktree names the routes that pass**: a producer that tried
+// `git -C <worktree> merge` or a raw `git fetch` read no alternative and guessed. Each is one plain
+// command from the worktree cwd (`producer-checkpoint.ts`); main comes in through josh, which fetches.
+const GIT = /\bgit\b/u
+const GIT_ROUTE =
+	' A producer runs git as one plain command from its worktree cwd, with no `cd` or `git -C`: `git merge <branch>`; main comes in with `pnpm josh main:merge` (never a raw `git fetch`); a commit is `pnpm josh git:checkpoint <name> "<what>"`.'
+
+function git_hint(raw_payload: string, cwd: string): string {
+	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+
+	return GIT.test(command) && is_producer_worktree_shell(raw_payload, cwd) ? GIT_ROUTE : ''
+}
+
 function refusal_hints(raw_payload: string, cwd: string): string {
-	return `${install_hint(raw_payload, cwd)}${grant_hint(raw_payload, cwd)}`
+	return [install_hint, git_hint, grant_hint].map((hint) => hint(raw_payload, cwd)).join('')
 }
 
 function unverified_rule(raw_payload: string, cwd: string): string | undefined {
@@ -278,6 +292,7 @@ function is_producer(agent_type: string): boolean {
 }
 
 const implementation_authority = {
+	GIT_ROUTE,
 	GRANT_MISSING,
 	UNKNOWN,
 	is_producer,

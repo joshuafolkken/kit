@@ -57,6 +57,8 @@ already had the subject investigated; you build the requested change.
   next request, round or the gate after the owner's look goes to a fresh producer that starts from
   your checkpoint (`git merge wip/<name>`). Only a correction to the request you are building comes
   to you (SendMessage).
+- Building the request would deviate from the brief (another target, method or scope than it states,
+  or undoing what it takes as given) → stop before deviating; report the reason and the alternative.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
   so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
@@ -78,6 +80,8 @@ already had the subject investigated; you build the requested change.
   - At the start, when the brief names `wip/<name>`: `pnpm josh git:checkpoint <name> "start"` on
     the clean tree — it commits nothing and brings `wip/<name>` in (the worktree starts at the
     current `main` tip, so the branch carries `main` too).
+  - Each git command runs alone from the worktree cwd (no `cd`, no `git -C`); bring `main` in with
+    `pnpm josh main:merge`, never a raw `git fetch`.
   - When each request is finished, or before you stop (context too long, an edit refused):
     checkpoint, then reply with an interim report for that request. Requests may still arrive
     batched. The owner lands the branch by hand per `docs/how-to/land-a-wip-branch.md`.
