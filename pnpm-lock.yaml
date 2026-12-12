@@ -203,6 +203,9 @@ importers:
       csv-parse:
         specifier: ^7.0.3
         version: 7.0.3
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       execa:
         specifier: ^10.2.1
         version: 10.2.1
@@ -285,9 +288,6 @@ importers:
       cspell:
         specifier: ^10.7.0
         version: 10.7.0
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(supports-color@10.2.2)

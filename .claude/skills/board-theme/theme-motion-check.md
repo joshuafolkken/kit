@@ -1,6 +1,6 @@
 # Check and report a motion change
 
-Read from [motion](theme-motion.md) → "Check and report" before reporting a motion change.
+Read before reporting a motion change. The rules it checks: [motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md).
 
 ## Compare by running
 

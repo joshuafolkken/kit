@@ -48,8 +48,6 @@ const UNTESTED_SOURCES: ReadonlyArray<string> = [
 	'scripts/delegation/fanout-cli.ts',
 	'scripts/document/bash-output-cap.ts',
 	'scripts/document/document-scan.ts',
-	'tools/document/generate-catalog.ts',
-	'tools/document/generate-catalog-main.ts',
 	'scripts/document/read-set-cost.ts',
 	'scripts/document/resident-budget.ts',
 	'tools/document/retired-phrases.ts',

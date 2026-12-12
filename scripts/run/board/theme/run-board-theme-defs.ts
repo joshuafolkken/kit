@@ -1,6 +1,6 @@
 import { run_board_header_trace } from '#scripts/run/board/run-board-header-trace'
 import type { Paint } from '#scripts/run/board/run-board-labels'
-import { run_board_sound_click } from '#scripts/run/board/sound/run-board-sound-click'
+import { run_board_sound_click_wav } from '#scripts/run/board/sound/run-board-sound-click-wav'
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
@@ -10,61 +10,29 @@ import { run_board_sound_palettes_flux } from '#scripts/run/board/sound/run-boar
 import { run_board_sound_palettes_more } from '#scripts/run/board/sound/run-board-sound-palettes-more'
 import { run_board_sound_palettes_rk800 } from '#scripts/run/board/sound/run-board-sound-palettes-rk800'
 import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-board-sound-palettes-skynet'
-import {
-	run_board_sound_score,
-	type Palette,
-	type Score,
-} from '#scripts/run/board/sound/run-board-sound-score'
+import { run_board_sound_score, type Palette } from '#scripts/run/board/sound/run-board-sound-score'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
 import { run_board_theme_flux_data } from './flux/run-board-theme-flux-data'
-import { run_board_theme_ghost_data } from './ghost/run-board-theme-ghost-data'
+import type { ThemeDefinition } from './host/run-board-theme-host-addon'
 import { run_board_theme_isac_data } from './isac/run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './rk800/run-board-theme-rk800-data'
-import { run_board_theme_names, type Theme } from './run-board-theme-names'
+import { run_board_theme_addons } from './run-board-theme-addons'
+import { run_board_theme_names, type BuiltInTheme, type Theme } from './run-board-theme-names'
 import { run_board_theme_tones } from './run-board-theme-tones'
 import { run_board_theme_wopr_data } from './wopr/run-board-theme-wopr-data'
 
 // joshuafolkken/kit#8349: what each theme carries, one row per theme. joshuafolkken/kit#9522: the theme
-// values and aliases live in `run-board-theme-names.ts`, which imports nothing; a theme is added by adding
-// its name there and its row here, and a row missing or extra is a type error. joshuafolkken/kit#8917:
+// values the usage lists live in `run-board-theme-names.ts`, which loads no theme; a built-in theme is
+// added by adding its name there and its row here, and a built-in row missing or extra is a type error.
+// The values a board shows are the built-in ones and each theme add-on's that loaded
+// (`run-board-theme-addons.ts`), read by one lookup, `row_of`. joshuafolkken/kit#8917:
 // a theme is drawn by the theme host alone (`run-board-theme-registry.ts`), each value the board's name
 // after `josh-`; what a row still holds is the board's name and the voice its typing sounds in. A board
 // in a theme draws its base in one palette, `BASE_LOOK`, which the host reads back as roles
 // (`run-board-theme-roles.ts`) and paints in the theme's own colors.
 
-// joshuafolkken/kit#8441: lines typed before the theme's line, each held for `hold_ms`, then followed by
-// `gap_ms` — the opening's sound counts their letters (`run-board-theme-sound.ts`).
-interface IntroLeads {
-	lines: ReadonlyArray<string>
-	hold_ms: number
-	gap_ms: number
-}
-
-// The opening's line and the pause after each letter its sound is timed by.
-interface IntroDefinition {
-	line: string
-	letter_ms: number
-	// How long into the opening its line starts typing; from the start where none.
-	from_ms?: number
-	leads?: IntroLeads
-}
-
-interface ThemeDefinition {
-	// The board's name the header and the no-run line draw in place of `josh-board`.
-	name: string
-	// The opening's sound: its line's letters, at `letter_ms` each (joshuafolkken/kit#8365).
-	intro: IntroDefinition
-	// The WAV a live board loops while letters type at `letter_ms`, `undefined` when it cannot be
-	// written (joshuafolkken/kit#8365).
-	typing: (letter_ms: number) => string | undefined
-	// joshuafolkken/kit#8697: the WAV a live board plays once a line types through, `undefined` when it
-	// has none or cannot be written.
-	typed_end: () => string | undefined
-	// joshuafolkken/kit#8917: the WAVs a themed board plays once as a NOTICE, a ROW, a PROGRESS or a part
-	// starts, each laid out on that event's own time line (`run-board-sound-score.ts`).
-	score: Score
-}
+// A row's shape, `ThemeDefinition`, is the add-on contract's (`host/run-board-theme-host-addon.ts`).
 
 // The look a themed board's base is drawn in: the green phosphor palette the confirmed demo's frame was
 // captured in, so each color names one role — the text, the rules' dashes and headings, the idle and the
@@ -81,7 +49,8 @@ interface BaseLook {
 
 const { SHADES } = run_board_header_trace
 const { MARK_PAINTS } = run_board_theme_tones
-const { THEMES, THEME_ALIASES } = run_board_theme_names
+const { BUILT_IN_THEMES } = run_board_theme_names
+const { ADDONS } = run_board_theme_addons
 
 // The idle and the info marks each take a paint no other text of the base has
 // (`run-board-theme-tones.ts` → `MARK_PAINTS`), so the host reads them back as roles of their own.
@@ -103,10 +72,9 @@ const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
 const { FLUX } = run_board_sound_palettes_flux
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
-const { GHOST, GHOST_VOICES, ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
+const { ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
 const { OPEN: RK800_OPEN } = run_board_theme_rk800_data
 const { OPEN: ISAC_OPEN } = run_board_theme_isac_data
-const { ASSEMBLE: GHOST_ASSEMBLE } = run_board_theme_ghost_data
 const WOPR_DATA = run_board_theme_wopr_data
 const { score_of } = run_board_sound_score
 
@@ -132,7 +100,7 @@ function voiced(
 	}
 }
 
-const THEME_DEFS = {
+const BUILT_IN_DEFS = {
 	// The film's war-planning computer, WOPR.
 	wopr: { name: 'josh-wopr', ...TELETYPE },
 	// The film's opening terminal line, `Trace program: running`; a key click every two letters.
@@ -147,7 +115,7 @@ const THEME_DEFS = {
 				gap_ms: 300,
 			},
 		},
-		typing: run_board_sound_click.typing_wav,
+		typing: run_board_sound_click_wav.typing_wav,
 		typed_end: no_sound,
 		score: score_of(TRACE),
 	},
@@ -195,22 +163,66 @@ const THEME_DEFS = {
 		...voiced(ISAC_VOICES, ISAC),
 		intro: { line: ISAC_OPEN.title, letter_ms: ISAC_OPEN.letter_ms },
 	},
-	// ghost's wave of digits, a letter a tick for as long as the wave runs.
-	ghost: {
-		name: 'josh-ghost',
-		...voiced(GHOST_VOICES, GHOST),
-		intro: { line: GHOST_ASSEMBLE.line, letter_ms: GHOST_ASSEMBLE.letter_ms },
-	},
-} as const satisfies Readonly<Record<Theme, ThemeDefinition>>
+} as const satisfies Readonly<Record<BuiltInTheme, ThemeDefinition>>
+
+// The built-in themes' rows, then each theme add-on's that loaded (`run-board-theme-addons.ts`). A
+// built-in row is read by name (`THEME_DEFS.wopr`); a value given at run time only through `row_of`.
+const THEME_DEFS: typeof BUILT_IN_DEFS & Readonly<Record<string, ThemeDefinition>> = {
+	...BUILT_IN_DEFS,
+	...run_board_theme_addons.defs_of(),
+}
+// Every row by its value.
+const ROWS: ReadonlyMap<string, ThemeDefinition> = new Map(Object.entries(THEME_DEFS))
+
+// Every theme value a board can show — the built-in themes and the add-ons that loaded — in the demo
+// key order (`run-board-theme-names.ts` → `ordered`). `run:board`'s and `board:replay`'s usage list
+// these, so an add-on skipped at load is not offered.
+const THEMES: readonly [Theme, ...Array<Theme>] = run_board_theme_names.ordered([
+	...BUILT_IN_THEMES,
+	...ADDONS.map(({ value }) => value),
+])
+
+// The theme values in demo mode's key order: 0 none (`''`), then the themes in `THEMES`' order.
+const THEME_VALUES: ReadonlyArray<Theme | ''> = ['', ...THEMES]
+const VALUE_SET: ReadonlySet<string> = new Set(THEME_VALUES)
+
+function is_value(value: string): value is Theme | '' {
+	return VALUE_SET.has(value)
+}
+
+// The names table's aliases, then each loaded add-on's own (`ThemeAddon.aliases`).
+const THEME_ALIASES = run_board_theme_addons.aliases_with(
+	run_board_theme_names.THEME_ALIASES,
+	THEMES,
+)
+
+// The row of `theme`: the one lookup every reader of a theme's row goes through. The board holds only
+// values it read from `THEMES`, so a value without a row is a defect, thrown.
+function row_of(theme: Theme): ThemeDefinition {
+	const row = ROWS.get(theme)
+
+	if (row === undefined) throw new Error(`no theme definition for "${theme}"`)
+
+	return row
+}
 
 const run_board_theme_defs = {
 	BASE_LOOK,
 	THEMES,
 	THEME_ALIASES,
 	THEME_DEFS,
+	THEME_VALUES,
+	is_value,
+	row_of,
 }
 
 export { run_board_theme_defs }
-export type { BaseLook, IntroDefinition, IntroLeads, ThemeDefinition }
+export type { BaseLook }
 
 export { type Theme } from './run-board-theme-names'
+
+export {
+	type IntroDefinition,
+	type IntroLeads,
+	type ThemeDefinition,
+} from './host/run-board-theme-host-addon'

@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_theme } from './run-board-theme'
 
-// joshuafolkken/kit#7934: which theme a board takes — `--theme` over `JOSH_BOARD_THEME`, a name no theme
-// has refused; joshuafolkken/kit#8917 (Issue 4-2): an alias read as the value it names.
+// joshuafolkken/kit#7934: which theme a board takes — `--theme` over `JOSH_BOARD_THEME`, a name `--theme`
+// gives that no theme has refused; joshuafolkken/kit#8917 (Issue 4-2): an alias read as the value it names.
 
 const ENV = { [run_board_theme.THEME_ENV]: 'wopr' }
 const TRACE_ENV = { [run_board_theme.THEME_ENV]: 'trace' }
@@ -21,7 +21,7 @@ describe('run_board_theme.choose', () => {
 	it.each([
 		{ argv: ['--theme', 'nope'], env: ENV },
 		{ argv: ['--theme'], env: ENV },
-		{ argv: [], env: { [run_board_theme.THEME_ENV]: 'nope' } },
+		{ argv: ['--theme', 'ghost'], env: {} },
 		{ argv: ['--theme', 'WARGAMES'], env: {} },
 		{ argv: ['--theme', 'josh-wopr'], env: {} },
 	])('refuses a name no theme has in $argv and $env', ({ argv, env }) => {
@@ -53,12 +53,33 @@ describe('run_board_theme.choose an alias', () => {
 	])('reads the alias in $argv or $env as $theme', ({ argv, env, theme }) => {
 		expect(run_board_theme.choose(argv, env)).toStrictEqual({ theme, argv: [] })
 	})
+})
 
-	it('names the values, not the aliases, where the variable names none', () => {
-		const environment = { [run_board_theme.THEME_ENV]: 'nope' }
+// A `JOSH_BOARD_THEME` saved for an add-on that is not installed draws no theme, naming the package.
+describe('run_board_theme.choose a variable naming no installed theme', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
 
-		expect(run_board_theme.refusal([], environment)).toBe(
-			'JOSH_BOARD_THEME=nope names no theme (wopr, trace, flux, codec, nixie, skynet, magi, rk800, isac, ghost)\n',
-		)
+	it('draws none, warning once with the values and the package to install', () => {
+		const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+		const environment = { [run_board_theme.THEME_ENV]: 'ghost' }
+
+		expect(run_board_theme.choose(['--once'], environment)).toStrictEqual({
+			theme: undefined,
+			argv: ['--once'],
+		})
+		expect(write.mock.calls).toStrictEqual([
+			[
+				'JOSH_BOARD_THEME=ghost names no theme (wopr, trace, flux, codec, nixie, skynet, magi, rk800, isac); drawing none — install josh-theme-ghost for it\n',
+			],
+		])
+	})
+
+	it('still refuses `--theme` naming it, warning nothing', () => {
+		const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+
+		expect(run_board_theme.choose(['--theme', 'ghost'], ENV)).toBeUndefined()
+		expect(write).not.toHaveBeenCalled()
 	})
 })

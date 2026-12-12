@@ -6,7 +6,7 @@ import {
 // The held lines under the wall scene, as measured (video v9C24l-zNEs, 197.5 s on; the user's
 // decision, 2026-11-29): a low chord and a held line near 700 Hz, each a line of
 // `run-board-sound-palettes-rk800-lines.ts`. The user's judgement (2026-11-29): a sound effect, not a
-// tune — it stays as measured, unarranged (`.claude/skills/board-theme/theme-sound.md` →
+// tune — it stays as measured, unarranged (`.claude-theme/skills/board-theme-author/theme-sound.md` →
 // "The original's sound").
 //
 // Measured on a 0.37 s window at half-second steps (the 700 Hz line at quarter-second steps); a

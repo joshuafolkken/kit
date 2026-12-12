@@ -12,7 +12,7 @@ import { run_board_spin_place } from './run-board-spin-place'
 import { run_board_spin_turn, type SpinPorts, type Turning } from './run-board-spin-turn'
 import { run_board_spot, type Spot } from './run-board-spot'
 import { run_board_type_rows, type KeyedLine } from './run-board-type-rows'
-import { run_board_sound_wav } from './sound/run-board-sound-wav'
+import { run_board_sound_probe } from './sound/run-board-sound-probe'
 import { run_board_theme_events } from './theme/run-board-theme-events'
 import { run_board_theme_held } from './theme/run-board-theme-held'
 import { run_board_theme_layer } from './theme/run-board-theme-layer'
@@ -145,7 +145,7 @@ function would_prepare(run: ThemeRun, ports: SpinPorts, at_ms: number): boolean 
 
 	if (trill?.is_first_showing?.() !== true) return false
 
-	return run_board_sound_wav.would_render(() => {
+	return run_board_sound_probe.would_render(() => {
 		readied(run, trill, at_ms)
 	})
 }

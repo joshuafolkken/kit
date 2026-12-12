@@ -1,7 +1,8 @@
 import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import type { Palette } from './run-board-sound-score'
-import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import type { Samples } from './run-board-sound-shape'
+import { run_board_sound_shape_wav } from './run-board-sound-shape-wav'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 // The other boards' palettes (joshuafolkken/kit#8917): codec's radio static and radar, nixie's relays and
@@ -38,7 +39,7 @@ function magi_click(): Samples {
 function magi_typing_wav(letter_ms: number, directory?: string): string | undefined {
 	const voice = { name: 'magi-typing', peak: 0.14, part: magi_click }
 
-	return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
+	return run_board_sound_shape_wav.typing_wav(voice, letter_ms, directory)
 }
 
 const CODEC: Palette = {
@@ -188,7 +189,7 @@ const MAGI: Palette = {
 function magi_typed_wav(directory?: string): string | undefined {
 	const render = run_board_sound_voice.sound_samples.bind(undefined, MAGI_CONFIRM)
 
-	return run_board_sound_shape.voice_wav(
+	return run_board_sound_shape_wav.voice_wav(
 		{ name: 'magi-typed', key: '', peak: MAGI_CONFIRM.peak, render },
 		directory,
 	)

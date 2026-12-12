@@ -35,8 +35,8 @@ const SELECTOR = [
 	'  [0] none - [s] IDLE',
 	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 codec   5 nixie   6 skynet',
 	'        7 magi   8 rk800   9 isac',
-	'        Y ghost   s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING',
-	`        f SMOOTH   c FPS 125 60 20   ${EXIT}`,
+	'        s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH',
+	`        c FPS 125 60 20   ${EXIT}`,
 ]
 // Demo mode's stat row under the selector: no rate before a whole second, then the last second's.
 const STAT_ROW =

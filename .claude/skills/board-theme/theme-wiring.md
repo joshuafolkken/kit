@@ -48,10 +48,10 @@ is built in kit directly; kit's layout places it.
   plays, every key) in place of the legend and the footer: `scripts/run/board/run-board-demo-footer.ts`.
 - Adding a theme → its `playing` (`ThemeModule`, `run-board-theme-host-types.ts`); checked by
   `scripts/run/board/theme/run-board-theme-playing.test.ts`.
-- Keys: `1` to `9` and `y` (ghost) pick a theme, `0` none (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
-  `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
+- Keys: `0` none, then `WORK_KEYS` by place in `run-board-theme-names.ts` → `ordered` (`run-board-demo-keys.ts` → `THEME_KEYS`;
+  the footer lists the letters' works on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
 - Switches, each redrawing at once (`run-board-demo-switches.ts`): `f` smoothness
-  ([motion](theme-motion.md) → "The 20 fps mode"); `c` steps the frame ceiling through its stops — the
+  ([motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md) → "The 20 fps mode"); `c` steps the frame ceiling through its stops — the
   footer lists every stop, the one in force lit; leaving demo mode keeps it.
 - No theme, smoothness on: `w` / `a` / `d` type the sample NOTICE / PROGRESS / ROW in with a cursor
   where the real board types them (`run-board-demo-typed.ts`).
@@ -67,7 +67,7 @@ is built in kit directly; kit's layout places it.
   (`JOSH_BOARD_THEME`).
 - With no lane, sample lane rows show the ROW; folded LANES open while in demo mode and return after.
 - Sample text types to the field's full width.
-- Sound: the key's effect sounds, the real events behind it do not ([sound](theme-sound.md)).
+- Sound: the key's effect sounds, the real events behind it do not ([sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md)).
 - There is no separate demo command: check the look in demo mode on the live board.
 
 ## Viewing from a work tree

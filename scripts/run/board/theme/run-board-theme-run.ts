@@ -11,9 +11,9 @@ import type {
 	ThemeModule,
 	ThemeTimeline,
 } from './host/run-board-theme-host-types'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_events, type BoardEvent, type Lasts } from './run-board-theme-events'
 import type { HeldEvent } from './run-board-theme-held'
+import type { Theme } from './run-board-theme-names'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
 
 // A live board's theme run (joshuafolkken/kit#8917): what lasts across its redraws while the theme host
@@ -26,9 +26,6 @@ const { part_of } = run_board_theme_host_frame
 // A theme value, or none (`''`).
 type ThemeValue = Theme | ''
 
-// The theme values in demo mode's key order: 0 none, then the seven works in the definitions' order.
-const THEME_VALUES: ReadonlyArray<ThemeValue> = ['', ...run_board_theme_defs.THEMES]
-const VALUE_SET: ReadonlySet<string> = new Set(THEME_VALUES)
 const IDLE: ThemeTimeline = { notice: [], progress: [], row: [] }
 const NO_LASTS: Lasts = {}
 // The longest a leaving board's ending waits for its sound, under the preparing mark, before it plays
@@ -96,6 +93,8 @@ interface ThemeRun {
 	// how far into the opening its last frame was.
 	opening_sound: OpeningSounds
 	sound_ms: number | undefined
+	// Whether a theme value's PROGRESS trills, as its score sounds it (`run-board-theme-demo-sound.ts`).
+	is_progress_trilled: (value: ThemeValue) => boolean
 	// The start tick of the last event of each kind its sound was played for, on the timeline they were
 	// read from, and the last part sounded (`run-board-theme-notice-sound.ts`).
 	event_starts?: EventStarts
@@ -113,24 +112,29 @@ interface ThemeRun {
 	// Whether an effect moves between ticks (`ThemeState.time`), on by default; off, every frame is drawn
 	// on its tick, as before effects could, and with the same bytes — demo mode's `f` switches it.
 	is_smooth: boolean
+	// What a throw from the theme as it is built or drawn does: a live board drops to no theme
+	// (`run-board-theme-drop.ts`); none lets it through.
+	on_throw?: ((error: unknown) => void) | undefined
 }
 
 // The opening's sound in a theme value.
 type OpeningSounds = (value: ThemeValue) => OpeningSound
 
-function silent_sounds(): OpeningSound {
-	return run_board_theme_sound.SILENT
-}
+// What a run reads of each theme value's row (`run-board-theme-defs.ts`), handed in by whoever holds
+// the rows (`run-board-theme-registry.ts`), so a run reads no theme catalog itself.
+type RunSounds = Pick<ThemeRun, 'opening_sound' | 'is_progress_trilled'>
 
-function is_value(value: string): value is ThemeValue {
-	return VALUE_SET.has(value)
+// A run's sounds where none are handed in: every opening silent, every PROGRESS trilled.
+const NO_SOUNDS: RunSounds = {
+	opening_sound: () => run_board_theme_sound.SILENT,
+	is_progress_trilled: () => true,
 }
 
 // A run of `value`, opening with the theme's opening; a run of none has none to open with.
 function run_of(
 	value: ThemeValue,
 	registry: ThemeRegistry,
-	opening_sound: OpeningSounds = silent_sounds,
+	sounds: RunSounds = NO_SOUNDS,
 ): ThemeRun {
 	return {
 		value,
@@ -142,7 +146,7 @@ function run_of(
 		built: undefined,
 		level: undefined,
 		release: undefined,
-		opening_sound,
+		...sounds,
 		sound_ms: undefined,
 		repaint: run_board_repaint.repaint_of(),
 		is_smooth: true,
@@ -350,7 +354,6 @@ function leave_demo(run: ThemeRun): ThemeValue | undefined {
 const run_board_theme_run = {
 	EXIT_WAIT_MS,
 	IDLE,
-	THEME_VALUES,
 	demo_over,
 	end_part,
 	enter_demo,
@@ -358,7 +361,6 @@ const run_board_theme_run = {
 	is_drawn,
 	is_own_level,
 	is_passing,
-	is_value,
 	lasts_of,
 	leave_demo,
 	moment_at,
@@ -384,6 +386,7 @@ export type {
 	EventStarts,
 	OpeningSounds,
 	PlayingPart,
+	RunSounds,
 	ThemeRegistry,
 	ThemeRun,
 	ThemeValue,

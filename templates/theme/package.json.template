@@ -1,0 +1,28 @@
+{
+	"name": "josh-theme-{{NAME}}",
+	"version": "0.1.0",
+	"description": "{{TITLE}} theme for kit's run:board",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./dist/index.js"
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "josh theme:build",
+		"dev": "josh theme:build --watch",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run --exclude '.josh/**'"
+	},
+	"peerDependencies": {
+		"@joshuafolkken/kit": "{{KIT_RANGE}}"
+	},
+	"devDependencies": {
+		"@joshuafolkken/kit": "{{KIT_SPEC}}",
+		"@types/node": "^26.6.11",
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.2"
+	}
+}

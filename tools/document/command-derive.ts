@@ -1,6 +1,4 @@
-#!/usr/bin/env tsx
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { derived_artifacts } from './derived-artifacts'
 import { generate_catalog } from './generate-catalog'
@@ -103,8 +101,6 @@ function main(argv: ReadonlyArray<string> = process.argv.slice(ARGV_OFFSET)): nu
 
 	return report_bytes()
 }
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main()
 
 const command_derive = { main }
 
