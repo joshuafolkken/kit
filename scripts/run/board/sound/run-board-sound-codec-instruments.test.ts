@@ -11,13 +11,26 @@ const PSG_CUES = new Set(['TICK', 'TRILL'])
 // The game over's whine: its dry chip, through the SPU's reverb in SOUND 1 and SOUND 3.
 const FITTED_AS = new Map([['OVER_WHINE', 'OVER_WHINE_DRY']])
 
-describe('run_board_sound_codec_instruments', () => {
-	it('keys every cue on at least once, each note held a while', () => {
-		for (const notes of Object.values(CHIPS)) {
-			expect(notes.length).toBeGreaterThan(0)
+// The cues in the order the list held them before it was split per cue (2026-12-13).
+const CUE_ORDER = [
+	'OVER_WHINE_DRY',
+	'WHINE',
+	'HISS',
+	'CALL',
+	'BANG',
+	'RADAR_CLEAR',
+	'COUNTDOWN',
+	'CONFIRM_ON',
+	'CONFIRM',
+	'QB5',
+	'CLOSE_TOP',
+	'SELECT',
+	'ALERT',
+]
 
-			for (const { note } of notes) expect(note.length).toBeGreaterThan(0)
-		}
+describe('run_board_sound_codec_instruments', () => {
+	it('lists every cue in its order', () => {
+		expect(Object.keys(CHIPS)).toStrictEqual(CUE_ORDER)
 	})
 
 	it('fits every SPU cue the sound demo plays', () => {

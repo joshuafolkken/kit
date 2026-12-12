@@ -4,7 +4,7 @@ import type { Line } from './run-board-sound-codec-measured'
 // level knot by knot as the clip has them: a burst of 0.5-10 kHz static as the portraits squash,
 // turning to scattered 1.3-3.4 kHz lines as it dies (uTocTDcE0PY 42.36-43.10 s; the user's link says
 // 0:41, the sound starts at 42.39 s). The scene's music sits under 500 Hz there, so only 500 Hz and up
-// is read. The PROGRESS's end on the SPU plays them (`run-board-sound-codec-instruments.ts` →
+// is read. The PROGRESS's end on the SPU plays them (`run-board-sound-codec-cue-close-top.ts` →
 // `CLOSE_CLEAR_CHIP`). Computed, never recorded.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a measured sound is its numbers */

@@ -38,7 +38,8 @@ user.
   an experiment replaces one, ADPCM; no SOUND 4 (PCM render kept in `run-board-sound-codec-spu.ts` →
   `Coding`) (the user, 2026-12-10; `run-board-sound-codec-variant.ts`).
 - A confirmed cue → its adopted sound in S1–S3 alike, one source (the user's order, 2026-12-10;
-  `run-board-sound-codec-instruments.ts` → `ADOPTED_CHIPS`).
+  `run-board-sound-codec-instruments.ts` → `CHIPS`; each cue's instruments in its own
+  `run-board-sound-codec-cue-<cue>.ts`, their shared parts in `run-board-sound-codec-instruments-common.ts`).
 - A cue the board does not play → removed, not fitted (the user's order, 2026-12-10).
 - An ear-approved cue → never refit unless the user asks.
 - The user says "S2 OK" / "S3 OK" → the cue is confirmed with that slot's sound. S1 changes only on
@@ -50,7 +51,7 @@ user.
 
 ## Before the user listens
 
-- Promoting or handing over a fitted cue → compare it with the clip by ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone) and report that beside the dB miss; a dB miss alone is not the ear (the user's rule, 2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
+- Promoting or handing over a fitted cue → compare it with the clip by ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone) and report that beside the dB miss; a dB miss alone is not the ear (the user's rule, 2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
 - A refit whose ear features match the version it replaces → say it changes nothing audible, or change what the ear hears (2026-12-09; the whine).
 - Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on the ear features above plus reverb and thickness; a failing cue goes back to fitting, never to the user; leave the renders, the decoded clip excerpt and the comparison script in scratch (the user's rule, 2026-12-09).
 - Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
