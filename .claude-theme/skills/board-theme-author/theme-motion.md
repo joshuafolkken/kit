@@ -60,7 +60,7 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 
 ## The 20 fps mode
 
-- Smoothness off — demo mode's `f` (`f SMOOTH` in the footer), and `JOSH_BOARD_MAX_FPS=20` draws the
+- Smoothness off — demo mode's `f` (`F SMOOTH` in the footer), and `JOSH_BOARD_MAX_FPS=20` draws the
   same frames — rounds the theme's time down to the tick. It stays, for load.
 - With smoothness off, every frame equals what the effect drew before any change: a look added later
   (a fade, a gradient, a finer motion) never shows there. A blink given a fade still shows only off
