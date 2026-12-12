@@ -44,54 +44,8 @@ function factories_of(): ReadonlyArray<readonly [string, ThemeAddon['factory']]>
 	return ADDONS.map((addon) => [addon.value, addon.factory] as const)
 }
 
-// The names `--theme` reads as an add-on's value besides it: its display name, which the load check kept
-// free of kit's names and the add-ons' values (`run-board-theme-addon-check.ts`), then its aliases.
-function inputs_of(addon: ThemeAddon): ReadonlyArray<string> {
-	const { display } = addon.def
-
-	return display === undefined ? addon.aliases : [display, ...addon.aliases]
-}
-
-// The add-on's display name and aliases that `aliases` and `values` leave free: a value, or a name read
-// as another value, is kept for what it names, the add-on's warned of; one read as the add-on's value
-// already is kept quietly.
-function free_aliases(
-	addon: ThemeAddon,
-	aliases: ReadonlyMap<string, string>,
-	values: ReadonlySet<string>,
-): Array<string> {
-	return inputs_of(addon).filter((alias) => {
-		const named = values.has(alias) ? alias : aliases.get(alias)
-
-		if (named !== undefined && named !== addon.value) {
-			console.warn(
-				`run:board: theme add-on ${addon.value}: alias "${alias}" names ${named}; ignored`,
-			)
-		}
-
-		return named === undefined
-	})
-}
-
-// `aliases` with each add-on's display name and aliases joined, each read as its value; `values` are
-// every theme value.
-function aliases_with(
-	aliases: ReadonlyMap<string, string>,
-	values: ReadonlyArray<string>,
-): ReadonlyMap<string, string> {
-	const joined = new Map(aliases)
-	const value_set = new Set(values)
-
-	for (const addon of ADDONS) {
-		for (const alias of free_aliases(addon, joined, value_set)) joined.set(alias, addon.value)
-	}
-
-	return joined
-}
-
 const run_board_theme_addons = {
 	ADDONS,
-	aliases_with,
 	definition_of,
 	defs_of,
 	factories_of,

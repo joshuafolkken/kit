@@ -19,6 +19,7 @@ import { run_board_theme_isac_data } from './isac/run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './rk800/run-board-theme-rk800-data'
 import { run_board_theme_addons } from './run-board-theme-addons'
+import { run_board_theme_display } from './run-board-theme-display'
 import { run_board_theme_names, type BuiltInTheme, type Theme } from './run-board-theme-names'
 import { run_board_theme_tones } from './run-board-theme-tones'
 import { run_board_theme_wopr_data } from './wopr/run-board-theme-wopr-data'
@@ -196,12 +197,8 @@ function is_value(value: string): value is Theme | '' {
 	return VALUE_SET.has(value)
 }
 
-// The names `--theme` reads as a value besides the values: the names table's display names and aliases,
-// then each loaded add-on's own (`ThemeAddonDefinition.display`, `ThemeAddon.aliases`).
-const THEME_ALIASES = run_board_theme_addons.aliases_with(
-	run_board_theme_names.THEME_INPUTS,
-	THEMES,
-)
+// The names `--theme` reads as a value besides the values (`run-board-theme-display.ts` → `INPUTS`).
+const THEME_ALIASES = run_board_theme_display.INPUTS
 
 // The row of `theme`: the one lookup every reader of a theme's row goes through. The board holds only
 // values it read from `THEMES`, so a value without a row is a defect, thrown.

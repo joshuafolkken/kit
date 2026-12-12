@@ -1,5 +1,7 @@
 import { run_board_header_names } from '#scripts/run/board/run-board-header-names'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ThemeAddon } from './addon/run-board-theme-addon-api'
+import { run_board_theme_addon_fixture } from './addon/run-board-theme-addon-fixture'
 import { run_board_theme_host_fixture } from './host/run-board-theme-host-fixture'
 import type { ThemeModule } from './host/run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './rk800/run-board-theme-rk800-data'
@@ -11,7 +13,7 @@ import { run_board_theme_names } from './run-board-theme-names'
 // A theme's development name (its value) and the display name it may register: the menu and the board's
 // header both show the display name, else the value; `--theme` reads both.
 
-const { board_name_of, display_of, named } = run_board_theme_display
+const { addon_displays, board_name_of, display_of, inputs_with, named } = run_board_theme_display
 const { THEMES } = run_board_theme_defs
 const { DISPLAY_NAMES, THEME_ALIASES } = run_board_theme_names
 const { HOST } = run_board_theme_host_fixture
@@ -33,6 +35,30 @@ const PROBE: ThemeModule = {
 	},
 	draw: () => undefined,
 }
+
+// The test-only add-on under `value`, with `aliases` and, where given, a display name.
+function addon_of(value: string, aliases: Array<string>, display?: string): ThemeAddon {
+	const { ADDON } = run_board_theme_addon_fixture
+	const definition = display === undefined ? ADDON.def : { ...ADDON.def, display }
+
+	return { ...ADDON, value, aliases, def: definition }
+}
+
+// The names `--theme` reads and the display names shown, for `addons` alone.
+function joined_of(addons: ReadonlyArray<ThemeAddon>): {
+	inputs: ReadonlyMap<string, string>
+	displays: ReadonlyMap<string, string>
+} {
+	vi.spyOn(console, 'warn').mockReturnValue()
+	const values = addons.map(({ value }) => value)
+	const inputs = inputs_with(addons, new Map(), values)
+
+	return { inputs, displays: new Map(addon_displays(addons, inputs)) }
+}
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
 
 describe('run_board_theme_display.display_of', () => {
 	it('shows codec as snake', () => {
@@ -83,6 +109,27 @@ describe('run_board_theme.choose by display name', () => {
 		const environment = { [run_board_theme.THEME_ENV]: 'snake' }
 
 		expect(run_board_theme.choose([], environment)?.theme).toBe('codec')
+	})
+})
+
+// An add-on's display name an earlier add-on's alias already holds is refused: the add-on shows its value,
+// so the menu, the header and `--theme` agree.
+describe('run_board_theme_display.addon_displays', () => {
+	it('keeps a display name --theme reads as its add-on', () => {
+		const { inputs, displays } = joined_of([addon_of('shown', [], 'own')])
+
+		expect(displays.get('shown')).toBe('own')
+		expect(inputs.get('own')).toBe('shown')
+	})
+
+	it('drops a display name an earlier add-on’s alias holds, --theme reading it as that add-on', () => {
+		const { inputs, displays } = joined_of([
+			addon_of('early', ['taken']),
+			addon_of('late', [], 'taken'),
+		])
+
+		expect(displays.has('late')).toBe(false)
+		expect(inputs.get('taken')).toBe('early')
 	})
 })
 
