@@ -42,8 +42,6 @@ import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-// The line `kickoff new …` — `kickoff #N` plans an existing Issue instead.
-const KICKOFF_NEW_LINE = /^kickoff\s+new(?:\s|$)/u
 const CLOSED_NOTE = 'the carry already marks the retrospective as run; nothing is owed'
 const USAGE =
 	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--held <name>]... [--again] | brief-path | retrospective | backlogrun [...]'
@@ -201,7 +199,7 @@ function waited_exit(
 
 	if (exit_code !== SUCCESS_EXIT_CODE) return FAILURE_EXIT_CODE
 
-	return KICKOFF_NEW_LINE.test(started.handoff.line)
+	return run_handoff_template.is_kickoff_new(started.handoff.line)
 		? filed_kickoff(started, message, ports)
 		: SUCCESS_EXIT_CODE
 }
@@ -217,7 +215,11 @@ async function waited(started: Started, ports: HandoffPorts): Promise<number> {
 
 	for (const line of result_lines(message)) ports.write(line)
 
-	ports.write(`exit: ${String(result.exit_code)}`)
+	ports.write(
+		result.settled === true
+			? 'exit: settled — answered at the final message; the child finishes its exit alone'
+			: `exit: ${String(result.exit_code)}`,
+	)
 
 	return waited_exit(started, result.exit_code, message, ports)
 }
@@ -269,6 +271,25 @@ function child_of(input: StartInput, scratch: string, cwd: string): HandoffChild
 	return { prompt, role: run_handoff_launch.role_of(keyword), provider, cwd, keyword }
 }
 
+// A `kickoff new` child is answered at its final message naming the Issue, not at its exit (#9616).
+function request_of(
+	input: StartInput,
+	built: BuiltArgv,
+	directory: string,
+	log: string,
+): LaunchRequest {
+	const { handoff, brief, wip_environment } = input
+	const request = run_handoff_wip.with_environment(
+		run_handoff_launch.request_of(built, directory, log, handoff.line),
+		{ ...wip_environment, ...run_handoff_template.environment_of(handoff, brief) },
+	)
+	const settles = run_handoff_template.is_kickoff_new(handoff.line)
+		? run_handoff_final.settles
+		: undefined
+
+	return { ...request, settles }
+}
+
 // One start time names both the log and the scratch directory, so each child's pair reads together.
 function started_of(input: StartInput, directory: string, ports: HandoffPorts): StartResult {
 	const { handoff, git_directory, digest } = input
@@ -279,10 +300,7 @@ function started_of(input: StartInput, directory: string, ports: HandoffPorts): 
 	if (built.kind === 'rejected') return { kind: 'refused', note: `could not start: ${built.note}` }
 
 	const log = run_handoff_launch.log_path(git_directory, handoff.keyword, now)
-	const request = run_handoff_wip.with_environment(
-		run_handoff_launch.request_of(built, directory, log, handoff.line),
-		{ ...input.wip_environment, ...run_handoff_template.environment_of(handoff, input.brief) },
-	)
+	const request = request_of(input, built, directory, log)
 	const started = { handoff, built, request, log, scratch, digest, git_directory, directory }
 
 	return { kind: 'started', started }

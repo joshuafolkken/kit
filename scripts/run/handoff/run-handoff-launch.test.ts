@@ -6,6 +6,7 @@ import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_handoff_launch, type BuiltArgv, type HandoffChild } from './run-handoff-launch'
+import { run_handoff_rules } from './run-handoff-rules'
 
 // joshuafolkken/kit#5352: the child `josh run:handoff` starts — its role, argv, log and environment.
 
@@ -19,6 +20,8 @@ const KICKOFF = {
 	line: KICKOFF_LINE,
 	brief_file: 'b',
 } as const
+const INVESTIGATED_BRIEF = 'Agreed brief\n\n- 調査済み: はい'
+const PLAIN_BRIEF = 'Agreed brief\n\n- 調査済み: いいえ'
 const WORKER = 'worker'
 const SCHEDULER_MODEL = 'claude-opus-5-5'
 const SONNET_MODEL = 'claude-sonnet-5-5'
@@ -63,6 +66,20 @@ describe('run_handoff_launch.prompt_of', () => {
 
 		expect(prompt.startsWith(`${KICKOFF_LINE}\n\n`)).toBe(true)
 		expect(prompt.endsWith(BRIEF)).toBe(true)
+	})
+
+	// joshuafolkken/kit#9616: only an investigated `kickoff new` brief is followed by the embedded rules.
+	it('ends with the embedded rules after an investigated kickoff new brief', () => {
+		const prompt = run_handoff_launch.prompt_of(KICKOFF, INVESTIGATED_BRIEF, SCRATCH)
+
+		expect(prompt).toContain(`${INVESTIGATED_BRIEF}\n\n${run_handoff_rules.HEADER}`)
+	})
+
+	it('leaves the prompt of a brief not investigated ending at the brief', () => {
+		const prompt = run_handoff_launch.prompt_of(KICKOFF, PLAIN_BRIEF, SCRATCH)
+
+		expect(prompt.endsWith(PLAIN_BRIEF)).toBe(true)
+		expect(prompt).not.toContain(run_handoff_rules.HEADER)
 	})
 
 	// joshuafolkken/kit#6898: `josh cost:audit` reads a handed-over run off this origin.

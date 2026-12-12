@@ -1,6 +1,7 @@
 import { escape_reason_lint } from '#scripts/issue/escape-reason-lint'
 import { issue_body_keys } from '#scripts/issue/issue-body-keys'
 import { issue_classification } from '#scripts/issue/issue-classification'
+import { issue_lint_cli } from '#scripts/issue/issue-lint-cli'
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
 import { size_estimate } from '#scripts/issue/size-estimate'
 import { size_estimate_target } from '#scripts/issue/size-estimate-target'
@@ -37,6 +38,14 @@ describe('run_handoff_template.text', () => {
 	it('carries the declaration line and the consumers section', () => {
 		expect(run_handoff_template.text()).toMatch(/^- (?:調査済み|Investigated): </mu)
 		expect(run_handoff_template.text()).toContain(`\n${plan_consumers_section.HEADING}\n`)
+	})
+
+	// joshuafolkken/kit#9616
+	it('tells the writer to replace only each <…> and the child to copy the rest as it stands', () => {
+		const [header] = run_handoff_template.text().split('\n', 1)
+
+		expect(header).toContain('replace every <…> and nothing else')
+		expect(header).toContain('the child copies it as it stands')
 	})
 })
 
@@ -112,6 +121,86 @@ describe('run_handoff_template.text — the no-split line over the cap', () => {
 		'<style> and <script> are one deliverable',
 	])('passes with the real reason %s', (reason) => {
 		expect(size_estimate.guide_problem(over_cap_body(reason), undefined)).toBeUndefined()
+	})
+})
+
+const CHOSEN = new Map<string, string>([
+	[issue_body_keys.prefix('kind'), issue_body_keys.value('non_bug')],
+	[issue_body_keys.prefix('purpose'), issue_body_keys.value('improvement')],
+	[issue_body_keys.prefix('judgement'), issue_body_keys.value('not_needed')],
+	[issue_body_keys.prefix('priority'), issue_body_keys.value('normal')],
+	[
+		issue_body_keys.prefix('no_split_reason'),
+		`${issue_body_keys.value('better_unsplit')} — one path`,
+	],
+])
+
+// A choice line keeps its key and takes one choice; the size line keeps its format and takes numbers.
+function copied(line: string): string {
+	const key = line.slice(0, line.indexOf(':') + 1)
+	const chosen = CHOSEN.get(key)
+
+	if (chosen !== undefined) return `${key} ${chosen}`
+
+	return line.replace('<N>', '3').replace('<M>', '60')
+}
+
+function background_copied(): string {
+	const lines = run_handoff_template.text().split('\n')
+	const start = lines.indexOf(issue_body_keys.heading('background'))
+	const end = lines.indexOf(plan_consumers_section.HEADING)
+	const bug_only = `<${issue_body_keys.value('bug')} only`
+
+	return lines
+		.slice(start, end)
+		.filter((line) => !line.includes(bug_only))
+		.map((line) => copied(line))
+		.join('\n')
+}
+
+function filed_body(): string {
+	return [
+		issue_body_keys.heading('summary'),
+		'',
+		'**「起票が遅い」**という改善です。',
+		'',
+		background_copied(),
+		'',
+		issue_body_keys.heading('symptom'),
+		'',
+		'起票が遅い。',
+		'',
+		issue_body_keys.heading('expected'),
+		'',
+		'起票が速い。',
+		'',
+		issue_body_keys.heading('criteria'),
+		'',
+		'- [ ] 起票が速い',
+	].join('\n')
+}
+
+// joshuafolkken/kit#9616: the measured child's first `issue:file` was refused on the size line; a brief
+// whose placeholders alone are replaced files at the first attempt.
+describe('run_handoff_template.text — copied as it stands into a body', () => {
+	it('passes the filing lints without a rewrite', () => {
+		const body = filed_body()
+
+		expect(issue_lint_cli.filing_problems(body)).toEqual([])
+		expect(issue_lint_cli.problems(body)).toEqual([])
+		expect(size_estimate.guide_problem(body, undefined, {})).toBeUndefined()
+	})
+})
+
+describe('run_handoff_template.is_kickoff_new', () => {
+	it.each([
+		['kickoff new', true],
+		['kickoff new "Faster filing"', true],
+		['kickoff #5', false],
+		['kickoff newer', false],
+		['fullrun new', false],
+	])('reads %s as %s', (line, expected) => {
+		expect(run_handoff_template.is_kickoff_new(line)).toBe(expected)
 	})
 })
 

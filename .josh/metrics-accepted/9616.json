@@ -1,0 +1,9 @@
+{
+	"reason": "growth is the feature: new run-handoff-rules.ts, the detached settle path and the kickoff.md copy rule",
+	"date": "2026-12-10",
+	"growth": {
+		"scripts.code_lines": 99,
+		"ai_cost.on_demand_bytes": 223,
+		"prose.long_paragraphs": 1
+	}
+}

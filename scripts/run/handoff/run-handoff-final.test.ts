@@ -56,3 +56,31 @@ describe('run_handoff_final.names_issue', () => {
 		expect(run_handoff_final.names_issue(message)).toBe(expected)
 	})
 })
+
+// joshuafolkken/kit#9616: only the terminal Claude result naming an Issue settles a `kickoff new` wait.
+describe('run_handoff_final.settles', () => {
+	it.each([
+		{
+			name: 'a Claude result naming the Issue',
+			line: claude_result(`Filed ${ISSUE_URL}`),
+			expected: true,
+		},
+		{
+			name: 'a Claude result naming only a PR',
+			line: claude_result(`Opened ${PR_URL}`),
+			expected: false,
+		},
+		{
+			name: 'a mid-run Codex message naming the Issue',
+			line: codex_message(`Filed ${ISSUE_URL}, posting the plan next`),
+			expected: false,
+		},
+		{
+			name: 'a launcher header line',
+			line: `launched claude (pid 1) ${ISSUE_URL}`,
+			expected: false,
+		},
+	])('answers $expected for $name', ({ line, expected }) => {
+		expect(run_handoff_final.settles(line)).toBe(expected)
+	})
+})
