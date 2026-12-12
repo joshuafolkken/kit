@@ -2,7 +2,7 @@
 
 **Babysitting? Where we're going, we don't need babysitting.**
 
-Hand it off. Come back to done.
+Hand it off to Claude Code or Codex. Come back to done.
 
 ## The workflow
 
