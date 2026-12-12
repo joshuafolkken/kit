@@ -432,17 +432,26 @@ function is_target(word: string): boolean {
 	return word.includes(PATH_SEPARATOR) || has_extension(word)
 }
 
-const RECURSIVE_FLAG_PATTERN =
-	/^--(?:recursive|dereference-recursive|directories=recurse)$|^-[A-Za-z]*[rR]/u
+const LONG_RECURSIVE_FLAGS = new Set(['--recursive', '--dereference-recursive', 'recurse'])
+const SHORT_FLAG_PATTERN = /^-[A-Za-z]+$/u
+
+function is_recursive_word(word: string): boolean {
+	if (LONG_RECURSIVE_FLAGS.has(word)) return true
+
+	return SHORT_FLAG_PATTERN.test(word) && /[rR]/u.test(word)
+}
+
+// A second segment, a pipe or a substitution may search what the first does not.
+const COMPOUND_PATTERN = /[;&|\n`$(<>]/u
 const GREP_WORD = 'grep'
 
-// A `grep` with no recursive flag searches the files it names and nothing under a directory.
+// A single `grep` with no recursive flag searches the files it names and nothing under a directory.
 function is_file_grep(command: string): boolean {
-	const words = words_of(time_shell.unquoted(command))
+	const text = time_shell.unquoted(command)
 
-	if (time_shell.leading_word(command) !== GREP_WORD) return false
+	if (time_shell.leading_word(command) !== GREP_WORD || COMPOUND_PATTERN.test(text)) return false
 
-	return words.every((word) => !RECURSIVE_FLAG_PATTERN.test(word))
+	return text.split(/\s+/u).every((word) => !is_recursive_word(word))
 }
 
 function targets_in(text: string): Array<string> {

@@ -217,7 +217,7 @@ describe('investigation_reads.REASON', () => {
 	})
 
 	it('does not claim the instruction exemption covers searches', () => {
-		expect(investigation_reads.REASON).toContain('every read-only search turn counts')
+		expect(investigation_reads.REASON).toContain('every search turn counts, bar a one-file grep')
 		expect(investigation_reads.REASON).not.toContain('are never counted, so')
 	})
 })

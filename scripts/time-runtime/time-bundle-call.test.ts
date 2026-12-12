@@ -95,6 +95,14 @@ describe('time_bundle_call.bash_facts — is_file_grep', () => {
 		},
 	)
 
+	it.each([
+		`grep -n needle ${READ_PATH} && rg needle scripts`,
+		`grep -n -d recurse needle scripts`,
+		`grep -n needle ${READ_PATH} | head`,
+	])('is not set for the compound or recursing %s', (command) => {
+		expect(time_bundle_call.bash_facts(command).is_file_grep).toBe(false)
+	})
+
 	it('is not set for a search that is not grep', () => {
 		expect(time_bundle_call.bash_facts(`rg needle ${READ_PATH}`).is_file_grep).toBe(false)
 	})
