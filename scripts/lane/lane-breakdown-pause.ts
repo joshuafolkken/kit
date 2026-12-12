@@ -126,14 +126,29 @@ function between_of(events: ReadonlyArray<RunEvent>, span: LaneSpan): ReadonlyAr
 	})
 }
 
-// `run:merge` writes a bare `#<N> parked` for any child carrying a park label, so a bare park after
-// a labelled one (a `run:stalled` park) with no child launch between is that same pause again.
+// `park (run:stalled: session-unfinished)` → `run:stalled`: the label before its cause.
+function label_head(name: string): string {
+	return name.slice(LABELLED_PARK.length).replace(/\)$/u, '').split(': ', 1)[0] ?? ''
+}
+
+// A bare park repeats any labelled park before it; a labelled one, only a park on the same label.
+function repeats(name: string, previous: string | undefined): boolean {
+	if (previous?.startsWith(LABELLED_PARK) !== true) return false
+
+	if (name === PARKED_PARK) return true
+
+	return name.startsWith(LABELLED_PARK) && label_head(name) === label_head(previous)
+}
+
+// `run:merge` writes `#<N> parked (<label>)` for a child carrying a park label (a bare `parked` where
+// the label could not be read), so a park after a labelled one (a `run:stalled` park) with no child
+// launch between is that same pause again.
 function is_echo(
 	mark: PauseMark,
 	previous: PauseMark | undefined,
 	lane: ReadonlyArray<RunEvent>,
 ): boolean {
-	if (mark.name !== PARKED_PARK || previous?.name.startsWith(LABELLED_PARK) !== true) return false
+	if (previous === undefined || !repeats(mark.name, previous.name)) return false
 	const gap = between_of(lane, { from_ms: previous.at_ms, to_ms: mark.at_ms })
 
 	return gap.every((event) => event.kind !== EVENT_KIND.CHILD_LAUNCH)

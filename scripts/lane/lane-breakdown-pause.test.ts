@@ -101,6 +101,14 @@ describe('lane_breakdown_pause.of — the bare park run:merge repeats', () => {
 		])
 	})
 
+	it("drops run:merge's labelled park that repeats the labelled park before it", () => {
+		const events = [event(6, STALLED_PARK), event(7, `${PARKED} (run:stalled)`)]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
+			STALLED_ROW,
+		])
+	})
+
 	it('keeps a bare park after a bare park, or after a child launch that followed a labelled park', () => {
 		const events = [
 			event(6, STALLED_PARK),
