@@ -53,7 +53,7 @@ user.
 
 - Promoting or handing over a fitted cue → compare it with the clip by ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone) and report that beside the dB miss; a dB miss alone is not the ear (the user's rule, 2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
 - A refit whose ear features match the version it replaces → say it changes nothing audible, or change what the ear hears (2026-12-09; the whine).
-- Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on the ear features above plus reverb and thickness; a failing cue goes back to fitting, never to the user; leave the renders, the decoded clip excerpt and the comparison script in scratch (the user's rule, 2026-12-09).
+- Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on the ear features above plus reverb and thickness; a failing cue goes back to fitting, never to the user; measure with `pnpm josh board:ear <analysis>` and leave the renders, the decoded clip excerpt and its outputs in scratch (the user's rule, 2026-12-09).
 - Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
   held for the whole set (the user's rule, 2026-12-09).
 
@@ -65,25 +65,26 @@ user.
 ## Lessons from ear reviews
 
 Each lesson is a check the fitter runs before a cue goes to the user, drawn from a refit the user's
-ear asked for (the user, 2026-12-10).
+ear asked for (the user, 2026-12-10). "Check:" names the `pnpm josh board:ear <analysis>` that
+measures it; 7, 9, 10 and 12 are procedure and have none.
 
 1. Choosing a cue's sample rate and top band → from the clip's measured top band; never low-pass
    under clip content standing over the floor; model the SPU's image lines. A top under the clip's
    content sounds muffled or far (10 CONFIRM: `rate/2` at 11.025 kHz cut its >12 kHz band by
    14–18.5 dB; PROGRESS's typed end 「こもって」「遠い」, 2026-12-09). A top line near `rate/2` →
    its images drawn into a sample at twice the rate ([fit](theme-sound-fit.md) → "Console chips"; 10
-   CONFIRM: raised to meet the read's loss, the floor rose 8–16 dB over the rip's at 2–8 kHz).
+   CONFIRM: raised to meet the read's loss, the floor rose 8–16 dB over the rip's at 2–8 kHz). Check: `top`.
 2. Cues that should differ (a short and a long version) → each mapped to its own clip segment;
    before hand-over compare their render hashes and each length against its own segment
-   (CONFIRM_ON and CONFIRM played one sound).
+   (CONFIRM_ON and CONFIRM played one sound). Check: `shape` → length.
 3. Fitting a cue → from the exact clip and segment the user cites: list what the segment holds and
    confirm by its time link which sound is meant (16 ROW held only QB5; QB5's held pitches came
-   from another clip, 10–35 cents off; the ENDING whine meant was the falling one).
+   from another clip, 10–35 cents off; the ENDING whine meant was the falling one). Check: `track`.
 4. A buzzing, crackling or noisy cue → also analyse 1–2 ms frames for amplitude modulation,
    roughness, crackle and jitter, and name any trembling component before fitting; a Bark × 10 ms
    map averages it away. Measure per band the pulse period and kurtosis, and each looped line's FM
    depth in cents, not the noise level alone (14 QB5's 「ビリビリ」: a 110 Hz pulse train,
-   kurtosis 17 against S2's 6.2; loop FM 18–36 cents against S2's 1–12).
+   kurtosis 17 against S2's 6.2; loop FM 18–36 cents against S2's 1–12). Check: `frames`, `track` → FM depth.
 5. A band-mean distance that looks close → still track the clip's salient tonal lines (pitch,
    sweep, level over their neighbours) and check each stands out as in the clip; a sparkle is such
    lines plus voice thickness (the whine's 「輝き」「厚み」). A sweep → one continuous glide, never
@@ -91,14 +92,16 @@ ear asked for (the user, 2026-12-10).
    CLOSE_TOP's 「チュイーン」: one 3630→1769 Hz sweep and its octave below; S2's steps lost 8–12 dB).
    Highs heard less clear 「高音がはっきりクリアに」 → lines or noise per high band as the clip has
    them ([fit](theme-sound-fit.md) → "Noise"; 15 CLOSE_TOP: lines 15–25 dB clear at 3–9 kHz, S3's
-   noise at their level). Highs lost 「高音（倍音？）が落ちて」 → the same (4 SELECT S3).
+   noise at their level). Highs lost 「高音（倍音？）が落ちて」 → the same (4 SELECT S3). Check: `track` →
+   prominence, `top`.
 6. Noise, the most frequent correction → compare the tonal-to-noise balance per stage with the clip,
    check the noise falls to the floor where the clip's does, none carried into a later tone or past
    the end ([fit](theme-sound-fit.md) → "Noise"); a noise-main cue rebuilt as lines goes thin and
-   rough (OPENING, ENDING, SELECT, CALL, ROW's end, V5, V8, 2026-12-08/09).
+   rough (OPENING, ENDING, SELECT, CALL, ROW's end, V5, V8, 2026-12-08/09). Check: `shape` → tonal
+   share, tail.
 7. A second slot → [report](theme-sound-report.md) → "Pre-hand-back checklist" 1, S1 included (TICK).
 8. A difference between versions → attribute it only after isolating the cue: a solo render at the
-   same level (a SELECT level effect was reported as a CONFIRM difference).
+   same level (a SELECT level effect was reported as a CONFIRM difference). Check: `render`, `map`.
 9. A cue the user cannot place 「どの音かわからない」 → [report](theme-sound-report.md) → "Table rules".
 10. Refits that keep chasing numbers 「いつまでやるの？」 → "Stop on audibility" → "Rounds".
 11. The ear prefers a version the distance scores worse, twice → re-check the reference, not the
@@ -109,13 +112,13 @@ ear asked for (the user, 2026-12-10).
     added to the render does not see it (10 CONFIRM: the rip's loudest line 10.58 kHz, the
     capture's 7.05 kHz; S2's ring-out 4–9 dB over the capture's, under its music, heard alone as a
     second, rougher tone). A clean rip uploaded → the rip is the reference, the capture only for
-    what the rip lacks (10 CONFIRM: S1 preferred again with that ring-out gone).
+    what the rip lacks (10 CONFIRM: S1 preferred again with that ring-out gone). Check: `spectrum`, `shape`.
 12. One cue of a family approved, then 「これに音質を合わせる」 → [fit](theme-sound-fit.md) →
     "Console chips", `rip_coded` (2026-12-10: CONFIRM_ON and SELECT S3 after 10 S3).
 13. A cue heard too clean or light 「荒々しい、ざらついた重厚感」 → [fit](theme-sound-fit.md) →
-    "Noise in a clip"; a floor masked by its band's lines → `alert_rough_partials` (8 ALERT S3).
-14. 「S1だけ高い音」 → S1's lines are the reference: `select_rip_highs` (4 SELECT S3).
-15. A glide heard broken up 「途切れ途切れ」 → a pitch track rendered as separate notes can turn a continuous glide into choppy steps: compare dips and re-triggers on the full-band 2 ms envelope, and per band in the dips, against the clip's continuity ([fit](theme-sound-fit.md) → "Measuring a clip"; 13 TRILL's rise, `run-board-sound-codec-psg.ts` → `TRILL_CHIP`).
+    "Noise in a clip"; a floor masked by its band's lines → `alert_rough_partials` (8 ALERT S3). Check: `frames` → kurtosis.
+14. 「S1だけ高い音」 → S1's lines are the reference: `select_rip_highs` (4 SELECT S3). Check: `spectrum`.
+15. A glide heard broken up 「途切れ途切れ」 → a pitch track rendered as separate notes can turn a continuous glide into choppy steps: compare dips and re-triggers on the full-band 2 ms envelope, and per band in the dips, against the clip's continuity ([fit](theme-sound-fit.md) → "Measuring a clip"; 13 TRILL's rise, `run-board-sound-codec-psg.ts` → `TRILL_CHIP`). Check: `frames`, `shape`.
 
 - After every ear review — a refit request, or an OK that took more than one round → add or sharpen
   a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).

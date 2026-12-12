@@ -433,6 +433,24 @@ The yardsticks of `run-board-sound-loop-repeat.ts` on a clip, for fitting a loop
 - The clip: a 16-bit mono WAV at the board's rate with the canonical header, as the board renders it.
 - `--band` holds the clip to that band first (`run-board-sound-filter.ts`).
 
+### `josh board:ear`
+
+<!-- usage: board:ear -->
+
+Ear-review yardsticks for fitting a codec cue: cut a reference clip, render a cue, compare them band by band, or read one WAV’s lines, frames, top band or shape.
+
+```bash
+pnpm josh board:ear clip <source> clip.wav --from 1500 --to 2700   # cut a reference to a clip with ffmpeg
+pnpm josh board:ear render TICK 3 render.wav                       # the cue as SOUND 3 plays it
+pnpm josh board:ear map clip.wav render.wav                        # band-by-band difference past the JND
+pnpm josh board:ear track clip.wav --every 50                      # the held line, its steps and FM depth
+pnpm josh board:ear frames clip.wav --from 100 --to 600            # AM, pulse, kurtosis, crackle
+```
+
+<!-- /usage -->
+
+The ear review's yardsticks, so a fit needs no scratch script (`theme-sound-fit.md`). `spectrum`, `top` (`--range`, 40 dB), `track` (`--every`, 50 ms), `frames` and `shape` read one WAV; `--from` / `--to` slice it. The WAVs are what `clip` and `render` write. A call that is not whole prints each analysis's arguments and exits 1.
+
 ### `josh run:pickup`
 
 <!-- usage: run:pickup -->

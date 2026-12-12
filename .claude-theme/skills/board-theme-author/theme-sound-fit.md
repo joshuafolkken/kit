@@ -28,14 +28,15 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
 - Simultaneous detuned voices → a single-peak tracker reads them as one voice stepping; look for side-by-side peaks in short frames (2026-12-09; the whine).
 - A tone with a loud short peak → track it over the whole cue, its quiet stretches too, with each stretch's harmonics; a noise part never stands alone where the clip has the tone under it (2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
 - A tracked line's level at 0 or pitch an octave off for a frame or two inside a held tone → check the clip's band envelope there before keeping the knot: a tracker gap, not the sound (2026-12-10; the TRILL's rise, `run-board-sound-codec-psg.ts` → `TRILL_CHIP`).
-- Measuring an attack → from a note's onset against that note's own peak, never against the whole cue's peak (2026-12-09; the TRILL, scratch `ear.ts`).
+- Measuring an attack → from a note's onset against that note's own peak, never against the whole cue's peak, `pnpm josh board:ear shape <wav>` → "attack" (2026-12-09; the TRILL).
 - A line the pitch tracker does not show in the clip → look for it in the clip's short frames before removing it: the tracker keeps the strongest line per frame only (2026-12-09; the TICK's strike, `run-board-sound-codec-psg.ts`).
 - A clip cut flat at 16 kHz (−40 dB within 1 kHz) → the upload's codec: compare only below the cut, never model the cut (2026-12-09; E-9T5MpXftg).
 - A "field of lines" a few Hz apart near an upload's codec cut → check it by autocorrelation before modelling it; a percentile floor drops near the cut (2026-12-09; the whine).
-- Comparing a short burst (a ping) → its shape from one anchor on the clip, scratch `ear.ts` → "shape from the clip's 10% ms" (2026-12-09; the select).
-- Lines standing out in one frame of a noise band → track them over time before modelling a second source, scratch `band-lines.ts` (2026-12-09; the select's 6285/6680 Hz, noise peaks).
-- Counting a voice's thickness → lines within a level of the strongest, scratch `thick.ts`; ear.ts's count moves with the noise floor (2026-12-09; the whine).
-- An alignment near its search limit → check it against the nominal start, scratch `ear.ts` → `EAR_AT` (2026-12-09; the whine).
+- Comparing a short burst (a ping) → its shape from one anchor on the clip: `board:ear shape` on clip and render, each cut from its own 10 % onset with `--from` (2026-12-09; the select).
+- Lines standing out in one frame of a noise band → track them over time before modelling a second source, `board:ear track --from --to` on that stretch (2026-12-09; the select's 6285/6680 Hz, noise peaks).
+- Counting a voice's thickness → lines within a level of the strongest, `board:ear spectrum --range <dB>`; a count over the noise floor moves with the floor (2026-12-09; the whine).
+- An alignment near its search limit → check it against the nominal start: `board:ear clip` at the nominal start, then `board:ear map` (2026-12-09; the whine).
+- An ear measurement → `pnpm josh board:ear <analysis>` (`docs/josh-commands-board.md`), never a scratch script; a yardstick it lacks is added to it (2026-12-13).
 - A looped sample's length → its band's autocorrelation, a gliding voice's in the sample's own time (2026-12-09; the whine's fall, `run-board-sound-codec-cue-over-whine-dry.ts` → `OVER_FALL_LOOP`).
 
 ## Noise

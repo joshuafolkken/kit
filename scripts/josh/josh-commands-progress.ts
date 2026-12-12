@@ -398,6 +398,29 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'board:ear': {
+		script: 'scripts/run/board/sound/run-board-sound-ear-cli.ts',
+		description:
+			'Ear-review yardsticks for fitting a codec cue: cut a reference clip, render a cue, compare them band by band, or read one WAV’s lines, frames, top band or shape',
+		category: 'AI tools',
+		reference: [
+			'clip|render|map|spectrum|track|frames|top|shape <args…> [--from <ms> --to <ms>]',
+			'automation',
+			['files'],
+		],
+		usage: {
+			examples: [
+				{
+					arguments: 'clip <source> clip.wav --from 1500 --to 2700',
+					note: 'cut a reference to a clip with ffmpeg',
+				},
+				{ arguments: 'render TICK 3 render.wav', note: 'the cue as SOUND 3 plays it' },
+				{ arguments: 'map clip.wav render.wav', note: 'band-by-band difference past the JND' },
+				{ arguments: 'track clip.wav --every 50', note: 'the held line, its steps and FM depth' },
+				{ arguments: 'frames clip.wav --from 100 --to 600', note: 'AM, pulse, kurtosis, crackle' },
+			],
+		},
+	},
 	'board:bench': {
 		script: 'tools/board/board-bench-cli.ts',
 		description:

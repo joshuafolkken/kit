@@ -7,6 +7,12 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The raised-cosine window `josh board:ear` frames its spectra with (`run-board-sound-ear-fft.ts`).
+  - Hann
+  - hann
+  # ffmpeg flags `josh board:ear clip` cuts a reference with (`run-board-sound-ear-io.ts` → `cut`).
+  - fflags
+  - bitexact
   # The board's demo keys for the works after the digits (`run-board-demo-keys.ts` → `WORK_KEYS`).
   - tyuiopghjklbnm
   # Nintendo's 8-bit console, whose APU the codec console rule names (`run-board-sound-codec-console.ts`).
