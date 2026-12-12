@@ -30,14 +30,19 @@ Not "almost done" — tested, checked, finished.
 | Plan in chat              | ✅       | △       | △     | △      | △           | ✅    | ✅       |
 | Issue → PR, unattended    | ✅       | ✅      | ✅    | ✅     | −           | ✅    | −        |
 | Parallel tasks            | ✅       | ✅      | ✅    | ✅     | △           | ✅    | −        |
+| Dependency-aware backlog  | ✅       | −       | −     | −      | −           | −     | △        |
 | Auto-merge                | ✅       | −       | −     | −      | n/a         | −     | −        |
+| Human checkpoints         | ✅       | −       | −     | −      | △           | △     | △        |
 | Tests decide "done"       | ✅       | △       | △     | △      | −           | △     | △        |
 | Independent review        | ✅       | △       | △     | △      | −           | △     | −        |
+| Enforced code limits      | ✅       | −       | −     | −      | −           | −     | −        |
 | Safety guardrails         | ✅       | ✅      | ✅    | △      | ✅          | △     | −        |
 | Shared rules across repos | ✅       | △       | △     | △      | △           | △     | △        |
 | Phone alerts              | ✅       | ✅      | ✅    | △      | ✅          | ✅    | −        |
 | Runs locally              | ✅       | △       | ✅    | ✅     | −           | −     | ✅       |
 | Multi-agent               | ✅       | △       | −     | ✅     | −           | −     | ✅       |
+| Cost control              | ✅       | −       | −     | △      | −           | △     | −        |
+| Model tiering             | ✅       | △       | −     | △      | −           | −     | −        |
 | GUI app                   | −        | ✅      | ✅    | ✅     | ✅          | ✅    | −        |
 | Free tool                 | ✅       | △       | △     | △      | −           | −     | ✅       |
 
