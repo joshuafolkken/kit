@@ -11,6 +11,11 @@ user.
   ignored.
 - JND → level 1 dB overall, 3 dB per Bark band; pitch 5 cents held ≥50 ms; onset 10 ms; tail
   20 ms or 10% of the length, whichever is larger; added buzz or noise 6 dB over the clip.
+- A ratio-scaled fit item (level, duration, reverb depth, decay time / RT60, fluctuation 1−ρ) →
+  passes within 0.8–1.25× of its target (level ±2 dB), in place of the JND above; reported as a
+  ratio to its target. Only a target past [fit](theme-sound-fit.md)'s room checks counts; one found
+  an artefact is replaced by a valid measure, or dropped and left to the ear, with the user's
+  agreement.
 - Classing a difference:
   - audible (>2× JND, lasting ≥30 ms or repeating) → fixed in the one refit;
   - borderline (1–2× JND) → the user decides;
@@ -19,6 +24,8 @@ user.
 - Rounds → one fit, one check, at most one refit naming only the audible items, then a re-measure;
   keep the version with fewer audible items, on a tie the earlier one. Why: number-chasing loops
   never end, and a difference no one hears is left alone.
+- An item still outside its range after the refit → reported to the user with what is off and what
+  would close it; no further refit, never a silent split of the difference.
 
 ## Slots and approval
 

@@ -24,7 +24,7 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
 - Measuring a cue → from a clip where it plays alone, never a stretch under music (2026-12-09; the select, `run-board-sound-codec-dial.ts`).
 - Fitting a cue → only on the clip its data comment cites, never one with music under the sound; the fitted data's comment cites its clip (2026-12-09; the alert, `run-board-sound-codec-instruments.ts` → `ALERT_GRIT_CHIP`).
 - Tracking a tone's pitch → at a few-ms step, never a smoothed glide alone, which hides a warble or trill (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
-- A voice reported thin, or reverb or echo asked about → measure the tail after the cue's end, whether a copy keeps its delay (echo) or its pitch ratio (a detuned voice) as the glide's slope changes, and the held lines at high resolution (unison, a looped sample's comb) (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
+- A voice reported thin, or reverb or echo asked about → measure the tail after the cue's end, whether a copy keeps its delay (echo) or its pitch ratio (a detuned voice) as the glide's slope changes, and the held lines at high resolution (unison, a looped sample's comb); a tail or copy is room only past the strong-room rule's checks (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
 - Simultaneous detuned voices → a single-peak tracker reads them as one voice stepping; look for side-by-side peaks in short frames (2026-12-09; the whine).
 - A tone with a loud short peak → track it over the whole cue, its quiet stretches too, with each stretch's harmonics; a noise part never stands alone where the clip has the tone under it (2026-12-09; the select, `run-board-sound-codec-instruments.ts` → `SELECT_TONE`).
 - A tracked line's level at 0 or pitch an octave off for a frame or two inside a held tone → check the clip's band envelope there before keeping the knot: a tracker gap, not the sound (2026-12-10; the TRILL's rise, `run-board-sound-codec-psg.ts` → `TRILL_CHIP`).
@@ -86,7 +86,12 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
   dB (the user's rule, 2026-12-09).
 - An original with a strong room (film, live sound) → fit the dry source and a reverb together
   (render dry × reverb against the clip), never the room as the sound's own envelopes; the reverb
-  parts can be restored from commit 442c28521 (the user's rule, 2026-12-09).
+  parts can be restored from commit 442c28521 (the user's rule, 2026-12-09). Before calling any
+  feature room or reverb, check: (a) L/R differ (an SPU reverb is stereo; a bit-identical L/R rip
+  carries none); (b) it starts after a pre-delay (SPU presets 40–43 ms), not with the onset; (c) it
+  survives a dropout in the original (a room leaves a tail, a source feature drops with the signal).
+  Fit as reverb only a feature passing all three; a fluctuation from the onset goes in the dry source
+  (2026-12-12; OVER_WHINE's rip, the in-game video's side/mid targets).
 - A short transient over a longer body (a ping over a hiss) → each part its own note in time, never one recipe energy-weighted over the clip (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
 - A decided envelope keying on slower than the clip → `run-board-sound-codec-instruments.ts` → `edge_knots`, its falls ending before the next key-on, `sharpened` keeping the final release (2026-12-09; the ring).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
