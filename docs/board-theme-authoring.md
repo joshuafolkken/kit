@@ -66,7 +66,6 @@ const ADDON: ThemeAddon<'ghost'> = {
 	value: 'ghost',
 	aliases: ['gits', 'shell'],
 	def: {
-		name: 'josh-ghost',
 		intro: { line: ASSEMBLE.line, letter_ms: ASSEMBLE.letter_ms },
 		sound: { palette: GHOST, letter: GHOST_LETTER, end: GHOST_END },
 	},
@@ -74,17 +73,17 @@ const ADDON: ThemeAddon<'ghost'> = {
 }
 ```
 
-| Field               | Meaning                                                                                                                                                                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api`               | The version of this contract. Only `1` today (see "API version").                                                                                                                                                                        |
-| `value`             | The theme's value (the board's name after `josh-`). Must equal the package name's `<name>`.                                                                                                                                              |
-| `aliases`           | Other names `--theme` accepts for the theme.                                                                                                                                                                                             |
-| `def.name`          | The board's name the header and the no-run line draw in place of `josh-board`.                                                                                                                                                           |
-| `def.intro`         | The opening's line (`IntroDefinition`): `line`, and `letter_ms`, the pause after each letter its sound is timed by. Optional: `from_ms` (when the line starts typing) and `leads` (lines typed before it: `lines`, `hold_ms`, `gap_ms`). |
-| `def.sound.palette` | A named `Palette` (`palette.name`): the sounds of NOTICE, ROW, the end of a PROGRESS, appearing and vanishing.                                                                                                                           |
-| `def.sound.letter`  | The `Sound` a letter types with. kit writes it as the typing loop WAV.                                                                                                                                                                   |
-| `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                        |
-| `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                        |
+| Field               | Meaning                                                                                                                                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`               | The version of this contract. Only `1` today (see "API version").                                                                                                                                                                                                                                                         |
+| `value`             | The theme's development name. Must equal the package name's `<name>`. `JOSH_BOARD_THEME` in `.env` stores it.                                                                                                                                                                                                             |
+| `aliases`           | Other names `--theme` accepts for the theme.                                                                                                                                                                                                                                                                              |
+| `def.display`       | Optional display name. Demo mode's menu shows it and the header draws `josh-<display>`; `--theme` accepts it. Without it both show `value`. A display that is another theme's value or alias is refused (the add-on is skipped). kit sets the module's `board`; `def.name` and a `board` the factory returns are ignored. |
+| `def.intro`         | The opening's line (`IntroDefinition`): `line`, and `letter_ms`, the pause after each letter its sound is timed by. Optional: `from_ms` (when the line starts typing) and `leads` (lines typed before it: `lines`, `hold_ms`, `gap_ms`).                                                                                  |
+| `def.sound.palette` | A named `Palette` (`palette.name`): the sounds of NOTICE, ROW, the end of a PROGRESS, appearing and vanishing.                                                                                                                                                                                                            |
+| `def.sound.letter`  | The `Sound` a letter types with. kit writes it as the typing loop WAV.                                                                                                                                                                                                                                                    |
+| `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                                                                                                         |
+| `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                                                                                                         |
 
 - Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/sound.ts`).
 

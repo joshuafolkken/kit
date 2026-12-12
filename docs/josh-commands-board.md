@@ -114,8 +114,8 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--once` / `--chat` — each keeps the frame it drew for one minute, per checkout (`--once` per theme and per terminal or pipe); asked again within the minute, it writes that frame with a `recorded <N>s ago` line, read nothing. The age counts from when the read began.
 - `--fresh` — with `--chat`: reads from scratch past the record, and records what it drew; the `run:handoff-lanes` chain passes it right after a merge.
 - `--every <minutes>` — sends the `--chat` frame as a `📊 Progress` Telegram now and every `<minutes>` until the run ends — only when a person asks for it.
-- `--theme <value>` — draws a live board in a theme, each the work its board is named after: `wopr`, `trace`, `flux`, `codec`, `nixie`, `skynet`, `magi`, `rk800`, `isac`. `JOSH_BOARD_THEME=<value>` sets it for every board (`backlogrun` too), `--theme` wins and refuses an unknown name; an unknown variable draws none; `--chat` and `--every` never take it.
-- `--theme <alias>` — read as the value it names: `wargames` (wopr), `matrix` (trace), `bttf` and `backtothefuture` (flux), `metalgear` and `mgs` (codec), `steinsgate` and `sg` (nixie), `terminator` (skynet), `evangelion` and `eva` (magi), `detroit` and `dbh` (rk800), `division` and `shd` (isac).
+- `--theme <value>` — draws a live board in a theme, each by its development name: `wopr`, `trace`, `flux`, `codec`, `nixie`, `skynet`, `magi`, `rk800`, `isac`. `JOSH_BOARD_THEME=<value>` sets it for every board (`backlogrun` too), `--theme` wins and refuses an unknown name; an unknown variable draws none; `--chat` and `--every` never take it.
+- `--theme <alias>` — read as the value it names, a display name (shown in demo mode's menu and the header, `josh-<display>`) or an alias: `wargames` (wopr), `matrix` (trace), `bttf` and `backtothefuture` (flux), `snake` and `metalgear` and `mgs` (codec), `steinsgate` and `sg` (nixie), `terminator` (skynet), `evangelion` and `eva` (magi), `detroit` and `dbh` (rk800), `division` and `shd` (isac).
 - `--theme <value>` — the theme host draws it (`run-board-theme-registry.ts`): the theme’s opening (a key skips it), its idle board, its PROGRESS, ROW and NOTICE as the board’s events arrive, its spinner and the clock colons, its level over the throughput rule, and its ending on Ctrl-C (any key leaves at once). Only in 24-bit color: a terminal without it, or no TTY, draws the board in no theme.
 - `--theme <value>` — the base under the theme is drawn in one palette the host reads back as roles (`run-board-theme-defs.ts` → `BASE_LOOK`), with the lamp panel the theme lays its panel out by (`run-board-lamps.ts`); a single frame (`--once`, `--frame`) in a theme draws that base.
 - `--theme <value>` — sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie and magi the teletype for now; skynet the film’s letters and reboot; rk800 and isac each their own letters. A Mac plays them through one resident player; frames trail them by the output latency.
@@ -221,6 +221,8 @@ The start also asks for the theme's ending at the screen's size, which nothing w
 
 A theme switched to, or the sound switched on, whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
+A slot picked in the codec's sound demo (`V`, then `1`-`3` or ↑ ↓) is a showing of its own, asked for and marked the same way. A demo key pressed while it waits is held under the mark and plays once its sounds are made, picture and sound together; a later key replaces it, and only the latest plays.
+
 A failed preparation — the store not writable, or the thread failing, ending, or silent for 5 s while it holds an ask (it speaks at each sound it renders, every 250 ms within a long one, and each second while it loads) — shows `♪ sound not prepared` in the same box for 5 s; the theme stays silent until it is shown again.
 
 Every failed sound shows that mark — rows, progress, parts, demo keys alike; a new one extends it.
@@ -259,7 +261,7 @@ The 256 MB cap is judged among the first 5000 sound files a start looks at. A st
 
 The frame ceiling is `JOSH_BOARD_MAX_FPS` (default 125; a served page gets the server's). The throughput rule shows the ceiling in force after its label (`── 📈 throughput 125 fps ──`; folded: `125 fps · 24h 4.0/h · 7d 2.9/h`), dropped where the rule is too short to hold it.
 
-Demo mode's switches, lit in its footer while on: `f` (`f SMOOTH`) turns the theme effects' motion between ticks off and on — off draws every frame as the 20 fps board did; `c` (`c FPS 125 60 20`) steps the ceiling through the configured one, 60 and 20, and back. A served page's menu `FPS` entry steps the same ceiling, in demo mode or out of it. Rules: the `josh-theme` plugin's `theme-motion.md`.
+Demo mode's switches, lit in its footer while on: `f` (`F SMOOTH`) turns the theme effects' motion between ticks off and on — off draws every frame as the 20 fps board did; `c` (`C FPS 125 60 20`) steps the ceiling through the configured one, 60 and 20, and back. A served page's menu `FPS` entry steps the same ceiling, in demo mode or out of it. Rules: the `josh-theme` plugin's `theme-motion.md`.
 
 In no theme, with smoothness on, a row new to the board, a new NOTICE and new now-line words type in: the untyped cells blank, a cursor `█` after the last letter. A row typing over its saved line and an empty seat's reworded line are drawn whole. Demo mode's `w`, `a` and `d` type the sample NOTICE, PROGRESS and ROW there. A header row longer than the pane is cut to it with `…`.
 
@@ -410,6 +412,26 @@ The gate's golden check (`tools/board/board-golden.test.ts`): each theme in `THE
   ```
 
 - A new theme → once the owner approves its look, add it to `THEMES` and record the same way.
+
+### `josh board:loop-repeat`
+
+<!-- usage: board:loop-repeat -->
+
+Measure a looped sound on a WAV clip: how far it repeats one loop later, or its tail’s levels and decay time.
+
+```bash
+pnpm josh board:loop-repeat <clip.wav> --band 3300:4500 --at 500 --from 45 --to 110 --stretch=-0.004   # the repeat one loop after 500 ms; a negative stretch takes `=`
+pnpm josh board:loop-repeat <clip.wav> --band 3300:4500 --end 2200 --after 30,100,200                  # the tail after 2200 ms and its decay time
+```
+
+<!-- /usage -->
+
+The yardsticks of `run-board-sound-loop-repeat.ts` on a clip, for fitting a looped sample: `--at` prints the best correlation of a window there with one a loop later, over `--from`…`--to` ms read `--stretch` faster; `--end` prints the levels at each `--after` ms against the stretch before the end, and the decay time their slope gives.
+
+`--end` takes two or more different `--after` times; fewer print the usage.
+
+- The clip: a 16-bit mono WAV at the board's rate with the canonical header, as the board renders it.
+- `--band` holds the clip to that band first (`run-board-sound-filter.ts`).
 
 ### `josh run:pickup`
 

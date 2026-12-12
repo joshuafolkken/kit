@@ -902,7 +902,12 @@ Commit the worktree as a WIP checkpoint and point wip/<name> at it.
 
 ```bash
 pnpm josh git:checkpoint theme "colors"
+pnpm josh git:checkpoint theme "merged" --merge sound   # take wip/sound in too
 ```
+
+**Options:**
+
+- `--merge <other>` — take `wip/<other>` in after `wip/<name>`, by the same merge — the consolidation before the finish.
 
 <!-- /usage -->
 

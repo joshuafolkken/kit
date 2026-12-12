@@ -6,10 +6,10 @@ import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_typing } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
-// joshuafolkken/kit#8917: the other boards' palettes — codec, nixie and magi — and magi's own typing
-// and typed end. No WAV is written and no sound plays: the writer is stubbed.
+// joshuafolkken/kit#8917: the other boards' palettes — nixie and magi — and magi's own typing and
+// typed end. No WAV is written and no sound plays: the writer is stubbed.
 
-const { CODEC, MAGI, NIXIE, magi_typed_wav, magi_typing_wav } = run_board_sound_palettes_more
+const { MAGI, NIXIE, magi_typed_wav, magi_typing_wav } = run_board_sound_palettes_more
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const MS_PER_SECOND = 1000
 const LETTER_MS = 50
@@ -47,21 +47,18 @@ afterEach(() => {
 
 describe('run_board_sound_palettes_more palettes', () => {
 	it('names each palette after its theme', () => {
-		expect([CODEC, NIXIE, MAGI].map(({ name }) => name)).toStrictEqual(['codec', 'nixie', 'magi'])
+		expect([NIXIE, MAGI].map(({ name }) => name)).toStrictEqual(['nixie', 'magi'])
 	})
 
-	it.each([CODEC, NIXIE, MAGI])(
-		'lays the $name NOTICE and ROW no longer than they show',
-		(palette) => {
-			const tracks = written()
-			const score = run_board_sound_score.score_of({ ...palette, name: `${palette.name}-test` })
+	it.each([NIXIE, MAGI])('lays the $name NOTICE and ROW no longer than they show', (palette) => {
+		const tracks = written()
+		const score = run_board_sound_score.score_of({ ...palette, name: `${palette.name}-test` })
 
-			score.notice()
-			score.row(LETTERS)
+		score.notice()
+		score.row(LETTERS)
 
-			expect(tracks.map(({ ms }) => ms)).toStrictEqual([NOTICE_MS, LETTERS * TICK_MS])
-		},
-	)
+		expect(tracks.map(({ ms }) => ms)).toStrictEqual([NOTICE_MS, LETTERS * TICK_MS])
+	})
 })
 
 describe('run_board_sound_palettes_more magi voice', () => {

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import type { run_board_theme_defs, Theme } from '#scripts/run/board/theme/run-board-theme-defs'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_synth, type Note } from './run-board-sound-synth'
 import { run_board_sound_wav, type SampledSound } from './run-board-sound-wav'
 
@@ -71,25 +71,38 @@ async function themes(): Promise<typeof run_board_theme_defs.row_of> {
 	return defs.row_of
 }
 
-afterEach(() => {
-	vi.restoreAllMocks()
-})
+// One test per theme, so each theme's render gets its own timeout budget as themes are added.
+const THEMES = Object.keys(GOLDEN) as Array<Theme>
 
 describe('every theme’s sounds byte for byte', () => {
-	it('renders each as the recorded golden', async () => {
-		const row_of = await themes()
+	let row_of: typeof run_board_theme_defs.row_of
 
-		for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
-			expect([theme, heard(row_of(theme))]).toStrictEqual([theme, GOLDEN[theme]])
-		}
+	beforeAll(async () => {
+		row_of = await themes()
 	})
 
-	it('renders each alike after the theme’s materials pass', async () => {
-		const row_of = await themes()
+	afterAll(() => {
+		vi.restoreAllMocks()
+	})
 
-		for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
-			row_of(theme).score.prime()
-			expect([theme, heard(row_of(theme))]).toStrictEqual([theme, GOLDEN[theme]])
-		}
+	it.each(THEMES)('renders %s as the recorded golden', (theme) => {
+		expect(heard(row_of(theme))).toStrictEqual(GOLDEN[theme])
+	})
+})
+
+describe('every theme’s sounds after the materials pass', () => {
+	let row_of: typeof run_board_theme_defs.row_of
+
+	beforeAll(async () => {
+		row_of = await themes()
+	})
+
+	afterAll(() => {
+		vi.restoreAllMocks()
+	})
+
+	it.each(THEMES)('renders %s alike after its materials pass', (theme) => {
+		row_of(theme).score.prime()
+		expect(heard(row_of(theme))).toStrictEqual(GOLDEN[theme])
 	})
 })

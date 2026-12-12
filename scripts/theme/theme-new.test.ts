@@ -6,6 +6,7 @@ import { package_path } from '#scripts/init/init-paths'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
 import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
+import { run_board_theme_names } from '#scripts/run/board/theme/run-board-theme-names'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
 import { theme_new } from './theme-new'
@@ -34,7 +35,11 @@ writeFileSync(BRIDGE, "export * from '../src/index.ts'\n")
 run_board_theme_addon_host.register()
 const generated: unknown = await import(pathToFileURL(BRIDGE).href)
 const exported = typeof generated === 'object' && generated !== null ? generated : {}
-const result = run_board_theme_addon_check.checked(Reflect.get(exported, 'ADDON'), NAME)
+const result = run_board_theme_addon_check.checked(
+	Reflect.get(exported, 'ADDON'),
+	NAME,
+	run_board_theme_names.KIT_NAMES,
+)
 
 function read_json(relative: string): unknown {
 	return JSON.parse(readFileSync(path.join(GENERATED, relative), 'utf8'))

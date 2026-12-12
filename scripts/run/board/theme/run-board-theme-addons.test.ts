@@ -60,8 +60,8 @@ describe('run_board_theme_addons.definition_of', () => {
 	it('builds the add-on’s row from its data', () => {
 		const row = definition_of(ADDON)
 
-		expect(row.name).toBe(ADDON.def.name)
 		expect(row.intro).toBe(ADDON.def.intro)
+		expect(row).not.toHaveProperty('name')
 	})
 })
 

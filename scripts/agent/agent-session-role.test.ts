@@ -110,6 +110,8 @@ describe('agent_session_role.scope_line', () => {
 
 		expect(line).toContain('`.josh/tmp/scratch/`')
 		expect(line).toContain('`pnpm josh scratch:run <path>`')
+		expect(line).toContain('in TypeScript, never Python')
+		expect(line).toContain('`prompts/collaboration-workflow/output-bounds.md`')
 	})
 
 	it.each(NO_FILING_ROUTE)('names the no-filing route on a no-filing turn: %s', (phrase) => {

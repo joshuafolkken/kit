@@ -15,7 +15,6 @@ import {
 /* eslint-disable @typescript-eslint/no-magic-numbers -- colors and a palette are their numbers */
 
 const { beep, fg, one, put_level } = run_board_theme_addon_api
-const BOARD = 'josh-{{NAME}}'
 const TITLE = '{{TITLE}}'
 const INK = '200;200;200'
 const COLORS: ThemeColors = {
@@ -51,7 +50,6 @@ function pulse(tick: number): string {
 function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: TITLE,
-		board: BOARD,
 		colors: COLORS,
 		draw: (grid, _state, tick) => {
 			put_level(grid, api.layout.level_spot, ` ${TITLE}`, pulse(tick))
@@ -63,8 +61,9 @@ const ADDON: ThemeAddon<'{{NAME}}'> = {
 	api: 1,
 	value: '{{NAME}}',
 	aliases: [],
+	// The board shows `josh-{{NAME}}`; set `display: '<name>'` here to show `josh-<name>` instead, which
+	// `--theme` then also reads.
 	def: {
-		name: BOARD,
 		intro: { line: TITLE, letter_ms: 50 },
 		sound: { palette: PALETTE, letter: TONE, end: TONE },
 	},

@@ -165,6 +165,9 @@ function status_block(codec: Codec, paint: Paint, now: Phase | undefined): void 
 const PLATE = { top: 1, rows: 6, pad: 5, digits: 6, gauge: 5, gauge_pad: 3, jamming: 6 }
 const SIDES = 2
 const PLATE_BG = bg('40;0;0')
+// The "!" pop: as long as the alert sound's sweep and chord; its patch, the banner's rows.
+const POP_TICKS = 16
+const POP = { w: 5, rows: 3 }
 const JAM_LOOK = { alert: 0.92, evasion: 0.45 }
 const FLASH = { every: 8, lit: 4, jam_every: 10, jam_lit: 6 }
 
@@ -205,21 +208,52 @@ function plate_at(codec: Codec, width: number): PlateAt {
 	return { top: area_top, x: Math.floor((edge - width) / SIDES), width }
 }
 
+// A "!" on a patch of the plate's red, centred in `place`, so it stands clear of the jamming.
+function pop_mark(grid: Grid, place: { x: number; w: number; top: number }): void {
+	const x = place.x + Math.floor((place.w - POP.w) / SIDES)
+
+	for (let row = 0; row < POP.rows; row++) {
+		put(grid, { y: place.top + row, x }, repeated(' ', POP.w), PLATE_BG)
+	}
+
+	banner(grid, place, '!', STYLE.alarm)
+}
+
+// The alert's "!" pops up over the radar either side of the plate, level with the countdown, while
+// the alert sounds (`run-board-sound-palettes-codec.ts`).
+function alert_pop(codec: Codec, paint: Paint, at: PlateAt): void {
+	if (paint.s.notice.age >= POP_TICKS) return
+	const { x, w } = codec.big_radar
+	const top = at.top + PLATE.top + 1
+	const left = at.x - PLATE.pad
+	const right = at.x + at.width + PLATE.pad
+
+	pop_mark(paint.grid, { x, w: left - x, top })
+	pop_mark(paint.grid, { x: right, w: x + w - right, top })
+}
+
 // The countdown on a plate in the middle of the area, its gauge under it, JAMMING blinking.
+// The plate's flashes step on the NOTICE's own ticks, so each starts lit as the alert sounds.
 function alert_plate(codec: Codec, paint: Paint, now: Phase): void {
-	const { grid, tick } = paint
+	const { grid, s } = paint
 	const counter = counter_of(now)
 	const width = big_width(counter)
 	const at = plate_at(codec, width)
-	const cells = Math.max(0, Math.round(now.left * (width + PLATE.digits)))
-	const gauge_at = { y: at.top + PLATE.gauge, x: at.x - PLATE.gauge_pad }
 
-	plate_back(grid, at, now, tick)
+	alert_pop(codec, paint, at)
+	const cells = Math.max(0, Math.round(now.left * (width + PLATE.digits)))
+
+	plate_back(grid, at, now, s.notice.age)
 	big_number(grid, { y: at.top + PLATE.top + 1, x: at.x }, counter, {
 		style: `${fg(now.color)}${BOLD}${PLATE_BG}`,
 	})
-	put(grid, gauge_at, gauge(cells, width + PLATE.digits), `${fg(now.color)}${PLATE_BG}`)
-	plate_jamming(grid, at, now, tick)
+	put(
+		grid,
+		{ y: at.top + PLATE.gauge, x: at.x - PLATE.gauge_pad },
+		gauge(cells, width + PLATE.digits),
+		`${fg(now.color)}${PLATE_BG}`,
+	)
+	plate_jamming(grid, at, now, s.notice.age)
 }
 
 // ALERT and EVASION take the area: the radar jammed across it, the countdown on a plate in the middle.
@@ -233,7 +267,8 @@ function alert_screen(codec: Codec, paint: Paint, now: Phase): void {
 const ARROWS = { pace: 2, most: 4 }
 
 // The area is full of the jammed radar and the countdown, so ALERT overflows into the header: a
-// three-row banner on the left, marks on the right, and a warning along the gauge row.
+// three-row banner on the left, marks on the right, and a warning along the gauge row; `tick` is the
+// NOTICE's own (its age), so the flash keeps step with the alert's sounds.
 function alert_header(codec: Codec, grid: Grid, tick: number): void {
 	const { head_left, head_right, head_top } = codec.layout
 	const is_on = tick % FLASH.every < FLASH.lit
@@ -252,7 +287,7 @@ function alert_header(codec: Codec, grid: Grid, tick: number): void {
 const PULSE = { every: 16, lit: 3 }
 
 function alert_pulse(codec: Codec, paint: Paint): void {
-	if (paint.tick % PULSE.every >= PULSE.lit) return
+	if (paint.s.notice.age % PULSE.every >= PULSE.lit) return
 	restyle(
 		paint.grid,
 		([, style], _, y) => y > codec.layout.area_end && !style.startsWith('\u{1B}['),

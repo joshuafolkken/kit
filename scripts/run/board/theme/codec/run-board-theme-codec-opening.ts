@@ -1,6 +1,9 @@
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
+import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
+import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type {
+	Cell,
 	Corners,
 	Grid,
 	ThemePart,
@@ -12,25 +15,76 @@ import { run_board_theme_codec_unit, type UnitLook } from './run-board-theme-cod
 
 // The codec theme's opening (joshuafolkken/kit#8917), ported from the confirmed theme demo: a codec
 // call comes in on an empty screen — CALL blinks, the frequency dials in and locks on 140.85, the
-// stepped meter rises; PTT is pressed (a green flash) and the voice jumps; the codec's frame opens
+// stepped meter rises; PTT is pressed (a green flash, again as the call rings a second time) and the
+// voice jumps; the codec's frame opens
 // from the centre out to the screen's edges with the board dim behind it; the codec closes to a
 // line; then a radar sweep runs in from the radar's side and leaves the board at full brightness
 // behind it, and the frame goes out.
 
-const { BOLD, bg, dimmed, fg, rect_frame, restyle } = run_board_theme_host_grid
+const { BOLD, bg, dimmed, fg, pick, rect_frame, restyle } = run_board_theme_host_grid
+const { hash } = run_board_theme_host_hash
 const { eased } = run_board_theme_host_parts
+const { TICK_MS } = run_board_theme_host_state
 const { CODEC } = run_board_theme_codec_context
 const { GREEN, freq_at } = run_board_theme_codec_data
 const { codec_freq, talking_level } = run_board_theme_codec_call
 const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 	run_board_theme_codec_unit
 
-const MG_OPEN = { ptt: 40, open: 52, close: 72, sweep: 80, fade: 108, ticks: 120 }
-const CALL = { blink: 8, lit: 4, rise: 3, full: 10, dial_from: 6 }
+// The opening keeps the tempo of the user's call scene (uTocTDcE0PY 10.48-15.75 s,
+// `run-board-sound-palettes-codec.ts`): the dial locks a digit group on each select, the last on the
+// confirm; PTT flashes as the calling rings, at `ptt` and again at `ring`, each ring the calling rung
+// longer; the frame opens over the static from its start; the codec closes at `close`, to the line by
+// `line`, eight ticks as it always has, over the static's end; the sweep starts on the codec's opening
+// whine as the static ends, as the clip has it. Each tick is the sound's start; `ring` is the tick the
+// call's second burst starts in, the ring (`run-board-sound-codec-instruments.ts` → `CALL`) played from
+// `ptt`.
+const MG_OPEN = {
+	ptt: 38,
+	ring: 60,
+	open: 97,
+	close: 116,
+	line: 124,
+	sweep: 124,
+	fade: 152,
+	ticks: 164,
+}
+// The dial's selects and its confirm, in ms into the opening as the clip has them, each with the
+// frequency's dial age it reaches (`run-board-theme-codec-call.ts`), settled on the confirm.
+const MG_DIAL = {
+	selects: [
+		{ at_ms: 760, age: 4 },
+		{ at_ms: 1030, age: 8 },
+		{ at_ms: 1230, age: 10 },
+	],
+	confirm: { at_ms: 1740, age: 14 },
+}
+const CALL = { blink: 8, lit: 4, rise: 3, full: 10 }
 const SWEEP = { tail: 2, w: 3 }
 const WINDOW_HALF = 5
 const FLASH_GAP = 2
+const HALF = 2
+// The static burst as the codec closes, over the static's end: the middle row and one either side.
+const BURST = { ticks: 6, rows: 1, share: 0.6 }
 const PTT_FLASH = `${fg('20;40;25')}${BOLD}${bg(GREEN.bright)}`
+const STATIC = { glyphs: '░▒▓·', drift: 0.1 }
+const SALT = { share: 61, glyph: 62, grey: 63, drift: 64 }
+const STATIC_GREYS: ReadonlyArray<string> = ['60;60;60', '110;110;110', GREEN.shade]
+
+// A cell breaking up into static: a few of them flicker as the static drifts.
+function static_cell(x: number, y: number, tick: number): Cell {
+	const seed = hash(x, y, SALT.drift) < STATIC.drift ? Math.floor(tick / HALF) : 0
+	const glyph = pick(STATIC.glyphs, hash(x, y, SALT.glyph + seed))
+
+	return [glyph, fg(pick(STATIC_GREYS, hash(y, x, SALT.grey)))]
+}
+
+// `share` of the row's drawn cells broken up into static, each cell at its own moment.
+function static_row(row: Array<Cell>, y: number, tick: number, share: number): void {
+	for (const [x, [ch]] of row.entries()) {
+		if (ch !== ' ' && hash(x, y, SALT.share) < share) row[x] = static_cell(x, y, tick)
+	}
+}
 
 // The frame's corners at `time`, eased out from the codec's to the screen's a cell at a time.
 function frame_corners(codec: Codec, time: number): Corners {
@@ -102,7 +156,17 @@ function mg_backdrop(codec: Codec, grid: Grid, time: number): void {
 	else screen_frame(codec, grid, MG_DIM)
 }
 
-function mg_call_look(tick: number): UnitLook {
+// The frequency's dial age `time` ticks in: none before the first select, then the last step's.
+function dial_age(time: number): number {
+	const ms = Math.round(time * TICK_MS)
+	const steps = [...MG_DIAL.selects, MG_DIAL.confirm]
+
+	return steps.findLast((step) => step.at_ms <= ms)?.age ?? 0
+}
+
+function mg_call_look(time: number): UnitLook {
+	const tick = Math.floor(time)
+
 	if (tick >= MG_OPEN.ptt) {
 		return { label: 'PTT', is_lit: true, level: talking_level(tick), freq: freq_at(0) }
 	}
@@ -111,22 +175,45 @@ function mg_call_look(tick: number): UnitLook {
 		label: 'CALL',
 		is_lit: tick % CALL.blink < CALL.lit,
 		level: Math.min(CALL.full, Math.floor(tick / CALL.rise)),
-		freq: codec_freq({ index: 0, age: tick - CALL.dial_from }, tick),
+		freq: codec_freq({ index: 0, age: dial_age(time) }, tick),
 	}
 }
 
-// The codec closes to a line before the sweep, a row either side at a time from the tick before it
-// starts on, the line held to the sweep.
+// The codec closes to a line by `line`, a row either side at a time from the tick before it starts
+// on, the line held to the sweep.
 function call_closing(codec: Codec, grid: Grid, under: Grid, time: number): void {
-	const closed = Math.min(1, (time - MG_OPEN.close + 1) / (MG_OPEN.sweep - MG_OPEN.close))
+	const closed = Math.min(1, (time - MG_OPEN.close + 1) / (MG_OPEN.line - MG_OPEN.close))
 	const half = Math.round(WINDOW_HALF * (1 - closed))
 
 	if (half < WINDOW_HALF) codec_window(codec, grid, under, half)
 }
 
-// PTT pressed: the whole screen flashes green twice.
+// The static burst (`run-board-sound-palettes-codec.ts`): as the codec closes, its middle rows break
+// up into static, inside the codec's width only.
+function static_band(codec: Codec, row: Grid[number], y: number, tick: number): void {
+	const { x } = codec.codec_at
+	const band = row.slice(x, x + CODEC.w)
+
+	static_row(band, y, tick, BURST.share)
+	row.splice(x, band.length, ...band)
+}
+
+function close_static(codec: Codec, grid: Grid, tick: number): void {
+	if (tick < MG_OPEN.close || tick >= MG_OPEN.close + BURST.ticks) return
+	const mid = codec.codec_at.y + Math.floor(CODEC.h / HALF)
+
+	for (let y = mid - BURST.rows; y <= mid + BURST.rows; y++) {
+		const row = grid[y]
+
+		if (row) static_band(codec, row, y, tick)
+	}
+}
+
+// PTT pressed, as each ring of the calling starts: the whole screen flashes green twice.
 function ptt_flash(grid: Grid, tick: number): void {
-	if (tick !== MG_OPEN.ptt && tick !== MG_OPEN.ptt + FLASH_GAP) return
+	const rings = [MG_OPEN.ptt, MG_OPEN.ring]
+
+	if (rings.every((at) => !(tick === at || tick === at + FLASH_GAP))) return
 	restyle(
 		grid,
 		() => true,
@@ -143,17 +230,19 @@ function opening_draw(codec: Codec, grid: Grid, time: number): void {
 	if (tick >= MG_OPEN.sweep) return
 	const under = grid.map((row) => [...row])
 
-	codec_unit(codec, grid, mg_call_look(tick))
+	codec_unit(codec, grid, mg_call_look(time))
 	if (tick >= MG_OPEN.close - 1) call_closing(codec, grid, under, time)
+	close_static(codec, grid, tick)
 	ptt_flash(grid, tick)
 }
 
-// Whether the opening moves between ticks at `tick`: the frame opening, the codec closing, and the
-// sweep while its line is on the screen.
+// Whether the opening moves between ticks at `tick`: the dial, whose steps fall between ticks, the
+// frame opening, the codec closing, and the sweep while its line is on the screen.
 function is_opening_moving(codec: Codec, tick: number): boolean {
 	if (tick >= MG_OPEN.sweep) return tick < MG_OPEN.fade && sweep_x(codec, tick) + SWEEP.w > 0
+	if (tick * TICK_MS <= MG_DIAL.confirm.at_ms) return true
 
-	return tick >= MG_OPEN.open && tick < MG_OPEN.sweep - 1
+	return tick >= MG_OPEN.open && tick < MG_OPEN.line - 1
 }
 
 function opening_of(codec: Codec): ThemePart {
@@ -167,6 +256,12 @@ function opening_of(codec: Codec): ThemePart {
 	}
 }
 
-const run_board_theme_codec_opening = { MG_OPEN, frame_corners, mg_call_look, opening_of }
+const run_board_theme_codec_opening = {
+	MG_DIAL,
+	MG_OPEN,
+	frame_corners,
+	mg_call_look,
+	opening_of,
+}
 
 export { run_board_theme_codec_opening }

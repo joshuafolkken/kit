@@ -63,9 +63,21 @@ function waited(
 	if (demo.waiting === undefined) start(now_ms)
 }
 
-// `s` `a` `d` `w`: the demo's event `key`, over `row_text` for a ROW, from the moment it starts — the
-// key's, or its sound's answer's; any part playing cut as it starts.
-function event(run: ThemeRun, key: DemoKey, row_text: string, now_ms: number): void {
+// A demo key's `press` kept, under the preparing mark, while the shown theme's showing is still to be
+// made ready — a slot just picked in the codec's sound demo (`run-board-sound-showing.ts` →
+// `showing_key`), whose own sounds a press would otherwise skip — then pressed afresh, its own sounds
+// waited for from there; pressed at once where it is ready.
+function after_showing(run: ThemeRun, press: (at_ms: number) => void, now_ms: number): void {
+	function is_first(): boolean {
+		return run.waits?.is_first_showing?.() === true
+	}
+
+	waited(run, is_first() ? [() => !is_first()] : [], press, now_ms)
+}
+
+// The demo's event `key`, over `row_text` for a ROW, from the moment it starts — the key's, or its
+// sound's answer's; any part playing cut as it starts.
+function event_pressed(run: ThemeRun, key: DemoKey, row_text: string, now_ms: number): void {
 	function timeline_from(at_ms: number): ThemeTimeline {
 		return demo_timeline(key, row_text, time_at(run, at_ms))
 	}
@@ -84,8 +96,8 @@ function event(run: ThemeRun, key: DemoKey, row_text: string, now_ms: number): v
 	)
 }
 
-// `q` `e`: the opening or the ending, played once through from the moment it starts.
-function part(run: ThemeRun, name: PartName, now_ms: number): void {
+// The opening or the ending, played once through from the moment it starts.
+function part_pressed(run: ThemeRun, name: PartName, now_ms: number): void {
 	const checks = part_checks(run.waits?.wait_part?.(name, part_ms(run, name)))
 
 	waited(
@@ -93,6 +105,28 @@ function part(run: ThemeRun, name: PartName, now_ms: number): void {
 		checks,
 		(at_ms) => {
 			play_part(run, name, at_ms, true)
+		},
+		now_ms,
+	)
+}
+
+// `s` `a` `d` `w`: the demo's event `key` pressed once the showing is ready.
+function event(run: ThemeRun, key: DemoKey, row_text: string, now_ms: number): void {
+	after_showing(
+		run,
+		(at_ms) => {
+			event_pressed(run, key, row_text, at_ms)
+		},
+		now_ms,
+	)
+}
+
+// `q` `e`: the opening or the ending pressed once the showing is ready.
+function part(run: ThemeRun, name: PartName, now_ms: number): void {
+	after_showing(
+		run,
+		(at_ms) => {
+			part_pressed(run, name, at_ms)
 		},
 		now_ms,
 	)

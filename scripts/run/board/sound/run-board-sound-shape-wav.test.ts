@@ -28,6 +28,25 @@ describe('run_board_sound_shape_wav.looped', () => {
 		expect(loop).toHaveLength(count_of(LETTER_MS) * run_board_sound_typing.TRILL_PAIRS)
 		expect(loop[count_of(LETTER_MS)]).toBe(1)
 	})
+
+	it('presses once every `every` letters, the loop as long as one a letter', () => {
+		const every = 2
+		const loop = looped(Float64Array.of(1), LETTER_MS, every)
+
+		expect(loop).toHaveLength(count_of(LETTER_MS) * run_board_sound_typing.TRILL_PAIRS)
+		expect([loop[0], loop[count_of(LETTER_MS)], loop[count_of(LETTER_MS * every)]]).toStrictEqual([
+			1, 0, 1,
+		])
+	})
+
+	it('lets a press cut short die away to its end rather than stop mid-wave', () => {
+		const press = new Float64Array(count_of(LETTER_MS) * 2).fill(1)
+		const unit = count_of(LETTER_MS)
+		const loop = looped(press, LETTER_MS)
+
+		expect([loop[0], loop[unit - 1]]).toStrictEqual([1, 0])
+		expect(loop[unit - 2]).toBeGreaterThan(0)
+	})
 })
 
 describe('run_board_sound_shape_wav WAVs', () => {
@@ -53,5 +72,13 @@ describe('run_board_sound_shape_wav WAVs', () => {
 
 		expect(slow).toBeDefined()
 		expect(typing_wav(voice, PART_MS, directory)).not.toBe(slow)
+	})
+
+	it('writes a loop pressed every second letter apart from one pressed each letter', () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+		const voice = { name: 'shape-every', peak: PEAK, part: () => Float64Array.of(1) }
+		const each = typing_wav(voice, LETTER_MS, directory)
+
+		expect(typing_wav({ ...voice, every: 2 }, LETTER_MS, directory)).not.toBe(each)
 	})
 })

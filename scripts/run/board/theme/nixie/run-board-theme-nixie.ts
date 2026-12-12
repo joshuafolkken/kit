@@ -114,7 +114,6 @@ function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'STEINS;GATE',
 		// The lab's PC and phone screens: text as written.
-		board: 'josh-nixie',
 		capitals: false,
 		spinner: '0123456789',
 		notes: NOTES,

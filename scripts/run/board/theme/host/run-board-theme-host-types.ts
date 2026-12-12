@@ -208,7 +208,8 @@ type ThemeColors = Record<
 // The demo's event keys: idle, progress, row, notice, and every effect in turn.
 type EventKey = 'a' | 'i' | 'n' | 'p' | 'r'
 
-// A theme: its look and its drawing. `board` names the board top left; `capitals` raises every
+// A theme: its look and its drawing. `board` names the board top left — kit sets it from the theme's
+// value and display name (`run-board-theme-display.ts` → `named`), a theme's own ignored; `capitals` raises every
 // letter; `spinner` is its glyphs (else the host's for its `name`); `colons` blinks the header
 // clocks' colons; `background` washes behind a cell ('r;g;b', or undefined for none); `lasts` gives
 // an event more ticks than the host's own.

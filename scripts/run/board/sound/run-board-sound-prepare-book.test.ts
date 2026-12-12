@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import {
 	run_board_sound_prepare_book,
@@ -11,6 +12,12 @@ import {
 // once everything asked is answered and the preparer closed.
 
 const book = run_board_sound_prepare_book
+
+// An ask carries the codec SOUND slot, read from `JOSH_BOARD_CODEC_SOUND` at import: pinned to SOUND 1
+// so a shell that picked another slot does not move these asks.
+beforeEach(() => {
+	run_board_sound_codec_variant.set_variant('1')
+})
 
 // A preparer that records what reaches it.
 interface FakeLink extends Link {
@@ -114,7 +121,7 @@ describe('run_board_sound_prepare_book — a preparer kept at its idle', () => {
 		const links = swept()
 		const answer = book.ask('rk800')
 
-		expect(nth(links, 0).posted).toContainEqual({ id: 'rk800', theme: 'rk800' })
+		expect(nth(links, 0).posted).toContainEqual({ id: 'rk800', theme: 'rk800', variant: '1' })
 		answered(nth(links, 0), 'rk800')
 
 		await expect(answer).resolves.toBe('ready')
@@ -192,7 +199,7 @@ describe('run_board_sound_prepare_book.ask — one production per theme', () => 
 		void book.ask('rk800')
 
 		expect(link.starts).toBe(1)
-		expect(link.posted).toStrictEqual([{ id: 'rk800', theme: 'rk800' }])
+		expect(link.posted).toStrictEqual([{ id: 'rk800', theme: 'rk800', variant: '1' }])
 		expect(book.status_of('rk800')).toBe('queued')
 	})
 

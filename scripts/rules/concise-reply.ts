@@ -23,6 +23,7 @@ const PACKAGE_DIRECTORY = find_package_directory(path.dirname(fileURLToPath(impo
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
 const REASON_OPENING = `⛔ concise reply: your reply's prose outside code, tables and lists is over the limit of \`${PRINCIPLES_FILE}\` → "${SECTION}"`
 
+const CUT = 'keep its tables and lists and cut the prose, as that section says'
 const KEEP_DECISION = ' Keep its `Recommended:` / `Alternative:` lines as they are.'
 
 function prose_length(message: string): number {
@@ -52,13 +53,20 @@ function decision_note(message: string): string {
 	return stop_decision.decision_of(message) === undefined ? '' : KEEP_DECISION
 }
 
+function over_limit(message: string): string {
+	return `${REASON_OPENING} (${String(prose_length(message))} of ${String(PROSE_LIMIT)})`
+}
+
+// The length note a refusal whose remedy allows a resend appends, since the loop-breaker lets that
+// resend stop unchecked: the cut alone, with no ban on repeating the reply.
+function build_note(message: string): string {
+	return `${over_limit(message)}: ${CUT}.`
+}
+
 // The refusal carries the section itself, so the repair needs no read: the reply once more, its tables
 // and lists kept and its prose cut — not a second full copy beside the first.
 function build_reason(message: string, root: string = PACKAGE_DIRECTORY): string {
-	const head =
-		`${REASON_OPENING} (${String(prose_length(message))} of ${String(PROSE_LIMIT)}). Send the ` +
-		'shortened reply once: keep its tables and lists and cut the prose, as that section says — ' +
-		`do not repeat your previous reply.${decision_note(message)}`
+	const head = `${over_limit(message)}. Send the shortened reply once: ${CUT} — do not repeat your previous reply.${decision_note(message)}`
 	const body = section_text(root)
 
 	return body === undefined ? head : `${head}\n\n${body}`
@@ -82,6 +90,7 @@ const concise_reply = {
 	PROSE_LIMIT,
 	REASON_OPENING,
 	ROW,
+	build_note,
 	build_reason,
 	is_over,
 	prose_length,

@@ -42,11 +42,6 @@ function pair_from(knots: ReadonlyArray<Knot>, last: number): [Knot, Knot] {
 	return [from, knots[index + 1] ?? from]
 }
 
-// The knots on either side of `ms`, clamped to the first and the last.
-function around(knots: ReadonlyArray<Knot>, ms: number): [Knot, Knot] {
-	return pair_from(knots, last_at_or_before(knots, ms))
-}
-
 // How far `ms` lies from `from` to `to`, 0 to 1.
 function share_of(from: Knot, to: Knot, ms: number): number {
 	const span = to[0] - from[0]
@@ -67,29 +62,57 @@ function level_at(knots: ReadonlyArray<Knot>, ms: number): number {
 	return level_from(knots, last_at_or_before(knots, ms), ms)
 }
 
-// The pitch at `ms`, moving by even ratios between knots.
-function pitch_at(knots: ReadonlyArray<Knot>, ms: number): number {
-	const [from, to] = around(knots, ms)
+// The pitch at `ms` from `last`, the knot at or before it (`last_at_or_before`), moving by even ratios
+// between knots.
+function pitch_from(knots: ReadonlyArray<Knot>, last: number, ms: number): number {
+	const [from, to] = pair_from(knots, last)
 
 	return from[1] * (to[1] / from[1]) ** share_of(from, to, ms)
 }
 
-function partial_hz(pitch: ReadonlyArray<Knot>, partial: Partial, ms: number): number {
-	const hz = pitch_at(pitch, ms) * partial.ratio
+// The pitch at `ms`, moving by even ratios between knots.
+function pitch_at(knots: ReadonlyArray<Knot>, ms: number): number {
+	return pitch_from(knots, last_at_or_before(knots, ms), ms)
+}
+
+function partial_hz(partial: Partial, pitch_hz: number): number {
+	const hz = pitch_hz * partial.ratio
 
 	return partial.mirror_hz === undefined ? hz : partial.mirror_hz - hz
+}
+
+// Where a partial's walk stands: the pitch and level knots at or before the last sample, and its phase.
+interface Cursor {
+	pitch: number
+	level: number
+	phase: number
+}
+
+// The partial's sample at `ms`, `cursor` moved on to it: the knots carried on from the last sample's,
+// so a long track costs its samples, not samples × knots.
+function sample_at(
+	cursor: Cursor,
+	pitch: ReadonlyArray<Knot>,
+	partial: Partial,
+	ms: number,
+): number {
+	const { levels } = partial
+
+	cursor.pitch = last_at_or_before(pitch, ms, cursor.pitch)
+	cursor.level = last_at_or_before(levels, ms, cursor.level)
+	cursor.phase =
+		(cursor.phase + partial_hz(partial, pitch_from(pitch, cursor.pitch, ms)) / SAMPLE_RATE) % 1
+
+	return Math.sin(RADIANS_PER_CYCLE * cursor.phase) * level_from(levels, cursor.level, ms)
 }
 
 // One partial's samples, its phase running on so its glide never jumps.
 function traced(pitch: ReadonlyArray<Knot>, partial: Partial): Samples {
 	const out = silence(partial.levels.at(-1)?.[0] ?? 0)
-	let phase = 0
+	const cursor = { pitch: -1, level: -1, phase: 0 }
 
 	for (let index = 0; index < out.length; index += 1) {
-		const ms = (index * MS_PER_SECOND) / SAMPLE_RATE
-
-		phase = (phase + partial_hz(pitch, partial, ms) / SAMPLE_RATE) % 1
-		out[index] = Math.sin(RADIANS_PER_CYCLE * phase) * level_at(partial.levels, ms)
+		out[index] = sample_at(cursor, pitch, partial, (index * MS_PER_SECOND) / SAMPLE_RATE)
 	}
 
 	return out
@@ -105,7 +128,7 @@ function family(pitch: ReadonlyArray<Knot>, partials: ReadonlyArray<Partial>): S
 	return out
 }
 
-const run_board_sound_trace = { family, last_at_or_before, level_at, level_from, traced }
+const run_board_sound_trace = { family, last_at_or_before, level_at, level_from, pitch_at, traced }
 
 export { run_board_sound_trace }
 export type { Knot, Partial }

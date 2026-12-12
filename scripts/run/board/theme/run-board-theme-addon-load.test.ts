@@ -7,6 +7,7 @@ import { run_board_theme_addon_fixture } from './addon/run-board-theme-addon-fix
 import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 import { run_board_theme_addon_load } from './run-board-theme-addon-load'
 import type { run_board_theme_defs } from './run-board-theme-defs'
+import type { run_board_theme_display } from './run-board-theme-display'
 import { run_board_theme_names } from './run-board-theme-names'
 import type { run_board_theme_registry } from './run-board-theme-registry'
 
@@ -26,7 +27,8 @@ const MANIFEST = 'package.json'
 // Each fake package by name: the body of its `index.js`, or none for one declared but never installed.
 const PACKAGES: ReadonlyArray<readonly [string, string | undefined]> = [
 	['josh-theme-fake', `export const ADDON = globalThis.${FIXTURE}('fake')`],
-	['@scope/josh-theme-scoped', `export const ADDON = globalThis.${FIXTURE}('scoped')`],
+	['@scope/josh-theme-scoped', `export const ADDON = globalThis.${FIXTURE}('scoped', 'shown')`],
+	['josh-theme-clash', `export const ADDON = globalThis.${FIXTURE}('clash', 'snake')`],
 	['josh-theme-broken', 'export const NOT_AN_ADDON = 1'],
 	['josh-theme-future', `export const ADDON = { ...globalThis.${FIXTURE}('future'), api: 2 }`],
 	['josh-theme-misnamed', `export const ADDON = globalThis.${FIXTURE}('other')`],
@@ -36,9 +38,12 @@ const PACKAGES: ReadonlyArray<readonly [string, string | undefined]> = [
 	['@other/josh-theme-fake', `export const ADDON = globalThis.${FIXTURE}('fake')`],
 ]
 
-// The test-only add-on under `value`, with an alias of its own.
-function fixture(value: string): ThemeAddon<string> {
-	return { ...run_board_theme_addon_fixture.ADDON, value, aliases: [`${value}-alias`] }
+// The test-only add-on under `value`, with an alias of its own and, where given, a display name.
+function fixture(value: string, display?: string): ThemeAddon<string> {
+	const { ADDON } = run_board_theme_addon_fixture
+	const definition = display === undefined ? ADDON.def : { ...ADDON.def, display }
+
+	return { ...ADDON, value, aliases: [`${value}-alias`], def: definition }
 }
 
 // `package_name` written into `root`'s `node_modules`, its `index.js` holding `body`.
@@ -94,6 +99,7 @@ async function board_in_project(): Promise<{
 	names: typeof run_board_theme_names
 	values: ReadonlyArray<string>
 	defs: typeof run_board_theme_defs
+	display: typeof run_board_theme_display
 	factory_of: typeof run_board_theme_registry.factory_of
 }> {
 	vi.stubEnv(run_board_theme_addon_find.ROOT_ENV, ROOT)
@@ -101,12 +107,14 @@ async function board_in_project(): Promise<{
 	vi.resetModules()
 	const names = await import('./run-board-theme-names')
 	const defs = await import('./run-board-theme-defs')
+	const display = await import('./run-board-theme-display')
 	const registry = await import('./run-board-theme-registry')
 
 	return {
 		names: names.run_board_theme_names,
 		values: defs.run_board_theme_defs.THEME_VALUES,
 		defs: defs.run_board_theme_defs,
+		display: display.run_board_theme_display,
 		factory_of: registry.run_board_theme_registry.factory_of,
 	}
 }
@@ -130,6 +138,7 @@ describe('run_board_theme_addon_load.load from a project', () => {
 				`${skipped} josh-theme-broken: it exports no ADDON`,
 				`${skipped} josh-theme-future: api 2 is not supported (this kit reads api 1)`,
 				`${skipped} josh-theme-misnamed: its value "other" is not "misnamed", the name its package gives`,
+				`${skipped} josh-theme-clash: its display name "snake" names codec`,
 				`${skipped} josh-theme-missing: it cannot be loaded (Cannot find…)`,
 			]),
 		)
@@ -177,9 +186,18 @@ describe('a board in a project that installs add-ons', () => {
 		expect(names.THEMES).toContain('misnamed')
 		expect(values).toContain('fake')
 		expect(values).not.toContain('misnamed')
-		expect(defs.row_of('fake').name).toBe(run_board_theme_addon_fixture.ADDON.def.name)
+		expect(defs.row_of('fake').intro).toBe(run_board_theme_addon_fixture.ADDON.def.intro)
 		expect(defs.THEME_ALIASES.get('fake-alias')).toBe('fake')
 		expect(factory_of('fake')).toBeTypeOf('function')
+	})
+
+	it('names an add-on’s board by its display name, else its value, and reads the display as its value', async () => {
+		const { values, defs, display } = await board_in_project()
+
+		expect(display.board_name_of('scoped')).toBe('josh-shown')
+		expect(display.display_of('fake')).toBe('fake')
+		expect(defs.THEME_ALIASES.get('shown')).toBe('scoped')
+		expect(values).not.toContain('clash')
 	})
 
 	it('offers in the run:board and board:replay usage only the add-ons that loaded', async () => {

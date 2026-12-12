@@ -121,6 +121,9 @@ const PROBES = new Map<string, ThemeModule>([
 		'8',
 		{
 			name: 'MATRIX',
+			// The name kit gave MATRIX when the demo side was recorded; kit now names a theme by its
+			// value (`run-board-theme-display.ts` → `named`), which a probe has none of.
+			board: 'josh-trace',
 			colons: true,
 			colors: PROBE_COLORS,
 			background: (x, y, tick) =>

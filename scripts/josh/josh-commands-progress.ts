@@ -170,11 +170,11 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					names: [THEME_FLAG],
-					description: `draws a live board in a theme, each the work its board is named after: ${THEME_VALUES}. \`JOSH_BOARD_THEME=<value>\` sets it for every board (\`backlogrun\` too), \`--theme\` wins and refuses an unknown name; an unknown variable draws none; \`--chat\` and \`--every\` never take it.`,
+					description: `draws a live board in a theme, each by its development name: ${THEME_VALUES}. \`JOSH_BOARD_THEME=<value>\` sets it for every board (\`backlogrun\` too), \`--theme\` wins and refuses an unknown name; an unknown variable draws none; \`--chat\` and \`--every\` never take it.`,
 				},
 				{
 					names: ['--theme <alias>'],
-					description: `read as the value it names: ${THEME_ALIAS_TEXT}.`,
+					description: `read as the value it names, a display name (shown in demo mode's menu and the header, \`josh-<display>\`) or an alias: ${THEME_ALIAS_TEXT}.`,
 				},
 				{
 					names: [THEME_FLAG],
@@ -371,6 +371,30 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			examples: [
 				{ arguments: `<demo.mjs> ${FLUX_THEME}`, note: 'cell by cell' },
 				{ arguments: `<demo.mjs> ${TRACE_THEME} --loose`, note: 'glyph and color sets' },
+			],
+		},
+	},
+	'board:loop-repeat': {
+		script: 'scripts/run/board/sound/run-board-sound-loop-repeat-cli.ts',
+		description:
+			'Measure a looped sound on a WAV clip: how far it repeats one loop later, or its tail’s levels and decay time',
+		category: 'AI tools',
+		reference: [
+			'<clip.wav> [--band <low_hz>:<high_hz>] (--at <ms> --from <ms> --to <ms> [--stretch <share>] | --end <ms> --after <ms,ms,…>)',
+			'automation',
+			['none'],
+		],
+		is_read_only: true,
+		usage: {
+			examples: [
+				{
+					arguments: '<clip.wav> --band 3300:4500 --at 500 --from 45 --to 110 --stretch=-0.004',
+					note: 'the repeat one loop after 500 ms; a negative stretch takes `=`',
+				},
+				{
+					arguments: '<clip.wav> --band 3300:4500 --end 2200 --after 30,100,200',
+					note: 'the tail after 2200 ms and its decay time',
+				},
 			],
 		},
 	},
