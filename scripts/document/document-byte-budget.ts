@@ -86,7 +86,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// judging, slots and reporting here, measuring and building in the fit file. The check file
 	// crossed the 8192 block with the lessons from ear reviews (2026-12-10).
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound-check.md', bytes: 12_288 },
-	{ path: '.claude-theme/skills/board-theme-author/theme-sound-fit.md', bytes: 12_288 },
+	// The fit file crossed the 12288 block with the strong-room checks and the ratio pass criteria
+	// (2026-12-12, approved by the user).
+	{ path: '.claude-theme/skills/board-theme-author/theme-sound-fit.md', bytes: 16_384 },
 	// The pre-hand-back checklist and the report table split out of theme-sound-check.md (2026-12-10).
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound-report.md', bytes: 8192 },
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
