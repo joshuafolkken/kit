@@ -22,8 +22,9 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // resampled once to the output rate. A voice may play the chip's one noise generator instead of its
 // sample (`NoiseClock`). A chip note's sample may instead be stored as PCM, the coding step bypassed
 // (`Coding`). A PS2 cue plays on the PS2's SPU2, the same voices clocked at 48 kHz (`SPU2_RATE`): its
-// pitch register's 0x1000 is 48 000 Hz and its output needs no resampling. Not yet modelled: reverb,
-// pitch modulation, sweep volume, the ADSR's register steps.
+// pitch register's 0x1000 is 48 000 Hz and its output needs no resampling. The reverb unit is a module
+// of its own, run on a cue's mix (`run-board-sound-codec-spu-reverb.ts`). Not yet modelled: pitch
+// modulation, sweep volume, the ADSR's register steps.
 
 // An ADPCM block: its prediction filter (0-4), its shift (0-12) and its 28 values (-8 to 7).
 interface Block {
@@ -608,6 +609,13 @@ function resampled(chip: Samples, rate = SPU_RATE): Samples {
 	return stepped(chip, rate / SAMPLE_RATE)
 }
 
+// `input` (at the output rate) at `rate`, a lower one: low-passed at `rate`'s half first, so nothing
+// over it folds back, then read every step of the two rates' ratio (the reverb's step down,
+// `run-board-sound-codec-spu-reverb.ts`).
+function downsampled(input: Samples, rate: number): Samples {
+	return stepped(low_passed(input, rate / TWICE), SAMPLE_RATE / rate)
+}
+
 // The bit the generator shifts in: its level's bits 15, 12, 11 and 10 xor'ed, xor 1.
 function parity(level: number): number {
 	/* eslint-disable no-bitwise -- the chip's noise generator is a bit register */
@@ -912,6 +920,7 @@ const run_board_sound_codec_spu = {
 	SPU_RATE,
 	chip_samples,
 	decode,
+	downsampled,
 	encode,
 	hz_of,
 	level_of,

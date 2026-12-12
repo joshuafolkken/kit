@@ -4,6 +4,7 @@ import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_codec_instruments, type SpuCue } from './run-board-sound-codec-instruments'
 import { run_board_sound_codec_psg } from './run-board-sound-codec-psg'
 import { run_board_sound_codec_spu, type Coding } from './run-board-sound-codec-spu'
+import { run_board_sound_codec_spu_reverb } from './run-board-sound-codec-spu-reverb'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
@@ -67,6 +68,12 @@ const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
+// SOUND 2's game over whine: the approved chip through the SPU's reverb at the Studio Large setting,
+// at this depth and with this long a tail after the chip ends, the closest of the SDK's settings to the
+// whine's end where the game plays it under a quiet stretch of its music (ZgMQYScXCRY 3.62 s,
+// H-SoN3Xkbt4 3.40 s; scratch fit `ow-rev/fit.ts`, 2026-12-12).
+const OVER_REVERB_DEPTH = 0.2
+const OVER_REVERB_TAIL_MS = 1000
 const OVER_CALL_PEAK = 0.064
 // The call's and the shot's starts after the whine (77.06 and 78.58 s against 73.70 s).
 const OVER_CALL_MS = 3360
@@ -116,12 +123,41 @@ function opening_cues(): Array<Cue> {
 	]
 }
 
-// The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine as the flare comes in,
-// the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s). Their levels keep the scene's,
-// each measured above the music just before it: the whine 4.0 dB and the call 10.8 dB under the shot.
-function over_cues(): Array<Cue> {
+// The game over's whine of sound variant `variant`: SOUND 2's the approved chip with the SPU's reverb
+// (`run-board-sound-codec-spu-reverb.ts`) added, in one layer at the whine's peak; every other's the
+// approved chip alone.
+function over_whine(variant: string): Sound {
+	const dry = spu('OVER_WHINE', OVER_WHINE_PEAK)
+
+	if (variant !== SECOND_VARIANT) return dry
+
+	const { STUDIO_LARGE, with_reverb } = run_board_sound_codec_spu_reverb
+
+	return {
+		peak: OVER_WHINE_PEAK,
+		layers: [
+			[
+				{
+					samples: () =>
+						with_reverb(
+							run_board_sound_voice.sound_samples(dry),
+							STUDIO_LARGE,
+							OVER_REVERB_DEPTH,
+							OVER_REVERB_TAIL_MS,
+						),
+				},
+			],
+		],
+	}
+}
+
+// The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine (of sound variant
+// `variant`) as the flare comes in, the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s).
+// Their levels keep the scene's, each measured above the music just before it: the whine 4.0 dB and the
+// call 10.8 dB under the shot.
+function over_cues(variant: string): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: spu('OVER_WHINE', OVER_WHINE_PEAK) },
+		{ at_ms: 0, sound: over_whine(variant) },
 		{ at_ms: OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
 		{ at_ms: OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
 	]
@@ -181,8 +217,8 @@ function row_of(): Palette['row'] {
 
 // The codec palette named `name`: the PROGRESS's end the codec closing with its top (`CLOSE_TOP`); the
 // board appearing on the codec's whine, an OPENING cue at the sweep rather than a last sound ending
-// with the OPENING; the ENDING silent after its cues.
-function codec_palette(name: string): Palette {
+// with the OPENING; the ENDING silent after its cues, its whine of sound variant `variant`.
+function codec_palette(name: string, variant: string): Palette {
 	return {
 		name,
 		notice: notice_of(),
@@ -192,20 +228,21 @@ function codec_palette(name: string): Palette {
 		appear: SILENT,
 		vanish: SILENT,
 		opening_cues: opening_cues(),
-		ending_cues: over_cues(),
+		ending_cues: over_cues(variant),
 		part_bed: QUIET,
 	}
 }
 
 // The sound demo's sounds (`run-board-theme-sound-demo.ts`) of the parts' cues, each at the level its
-// first cue plays it: the OPENING's, the ENDING's, the call's ring named CALL as the user names it.
-function part_sounds(): Array<readonly [string, () => Sound]> {
+// first cue plays it: the OPENING's, the ENDING's (its whine of sound variant `variant`), the call's
+// ring named CALL as the user names it.
+function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	return [
 		['HISS', () => spu('HISS', HISS_PEAK)],
 		['BANG', () => spu('BANG', OVER_BANG_PEAK)],
 		['SELECT', () => spu('SELECT', CALL_PEAK)],
 		['WHINE', () => spu('WHINE', WHINE_PEAK)],
-		['OVER_WHINE', () => spu('OVER_WHINE', OVER_WHINE_PEAK)],
+		['OVER_WHINE', () => over_whine(variant)],
 		['CALL', () => spu('CALL', CALL_PEAK)],
 		['CONFIRM_ON', () => spu('CONFIRM_ON', CONFIRM_PEAK)],
 		['CONFIRM', () => spu('CONFIRM', CONFIRM_PEAK)],
@@ -247,28 +284,29 @@ const SOUND_ORDER = [
 
 // The sounds of sound variant `variant`'s palette.
 function sounds_of(variant: string): ReadonlyMap<string, () => Sound> {
-	const sounds = new Map([...part_sounds(), ...event_sounds(variant)])
+	const sounds = new Map([...part_sounds(variant), ...event_sounds(variant)])
 
 	return new Map(SOUND_ORDER.map((name) => [name, sounds.get(name) ?? (() => SILENT)]))
 }
 
 // The codec palette of sound variant `variant`, with the sound demo's sounds.
 function demo_palette(name: string, variant: string): Palette {
-	return { ...codec_palette(name), sounds: sounds_of(variant) }
+	return { ...codec_palette(name, variant), sounds: sounds_of(variant) }
 }
 
 const CODEC = demo_palette('codec', FIRST_VARIANT)
 
-// The candidates, its tracks WAVs of their own by its name: no cue waiting for the user's ear now, so
-// every cue as SOUND 1 plays it.
+// The candidates, its tracks WAVs of their own by its name: the game over's whine with the SPU's reverb
+// after it, waiting for the user's ear; every other cue as SOUND 1 plays it.
 const CANDIDATE = demo_palette('codec-2', SECOND_VARIANT)
 
-// The experiments: no cue tried now, so every cue as SOUND 1 plays it, its own tick.
+// The experiments: no cue tried now, so every cue as SOUND 1 plays it (the game over's whine too), its
+// own tick.
 const EXPERIMENT = demo_palette('codec-3', THIRD_VARIANT)
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
-// (`run-board-sound-codec-variant.ts`): SOUND 2 the candidates, SOUND 3 the experiments against them,
-// for comparing with SOUND 2 by ear.
+// (`run-board-sound-codec-variant.ts`): SOUND 2 the candidates, SOUND 3 the experiments, each compared
+// with SOUND 1 by ear.
 const CODEC_VARIANTS: Readonly<Record<string, Palette>> = {
 	[SECOND_VARIANT]: CANDIDATE,
 	[THIRD_VARIANT]: EXPERIMENT,
