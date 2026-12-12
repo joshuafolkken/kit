@@ -77,3 +77,6 @@ is built in kit directly; kit's layout places it.
 - Handing `pnpm josh run:board --serve <port>` → it needs the work tree's own built bundle; quote
   `pnpm josh worktree:seed`'s last line (`.claude/agents/producer.md`), with the terminal board's
   command (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
+- Handing the user a `run:board` command to listen to or try a theme → no `--serve`: it does not
+  start right that way (the user's report). The block it goes in:
+  `prompts/collaboration-workflow/principles.md` → "concise-reply".
