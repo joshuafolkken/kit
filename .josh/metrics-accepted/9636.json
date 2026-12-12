@@ -1,0 +1,7 @@
+{
+	"reason": "scripts.code_lines +8: is_single_file_search and is_counted_search narrow the investigation guard so single-file searches are not counted",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 51
+	}
+}

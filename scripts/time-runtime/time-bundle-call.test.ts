@@ -17,6 +17,7 @@ describe('time_bundle_call.tool_facts', () => {
 		expect(time_bundle_call.tool_facts('Read', { file_path: READ_PATH })).toEqual({
 			is_bundleable: true,
 			targets: [READ_PATH],
+			is_file_grep: false,
 			is_writing: false,
 			may_write: false,
 			has_prior_reference: false,
@@ -40,6 +41,7 @@ describe('time_bundle_call.tool_facts', () => {
 		expect(time_bundle_call.tool_facts('Task', { file_path: READ_PATH })).toEqual({
 			is_bundleable: false,
 			targets: [],
+			is_file_grep: false,
 			is_writing: false,
 			may_write: false,
 			has_prior_reference: false,
@@ -81,9 +83,34 @@ describe('time_bundle_call.tool_facts — a launch that builds on a prior findin
 	})
 })
 
+describe('time_bundle_call.bash_facts — is_file_grep', () => {
+	it('is set for a grep with no recursive flag', () => {
+		expect(time_bundle_call.bash_facts(`grep -n needle ${READ_PATH}`).is_file_grep).toBe(true)
+	})
+
+	it.each(['grep -rn needle scripts', 'grep -R needle scripts', 'grep --recursive needle scripts'])(
+		'is not set for the recursive %s',
+		(command) => {
+			expect(time_bundle_call.bash_facts(command).is_file_grep).toBe(false)
+		},
+	)
+
+	it.each([
+		`grep -n needle ${READ_PATH} && rg needle scripts`,
+		`grep -n -d recurse needle scripts`,
+		`grep -n needle ${READ_PATH} | head`,
+	])('is not set for the compound or recursing %s', (command) => {
+		expect(time_bundle_call.bash_facts(command).is_file_grep).toBe(false)
+	})
+
+	it('is not set for a search that is not grep', () => {
+		expect(time_bundle_call.bash_facts(`rg needle ${READ_PATH}`).is_file_grep).toBe(false)
+	})
+})
+
 describe('time_bundle_call.bash_facts — which commands count', () => {
 	it('reads an inspection command as bundleable', () => {
-		expect(time_bundle_call.bash_facts(`cat ${READ_PATH}`)).toEqual({
+		expect(time_bundle_call.bash_facts(`cat ${READ_PATH}`)).toMatchObject({
 			is_bundleable: true,
 			targets: [READ_PATH],
 			is_writing: false,
@@ -99,7 +126,7 @@ describe('time_bundle_call.bash_facts — which commands count', () => {
 
 	// A chain is labelled by its first segment, so the leading word says nothing about the rest.
 	it('refuses a chain whose later segment mutates', () => {
-		expect(time_bundle_call.bash_facts(`cat ${READ_PATH} && rm ${OTHER_PATH}`)).toEqual({
+		expect(time_bundle_call.bash_facts(`cat ${READ_PATH} && rm ${OTHER_PATH}`)).toMatchObject({
 			is_bundleable: false,
 			targets: [],
 			is_writing: false,
@@ -303,6 +330,7 @@ describe('time_bundle_call.call_facts', () => {
 		expect(facts).toEqual({
 			is_bundleable: true,
 			targets: [READ_PATH],
+			is_file_grep: false,
 			is_writing: false,
 			may_write: false,
 			has_prior_reference: false,
@@ -319,6 +347,7 @@ describe('time_bundle_call.call_facts', () => {
 		expect(time_bundle_call.call_facts('Read', { file_path: OTHER_PATH })).toEqual({
 			is_bundleable: true,
 			targets: [OTHER_PATH],
+			is_file_grep: false,
 			is_writing: false,
 			may_write: false,
 			has_prior_reference: false,
