@@ -290,7 +290,7 @@ describe('the unit environment pins theme add-on discovery', () => {
 	})
 
 	it('finds no add-on in a test process', () => {
-		expect(run_board_theme_addon_find.find([]).kept).toStrictEqual([])
+		expect(run_board_theme_addon_find.find(new Map()).kept).toStrictEqual([])
 	})
 })
 

@@ -55,16 +55,6 @@ function ordered(values: readonly [Theme, ...Array<Theme>]): readonly [Theme, ..
 	return [first, ...rest]
 }
 
-// The installed add-on packages, split against kit's own values.
-const FOUND = run_board_theme_addon_find.find(KIT_THEMES)
-
-// Every theme value in the demo key order (`ordered`): kit's own and each installed add-on package's,
-// read off its package name alone.
-const THEMES: readonly [Theme, ...Array<Theme>] = ordered([
-	...KIT_THEMES,
-	...FOUND.kept.map(({ value }) => value),
-])
-
 // Issue 4-2: the works' full titles and short names a theme is also launched by, each read as the value
 // it names; the board holds only the values. An installed add-on's aliases take effect once it loads
 // (`run-board-theme-defs.ts` → `THEME_ALIASES`).
@@ -86,9 +76,27 @@ const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	['shd', 'isac'],
 ])
 
+// joshuafolkken/kit#9621: every name kit holds — each theme value and each alias — to the theme value
+// it names, so an add-on whose value is one of them is left out, and warned of, whichever it is.
+const KIT_NAMES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
+	...KIT_THEMES.map((value): [string, Theme] => [value, value]),
+	...THEME_ALIASES,
+])
+
+// The installed add-on packages, split against kit's own names.
+const FOUND = run_board_theme_addon_find.find(KIT_NAMES)
+
+// Every theme value in the demo key order (`ordered`): kit's own and each installed add-on package's,
+// read off its package name alone.
+const THEMES: readonly [Theme, ...Array<Theme>] = ordered([
+	...KIT_THEMES,
+	...FOUND.kept.map(({ value }) => value),
+])
+
 const run_board_theme_names = {
 	BUILT_IN_THEMES,
 	FOUND,
+	KIT_NAMES,
 	KIT_THEMES,
 	THEMES,
 	THEME_ALIASES,
