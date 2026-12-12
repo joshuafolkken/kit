@@ -1,16 +1,16 @@
 # Split a theme into children
 
 Read from `SKILL.md` → "5. File the Issue once the user decides" when the user has decided a look
-built in a work tree and asks to file the theme. Its effects are functions that take the board and
+built in its add-on repository and asks to file the theme. Its effects are functions that take the board and
 the tick and draw; that shape is the split. Each child takes those functions in unchanged in shape
 and places them by kit's layout ([wiring](theme-wiring.md)).
 
 ## First: one seam child
 
 - One child builds every socket the effects plug into, and merges before any effect child starts:
-  - the theme's row in `THEME_DEFS` with every field (`name`, `intro`, `typing`, `typed_end`,
-    `score`) and its alias row;
-  - the theme's module in the registry, with its parts and `lasts`;
+  - the package's `ADDON` export with every `def` field and its `aliases`
+    ([authoring](../../../docs/board-theme-authoring.md) → "Export `ADDON`");
+  - the theme's `factory`, with its parts and `lasts`;
   - the colors;
   - the sound palette ([sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md));
   - the signal each effect reads from the board;
@@ -23,7 +23,7 @@ and places them by kit's layout ([wiring](theme-wiring.md)).
 ## Second: effect children in parallel
 
 - One child per effect. It touches its own files and tests only, never a shared file
-  (`run-board-theme-defs.ts` and the other files the seam child wrote).
+  (the `ADDON` export and the other files the seam child wrote).
 - Each effect child keeps the budget test green with its effect drawing.
 - Declare no dependency between effect children.
 - Each effect child waits on the seam child only. Create the epic with one chain and one reason per

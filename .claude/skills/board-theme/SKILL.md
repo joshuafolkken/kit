@@ -1,14 +1,14 @@
 ---
 name: board-theme
-description: Show a `run:board` look change on the live board's demo mode or as a printf; build themes and effects directly in kit from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look — and before proposing or changing how `run:board` is served to a remote client.
+description: Show a `run:board` look change on the live board's demo mode or as a printf; build add-on themes from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look — and before proposing or changing how `run:board` is served to a remote client.
 ---
 
 # Show and build run:board looks
 
-Kit-only. A theme is a value (and its aliases) in `scripts/run/board/theme/run-board-theme-names.ts`
-(`THEMES`, `THEME_ALIASES`), a row in `run-board-theme-defs.ts` (`THEME_DEFS`: board name,
-opening line, typing voice, typed end, sound score) and a module the theme host draws
-(`run-board-theme-registry.ts`, `run-board-theme-<value>-*.ts`).
+A theme is an add-on package `@joshuafolkken/josh-theme-<name>` in its own repository, made with
+`pnpm josh theme:new <name>`. kit holds only the theme host, the layout and the motion check. Writing
+and publishing one: [`docs/board-theme-authoring.md`](../../../docs/board-theme-authoring.md) — the
+single source; this skill copies none of it.
 
 Steps 0, 1, 2 and 4 → the `josh-theme` plugin's [author skill](../../../.claude-theme/skills/board-theme-author/SKILL.md), plus the lines below.
 
@@ -24,7 +24,7 @@ Steps 0, 1, 2 and 4 → the `josh-theme` plugin's [author skill](../../../.claud
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
 | [Serving](serve-design.md) | Serving the board to a remote client (browser, app) |
 
-The order: the theme is built directly in kit → the live board's demo mode shows it (`/`, the theme's
+The order: the theme is built in its own repository → the live board's demo mode shows it (`/`, the theme's
 key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No throwaway JS demo.
 
 ## 0. Show the change
@@ -40,7 +40,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 - The study stage is stricter than `principles.md` → "reproduce-first".
 
-## 3. Build it in kit
+## 3. Build it in the add-on repository
 
 - A no-filing request → the `producer`: one request starts it; requests arriving while it builds go
   to the same unit, taken in turn; the work is kept on a working branch
@@ -50,17 +50,18 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   the ground look, and build. The user reviews the result, not a menu of options.
 - Time, motion, periods and paces: [motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md).
 - Name each part's source in its code comment: [from video](../../../.claude-theme/skills/board-theme-author/theme-video.md) → "Catalogue".
-- Place every part by kit's layout and check it on real bases: [wiring](theme-wiring.md).
+- Start from `pnpm josh theme:new <name>`; place every part by kit's layout and check it on real
+  bases: [wiring](theme-wiring.md).
 - Sound: decide it by waveform values ([sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md)).
 
 ## 4. Show it
 
 - Every reply: the one view command alone in its code block, no trailing comment —
-  `cd <work tree> && pnpm josh run:board --theme <value>`; then `/`, the theme's key and
-  `s` `a` `d` `w` `q` `e`.
-- The view command names the work tree holding the latest commit → the reply says when it changed
+  `cd <theme repository> && pnpm build && pnpm josh run:board --theme <name>`; then `/`, the theme's
+  key and `s` `a` `d` `w` `q` `e`.
+- The view command names the repository holding the latest commit → the reply says when it changed
   from the last command given (the user's rule, 2026-12-07). A work tree's run and its served board:
-  [wiring](theme-wiring.md) → "Viewing from a work tree".
+  [wiring](theme-wiring.md) → "Viewing the add-on".
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how
@@ -72,14 +73,14 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 ## 5. File the Issue once the user decides
 
 - Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
-  the theme as it then is: an homage with the user's own design. Scope: the finished branch taken
-  in unchanged, a PR and the merge (`prompts/collaboration-workflow/no-filing.md` →
+  the theme as it then is: an homage with the user's own design. Scope: the theme repository's
+  finished branch taken in unchanged, a PR and the merge (`prompts/collaboration-workflow/no-filing.md` →
   "finish").
 - Two cases:
   - The look exists only as a description or a demo, and a lane will build it → the bullets from
     "The brief carries the decided numbers" to "leaves the existing themes' look unchanged" and
     "Split into children" apply.
-  - The theme is built and decided on a work branch (`wip/<name>`) → the Issue only lands that
+  - The theme is built and decided on a branch of its repository → the Issue only lands that
     branch: "Landing" below applies, and those detailed-body bullets (functions to read, color
     assignment, rejected variants, numbers) are not written.
 - Landing — the body is short and holds only:
@@ -121,6 +122,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   look unchanged** (#8376).
 - A look approved or changed → record its golden replay in that PR: `docs/josh-commands-board.md` →
   "`josh board:compare`".
+- Publishing and releasing the package → [`docs/board-theme-authoring.md`](../../../docs/board-theme-authoring.md).
 - Before a theme PR opens → `pnpm josh test:related scripts/run/board/run-board-motion-*x*.test.ts`
   passes (mandatory; the per-frame motion check over every theme, size and scene).
 - Split into children: a seam child, then parallel effect children ([split](theme-split.md)); each
@@ -157,7 +159,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 ## Examples
 
-Built from a JS demo, before themes were built in kit directly:
+Built from a JS demo, before themes were add-on packages:
 
 - trace: epic #8357; demo code in its children's comments, #8352–#8370.
 - wopr typing effect: epic #8377 (#8375, #8376); demo code:
