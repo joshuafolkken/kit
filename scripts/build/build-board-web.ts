@@ -88,8 +88,7 @@ const NODE_PREFIX = 'node:'
 // add-on loader, whose top-level await the bundle's `iife` format does not hold, and finder, which reads
 // the consumer's package.json from disk.
 // esbuild compiles a plugin filter as a Go regexp, which rejects the `u` flag.
-const SPECIFIER =
-	'^(node:|(?:\\.{1,2}|#scripts)/(?:[\\w.-]+/)*run-board-(sound-store|sound-player|theme-addon-load|theme-addon-find)$)'
+const SPECIFIER = String.raw`^(node:|(?:\.{1,2}|#scripts)/(?:[\w.-]+/)*run-board-(sound-store|sound-player|theme-addon-load|theme-addon-find)$)`
 // eslint-disable-next-line require-unicode-regexp
 const BOUNDARY = new RegExp(SPECIFIER)
 // The define the browser's sound store reads the sources' digest by (`run-board-web-sound-store.ts`):

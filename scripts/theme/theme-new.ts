@@ -25,7 +25,8 @@ const SETTINGS_FILE = path.join('.claude', 'settings.json')
 const ARGV_OFFSET = 2
 const USAGE = 'usage: josh theme:new <name> [--kit <spec | tarball | directory>]'
 
-// The range a theme made against this kit accepts: this minor onwards within its major.
+// The range a theme made against this kit accepts: this minor and every later release, open-ended across
+// majors.
 function kit_range(version: string): string {
 	const [, major = '1', minor = '0'] = /^(\d+)\.(\d+)/u.exec(version) ?? []
 

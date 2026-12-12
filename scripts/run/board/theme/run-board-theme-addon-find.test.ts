@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 
 // The theme add-on packages a project installs, found by their names in its package.json alone, then the
@@ -111,6 +111,28 @@ describe('run_board_theme_addon_find.find', () => {
 		mkdirSync(root)
 
 		expect(find(KIT, root)).toStrictEqual({ root, kept: [], skipped: [] })
+	})
+})
+
+// joshuafolkken/kit#9615: a blank JOSH_BOARD_THEME_ROOT, as `.env.example` ships it, is no value, and a
+// relative one is read against the working directory, never handed on as given.
+describe('run_board_theme_addon_find.find under JOSH_BOARD_THEME_ROOT', () => {
+	afterEach(() => {
+		vi.unstubAllEnvs()
+	})
+
+	it('takes a blank value as none, finding the nearest project up from the working directory', () => {
+		vi.stubEnv(run_board_theme_addon_find.ROOT_ENV, '')
+
+		expect(find(KIT).root).toBe(nearest_root(process.cwd()))
+	})
+
+	it('reads a relative value against the working directory', () => {
+		const relative = 'no-such-project'
+
+		vi.stubEnv(run_board_theme_addon_find.ROOT_ENV, relative)
+
+		expect(find(KIT).root).toBe(path.resolve(relative))
 	})
 })
 

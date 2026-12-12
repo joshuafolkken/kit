@@ -49,8 +49,13 @@ function nearest_root(from: string): string | undefined {
 	return parent === from ? undefined : nearest_root(parent)
 }
 
+// The directory `JOSH_BOARD_THEME_ROOT` names, read against the working directory so the loader's
+// `createRequire` takes it; a blank value is no value (`docs/environment-variables.md`), so the nearest
+// project up from the working directory then.
 function root_of(): string | undefined {
-	return process.env[ROOT_ENV] ?? nearest_root(process.cwd())
+	const given = process.env[ROOT_ENV] ?? ''
+
+	return given === '' ? nearest_root(process.cwd()) : path.resolve(given)
 }
 
 function is_record(value: unknown): value is Readonly<Record<string, unknown>> {
