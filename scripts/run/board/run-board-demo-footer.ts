@@ -7,10 +7,12 @@ import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
+import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-variant'
 import type { DemoKey } from './theme/host/run-board-theme-host-sample'
 import type { ThemeTimeline } from './theme/host/run-board-theme-host-types'
 import { run_board_theme_defs } from './theme/run-board-theme-defs'
 import type { ThemeRun, ThemeValue } from './theme/run-board-theme-run'
+import { run_board_theme_sound_demo } from './theme/run-board-theme-sound-demo'
 
 // The footer a live board ends on in demo mode, in place of the legend and the footer under it: a
 // selector of the works and what plays on them, with the live board's keys. Under a blank row, one row names the work picked and
@@ -22,6 +24,7 @@ import type { ThemeRun, ThemeValue } from './theme/run-board-theme-run'
 // however short the pane (`run-board-pinned-footer.ts`).
 
 const {
+	ARROW,
 	CEILING_KEY,
 	CEILING_NAME,
 	DEMO_KEY,
@@ -29,10 +32,14 @@ const {
 	PART_OF_KEY,
 	SMOOTH_KEY,
 	SMOOTH_NAME,
+	SOUND_KEY,
+	SOUND_NAME,
 	THEME_KEYS,
 	effect_name,
+	key_label,
 	keyed,
 } = run_board_demo_keys
+const { VARIANT_THEME, variant } = run_board_sound_codec_variant
 const { MAX_FPS, max_fps } = run_board_frame_pace
 const { ceiling_stops } = run_board_demo_switches
 const { THEME_VALUES } = run_board_theme_defs
@@ -66,17 +73,21 @@ function name_of(value: ThemeValue): string {
 // The works a digit picks: the first keys row holds them, the letters' works start the second.
 const DIGIT_COUNT = 10
 
+// A key and what it does, the key in capitals as every footer names it (`run-board-demo-keys.ts` →
+// `key_label`).
+function key_item(key: string, name: string): string {
+	return `${key_label(key)} ${name}`
+}
+
 // A work's key and name: the key of its place among the values, a letter in capitals; none past the
 // last key.
 function theme_item(value: ThemeValue): string {
-	const key = THEME_KEYS.charAt(THEME_VALUES.indexOf(value)).toUpperCase()
-
-	return `${key} ${name_of(value)}`
+	return key_item(THEME_KEYS.charAt(THEME_VALUES.indexOf(value)), name_of(value))
 }
 
 // A play key and the name of what it plays.
 function play_item(key: string): string {
-	return `${key} ${effect_name(key) ?? ''}`
+	return key_item(key, effect_name(key) ?? '')
 }
 
 // Each event's and each part's key and name.
@@ -91,12 +102,27 @@ const PART_ITEMS = new Map(
 // pick it).
 const THEME_ITEMS = keyed(THEME_VALUES).map((value) => theme_item(value))
 // The smoothness switch, lit while it is on.
-const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
+const SMOOTH_ITEM = key_item(SMOOTH_KEY, SMOOTH_NAME)
 
-// The frame ceiling's key and every stop it steps through, in order (`c FPS 125 60 20`); the one in
-// force is lit (`ceiling_lit`).
-const CEILING_LEAD = `${CEILING_KEY} ${CEILING_NAME}`
-const CEILING_ITEM = [CEILING_LEAD, ...ceiling_stops().map(String)].join(' ')
+// A switch that steps through stops: its key and name, and every stop, in order; its item names them
+// all (`c FPS 125 60 20`), the one in force lit (`stop_lit`).
+interface Stepped {
+	lead: string
+	stops: ReadonlyArray<string>
+}
+
+function stepped_item({ lead, stops }: Stepped): string {
+	return [lead, ...stops].join(' ')
+}
+
+// The frame ceiling's stops; the codec's sound demo's key (`run-board-theme-sound-demo.ts`).
+const CEILING: Stepped = {
+	lead: key_item(CEILING_KEY, CEILING_NAME),
+	stops: ceiling_stops().map(String),
+}
+const CEILING_ITEM = stepped_item(CEILING)
+const SOUND_ITEM = key_item(SOUND_KEY, SOUND_NAME)
+const EXIT_ITEM = key_item(DEMO_KEY, EXIT_WORD)
 
 // A part of a keys row lit: `text`, right after `after` where that is said, else its first place.
 interface LitSpan {
@@ -104,21 +130,21 @@ interface LitSpan {
 	after?: string
 }
 
-// The stop in force lit within the ceiling's item, found right after the stops before it, so a stop
-// that is the start of another (`6`, `60`) is never taken for it; none where it is no stop.
-function ceiling_lit(fps: number): Array<LitSpan> {
-	const stops = ceiling_stops()
-	const at = stops.indexOf(fps)
+// The stop in force lit within a stepped switch's item, found right after the stops before it, so a
+// stop that is the start of another (`6`, `60`) is never taken for it; none where it is no stop.
+function stop_lit({ lead, stops }: Stepped, stop: string): Array<LitSpan> {
+	const at = stops.indexOf(stop)
 
 	if (at === -1) return []
 
-	return [{ text: String(fps), after: `${[CEILING_LEAD, ...stops.slice(0, at)].join(' ')} ` }]
+	return [{ text: stop, after: `${[lead, ...stops.slice(0, at)].join(' ')} ` }]
 }
 
 // Every key and what it does, in two groups, each starting a row of its own at every width: the works
 // a digit picks, then the works a letter picks, what a key plays — the events, the parts — the
-// switches, the frame ceiling's naming its stops, and the exit.
-function groups_of(): ReadonlyArray<ReadonlyArray<string>> {
+// switches, the frame ceiling's naming its stops, the codec's sound variants' where `has_sound`, and
+// the exit.
+function groups_of(has_sound: boolean): ReadonlyArray<ReadonlyArray<string>> {
 	return [
 		THEME_ITEMS.slice(0, DIGIT_COUNT),
 		[
@@ -127,7 +153,8 @@ function groups_of(): ReadonlyArray<ReadonlyArray<string>> {
 			...PART_ITEMS.values(),
 			SMOOTH_ITEM,
 			CEILING_ITEM,
-			`${DEMO_KEY} ${EXIT_WORD}`,
+			...(has_sound ? [SOUND_ITEM] : []),
+			EXIT_ITEM,
 		],
 	]
 }
@@ -223,14 +250,17 @@ function clickable(item: string): string {
 	return run_board_hit_mark.marked(item.charAt(0).toLowerCase(), item)
 }
 
-// The pane's width the keys wrap at, and whether a click is read off them.
+// The pane's width the keys wrap at, whether a click is read off them, and whether the sound variants'
+// key is named.
 interface FooterView {
 	columns: number
 	is_clickable: boolean
+	has_sound: boolean
 }
 
 function keys_rows(chosen: ReadonlyArray<LitSpan>, view: FooterView): Array<string> {
-	const rows = groups_of().flatMap((group) => wrapped(group, view.columns - LEAD.length))
+	const groups = groups_of(view.has_sound)
+	const rows = groups.flatMap((group) => wrapped(group, view.columns - LEAD.length))
 	const shown = view.is_clickable ? rows.map((row) => row.map((item) => clickable(item))) : rows
 
 	return shown.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
@@ -246,8 +276,32 @@ interface DemoShown {
 	// The frame ceiling in force (`run-board-frame-pace.ts` → `max_fps`); the configured one where it is
 	// not said.
 	fps?: number
+	// The codec's sound variant in force (`run-board-sound-codec-variant.ts`), on the codec alone, the
+	// one theme that has them; its key goes unnamed where it is not said.
+	sound?: string | undefined
 	// What demo mode's timeline shows on the board in no theme (`run-board-demo-typed.ts`).
 	samples?: DemoSamples | undefined
+	// The sound demo's sound and slot picked while it holds (`run-board-theme-sound-demo.ts`).
+	sound_demo?: SoundShown | undefined
+}
+
+interface SoundShown {
+	name: string
+	slot: string
+}
+
+// The sound and the slot picked while the run is in the sound demo.
+function sound_demo_of(run: DemoRun): SoundShown | undefined {
+	const sound = run.demo?.sound
+
+	if (sound?.is_on !== true) return undefined
+
+	return { name: run_board_theme_sound_demo.picked_name(sound), slot: variant() }
+}
+
+// The sound variant in force where the run shows the theme that has them.
+function sound_shown(value: ThemeValue): string | undefined {
+	return value === VARIANT_THEME ? variant() : undefined
 }
 
 // What the footer names, none outside demo mode.
@@ -257,15 +311,139 @@ function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	const effect = effect_item(run, run.demo)
 	const samples = run_board_demo_typed.samples_of(run)
 
-	return { value, effect, is_smooth, fps: max_fps(), samples }
+	const sound_demo = sound_demo_of(run)
+
+	return {
+		value,
+		effect,
+		is_smooth,
+		fps: max_fps(),
+		sound: sound_shown(value),
+		samples,
+		sound_demo,
+	}
 }
 
-// The spans lit beside the work and what plays: the smoothness switch while on, the frame ceiling's
-// stop in force.
+// The spans lit beside the work and what plays: the smoothness switch while on, and the frame
+// ceiling's stop in force.
 function switches_lit(shown: DemoShown): Array<LitSpan> {
 	const smooth = shown.is_smooth === true ? [SMOOTH_ITEM] : []
 
-	return [...smooth.map((text) => ({ text })), ...ceiling_lit(shown.fps ?? MAX_FPS)]
+	return [...smooth.map((text) => ({ text })), ...stop_lit(CEILING, String(shown.fps ?? MAX_FPS))]
+}
+
+// A key as typed shown as the footers name it: Space by its name.
+const PLAY_KEY = ' '
+
+function label_of(key: string): string {
+	return key_label(key === PLAY_KEY ? 'space' : key)
+}
+
+// Several keys that do one thing and what they do (`R F SOUND`), each key marked with itself where a
+// click is read, so a click on a key types it.
+type KeysItem = readonly [ReadonlyArray<string>, string]
+
+function keys_item([keys, name]: KeysItem, is_clickable: boolean): string {
+	const labels = keys.map((key) =>
+		is_clickable ? run_board_hit_mark.marked(key, label_of(key)) : label_of(key),
+	)
+
+	return `${labels.join(' ')} ${name}`
+}
+
+// The sound demo's keys but the sounds' and the slots' own, as its last rows name them: demo mode's
+// play keys, its steps, its play, back to demo mode and the exit — as shown, and as marked for a click.
+const { BACK_KEY, NEXT_KEY, PREVIOUS_KEY } = run_board_theme_sound_demo
+const SOUND_DEMO_KEYS: ReadonlyArray<KeysItem> = [
+	[[...EVENT_OF_KEY.keys(), ...PART_OF_KEY.keys()], 'FX'],
+	[[NEXT_KEY, PREVIOUS_KEY], 'SOUND'],
+	[[ARROW.up, ARROW.down], 'SLOT'],
+	[[PLAY_KEY], 'PLAY'],
+	[[BACK_KEY], 'DEMO'],
+	[[DEMO_KEY], EXIT_WORD],
+]
+const SOUND_DEMO_ITEMS = SOUND_DEMO_KEYS.map((item) => keys_item(item, false))
+const CLICKED_KEYS: ReadonlyMap<string, string> = new Map(
+	SOUND_DEMO_KEYS.map((item) => [keys_item(item, false), keys_item(item, true)]),
+)
+
+// A slot as its row names it: its key and its name (`1 S1`).
+function slot_item(slot: string): string {
+	return `${slot} S${slot}`
+}
+
+const SLOT_ITEMS = run_board_theme_sound_demo.SLOTS.map((slot) => slot_item(slot))
+
+// An item as a row shows it: as named, or marked with the key a click on it types.
+type Shown = (item: string) => string
+
+function as_named(item: string): string {
+	return item
+}
+
+// A sound's name marked with its own key, so a click on it picks it and plays it.
+function sound_marked(name: string): string {
+	const key = run_board_theme_sound_demo.pick_key(name)
+
+	return key === undefined ? name : run_board_hit_mark.marked(key, name)
+}
+
+function keys_marked(item: string): string {
+	return CLICKED_KEYS.get(item) ?? item
+}
+
+// An item lit where it is `chosen`, else faint, shown as `shown` says.
+function picked_item(item: string, chosen: string | undefined, shown: Shown): string {
+	return item === chosen ? painted(GAUGE_SHADES.yellow, shown(item)) : dim(shown(item))
+}
+
+// Items in rows no wider than `room`, `chosen` lit and the rest faint, each shown as `shown` says.
+function picked_rows(
+	items: ReadonlyArray<string>,
+	chosen: string | undefined,
+	room: number,
+	shown: Shown,
+): Array<string> {
+	return wrapped(items, room).map((row) =>
+		row.map((item) => picked_item(item, chosen, shown)).join(dim(GAP)),
+	)
+}
+
+// How a click is read off the sound demo's rows: a sound's name picks it, a slot's its key, every
+// other key its own; none where no click is read.
+function sound_marks(is_clickable: boolean): readonly [Shown, Shown, Shown] {
+	return is_clickable ? [sound_marked, clickable, keys_marked] : [as_named, as_named, as_named]
+}
+
+// The sound demo's title: the sound and the slot picked. Where a click is read, a click on the sound
+// types the next sound's key and one on the slot the next slot's, so either picks the next one round
+// and plays it at once, as those keys do.
+function sound_title(sound: SoundShown, is_clickable: boolean): string {
+	const slot = `S${sound.slot}`
+	const name = is_clickable ? run_board_hit_mark.marked(NEXT_KEY, sound.name) : sound.name
+	const slot_text = is_clickable
+		? run_board_hit_mark.marked(run_board_theme_sound_demo.next_slot(sound.slot), slot)
+		: slot
+
+	return `${INDENT}${captioned(SOUND_ITEM)}${TITLE_GAP}${name}${TITLE_GAP}${slot_text}`
+}
+
+// The sound demo's rows: under a blank row its title — the sound and the slot picked — then every
+// sound with the one picked lit, every slot with the one picked lit, and its other keys.
+function sound_rows(sound: SoundShown, view: FooterView): Array<string> {
+	const { columns } = view
+	const room = columns - LEAD.length
+	const slot = slot_item(sound.slot)
+	const title = sound_title(sound, view.is_clickable)
+	const [names, slots, keys_shown] = sound_marks(view.is_clickable)
+	const rows = [
+		...picked_rows(run_board_theme_sound_demo.SOUND_NAMES, sound.name, room, names),
+		...picked_rows(SLOT_ITEMS, slot, room, slots),
+		...picked_rows(SOUND_DEMO_ITEMS, undefined, room, keys_shown),
+	]
+	const keys = rows.map((row, index) => `${dim(index === 0 ? LEAD : HANGING)}${row}`)
+
+	return ['', title, ...keys].map((row) => clipped(row, columns))
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
@@ -276,10 +454,13 @@ function rows_for(
 	is_clickable = false,
 ): Array<string> | undefined {
 	if (shown === undefined) return undefined
+	const view = { columns, is_clickable, has_sound: shown.sound !== undefined }
+
+	if (shown.sound_demo !== undefined) return sound_rows(shown.sound_demo, view)
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
 	const lit_items = [...chosen.map((text) => ({ text })), ...switches_lit(shown)]
-	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable })]
+	const rows = ['', title, ...keys_rows(lit_items, view)]
 
 	return rows.map((row) => clipped(row, columns))
 }

@@ -36,6 +36,8 @@ interface Voice {
 const SAMPLE_RATE = 48_000
 const MS_PER_SECOND = 1000
 const FADE_MS = 2
+// A typing press cut short dies away over this rather than stopping mid-wave.
+const RELEASE_MS = 8
 const HALF_CYCLE = 0.5
 const QUARTER_CYCLE = 0.25
 const TRIANGLE_SLOPE = 4
@@ -175,6 +177,23 @@ function pcm(samples: Samples, peak: number, top = loudest(samples)): Int16Array
 	return out
 }
 
+// `part` fitted to `ms`; where that cuts it, it dies away over its last `RELEASE_MS` rather than
+// stopping mid-wave.
+function released(part: Samples, ms: number): Samples {
+	const out = fitted(part, ms)
+	const count = Math.min(out.length, count_of(RELEASE_MS))
+
+	if (part.length <= out.length) return out
+
+	for (let index = 0; index < count; index += 1) {
+		const at = out.length - 1 - index
+
+		out[at] = (out[at] ?? 0) * (index / count)
+	}
+
+	return out
+}
+
 const run_board_sound_shape = {
 	SAMPLE_RATE,
 	fitted,
@@ -184,6 +203,7 @@ const run_board_sound_shape = {
 	mixed,
 	noise,
 	pcm,
+	released,
 	silence,
 	silence_of,
 	tone,
