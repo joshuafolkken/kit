@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 
@@ -15,7 +15,7 @@ function parse(text: string): Set<string> {
 
 function load(file: string = NOTIFIED_PATH): Set<string> {
 	try {
-		return existsSync(file) ? parse(readFileSync(file, 'utf8')) : new Set()
+		return parse(readFileSync(file, 'utf8'))
 	} catch {
 		return new Set()
 	}
