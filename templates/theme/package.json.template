@@ -3,6 +3,10 @@
 	"version": "0.1.0",
 	"description": "{{TITLE}} theme for kit's run:board",
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/{{OWNER}}/josh-theme-{{NAME}}.git"
+	},
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js"
@@ -12,6 +16,7 @@
 	],
 	"scripts": {
 		"build": "josh theme:build",
+		"prepack": "pnpm build",
 		"dev": "josh theme:build --watch",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run --exclude '.josh/**'"
