@@ -1,0 +1,7 @@
+{
+	"reason": "#9621 matches add-on values against kit's aliases: KIT_NAMES map and the alias reason in the finder",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 11
+	}
+}

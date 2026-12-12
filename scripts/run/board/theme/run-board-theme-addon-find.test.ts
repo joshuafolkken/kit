@@ -9,7 +9,11 @@ import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 
 const { addons_in, find, nearest_root, skipped_text } = run_board_theme_addon_find
 const create_directory = temporary_directory()
-const KIT = ['wopr', 'isac']
+const KIT: ReadonlyMap<string, string> = new Map([
+	['wopr', 'wopr'],
+	['isac', 'isac'],
+	['shd', 'isac'],
+])
 const ALPHA = 'josh-theme-alpha'
 const SCOPED_ALPHA = '@acme/josh-theme-alpha'
 const ROOT = '/project'
@@ -111,6 +115,22 @@ describe('run_board_theme_addon_find.find', () => {
 		mkdirSync(root)
 
 		expect(find(KIT, root)).toStrictEqual({ root, kept: [], skipped: [] })
+	})
+})
+
+// joshuafolkken/kit#9621: an add-on whose value is one of kit's aliases is left out like one whose value
+// is kit's own, its warning naming the alias and the theme it names.
+describe('run_board_theme_addon_find.find against kit’s aliases', () => {
+	it('leaves out a package whose value is kit’s alias, naming the alias and its theme', () => {
+		const root = project_of(
+			JSON.stringify({ dependencies: { 'josh-theme-shd': '1', [ALPHA]: '1' } }),
+		)
+		const { kept, skipped } = find(KIT, root)
+
+		expect(kept).toStrictEqual([{ package_name: ALPHA, value: 'alpha', root }])
+		expect(skipped.map((skip) => skipped_text(skip))).toStrictEqual([
+			'run:board: skipped theme add-on josh-theme-shd: the theme "shd" is kit\'s alias for "isac"',
+		])
 	})
 })
 

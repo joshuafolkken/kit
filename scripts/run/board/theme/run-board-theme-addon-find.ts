@@ -146,24 +146,35 @@ function distinct(found: ReadonlyArray<FoundAddon>): Array<FoundAddon> {
 	})
 }
 
-// Why `found` cannot take its value: kit's own theme, or a package found before it; none when it can.
-function taken_reason(
-	found: FoundAddon,
-	kit_values: ReadonlySet<string>,
-	earlier: ReadonlyMap<string, string>,
-): string | undefined {
-	if (kit_values.has(found.value)) return `the theme "${found.value}" is kit's own`
-	const first = earlier.get(found.value)
+// Why `value` is kit's: one of its own theme values, or an alias of one (joshuafolkken/kit#9621); none
+// when kit does not name it.
+function kit_reason(value: string, kit_names: ReadonlyMap<string, string>): string | undefined {
+	const theme = kit_names.get(value)
 
-	return first === undefined ? undefined : `the theme "${found.value}" is taken by ${first}`
+	if (theme === undefined) return undefined
+
+	return theme === value
+		? `the theme "${value}" is kit's own`
+		: `the theme "${value}" is kit's alias for "${theme}"`
 }
 
-// `found` split by value: kit's own themes win, then the first package found.
+// Why `found` cannot take its value: a name kit's, or a package found before it; none when it can.
+function taken_reason(
+	found: FoundAddon,
+	kit_names: ReadonlyMap<string, string>,
+	earlier: ReadonlyMap<string, string>,
+): string | undefined {
+	const first = earlier.get(found.value)
+	const taken = first === undefined ? undefined : `the theme "${found.value}" is taken by ${first}`
+
+	return kit_reason(found.value, kit_names) ?? taken
+}
+
+// `found` split by value: kit's own names win, then the first package found.
 function kept_of(
 	found: ReadonlyArray<FoundAddon>,
-	kit_values: ReadonlyArray<string>,
+	kit: ReadonlyMap<string, string>,
 ): Omit<FoundAddons, 'root'> {
-	const kit = new Set(kit_values)
 	const earlier = new Map<string, string>()
 	const kept: Array<FoundAddon> = []
 	const skipped: Array<SkippedAddon> = []
@@ -188,11 +199,11 @@ function addons_under(root: string): Array<FoundAddon> {
 }
 
 // The add-on packages of the project at `root` (by default the one found from the working directory),
-// split against kit's own theme values.
-function find(kit_values: ReadonlyArray<string>, root = root_of()): FoundAddons {
+// split against kit's own names: each theme value and alias, to the theme value it names.
+function find(kit_names: ReadonlyMap<string, string>, root = root_of()): FoundAddons {
 	const found = root === undefined ? [] : distinct(addons_under(root))
 
-	return { root, ...kept_of(found, kit_values) }
+	return { root, ...kept_of(found, kit_names) }
 }
 
 // The warning a package left out is told by.

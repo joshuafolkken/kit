@@ -16,7 +16,7 @@ import type { run_board_theme_registry } from './run-board-theme-registry'
 // value.
 
 const { ADDONS, load } = run_board_theme_addon_load
-const { KIT_THEMES } = run_board_theme_names
+const { KIT_NAMES, KIT_THEMES } = run_board_theme_names
 const { find: find_addons } = run_board_theme_addon_find
 // A load failure's message, which names the platform's resolver, cut to its first words.
 const LOAD_ERROR = /\((Cannot find)[^)]*\)$/u
@@ -32,6 +32,7 @@ const PACKAGES: ReadonlyArray<readonly [string, string | undefined]> = [
 	['josh-theme-misnamed', `export const ADDON = globalThis.${FIXTURE}('other')`],
 	['josh-theme-missing', undefined],
 	['josh-theme-wopr', `export const ADDON = globalThis.${FIXTURE}('wopr')`],
+	['josh-theme-mgs', `export const ADDON = globalThis.${FIXTURE}('mgs')`],
 	['@other/josh-theme-fake', `export const ADDON = globalThis.${FIXTURE}('fake')`],
 ]
 
@@ -80,7 +81,7 @@ describe('run_board_theme_addon_load.ADDONS', () => {
 // in the order the imports settle, so held as a set.
 async function loaded_from_project(): Promise<{ values: Array<string>; warned: Set<string> }> {
 	const warn = vi.spyOn(console, 'warn').mockReturnValue()
-	const addons = await load(find_addons(KIT_THEMES, ROOT))
+	const addons = await load(find_addons(KIT_NAMES, ROOT))
 
 	return {
 		values: addons.map(({ value }) => value),
@@ -124,6 +125,7 @@ describe('run_board_theme_addon_load.load from a project', () => {
 		expect(warned).toStrictEqual(
 			new Set([
 				`${skipped} josh-theme-wopr: the theme "wopr" is kit's own`,
+				`${skipped} josh-theme-mgs: the theme "mgs" is kit's alias for "codec"`,
 				`${skipped} @other/josh-theme-fake: the theme "fake" is taken by josh-theme-fake`,
 				`${skipped} josh-theme-broken: it exports no ADDON`,
 				`${skipped} josh-theme-future: api 2 is not supported (this kit reads api 1)`,
@@ -156,7 +158,7 @@ describe('run_board_theme_addon_load.load beside a project', () => {
 		writeFileSync(path.join(app, MANIFEST), '{}')
 		repository_beside(app, 'josh-theme-near', `export const ADDON = globalThis.${FIXTURE}('near')`)
 		repository_beside(app, 'josh-theme-bare', undefined)
-		const addons = await load(find_addons(KIT_THEMES, app))
+		const addons = await load(find_addons(KIT_NAMES, app))
 		const warned = warn.mock.calls.map(([text]) => String(text).replace(LOAD_ERROR, '($1…)'))
 
 		expect(addons.map(({ value }) => value)).toStrictEqual(['near'])
