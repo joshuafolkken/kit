@@ -1,0 +1,9 @@
+{
+	"reason": "concise-reply gains the one-line wait rule for delegated reports (#9638)",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 30,
+		"ai_cost.on_demand_bytes": 400,
+		"rules.lines": 1
+	}
+}

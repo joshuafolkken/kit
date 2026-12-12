@@ -43,6 +43,9 @@ const BURIED_NOTE =
 // joshuafolkken/kit#9004: the nothing-left close is false while work this session launched still runs.
 const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
+// joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out replies one line.
+const WAITING_OPENING =
+	'⛔ reply wait: a subagent this session delegated to has not returned yet, so this reply is one line saying what you wait for'
 
 function is_next(line: string): boolean {
 	return NEXT_LABEL.test(stop_decision.bare_line(line))
@@ -123,6 +126,18 @@ function is_premature(message: string, prompt: string | undefined, is_pending: b
 	)
 }
 
+// `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
+// The summary waits for every report, so a reply longer than one short line is sent back.
+function waiting_reason(
+	message: string,
+	prompt: string | undefined,
+	is_waiting: boolean,
+): string | undefined {
+	if (!is_waiting || !is_checked(message, prompt) || is_short_line(message.trim())) return undefined
+
+	return `${WAITING_OPENING}. The conclusion, table, corrections and next step go in one reply after every delegated report is back: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+}
+
 function close_form(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_CLOSE : EN_CLOSE
 }
@@ -179,13 +194,13 @@ function reason_of(
 const ROW: MeasuredRule = {
 	id: 'reply-close',
 	reason: REASON_OPENING,
-	stop_reasons: [PENDING_OPENING],
+	stop_reasons: [PENDING_OPENING, WAITING_OPENING],
 	about: {
 		title: 'Reply close',
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending. Blocks the stop',
+			'a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending, or a reply longer than one line of at most `QUIET_NOTICE_LIMIT` letters on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
 		quiet:
 			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
@@ -198,6 +213,7 @@ const reply_close = {
 	QUIET_NOTICE_LIMIT,
 	REASON_OPENING,
 	ROW,
+	WAITING_OPENING,
 	build_pending_reason,
 	build_reason,
 	close_note,
@@ -207,6 +223,7 @@ const reply_close = {
 	note_of,
 	pending_note,
 	reason_of,
+	waiting_reason,
 }
 
 export { reply_close }

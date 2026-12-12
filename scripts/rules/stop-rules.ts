@@ -331,9 +331,21 @@ function close_reason(context: StopContext): string | undefined {
 	return reply_close.reason_of(message, prompt, session_lang, is_work_pending(context))
 }
 
-// The rules that read the reply's prose: its language, then its length, then its close. The
-// loop-breaker lets a rewrite stop unchecked, so a language or length refusal asks for the close too.
+// joshuafolkken/kit#9638: a notice turn while a delegated subagent is still out replies one line, so
+// the summary comes once, after every report is back. An unattended session has no reader to spare.
+function waiting_reason(context: StopContext): string | undefined {
+	if (is_unattended(context)) return undefined
+	const is_waiting = context.notice_turn && context.agent_pending
+
+	return reply_close.waiting_reason(context.message, context.prompt, is_waiting)
+}
+
+// The rules that read the reply's prose: a reply while a delegated report is out, its language, its
+// length, then its close. The loop-breaker lets a rewrite stop unchecked, so a language or length
+// refusal asks for the close too; the one-line wait reply owes no close.
 function prose_reason(context: StopContext): string | undefined {
+	const waiting = waiting_reason(context)
+	if (waiting !== undefined) return waiting
 	const reason = language_reason(context) ?? concise_reason(context)
 	if (reason === undefined) return close_reason(context)
 	const { message, prompt, session_lang } = context
