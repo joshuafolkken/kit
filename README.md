@@ -27,7 +27,7 @@ Not "almost done" — tested, checked, finished.
 
 |                           | josh-kit | Copilot | Codex | Cursor | Claude Duet | Devin | Spec Kit |
 | ------------------------- | -------- | ------- | ----- | ------ | ----------- | ----- | -------- |
-| Plan in chat              | ✅       | △       | △     | △      | △           | ✅    | ✅       |
+| Chat → ready-to-run issue | ✅       | △       | −     | −      | −           | △     | △        |
 | Issue → PR, unattended    | ✅       | ✅      | ✅    | ✅     | −           | ✅    | −        |
 | Parallel tasks            | ✅       | ✅      | ✅    | ✅     | △           | ✅    | −        |
 | Dependency-aware backlog  | ✅       | −       | −     | −      | −           | −     | △        |
