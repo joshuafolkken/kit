@@ -4,6 +4,7 @@ import { run_board_sound_click } from '#scripts/run/board/sound/run-board-sound-
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
+import { run_board_sound_palettes_codec } from '#scripts/run/board/sound/run-board-sound-palettes-codec'
 import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
 import { run_board_sound_palettes_film } from '#scripts/run/board/sound/run-board-sound-palettes-film'
 import { run_board_sound_palettes_flux } from '#scripts/run/board/sound/run-board-sound-palettes-flux'
@@ -98,7 +99,8 @@ function no_sound(): undefined {
 	// A theme with no typed-end sound writes no WAV.
 }
 
-const { CODEC, MAGI, NIXIE } = run_board_sound_palettes_more
+const { MAGI, NIXIE } = run_board_sound_palettes_more
+const { CODEC, CODEC_VARIANTS } = run_board_sound_palettes_codec
 const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
 const { FLUX } = run_board_sound_palettes_flux
@@ -164,7 +166,16 @@ const THEME_DEFS = {
 		typed_end: no_sound,
 		score: score_of(FLUX),
 	},
-	codec: { name: 'josh-snake', ...voiced(run_board_sound_codec, CODEC) },
+	// The codec's opening types no letters and has no typed end: its whine follows the static (the
+	// user, 2026-12-08). Its score and its typing play the sound variant in force
+	// (`run-board-sound-codec-variant.ts`).
+	codec: {
+		name: 'josh-snake',
+		intro: { ...TELETYPE.intro, line: '' },
+		typing: run_board_sound_codec.typing_wav,
+		typed_end: no_sound,
+		score: score_of(CODEC, CODEC_VARIANTS),
+	},
 	nixie: { name: 'josh-nixie', ...voiced(run_board_sound_nixie, NIXIE) },
 	skynet: { name: 'josh-skynet', ...voiced(SKYNET_VOICES, SKYNET) },
 	// joshuafolkken/kit#8917: magi's opening types its own title, so its sound counts that title's letters.
