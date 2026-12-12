@@ -1,0 +1,7 @@
+{
+	"reason": "theme:new fills repository.url from origin owner; tests for it and for the scoped add-on publish.yml",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}

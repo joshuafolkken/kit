@@ -18,6 +18,18 @@ The repository enables the `josh-theme` Claude Code plugin (`.claude/settings.js
 
 Optional: `pnpm josh init` in the repository adds kit's full tooling (lint, git hooks, CI).
 
+## Publish to npm
+
+The template's `package.json` carries `repository.url` (`git+https://github.com/<owner>/josh-theme-<name>.git`, the owner read from the project's `origin`) and a `prepack` that builds, so `pnpm pack` and `pnpm publish` ship `dist`. npm's trusted publishing needs `repository.url` to match the GitHub repository exactly.
+
+1. Name: our themes use `@joshuafolkken/josh-theme-<name>` (change `name` in `package.json`); `josh sync` hands `publish.yml` only to a `@joshuafolkken/` package already in the registry. Third parties may keep the unscoped name, but get no `publish.yml`.
+2. First release by hand (trusted publishing needs the package to exist): `npm login` in your home directory (the theme's directory refuses npm through `devEngines`), then `pnpm build && pnpm publish --access public`, with a 2FA prompt.
+3. `pnpm josh sync` adds `publish.yml`; open its PR and merge it.
+4. On npmjs.com, set the Trusted Publisher: Organization or user `joshuafolkken`, Repository `josh-theme-<name>`, Workflow filename `publish.yml`, Environment empty. Enable "npm publish" under Allowed actions (settings made after 2026-09-03 default to stage publish only). No dist-tag is needed.
+5. Within 2 days (a new setting expires unless a CI publish succeeds by then), run `pnpm josh release`. The merged sync PR is an unreleased change, so it bumps the version and publishes. Every later release is the same command; do not bump the version by hand.
+
+`josh release` always goes through the `production` branch (`production.yml` merges the tag; `docs/josh-commands-automation.md` → release flow): keep it in the theme repository.
+
 ## The package
 
 - One theme = one npm package = one repository.

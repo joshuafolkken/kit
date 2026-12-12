@@ -33,6 +33,12 @@ describe('npm_publish_files.files', () => {
 		expect(npm_registry.published_package_name).toHaveBeenCalledWith(PROJECT_ROOT)
 	})
 
+	it('distributes publish.yml to a scoped theme add-on npm carries', () => {
+		given_publishing('@joshuafolkken/josh-theme-ghost')
+
+		expect(npm_publish_files.files(FULL_SHAPE)).toEqual([PUBLISH_WORKFLOW])
+	})
+
 	// The full `josh sync` passes no shape.
 	it('distributes publish.yml when no shape is given and npm carries the package', () => {
 		given_publishing(PACKAGE)

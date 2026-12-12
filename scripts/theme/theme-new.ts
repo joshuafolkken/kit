@@ -23,6 +23,7 @@ const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/u
 const PLACEHOLDER = /\{\{([A-Z_]+)\}\}/gu
 const SETTINGS_FILE = path.join('.claude', 'settings.json')
 const ARGV_OFFSET = 2
+const OWNER_FALLBACK = 'OWNER'
 const USAGE = 'usage: josh theme:new <name> [--kit <spec | tarball | directory>]'
 
 // The range a theme made against this kit accepts: this minor and every later release, open-ended across
@@ -39,12 +40,13 @@ function kit_spec(spec: string): string {
 	return existsSync(spec) ? `file:${path.resolve(spec)}` : spec
 }
 
-function values_for(name: string, spec?: string): Values {
+function values_for(name: string, spec?: string, owner: string = OWNER_FALLBACK): Values {
 	const { version } = package_manifest.read_manifest(PACKAGE_DIR, package_with_version_schema)
 	const range = kit_range(version)
 
 	return {
 		NAME: name,
+		OWNER: owner,
 		TITLE: name.toUpperCase(),
 		KIT_RANGE: range,
 		KIT_SPEC: spec === undefined ? range : kit_spec(spec),
@@ -135,7 +137,11 @@ function main(
 	const destination = destination_for(options.name, root)
 
 	if (existsSync(destination)) return fail(`theme:new: ${destination} already exists`)
-	generate(destination, values_for(options.name, options.kit))
+	const owner = repo_discovery.resolve_current_owner(
+		repo_discovery.main_worktree(root ?? process.cwd()),
+	)
+
+	generate(destination, values_for(options.name, options.kit, owner))
 	console.info(
 		[
 			`theme:new: josh-theme-${options.name} written to ${destination}. Next:`,

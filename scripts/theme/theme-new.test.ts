@@ -20,6 +20,8 @@ const SOURCE_DIRECTORY = 'src'
 const SOURCE = path.join(GENERATED, SOURCE_DIRECTORY)
 const PACKAGE_JSON = 'package.json'
 const GITIGNORE = '.gitignore'
+const DIST = 'dist'
+const BUILD = 'pnpm build'
 const BRIDGE = path.join(GENERATED, 'node_modules', 'bridge.mjs')
 
 theme_new.generate(GENERATED, theme_new.values_for(NAME))
@@ -46,6 +48,25 @@ describe('theme_new.generate', () => {
 		expect(read_json(PACKAGE_JSON)).toMatchObject({
 			name: PACKAGE_NAME,
 			peerDependencies: { '@joshuafolkken/kit': theme_new.values_for(NAME)['KIT_RANGE'] },
+		})
+	})
+
+	it('points repository.url at the owner’s repository for trusted publishing', () => {
+		const written = path.join(create_directory('josh-theme-owner-'), PACKAGE_NAME)
+
+		theme_new.generate(written, theme_new.values_for(NAME, undefined, 'someone'))
+
+		const manifest: unknown = JSON.parse(readFileSync(path.join(written, PACKAGE_JSON), 'utf8'))
+
+		expect(manifest).toMatchObject({
+			repository: { type: 'git', url: `git+https://github.com/someone/${PACKAGE_NAME}.git` },
+		})
+	})
+
+	it('builds on prepack so the packed tarball holds dist', () => {
+		expect(read_json(PACKAGE_JSON)).toMatchObject({
+			files: [DIST],
+			scripts: { prepack: BUILD },
 		})
 	})
 
@@ -172,7 +193,7 @@ describe('theme_new.main closing hint', () => {
 				[
 					`  cd ${destination}`,
 					'  pnpm install',
-					'  pnpm build',
+					`  ${BUILD}`,
 					'  pnpm test',
 					`  pnpm josh run:board --theme ${NAME}`,
 				].join('\n'),
