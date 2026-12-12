@@ -68,7 +68,7 @@ const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
-// SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large setting, at this
+// SOUND 1's and SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large setting, at this
 // depth and with this long a tail after the chip ends: the depth whose tail after the whine meets the
 // game's where it plays it under a quiet stretch of its music (ZgMQYScXCRY, H-SoN3Xkbt4). The clean rip
 // (syYug2rV1qQ) carries no room, so the dry chip alone meets it. Within the whine (scratch source study
@@ -133,17 +133,16 @@ function opening_cues(): Array<Cue> {
 	]
 }
 
-// The game over's whine of sound variant `variant` (the user's slot plan, 2026-12-12): SOUND 1 the
-// approved chip; SOUND 2 the dry whine, the approved chip with its lines' beat brought down to its
-// clean rip's and its fall on two voices a little apart, as the rip's loop repeats (OVER_WHINE_DRY);
-// SOUND 3 that dry whine through the SPU's reverb
+// The game over's whine of sound variant `variant` (the user's slot plan, 2026-12-12): SOUND 2 the dry
+// whine, the approved chip with its lines' beat brought down to its clean rip's and its fall on two
+// voices a little apart, as the rip's loop repeats (OVER_WHINE_DRY); SOUND 3, and SOUND 1 too (set into
+// it on the user's order, 2026-12-12), that dry whine through the SPU's reverb
 // (`run-board-sound-codec-spu-reverb.ts`), in one layer at the whine's peak, the reverb giving the room
 // the game plays it in, during the whine and after it.
 function over_whine(variant: string): Sound {
 	const dry = spu('OVER_WHINE_DRY', OVER_WHINE_PEAK)
 
 	if (variant === SECOND_VARIANT) return dry
-	if (variant !== THIRD_VARIANT) return spu('OVER_WHINE', OVER_WHINE_PEAK)
 
 	const { STUDIO_LARGE, with_reverb } = run_board_sound_codec_spu_reverb
 
@@ -314,8 +313,7 @@ const CODEC = demo_palette('codec', FIRST_VARIANT)
 // over's whine its dry chip (OVER_WHINE_DRY).
 const CANDIDATE = demo_palette('codec-2', SECOND_VARIANT)
 
-// The experiments, its own tick: the game over's whine with the SPU's reverb after it, waiting for the
-// user's ear; every other cue as SOUND 1 plays it.
+// The experiments, its own tick; every other cue as SOUND 1 plays it.
 const EXPERIMENT = demo_palette('codec-3', THIRD_VARIANT)
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`

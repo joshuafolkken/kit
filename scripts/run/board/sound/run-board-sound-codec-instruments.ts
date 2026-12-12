@@ -409,9 +409,9 @@ function over_chip(fall: Note, held: Note): ReadonlyArray<ChipNote> {
 	]
 }
 
-const OVER_WHINE_CHIP = over_chip(OVER_FALL_NOTE, OVER_HELD_NOTE)
-
-// The game over's whine dry (the user's plan, 2026-12-12): OVER_WHINE_CHIP with its lines' beat brought
+// The game over's whine dry (the user's plan, 2026-12-12): the approved chip (`over_chip` of
+// OVER_FALL_NOTE and OVER_HELD_NOTE; S3 of it set into S1 on the user's order, 2026-12-12, so no set
+// plays it any more) with its lines' beat brought
 // down to the clip's. Each voice is one looped sample, so lines one loop harmonic apart beat at the
 // loop's rate, 10.6 Hz on the held voice and 13-17 Hz on the fall over its first second: of its level's
 // wobble the approved chip has 18% at 8-16 Hz, the clip (syYug2rV1qQ) 6% (scratch beat fit, 2026-12-12). The
@@ -3828,7 +3828,6 @@ const CLOSE_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
 // whine as a harmonic tone (CLOSE_CLEAR_CHIP), the select in the clean rips' coding (SELECT_RIP_CHIP)
 // and the alert with its clip's grit (ALERT_GRIT_CHIP).
 const CHIPS = {
-	OVER_WHINE: OVER_WHINE_CHIP,
 	OVER_WHINE_DRY: OVER_DRY_CHIP,
 	WHINE: OPENING_WHINE_CHIP,
 	HISS: HISS_CHIP,
