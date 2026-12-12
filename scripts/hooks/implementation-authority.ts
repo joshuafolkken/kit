@@ -200,11 +200,12 @@ function is_producer_work(raw_payload: string, cwd: string): boolean {
 }
 
 // **A refusal that lacks only the grant names it** (joshuafolkken/kit#9382): an allowed command in a
-// producer's own worktree is refused when the dispatching prompt carried no no-filing phrase and no
-// session declaration was recorded — which reads as a guard that mistook the producer for the main
-// session.
+// producer's own worktree is refused when the person's prompt it was dispatched under carried no
+// no-filing phrase and no session declaration was recorded — which reads as a guard that mistook the
+// producer for the main session. The text names what is read (`is_no_filing_production`): never the
+// brief, so a producer does not take its wording for the grant.
 const GRANT_MISSING =
-	' The producer’s dispatch prompt has no no-filing phrase (「起票せずに」) and no 「このセッションは起票せずに」 declaration is recorded: after the person declares it, or with the phrase in the prompt, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
+	' Grant missing: the person’s own prompt before this producer’s dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded; the hook reads neither the brief nor the dispatch prompt, so their wording grants nothing. After the person says either, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
 
 function grant_hint(raw_payload: string, cwd: string): string {
 	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))

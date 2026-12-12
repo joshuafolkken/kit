@@ -222,7 +222,7 @@ describe('no-filing production authority — a checkpoint commit', () => {
 })
 
 // joshuafolkken/kit#9382: the refusal names the missing grant and the way through.
-const GRANT_MISSING = 'has no no-filing phrase'
+const GRANT_MISSING = 'Grant missing'
 
 describe('no-filing production authority — the refusal names the missing grant', () => {
 	it('names the missing grant when only the grant is missing', () => {
@@ -232,6 +232,14 @@ describe('no-filing production authority — the refusal names the missing grant
 		expect(refusal).toContain(GRANT_MISSING)
 		expect(refusal).toContain('「このセッションは起票せずに」')
 		expect(refusal).toContain('dispatched again')
+	})
+
+	// The hook reads the person's prompt before the dispatch, never the brief: the text says so.
+	it('names the person’s prompt as what is read, not the brief', () => {
+		const refusal = shell_at({ transcript_path: under(PLAIN), command: CHECKPOINT })
+
+		expect(refusal).toContain('the person’s own prompt before this producer’s dispatch')
+		expect(refusal).toContain('reads neither the brief nor the dispatch prompt')
 	})
 
 	// joshuafolkken/kit#9561: the grant rule is left to its procedure, so the pointer must resolve.
