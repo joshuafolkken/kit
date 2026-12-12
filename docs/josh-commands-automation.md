@@ -205,7 +205,7 @@ Refuses a read once the unedited-read threshold is reached again. The threshold 
 Matcher `Read|Bash`, timeout 20.
 
 - On the `Bash` side only read-only lines are refused (`bat`, `cat`, `head`, `less`, `more`, `nl`, `sed`, `tail`); a delegation clears the pending set.
-- **Search turns count too** (`fd`, `find`, `grep`, `rg`): the third search turn since the last delegation or successful write is refused, parallel searches in one turn counting once. Every read-only search counts, the run's own instructions included.
+- **Search turns count too** (`fd`, `find`, `grep`, `rg`): the third search turn since the last delegation or successful write is refused, parallel searches in one turn counting once. Every read-only search counts, the run's own instructions included — except a non-recursive `grep` naming one subject file, which returns only that file's matching lines.
 - The refusal points at the `investigator` agent (`.claude/agents/investigator.md`, shipped as `kit:investigator`): `model: sonnet`, `effort: low`, read-only tools. Excludes the run's own instructions (`CLAUDE.md`, `prompts/`, `.claude/skills/`) and harness session files.
 - **A refusal in a dispatched lane child too** (`JOSH_LANE_CHILD`). Why: `docs/maintainers/josh-commands-automation-rationale.md` → "The investigation guard refuses in a lane child".
 - Set `JOSH_INVESTIGATION_GUARD` to `off` / `0` / `false` / `no` to disable.

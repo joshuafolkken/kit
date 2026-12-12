@@ -10,6 +10,7 @@ import { time_bundle_call } from '#scripts/time-runtime/time-bundle-call'
 import { time_search_call } from '#scripts/time-runtime/time-search-call'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { time_spans, type Span } from '#scripts/time-runtime/time-spans'
+import type { ToolCall } from '#scripts/time-runtime/time-tool-call'
 import { delegation_policy } from './delegation-policy'
 
 // How many files a run has read and not edited since its last delegated unit, counted off the
@@ -39,7 +40,7 @@ const CONTENT_READ_LABELS: ReadonlySet<string> = new Set(
 const { INVESTIGATOR_AGENT } = delegation_policy
 
 // The deny reason is the only text that reaches the model, so it names the count, command and return shape.
-const REASON = `⛔ investigation: ${delegation_policy.INVESTIGATION_LIMIT}. ${delegation_policy.INVESTIGATION_STEP} Keep main-line reads to files you will edit; every read-only search turn counts. \`.claude/skills/workflow-commands/delegation.md\``
+const REASON = `⛔ investigation: ${delegation_policy.INVESTIGATION_LIMIT}. ${delegation_policy.INVESTIGATION_STEP} Keep main-line reads to files you will edit; every search turn counts, bar a one-file grep. \`.claude/skills/workflow-commands/delegation.md\``
 
 interface ReadTally {
 	// The files read and not since edited, resolved.
@@ -203,9 +204,28 @@ function search_turn_key(searches: ReadonlyMap<string, number>, span: Span): str
 	return `${time_spans.NO_MESSAGE_ID}#${String(searches.size)}`
 }
 
+// A non-recursive `grep` naming one file returns only that file's matching lines: the file is already
+// known, so delegating it saves the main line nothing. A recursive or `rg` search is no exemption:
+// its targets drop bare directories, so one file beside a directory would leak a sweep.
+function is_single_file_search(
+	facts: Pick<Span, 'targets' | 'is_file_grep'>,
+	root: string,
+): boolean {
+	const [only, ...rest] = facts.targets
+
+	if (only === undefined || !facts.is_file_grep || rest.length > 0) return false
+
+	// Only a subject file: the run's instructions keep counting, as their search tests pin.
+	return is_nameable_file(only) && is_subject_file(only, root)
+}
+
+function is_counted_search(facts: Span | ToolCall, root: string): boolean {
+	return time_search_call.is_read_only_search(facts) && !is_single_file_search(facts, root)
+}
+
 // A successful write ends the streak: searches after it locate the next edit. Every read-only search
-// counts whatever it names — its targets drop bare directories, so an exemption would leak sweeps.
-function apply_search(searches: Map<string, number>, span: Span): void {
+// counts except a single-file `grep`.
+function apply_search(searches: Map<string, number>, span: Span, root: string): void {
 	if (span.is_writing) {
 		searches.clear()
 
@@ -215,7 +235,7 @@ function apply_search(searches: Map<string, number>, span: Span): void {
 	const turn = search_turn_key(searches, span)
 
 	// A search carries no file text but costs a turn, so searches count in turns: parallel ones count once.
-	if (time_search_call.is_read_only_search(span) && !searches.has(turn)) {
+	if (is_counted_search(span, root) && !searches.has(turn)) {
 		searches.set(turn, span.ended_ms)
 	}
 }
@@ -235,7 +255,7 @@ function apply_span(accumulation: Accumulation, span: Span, edited: ReadonlySet<
 		return
 	}
 
-	apply_search(accumulation.searches, span)
+	apply_search(accumulation.searches, span, accumulation.root)
 
 	if (!is_content_read(span.label)) return
 
@@ -338,16 +358,17 @@ function is_read_only_command(call: GuardedCall, labels: ReadonlySet<string>): b
 }
 
 // A search is refusable without a subject target: a bare-directory sweep is what this count is for.
-function is_search_call(call: GuardedCall): boolean {
-	return time_search_call.is_read_only_search(
+function is_search_call(call: GuardedCall, root: string): boolean {
+	return is_counted_search(
 		time_spans.to_tool_call(call.name, call.input, time_spans.NO_MESSAGE_ID),
+		root,
 	)
 }
 
 // This guard counts reading, so a `Bash` line that also writes is never refused, and neither is a call
 // naming no subject file (e.g. only `CLAUDE.md`).
 function is_refusable_call(call: GuardedCall, root: string = process.cwd()): boolean {
-	if (is_search_call(call)) return true
+	if (is_search_call(call, root)) return true
 	if (call_targets(call, root).length === 0) return false
 	if (READ_TOOLS.has(call.name)) return true
 
@@ -357,7 +378,7 @@ function is_refusable_call(call: GuardedCall, root: string = process.cwd()): boo
 // A search call grows the search count by its own turn; a read grows the file count only by a file the
 // count does not already hold.
 function is_growing_past_threshold(tally: ReadTally, call: GuardedCall): boolean {
-	if (is_search_call(call)) return is_at_search_threshold(tally.searches)
+	if (is_search_call(call, tally.root)) return is_at_search_threshold(tally.searches)
 	if (!is_at_threshold(tally.pending.length)) return false
 
 	return projected_count(tally.pending, call, tally.edited, tally.root) > tally.pending.length
