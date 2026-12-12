@@ -94,13 +94,25 @@ function is_investigator(call: ToolCall): boolean {
 
 // The plan's claims no edit meets — a file, directory, glob or bare file name compared as the overlap
 // check does (`backlog_overlap.claims_meet`), a bare name resolved against the edited files.
-function untouched_count(planned: ReadonlyArray<string>, edits: ReadonlyArray<string>): number {
+function claims_of(planned: ReadonlyArray<string>, edits: ReadonlyArray<string>): Array<string> {
 	const plan = new Map([[0, new Set(planned)]])
 	const resolved = backlog_overlap.with_resolved_names(plan, edits)
-	const claims = [...resolved.values()].flatMap((paths) => [...paths])
 
+	return [...resolved.values()].flatMap((paths) => [...paths])
+}
+
+function untouched_count(claims: ReadonlyArray<string>, edits: ReadonlyArray<string>): number {
 	return claims.filter((claim) => edits.every((file) => !backlog_overlap.claims_meet(claim, file)))
 		.length
+}
+
+// An edit outside the plan — met by no claim, the same comparison `untouched` makes — that is not a test.
+function unplanned_count(claims: ReadonlyArray<string>, edits: ReadonlyArray<string>): number {
+	return edits.filter(
+		(file) =>
+			!test_declared_logic.is_test_file(file) &&
+			claims.every((claim) => !backlog_overlap.claims_meet(claim, file)),
+	).length
 }
 
 // `planned` are the repository-relative paths the lane's plan holds; a test file is never planned.
@@ -110,16 +122,15 @@ function counts_of(
 	root: string,
 ): ImplementSignals {
 	const edits = edited_files(calls, root)
-	const plan = new Set(planned)
-	const outside = edits.filter((file) => !plan.has(file) && !test_declared_logic.is_test_file(file))
+	const claims = claims_of(planned, edits)
 
 	return {
 		edits: edits.length,
 		test_related: command_count(calls, TEST_RELATED),
 		lint_related: command_count(calls, LINT_RELATED),
 		investigations: calls.filter((call) => is_investigator(call)).length,
-		unplanned: outside.length,
-		untouched: untouched_count(planned, edits),
+		unplanned: unplanned_count(claims, edits),
+		untouched: untouched_count(claims, edits),
 	}
 }
 
