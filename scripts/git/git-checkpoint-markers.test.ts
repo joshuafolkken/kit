@@ -49,8 +49,19 @@ describe('git_checkpoint_markers.refuse_unresolved', () => {
 		await git_checkpoint_markers.refuse_unresolved()
 
 		expect(git_spawn.read).toHaveBeenCalledWith(
-			expect.arrayContaining(['grep', '--cached', '-I', '-E', '^(<{7}( |$)|={7}$|>{7}( |$))']),
+			expect.arrayContaining(['grep', '--cached', '-I', '-E', '^(<{7}|>{7})( |$)']),
 		)
+	})
+
+	it('reads a lone `=======` line, a Markdown heading underline, as no marker', async () => {
+		arrange('', NO_MATCH)
+
+		await git_checkpoint_markers.refuse_unresolved()
+
+		const pattern = new RegExp(vi.mocked(git_spawn.read).mock.calls[1]?.[0].at(-1) ?? '', 'u')
+
+		expect(pattern.test('=======')).toBe(false)
+		expect(['<<<<<<< HEAD', '>>>>>>> wip/theme'].every((line) => pattern.test(line))).toBe(true)
 	})
 
 	it('raises a grep that never ran rather than reading it as no marker', async () => {

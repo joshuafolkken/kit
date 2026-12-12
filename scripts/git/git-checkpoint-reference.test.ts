@@ -120,6 +120,24 @@ describe('git_checkpoint_reference.take_in — bringing wip/<name> into this bra
 	})
 })
 
+describe('git_checkpoint_reference.take_in — a merge failure that is not a conflict', () => {
+	it('names a failure that left no MERGE_HEAD as no conflict to resolve', async () => {
+		arrange([MERGE_BASE], TIP)
+		vi.mocked(git_spawn.with_output).mockRejectedValue(new Error('timed out'))
+		const read = vi.mocked(git_spawn.read).getMockImplementation()
+
+		vi.mocked(git_spawn.read).mockImplementation(async (arguments_) => {
+			if (arguments_.includes('MERGE_HEAD')) throw new Error('no merge')
+
+			return await (read?.(arguments_) ?? '')
+		})
+
+		await expect(git_checkpoint_reference.take_in(NAME)).rejects.toThrow(
+			`merging wip/theme in failed with no conflict to resolve; ${KEPT} — read the merge output above, then ${REMEDY}`,
+		)
+	})
+})
+
 // The branch kept is `wip/kept`; `wip/theme` is the other one consolidated into it.
 describe('git_checkpoint_reference.take_in_other — consolidating another wip/<source>', () => {
 	it('merges wip/<source> in when HEAD lacks its commits', async () => {

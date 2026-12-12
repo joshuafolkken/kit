@@ -3,8 +3,9 @@ import { git_spawn } from './git-spawn'
 
 // **A checkpoint never commits an unresolved conflict.** `git add -A` stages a conflicted file as it
 // stands, markers and all, and a checkpoint skips lefthook — so the checkpoint itself reads the staged
-// files for a line that opens, splits or closes a conflict, and refuses with the files named.
-const MARKER = '^(<{7}( |$)|={7}$|>{7}( |$))'
+// files for a line that opens or closes a conflict, and refuses with the files named. The `=======`
+// split is not read: it is also a Markdown heading underline, and git never writes one without both ends.
+const MARKER = '^(<{7}|>{7})( |$)'
 // `git grep` exits 1 when nothing matches; any other exit is a search that never ran.
 const GREP_NO_MATCH_EXIT = 1
 // A non-ASCII path printed as is, so the two lists below compare and the refusal names a real file.

@@ -34,9 +34,7 @@ function free_names(
 		const owner = values.has(name) ? name : inputs.get(name)
 
 		if (owner !== undefined && owner !== addon.value) {
-			console.warn(
-				`run:board: theme add-on ${addon.value}: alias "${name}" names ${owner}; ignored`,
-			)
+			console.warn(`run:board: theme add-on ${addon.value}: name "${name}" names ${owner}; ignored`)
 		}
 
 		return owner === undefined

@@ -61,6 +61,20 @@ async function refusal(name: string, cause: string, remedy: string): Promise<Err
 	)
 }
 
+// Only a merge left waiting on `MERGE_HEAD` stopped on a conflict; any other failure (a timeout, a
+// refused merge) left nothing to resolve, so its output above is what names the cause.
+async function merge_refusal(name: string, source: string): Promise<Error> {
+	if (await resolves(['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])) {
+		const cause = `merging wip/${source} in stopped on a conflict`
+
+		return await refusal(name, cause, `resolve the conflicted files, then ${rerun(name)}`)
+	}
+
+	const cause = `merging wip/${source} in failed with no conflict to resolve`
+
+	return await refusal(name, cause, `read the merge output above, then ${rerun(name)}`)
+}
+
 // `source` names the branch taken in: `wip/<name>` itself, or another `wip/<source>` a producer
 // consolidates into this one before the finish (`josh git:checkpoint <name> "<what>" --merge <source>`).
 async function take_in(name: string, source: string = name): Promise<void> {
@@ -74,9 +88,7 @@ async function take_in(name: string, source: string = name): Promise<void> {
 			timeout_ms: SUITE_TIMEOUT_MS,
 		})
 	} catch {
-		const cause = `merging wip/${source} in stopped on a conflict`
-
-		throw await refusal(name, cause, `resolve the conflicted files, then ${rerun(name)}`)
+		throw await merge_refusal(name, source)
 	}
 }
 
