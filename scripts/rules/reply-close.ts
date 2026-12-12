@@ -47,7 +47,8 @@ const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
 // joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out holds only
 // answers no pending report can change; the hook cannot tell those apart, so it asks once and the
-// loop-breaker passes the one-line rewrite, or the reply sent again unchanged when it holds only those.
+// loop-breaker passes the one-line rewrite, or the reply sent again when it holds only those — changed
+// only as the language and close notes appended to the refusal ask.
 const SETTLED = 'answers no pending report can change'
 const WAITING_OPENING = `⛔ reply wait: a delegated report is out, so this reply holds only ${SETTLED}`
 
@@ -158,7 +159,7 @@ function waiting_reason(
 ): string | undefined {
 	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
 
-	return `${WAITING_OPENING}. Nothing else here → resend unchanged; else rewrite as one line naming what you wait for, repeating nothing already shown — only \`次の一手:\` may be said twice; with user decisions pending, that line is \`次の一手:\` listing them below: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Nothing else here → resend, changed only as later notes ask; else rewrite as one line naming what you wait for, repeating nothing already shown but \`次の一手:\`; with user decisions pending, that line is \`次の一手:\` listing them below: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function close_form(lang: string): string {
@@ -169,8 +170,10 @@ function next_form(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NEXT : EN_NEXT
 }
 
-function close_note(lang: string): string {
-	return ` End its last paragraph with ${close_form(lang)}.`
+// joshuafolkken/kit#9004: while work is pending the nothing-left close is false, so only the next-step
+// line is offered.
+function close_note(lang: string, is_pending = false): string {
+	return ` End its last paragraph with ${is_pending ? next_form(lang) : close_form(lang)}.`
 }
 
 function pending_note(lang: string): string {
@@ -184,7 +187,7 @@ function note_of(
 	lang: string,
 	is_pending: boolean,
 ): string {
-	if (is_open(message, prompt)) return close_note(lang)
+	if (is_open(message, prompt)) return close_note(lang, is_pending)
 
 	return is_premature(message, prompt, is_pending) ? pending_note(lang) : ''
 }

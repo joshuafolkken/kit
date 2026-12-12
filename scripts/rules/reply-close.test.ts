@@ -210,6 +210,13 @@ describe('reply_close.note_of', () => {
 		expect(reply_close.note_of(reply(NEXT_REVIEW), '', 'en', false)).toBe('')
 	})
 
+	it('offers only the next-step line to an open reply while work is pending', () => {
+		const note = reply_close.note_of(BODY, '', 'ja', true)
+
+		expect(note).toBe(' End its last paragraph with `次の一手: <次にすべきこと>`.')
+		expect(note).not.toContain('やり残し')
+	})
+
 	it('adds the pending instruction for a nothing-left close while work is pending', () => {
 		expect(reply_close.note_of(reply(NOTHING_LEFT_EN), '', 'en', true)).toBe(
 			reply_close.pending_note('en'),
@@ -279,8 +286,7 @@ describe('reply_close.waiting_reason', () => {
 	it('asks for a one-line rewrite that repeats nothing but the next step', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
 
-		expect(reason).toContain('repeating nothing already shown')
-		expect(reason).toContain('`次の一手:` may be said twice')
+		expect(reason).toContain('repeating nothing already shown but `次の一手:`')
 	})
 
 	it('sends back one line longer than the quiet-notice limit', () => {
@@ -314,12 +320,13 @@ describe('reply_close.waiting_reason', () => {
 
 // joshuafolkken/kit#9638 interaction review: the refusal names the allowed path for settled answers too.
 describe('reply_close.waiting_reason — a reply of settled answers', () => {
-	it('names the unchanged resend before the one-line rewrite', () => {
+	it('names the resend, changed only as the appended notes ask, before the one-line rewrite', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
 
 		expect(reason).toContain(
-			'holds only answers no pending report can change. Nothing else here → resend unchanged; else rewrite as one line',
+			'holds only answers no pending report can change. Nothing else here → resend, changed only as later notes ask; else rewrite as one line',
 		)
+		expect(reason).not.toContain('unchanged')
 	})
 })
 

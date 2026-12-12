@@ -188,7 +188,7 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
-		expect(reason).toContain(reply_close.close_note('en'))
+		expect(reason).toContain(reply_close.close_note('en', true))
 		expect(reason).not.toContain(concise_reply.REASON_OPENING)
 	})
 
@@ -217,16 +217,29 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 	})
 })
 
-// The wait remedy allows an unchanged resend, which the loop-breaker lets stop unchecked, so the wait
-// refusal names what the resend must still carry.
+// The wait remedy allows a resend, which the loop-breaker lets stop unchecked, so the wait refusal
+// names what the resend must still carry.
 describe('stop_rules.stop_outcome — the wait refusal carries the close and language notes', () => {
 	it('names a drifted language and the missing close in the wait refusal', () => {
 		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
 		const waiting = reply_close.waiting_reason(LONG_REPLY, '', true) ?? ''
 		const language = stop_rules.build_language_reason('ja')
-		const expected = `${waiting} ${language}${reply_close.close_note('ja')}`
+		const expected = `${waiting} ${language}${reply_close.close_note('ja', true)}`
 
 		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
+	})
+
+	it('never asks for an unchanged resend while it appends notes', () => {
+		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
+
+		expect(stop_rules.stop_outcome(drifted).reason).not.toContain('unchanged')
+	})
+
+	it('offers an open reply only the next-step close while the report is out', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
+
+		expect(reason).toContain('`Next: <what to do next>`')
+		expect(reason).not.toContain('Nothing left in this session')
 	})
 
 	it('adds no close note to a wait refusal whose reply already closes', () => {
