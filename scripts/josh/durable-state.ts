@@ -59,6 +59,7 @@ function prepare(directory: string): void {
 	mkdirSync(directory, { recursive: true, mode: STATE_DIRECTORY_MODE })
 	durable_state_migrate.copy_once(PLATFORM_TEMP_ROOT, directory, PREFIXES)
 	durable_state_prune.prune_stale(directory, PREFIXES, now_ms)
+	temporary_prune.prune_bash_revert(directory, now_ms)
 
 	if (temporary !== undefined) temporary_prune.prune(temporary, now_ms)
 }

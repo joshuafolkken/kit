@@ -178,6 +178,14 @@ function stamp(directory: string, now_ms: number): boolean {
 	return true
 }
 
+// Removes the copies in `<directory>/bash-revert/` last written over 30 days before `now_ms` — `directory`
+// is a checkout's `.josh/tmp` (the old place) or the run-state directory the hook writes to now (#9641).
+function prune_bash_revert(directory: string, now_ms: number): void {
+	const bash_revert = path.join(directory, BASH_REVERT)
+
+	remove_older(entries(bash_revert), retention_cutoff(now_ms, BASH_REVERT_RETENTION_DAYS))
+}
+
 // Prunes `directory` (a checkout's `.josh/tmp`) as of `now_ms`; a missing directory is left alone.
 function prune(directory: string, now_ms: number, cap_bytes = SCRATCH_CAP_BYTES): void {
 	if (!is_due(directory, now_ms) || !stamp(directory, now_ms)) return
@@ -185,12 +193,10 @@ function prune(directory: string, now_ms: number, cap_bytes = SCRATCH_CAP_BYTES)
 	const top = entries(directory).filter((entry) => !is_kept(entry.target))
 
 	remove_older(top, retention_cutoff(now_ms))
-	const bash_revert = path.join(directory, BASH_REVERT)
-
-	remove_older(entries(bash_revert), retention_cutoff(now_ms, BASH_REVERT_RETENTION_DAYS))
+	prune_bash_revert(directory, now_ms)
 	prune_scratch(path.join(directory, SCRATCH), now_ms, cap_bytes)
 }
 
-const temporary_prune = { BASH_REVERT_RETENTION_DAYS, STAMP_NAME, prune }
+const temporary_prune = { BASH_REVERT_RETENTION_DAYS, STAMP_NAME, prune, prune_bash_revert }
 
 export { temporary_prune }
