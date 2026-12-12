@@ -68,8 +68,9 @@ const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
-// SOUND 1's and SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large setting, at this
-// depth and with this long a tail after the chip ends: the depth whose tail after the whine meets the
+// SOUND 1's and SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large
+// setting, at this depth and with this long a tail after the chip ends: the depth whose tail after the
+// whine meets the
 // game's where it plays it under a quiet stretch of its music (ZgMQYScXCRY, H-SoN3Xkbt4). The clean rip
 // (syYug2rV1qQ) carries no room, so the dry chip alone meets it. Within the whine (scratch source study
 // `ow-src/final.ts`, user-agreed criteria 2026-12-12):
