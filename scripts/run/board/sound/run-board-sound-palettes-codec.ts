@@ -69,13 +69,12 @@ const PART_PEAK = 0.12
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
 // SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large setting, at this
-// depth and with this long a tail after the chip ends: the joint best of the SDK's settings, the dry
-// chip's stop and the depth against the clip's end (syYug2rV1qQ), the room the clip carries through the
-// whine (its loop repeating less than a dry chip's) and the whine's end where the game plays it under a
-// quiet stretch of its music (ZgMQYScXCRY, H-SoN3Xkbt4). It meets the clip's end and the room within the
-// whine; its tail after the stop stays louder than the game's (scratch joint fit `ow-fit/fit.ts`,
+// depth and with this long a tail after the chip ends: the depth whose tail after the whine meets the
+// game's where it plays it under a quiet stretch of its music (ZgMQYScXCRY, H-SoN3Xkbt4). The clean rip
+// (syYug2rV1qQ) carries no room, so the dry chip alone meets it. The wet share the game's clips show
+// within the whine, early and late, stays above this setting's (scratch source study `ow-src/final.ts`,
 // 2026-12-12).
-const OVER_REVERB_DEPTH = 0.7
+const OVER_REVERB_DEPTH = 0.16
 const OVER_REVERB_TAIL_MS = 1000
 const OVER_CALL_PEAK = 0.064
 // The call's and the shot's starts after the whine (77.06 and 78.58 s against 73.70 s).
@@ -128,8 +127,8 @@ function opening_cues(): Array<Cue> {
 
 // The game over's whine of sound variant `variant` (the user's slot plan, 2026-12-12): SOUND 1 the
 // approved chip; SOUND 2 the dry whine, the approved chip with its lines' beat brought down to its
-// clean rip's and keyed off before the room's fall its end carries (OVER_WHINE_DRY; syYug2rV1qQ is cut
-// to digital silence mid-decay); SOUND 3 that dry whine through the SPU's reverb
+// clean rip's and its fall on two voices a little apart, as the rip's loop repeats (OVER_WHINE_DRY);
+// SOUND 3 that dry whine through the SPU's reverb
 // (`run-board-sound-codec-spu-reverb.ts`), in one layer at the whine's peak, the reverb giving the room
 // the game plays it in, during the whine and after it.
 function over_whine(variant: string): Sound {

@@ -417,24 +417,16 @@ const OVER_WHINE_CHIP = over_chip(OVER_FALL_NOTE, OVER_HELD_NOTE)
 // wobble the approved chip has 18% at 8-16 Hz, the clip (syYug2rV1qQ) 6% (scratch beat fit, 2026-12-12). The
 // fall's odd loop harmonics OVER_DRY_ODD under its even ones, the voice raised back to its power; the
 // held voice's lines on even loop harmonics silent, kept in its list so the rest keep their phases. Its
-// pitch track and length stay the approved chip's; its level (OVER_DRY_LEVEL) is the approved chip's
-// to OVER_DRY_STOP, then a key-off over OVER_KEY_OFF ms. The approved level's steep last stretch
-// copies the clip's room: the clip's end falls as fast as the game's rooms decay, and is cut mid-decay
-// to digital silence. The stop leaves that fall to the reverb SOUND 3 adds, which meets the clip's end
-// without a step (scratch joint fit `ow-fit/fit.ts`, 2026-12-12).
+// pitch track, length and level stay the approved chip's: the clip carries no room (its two channels
+// are one, its loop's repeats differ from its first loop on and no more later, and its end falls as
+// the approved level does). What keeps its loop from repeating is the source's: the fall played
+// on two voices, the second OVER_DRY_DETUNE faster, the voice's power shared evenly, so its loop
+// repeats with the clip's share left over, more so the higher the band (scratch source study
+// `ow-src/disc.ts`, `ow-src/model.ts`, 2026-12-12).
 const OVER_DRY_ODD = amplitude(-5)
 const OVER_DRY_KEEP = Math.sqrt(2 / (1 + OVER_DRY_ODD * OVER_DRY_ODD))
-const OVER_DRY_STOP = 3250
-// OVER_LEVEL at OVER_DRY_STOP, on the line between its knots either side.
-const OVER_DRY_STOP_LEVEL = 0.191
-const OVER_KEY_OFF = 15
-const OVER_DRY_LEVEL: ReadonlyArray<Knot> = [
-	...OVER_LEVEL.filter(function before([ms]): boolean {
-		return ms < OVER_DRY_STOP
-	}),
-	[OVER_DRY_STOP, OVER_DRY_STOP_LEVEL],
-	[OVER_DRY_STOP + OVER_KEY_OFF, 0],
-]
+const OVER_DRY_DETUNE = 1.01
+const OVER_DRY_SHARE = Math.SQRT1_2
 
 function is_odd(index: number): boolean {
 	return index % 2 === 1
@@ -460,18 +452,27 @@ function dry_held_lines(): Array<Line> {
 	})
 }
 
-const OVER_DRY_CHIP = over_chip(
-	{
-		...OVER_FALL_NOTE,
-		instrument: { ...OVER_FALL_NOTE.instrument, harmonics: dry_fall_lines() },
-		envelope: OVER_DRY_LEVEL,
-	},
-	{
+const OVER_DRY_FALL: Note = {
+	...OVER_FALL_NOTE,
+	instrument: { ...OVER_FALL_NOTE.instrument, harmonics: dry_fall_lines() },
+	gain: OVER_FALL_GAIN * OVER_DRY_SHARE,
+}
+
+// The dry fall's second voice: its speed OVER_DRY_DETUNE times the first's.
+const OVER_DRY_TWIN: Note = {
+	...OVER_DRY_FALL,
+	speed: speed_of(OVER_FALL_PITCH).map(function detuned([ms, speed]): Knot {
+		return [ms, speed * OVER_DRY_DETUNE]
+	}),
+}
+
+const OVER_DRY_CHIP: ReadonlyArray<ChipNote> = [
+	...over_chip(OVER_DRY_FALL, {
 		...OVER_HELD_NOTE,
 		instrument: { ...OVER_HELD_NOTE.instrument, harmonics: dry_held_lines() },
-		envelope: OVER_DRY_LEVEL,
-	},
-)
+	}),
+	{ note: OVER_DRY_TWIN, blocks: OVER_FALL_LOOP, top: OVER_TOP },
+]
 
 // The opening's whine on the SPU (pEarkcns2rk 3.14-4.60 s, scratch fit `harm.ts`, `env.ts`, the mean
 // spectrum's floor, 2026-12-09): one 44.1 kHz sample per stretch of its timbre, each keyed on along the
