@@ -71,7 +71,7 @@ describe('git_checkpoint.run — another branch taken in, and what stops the com
 
 		expect(git_spawn.with_output).toHaveBeenCalledWith(
 			'merge',
-			['--no-edit', 'wip/docs'],
+			['-m', 'WIP checkpoint: take in wip/docs', 'wip/docs'],
 			expect.anything(),
 		)
 	})

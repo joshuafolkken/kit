@@ -318,7 +318,7 @@ describe('reply_close.waiting_reason — a reply of settled answers', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
 
 		expect(reason).toContain(
-			'If every answer here is one of the answers no pending report can change, send it again unchanged; otherwise rewrite as one line',
+			'holds only answers no pending report can change. Nothing else here → resend unchanged; else rewrite as one line',
 		)
 	})
 })

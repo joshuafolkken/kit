@@ -49,7 +49,7 @@ const PENDING_OPENING =
 // answers no pending report can change; the hook cannot tell those apart, so it asks once and the
 // loop-breaker passes the one-line rewrite, or the reply sent again unchanged when it holds only those.
 const SETTLED = 'answers no pending report can change'
-const WAITING_OPENING = `⛔ reply wait: a subagent this session delegated to has not returned yet, so this reply holds only ${SETTLED}`
+const WAITING_OPENING = `⛔ reply wait: a delegated report is out, so this reply holds only ${SETTLED}`
 
 function is_next(line: string): boolean {
 	return NEXT_LABEL.test(stop_decision.bare_line(line))
@@ -158,7 +158,7 @@ function waiting_reason(
 ): string | undefined {
 	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
 
-	return `${WAITING_OPENING}. If every answer here is one of the ${SETTLED}, send it again unchanged; otherwise rewrite as one line naming what you wait for, repeating nothing already shown — only \`次の一手:\` may be said twice; with user decisions pending, that line is \`次の一手:\` listing them below it: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Nothing else here → resend unchanged; else rewrite as one line naming what you wait for, repeating nothing already shown — only \`次の一手:\` may be said twice; with user decisions pending, that line is \`次の一手:\` listing them below: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function close_form(lang: string): string {
