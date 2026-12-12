@@ -71,6 +71,23 @@ describe('stop_rules.stop_outcome — reply close', () => {
 	})
 })
 
+// joshuafolkken/kit#9662: a numbered row waiting on the user, left off the close, is sent back.
+describe('stop_rules.stop_outcome — numbered rows left off the close', () => {
+	const ROWS = `${OPEN_REPLY}\n\n1. File it (recommended)\n2. Skip it (recommended)`
+
+	it('sends back a close that leaves out a recommended row', () => {
+		const partial = context({ message: `${ROWS}\n\nNext: file 1` })
+
+		expect(stop_rules.stop_outcome(partial).reason).toContain(reply_close.OMITTED_OPENING)
+	})
+
+	it('passes a close citing every recommended row', () => {
+		const full = context({ message: `${ROWS}\n\nNext: file 1, skip 2` })
+
+		expect(stop_rules.stop_outcome(full).reason).toBeUndefined()
+	})
+})
+
 // A turn an automated notice opened, answered with one short no-news line, owes no close: the reply
 // before it closed. Every other reply on that turn, and the same line on the person's turn, still does.
 describe('stop_rules.stop_outcome — a no-news reply to an automated notice', () => {
