@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { section_reference_resolution } from '#scripts/document/section-reference-fixture'
+import { WORKFLOW_COMMANDS } from '#scripts/josh/josh-commands-workflow'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { implementation_authority } from './implementation-authority'
 import {
@@ -221,8 +222,42 @@ describe('no-filing production authority — a checkpoint commit', () => {
 	})
 })
 
+// A refused git write in a granted producer's worktree names the routes that pass.
+const GIT_ROUTE = 'pnpm josh main:merge'
+const MERGE_ELSEWHERE = `git -C ${WORKTREE} merge wip/theme`
+
+describe('no-filing production authority — a refused git write names the route', () => {
+	it.each([MERGE_ELSEWHERE, 'git fetch origin main', `cd ${WORKTREE} && git merge main`])(
+		'names the route for `%s`',
+		(command) => {
+			const refusal = shell_at({ transcript_path: asked(), command })
+
+			expect(refusal).toContain(REFUSED)
+			expect(refusal).toContain(GIT_ROUTE)
+			expect(refusal).not.toContain('`git merge <branch>`')
+			expect(refusal).toContain('`pnpm josh git:checkpoint <name> "<what>"`')
+			expect(refusal).toContain('`--merge <other>`')
+		},
+	)
+
+	it.each(out_of_scope())('does not name it %s', (_name, call) => {
+		expect(shell_at({ command: MERGE_ELSEWHERE, ...call })).not.toContain(GIT_ROUTE)
+	})
+
+	it('does not name it for a refusal that is not git', () => {
+		const refusal = shell_at({ transcript_path: asked(), command: 'rm -rf src' })
+
+		expect(refusal).toContain(REFUSED)
+		expect(refusal).not.toContain(GIT_ROUTE)
+	})
+
+	it('names a command josh has', () => {
+		expect(WORKFLOW_COMMANDS).toHaveProperty(['main:merge'])
+	})
+})
+
 // joshuafolkken/kit#9382: the refusal names the missing grant and the way through.
-const GRANT_MISSING = 'has no no-filing phrase'
+const GRANT_MISSING = 'Grant missing'
 
 describe('no-filing production authority — the refusal names the missing grant', () => {
 	it('names the missing grant when only the grant is missing', () => {
@@ -232,6 +267,14 @@ describe('no-filing production authority — the refusal names the missing grant
 		expect(refusal).toContain(GRANT_MISSING)
 		expect(refusal).toContain('「このセッションは起票せずに」')
 		expect(refusal).toContain('dispatched again')
+	})
+
+	// The hook reads the person's prompt before the dispatch, never the brief: the text says so.
+	it('names the person’s prompt as what is read, not the brief', () => {
+		const refusal = shell_at({ transcript_path: under(PLAIN), command: CHECKPOINT })
+
+		expect(refusal).toContain('the person’s own prompt before this producer’s dispatch')
+		expect(refusal).toContain('reads neither the brief nor the dispatch prompt')
 	})
 
 	// joshuafolkken/kit#9561: the grant rule is left to its procedure, so the pointer must resolve.

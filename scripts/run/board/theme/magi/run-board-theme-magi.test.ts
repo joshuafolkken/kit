@@ -28,11 +28,11 @@ describe('run_board_theme_magi.theme', () => {
 		expect(check_problems(run_board_theme_magi.theme)).toStrictEqual([])
 	}, 60_000)
 
-	it('names its board, capitals and spinner as the demo does', () => {
+	it('leaves its board unnamed, kit’s to name, and names its capitals and spinner as the demo does', () => {
 		const theme = run_board_theme_magi.theme(HOST.api)
 
 		expect(theme.name).toBe('MAGI')
-		expect(theme.board).toBe('josh-magi')
+		expect(theme.board).toBeUndefined()
 		expect(theme.capitals).toBe(true)
 		expect(theme.spinner).toBe('┤┘┴└├┌┬┐')
 		expect(theme.opening?.ticks).toBe(126)

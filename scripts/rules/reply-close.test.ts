@@ -7,6 +7,10 @@ const SECTION_CITATION = '"concise-reply"'
 const SECTION_HEADING = '## concise-reply'
 const NEXT_REVIEW = 'Next: wait for the review'
 const NOTHING_LEFT_JA = 'このセッションのやり残しはない'
+// The no-news one-liner while user decisions are pending: the next-step line with the rest listed.
+const PENDING_DECISIONS = '次の一手: F1 を決める（推奨: A）\n- F2 の採否\n- F3 の採否'
+// joshuafolkken/kit#9638 review: a table under a short next-step line is not the one-liner.
+const NEXT_WITH_TABLE = '次の一手: レビュー待ち\n| a | b |\n| 1 | 2 |'
 const NOTHING_LEFT_EN = 'Nothing left in this session.'
 const JA_NEXT_FORM = '`次の一手: <次にすべきこと>`'
 const EN_NEXT_FORM = '`Next: <what to do next>`'
@@ -161,8 +165,19 @@ describe('reply_close.is_quiet_notice', () => {
 		['over the limit', `${AT_LIMIT}a`],
 		['on two lines', `${QUIET}\n${QUIET}`],
 		['a line and a table', `${QUIET}\n| a | b |`],
+		['a next-step line with its list in another paragraph', '次の一手: F1 を決める\n\n- F2\n- F3'],
+		['a list under a line that is not the next step', `${QUIET}\n- F2\n- F3`],
+		['a next-step line over the limit', `次の一手: ${AT_LIMIT}\n- F2`],
+		['a table under a short next-step line', NEXT_WITH_TABLE],
+		['a code block under a short next-step line', '次の一手: レビュー待ち\n```\nlog\n```'],
+		['a long list item under a short next-step line', `次の一手: レビュー待ち\n- ${AT_LIMIT}a`],
+		['prose under a short next-step line', `次の一手: レビュー待ち\n${QUIET}`],
 	])('does not exempt a reply %s', (_name, message) => {
 		expect(reply_close.is_quiet_notice(message, true, false)).toBe(false)
+	})
+
+	it('exempts a next-step line listing the pending user decisions', () => {
+		expect(reply_close.is_quiet_notice(PENDING_DECISIONS, true, true)).toBe(true)
 	})
 })
 
@@ -193,6 +208,13 @@ describe('reply_close.note_of', () => {
 	it('adds the close instruction only for an open reply', () => {
 		expect(reply_close.note_of(BODY, '', 'en', false)).toBe(reply_close.close_note('en'))
 		expect(reply_close.note_of(reply(NEXT_REVIEW), '', 'en', false)).toBe('')
+	})
+
+	it('offers only the next-step line to an open reply while work is pending', () => {
+		const note = reply_close.note_of(BODY, '', 'ja', true)
+
+		expect(note).toBe(' End its last paragraph with `次の一手: <次にすべきこと>`.')
+		expect(note).not.toContain('やり残し')
 	})
 
 	it('adds the pending instruction for a nothing-left close while work is pending', () => {
@@ -250,33 +272,80 @@ describe('reply_close nothing-left close while work is pending', () => {
 	})
 })
 
-// joshuafolkken/kit#9638: while a delegated report is out, the reply is one line.
+// joshuafolkken/kit#9638: while a delegated report is out, the reply holds only settled answers.
 describe('reply_close.waiting_reason', () => {
 	const WAIT_LINE = '調査 2 件の戻りを待っている'
 
 	it('sends back a multi-line reply while a delegated report is out', () => {
-		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
 		expect(reason).toContain(SECTION_CITATION)
 	})
 
+	it('asks for a one-line rewrite that repeats nothing but the next step', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
+
+		expect(reason).toContain('repeating nothing already shown but `次の一手:`')
+	})
+
 	it('sends back one line longer than the quiet-notice limit', () => {
 		const long = 'a'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)
 
-		expect(reply_close.waiting_reason(long, '', true)).toContain(reply_close.WAITING_OPENING)
+		expect(reply_close.waiting_reason(long, '', true, 'ja')).toContain(reply_close.WAITING_OPENING)
 	})
 
 	it('passes a one-line wait reply', () => {
-		expect(reply_close.waiting_reason(WAIT_LINE, '', true)).toBeUndefined()
+		expect(reply_close.waiting_reason(WAIT_LINE, '', true, 'ja')).toBeUndefined()
+	})
+
+	it('passes a next-step line listing the pending user decisions', () => {
+		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true, 'ja')).toBeUndefined()
+	})
+
+	it('points the rewrite to the next-step line when user decisions are pending', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
+
+		expect(reason).toContain('with user decisions pending, that line is `次の一手:`')
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
-		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), '', false)).toBeUndefined()
+		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), '', false, 'ja')).toBeUndefined()
 	})
 
 	it('stays quiet on a waiting reply when the prompt could not be read', () => {
-		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true)).toBeUndefined()
+		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true, 'ja')).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#9638 interaction review: the refusal names the allowed path for settled answers too.
+describe('reply_close.waiting_reason — a reply of settled answers', () => {
+	it('names the resend, changed only as the appended notes ask, before the one-line rewrite', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
+
+		expect(reason).toContain(
+			'holds only answers no pending report can change. Nothing else here → resend, changed only as later notes ask; else rewrite as one line',
+		)
+		expect(reason).not.toContain('unchanged')
+	})
+})
+
+// The wait remedy names the next-step label the appended close note names, in the session language.
+describe('reply_close.waiting_reason — the session language', () => {
+	it('names the next-step label of an English session', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'en')
+
+		expect(reason).toContain('repeating nothing already shown but `Next:`')
+		expect(reason).not.toContain('次の一手')
+	})
+})
+
+// joshuafolkken/kit#9638 review: the wait one-liner bounds the whole reply, not only its prose.
+describe('reply_close.waiting_reason — content under the next-step line', () => {
+	it('sends back a table under a short next-step line', () => {
+		expect(reply_close.waiting_reason(NEXT_WITH_TABLE, '', true, 'ja')).toContain(
+			reply_close.WAITING_OPENING,
+		)
 	})
 })
 

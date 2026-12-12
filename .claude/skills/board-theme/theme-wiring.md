@@ -19,6 +19,7 @@ decides". The theme is an add-on package; kit's layout (handed to its `factory`)
 ## Layout rules
 
 - The header's first column has a minimum width; the board name's length moves nothing.
+- Naming the board or the menu entry → `docs/board-theme-authoring.md` → `def.display`.
 - The pinned right column is fixed; the notice text stops short of it.
 - Folded sections and a small terminal keep the theme's look (colors, capitals, name, marks, spinner,
   level readout, rule effects, header). Only area effects skip where there is no room, never half
@@ -76,7 +77,12 @@ decides". The theme is an add-on package; kit's layout (handed to its `factory`)
   --theme <name>` loads the repository's own package and the built `josh-theme-*` repositories beside
   it ([authoring](../../../docs/board-theme-authoring.md) → "Dev loop in the theme repository").
 - Run from a kit work tree → `pnpm josh` resolves its dependencies from the checkout's `node_modules`,
-  and `run:board` shows the running runs (measured 2026-11-26).
-- Handing `pnpm josh run:board --serve <port>` → it needs the work tree's own built bundle; quote
+  and `run:board --theme <value>` shows the running runs (measured 2026-11-26).
+- Handing a view command → `cd <work tree> && pnpm josh run:board --theme <name>` in one
+  code block copied whole, no `--serve` (the user's preference, 2026-12-08). Served
+  (`run:board --serve <port>`) → it needs the work tree's own built bundle; quote
   `pnpm josh worktree:seed`'s last line (`.claude/agents/producer.md`), with the terminal board's
   command (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
+- Handing the user a `run:board` command to listen to or try a theme → no `--serve`: it does not
+  start right that way (the user's report). The block it goes in:
+  `prompts/collaboration-workflow/principles.md` → "concise-reply".

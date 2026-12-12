@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_prepare_book, type Link, type Timer } from './run-board-sound-prepare-book'
 
 // A preparer that holds an entry and says nothing for `SILENCE_MS` is taken as hung: what it held fails
@@ -8,6 +9,12 @@ import { run_board_sound_prepare_book, type Link, type Timer } from './run-board
 
 const book = run_board_sound_prepare_book
 const { SILENCE_MS } = book
+
+// An ask carries the codec SOUND slot, read from `JOSH_BOARD_CODEC_SOUND` at import: pinned to SOUND 1
+// so a shell that picked another slot does not move these asks.
+beforeEach(() => {
+	run_board_sound_codec_variant.set_variant('1')
+})
 
 interface Deadline {
 	fire: () => void
@@ -102,7 +109,7 @@ describe('run_board_sound_prepare_book — a preparer silent with work outstandi
 		void book.ask('rk800')
 		expect([links.length, nth(links, 1).posted]).toStrictEqual([
 			2,
-			[{ id: 'rk800', theme: 'rk800' }],
+			[{ id: 'rk800', theme: 'rk800', variant: '1' }],
 		])
 	})
 })

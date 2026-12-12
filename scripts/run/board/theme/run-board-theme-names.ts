@@ -1,12 +1,13 @@
 import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 
-// joshuafolkken/kit#9522: the theme values and their aliases, and nothing else — no import but the
+// joshuafolkken/kit#9522: the theme values, their display names and aliases, and nothing else — no import but the
 // finder of installed add-on packages, which reads the project's `package.json` and imports no theme — so a reader that needs only the names (the
 // `run:board` usage in `josh-commands-progress.ts`) does not load the themes' data, hosts or sounds.
 // These are the values found; the values a board can show, and its usage offers, are the ones that
 // loaded (`run-board-theme-defs.ts` → `THEMES`).
 
-// The built-in theme values, each the board's name after `josh-`; the demo key order is `THEME_ORDER`'s.
+// The built-in theme values, each its development name (its directory's), the board's name after
+// `josh-` where it has no display name (`DISPLAY_NAMES`); the demo key order is `THEME_ORDER`'s.
 const BUILT_IN_THEMES = [
 	'wopr',
 	'trace',
@@ -76,11 +77,27 @@ const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	['shd', 'isac'],
 ])
 
-// joshuafolkken/kit#9621: every name kit holds — each theme value and each alias — to the theme value
-// it names, so an add-on whose value is one of them is left out, and warned of, whichever it is.
+// The display names of the built-in themes that have one, by value: the menu and the board's header show
+// it in place of the value (the board `josh-<display>`), and `--theme` reads it as the value; a theme
+// without one shows its value (`run-board-theme-display.ts`). The value — the development name — stays
+// what `.env` stores, so renaming a display is one edit here.
+const DISPLAY_NAMES: ReadonlyMap<BuiltInTheme, string> = new Map<BuiltInTheme, string>([
+	['codec', 'snake'],
+])
+
+// Every name `--theme` reads besides the values — each display name, then each alias — to the value it
+// names.
+const THEME_INPUTS: ReadonlyMap<string, Theme> = new Map<string, Theme>([
+	...[...DISPLAY_NAMES].map(([value, display]): [string, Theme] => [display, value]),
+	...THEME_ALIASES,
+])
+
+// joshuafolkken/kit#9621: every name kit holds — each theme value, display name and alias — to the
+// theme value it names, so an add-on whose value is one of them is left out, and warned of, whichever it
+// is.
 const KIT_NAMES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	...KIT_THEMES.map((value): [string, Theme] => [value, value]),
-	...THEME_ALIASES,
+	...THEME_INPUTS,
 ])
 
 // The installed add-on packages, split against kit's own names.
@@ -95,11 +112,13 @@ const THEMES: readonly [Theme, ...Array<Theme>] = ordered([
 
 const run_board_theme_names = {
 	BUILT_IN_THEMES,
+	DISPLAY_NAMES,
 	FOUND,
 	KIT_NAMES,
 	KIT_THEMES,
 	THEMES,
 	THEME_ALIASES,
+	THEME_INPUTS,
 	THEME_ORDER,
 	ordered,
 }

@@ -31,7 +31,6 @@ describe('run_board_theme_wopr', () => {
 		expect(run_board_theme_wopr.NOTICE_LASTS).toBe(317)
 		expect(theme).toMatchObject({
 			name: 'WARGAMES',
-			board: 'josh-wopr',
 			capitals: true,
 			colons: true,
 			lasts: { n: run_board_theme_wopr.NOTICE_LASTS },

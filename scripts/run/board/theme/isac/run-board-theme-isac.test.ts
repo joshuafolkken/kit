@@ -22,11 +22,11 @@ function level_after_draw(key: Exclude<DemoKey, 'o' | 'x'>, tick: number): strin
 }
 
 describe('run_board_theme_isac.theme', () => {
-	it('names its board, capitals and colors', () => {
+	it('leaves its board unnamed, kit’s to name, and names its capitals and colors', () => {
 		const theme = run_board_theme_isac.theme(HOST.api)
 
 		expect(theme.name).toBe('ISAC')
-		expect(theme.board).toBe('josh-isac')
+		expect(theme.board).toBeUndefined()
 		expect(theme.capitals).toBe(true)
 		expect(theme.colors).toBe(theme_colors)
 		expect(theme.notes).toBe(theme_notes)
