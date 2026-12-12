@@ -274,6 +274,9 @@ const IN_PLACE_FLAG_PATTERN = /^--in-place\b|^-[A-Za-z]*i/u
 interface BundleFacts {
 	is_bundleable: boolean
 	targets: ReadonlyArray<string>
+	// Whether the call is a non-recursive `grep`: it reads only the files it names, never a directory,
+	// so a target list holding one file is the whole of what it searches.
+	is_file_grep: boolean
 	// Whether the call **certainly** rewrites what it names. **Two writes to one file do not depend on
 	// each other** — the text is already held, so both belong in one turn — while a write after a read
 	// of the same file genuinely does. `time-bundles.ts` reads this to tell the two apart.
@@ -302,6 +305,7 @@ function not_bundleable(): BundleFacts {
 	return {
 		is_bundleable: false,
 		targets: [],
+		is_file_grep: false,
 		is_writing: false,
 		may_write: false,
 		has_prior_reference: false,
@@ -428,6 +432,19 @@ function is_target(word: string): boolean {
 	return word.includes(PATH_SEPARATOR) || has_extension(word)
 }
 
+const RECURSIVE_FLAG_PATTERN =
+	/^--(?:recursive|dereference-recursive|directories=recurse)$|^-[A-Za-z]*[rR]/u
+const GREP_WORD = 'grep'
+
+// A `grep` with no recursive flag searches the files it names and nothing under a directory.
+function is_file_grep(command: string): boolean {
+	const words = words_of(time_shell.unquoted(command))
+
+	if (time_shell.leading_word(command) !== GREP_WORD) return false
+
+	return words.every((word) => !RECURSIVE_FLAG_PATTERN.test(word))
+}
+
 function targets_in(text: string): Array<string> {
 	return words_of(text)
 		.map((word) => normalize(word))
@@ -481,7 +498,13 @@ function tool_facts(name: string, input: unknown): BundleFacts {
 
 	if (!BUNDLEABLE_TOOLS.has(name)) return { ...not_bundleable(), ...writes, has_prior_reference }
 
-	return { is_bundleable: true, targets: tool_targets(input), ...writes, has_prior_reference }
+	return {
+		is_bundleable: true,
+		targets: tool_targets(input),
+		is_file_grep: false,
+		...writes,
+		has_prior_reference,
+	}
 }
 
 // The facts for a `Bash` call. The leading command comes from `time-shell.ts` rather than from a
@@ -517,6 +540,7 @@ function bash_facts(command: string): BundleFacts {
 		return {
 			is_bundleable: true,
 			targets: targets_in(time_shell.unquoted(command)),
+			is_file_grep: false,
 			...writes,
 			has_prior_reference: false,
 		}
@@ -530,6 +554,7 @@ function bash_facts(command: string): BundleFacts {
 	return {
 		is_bundleable: true,
 		targets: targets_in(time_shell.unquoted(command)),
+		is_file_grep: is_file_grep(command),
 		...writes,
 		has_prior_reference: false,
 	}

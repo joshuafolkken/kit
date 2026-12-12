@@ -30,6 +30,11 @@ const INSTRUCTION_SEARCH = { name: 'Bash', input: { command: 'grep -n rule promp
 const GLOB_SEARCH = { name: 'Bash', input: { command: 'grep -n needle scripts/delegation/*.ts' } }
 const MIXED_SEARCH = { name: 'Bash', input: { command: 'grep -rn needle CLAUDE.md scripts' } }
 const FILE_SEARCH = { name: 'Bash', input: { command: 'grep -n needle scripts/one.ts' } }
+const FILE_AND_DIRECTORY = {
+	name: 'Bash',
+	input: { command: 'grep -rn needle package.json scripts' },
+}
+const RG_FILE_SEARCH = { name: 'Bash', input: { command: 'rg needle scripts/one.ts' } }
 const WRITING_SEARCH = { name: 'Bash', input: { command: 'grep -rn needle scripts > hits.txt' } }
 
 // One closed turn holding `calls` searches, all under one message id.
@@ -135,6 +140,14 @@ describe('investigation_reads.tally_of — search targets', () => {
 
 	it('does not count a search naming one file', () => {
 		expect(investigation_reads.tally_of(single_search_text(FILE_SEARCH)).searches).toBe(0)
+	})
+
+	it('counts a recursive search that names one file beside a directory', () => {
+		expect(investigation_reads.tally_of(single_search_text(FILE_AND_DIRECTORY)).searches).toBe(1)
+	})
+
+	it('counts an rg search naming one file, since rg recurses by default', () => {
+		expect(investigation_reads.tally_of(single_search_text(RG_FILE_SEARCH)).searches).toBe(1)
 	})
 
 	it('does not count a search the guard could not refuse because it writes', () => {
