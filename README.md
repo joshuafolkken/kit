@@ -25,21 +25,21 @@ Not "almost done" — tested, checked, finished.
 
 ## How kit compares
 
-|                           | josh-kit | Copilot | Codex | Cursor | Claude Duet | v0  | Lovable | Replit | Devin | Kiro | Spec Kit |
-| ------------------------- | -------- | ------- | ----- | ------ | ----------- | --- | ------- | ------ | ----- | ---- | -------- |
-| Plan in chat              | ✅       | △       | △     | △      | △           | △   | ✅      | ✅     | ✅    | ✅   | ✅       |
-| Issue → PR, unattended    | ✅       | ✅      | ✅    | ✅     | −           | △   | −       | −      | ✅    | △    | −        |
-| Parallel tasks            | ✅       | ✅      | ✅    | ✅     | △           | −   | −       | △      | ✅    | △    | −        |
-| Auto-merge                | ✅       | −       | −     | −      | n/a         | n/a | n/a     | n/a    | −     | −    | −        |
-| Tests decide "done"       | ✅       | △       | △     | △      | −           | −   | −       | △      | △     | △    | △        |
-| Independent review        | ✅       | △       | △     | △      | −           | −   | −       | −      | △     | −    | −        |
-| Safety guardrails         | ✅       | ✅      | ✅    | △      | ✅          | △   | △       | △      | △     | △    | −        |
-| Shared rules across repos | ✅       | △       | △     | △      | △           | −   | △       | −      | △     | △    | △        |
-| Phone alerts              | ✅       | ✅      | ✅    | △      | ✅          | −   | −       | ✅     | ✅    | −    | −        |
-| Runs locally              | ✅       | △       | ✅    | ✅     | −           | −   | −       | −      | −     | ✅   | ✅       |
-| Multi-agent               | ✅       | △       | −     | ✅     | −           | −   | −       | −      | −     | △    | ✅       |
-| GUI app                   | −        | ✅      | ✅    | ✅     | ✅          | ✅  | ✅      | ✅     | ✅    | ✅   | −        |
-| Free tool                 | ✅       | △       | △     | △      | −           | △   | △       | △      | −     | △    | ✅       |
+|                           | josh-kit | Copilot | Codex | Cursor | Claude Duet | Devin | Spec Kit |
+| ------------------------- | -------- | ------- | ----- | ------ | ----------- | ----- | -------- |
+| Plan in chat              | ✅       | △       | △     | △      | △           | ✅    | ✅       |
+| Issue → PR, unattended    | ✅       | ✅      | ✅    | ✅     | −           | ✅    | −        |
+| Parallel tasks            | ✅       | ✅      | ✅    | ✅     | △           | ✅    | −        |
+| Auto-merge                | ✅       | −       | −     | −      | n/a         | −     | −        |
+| Tests decide "done"       | ✅       | △       | △     | △      | −           | △     | △        |
+| Independent review        | ✅       | △       | △     | △      | −           | △     | −        |
+| Safety guardrails         | ✅       | ✅      | ✅    | △      | ✅          | △     | −        |
+| Shared rules across repos | ✅       | △       | △     | △      | △           | △     | △        |
+| Phone alerts              | ✅       | ✅      | ✅    | △      | ✅          | ✅    | −        |
+| Runs locally              | ✅       | △       | ✅    | ✅     | −           | −     | ✅       |
+| Multi-agent               | ✅       | △       | −     | ✅     | −           | −     | ✅       |
+| GUI app                   | −        | ✅      | ✅    | ✅     | ✅          | ✅    | −        |
+| Free tool                 | ✅       | △       | △     | △      | −           | −     | ✅       |
 
 ✅ yes · △ partly · − no · n/a no PRs. Others as of December 2026.
 
