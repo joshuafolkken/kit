@@ -1106,7 +1106,6 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'scripts/lint/lint-timing.test.ts',
 	'scripts/lint/type-only-imports.test.ts',
 	'scripts/observations/observation-depth.test.ts',
-	'scripts/overrides/workspace-overrides.test.ts',
 	'scripts/propagate/propagate-select.test.ts',
 	'scripts/release/github-release-environment.test.ts',
 	'scripts/release/github-release-repository.test.ts',
