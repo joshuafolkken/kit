@@ -8,6 +8,8 @@ import { gate_skip } from '#scripts/gate/gate-skip'
 import { gate_tree, type GateTree } from '#scripts/gate/gate-tree'
 import { verification_inputs } from '#scripts/gate/verification-inputs'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
+import { git_ancestor } from '#scripts/git/git-ancestor'
+import { git_command } from '#scripts/git/git-command'
 import { file_map_stamp } from '#scripts/josh/file-map-stamp'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
@@ -169,6 +171,29 @@ async function assert_at_tip(branch: string, head: string): Promise<void> {
 	throw new Error(`HEAD is not the tip of ${branch}`)
 }
 
+async function fetch_default(default_branch: string): Promise<void> {
+	try {
+		await git_command.fetch_branch(default_branch)
+	} catch (error: unknown) {
+		throw new Error(`could not fetch origin/${default_branch} (${error_text.message_of(error)})`, {
+			cause: error,
+		})
+	}
+}
+
+// joshuafolkken/kit#9670: a verdict taken on an old main leaves the drift to the lane that takes it in.
+async function assert_has_main(head: string): Promise<void> {
+	const default_branch = await git_command.get_default_branch()
+
+	await fetch_default(default_branch)
+
+	if (await git_ancestor.is_ancestor(`origin/${default_branch}`, head)) return
+
+	throw new Error(
+		`this branch does not contain the latest origin/${default_branch} — merge it in, rerun the related checks, the gate and the review, then record`,
+	)
+}
+
 async function verified(request: VerdictRequest): Promise<VerdictRecord> {
 	const checkout = await review_checkout.read_checkout()
 
@@ -176,6 +201,8 @@ async function verified(request: VerdictRequest): Promise<VerdictRecord> {
 	const here = await wip_verdict_here.read_identity(request.branch)
 
 	if ('miss' in here) throw new Error(here.miss)
+
+	await assert_has_main(checkout.head)
 
 	const tree = await gate_tree.read_gate_tree()
 	const verdicts = await verdicts_of(request, tree, checkout)

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { check_reuse } from '#scripts/gate/check-reuse'
 import { gate_plan } from '#scripts/gate/gate-plan'
 import { gate_tree } from '#scripts/gate/gate-tree'
+import { git_command } from '#scripts/git/git-command'
 import { git_fixture_workspace } from '#scripts/git/git-fixture-workspace'
 import { review_attest } from '#scripts/review/review-attest'
 import { review_checkout } from '#scripts/review/review-checkout'
@@ -22,6 +23,8 @@ import { metrics_command } from './metrics-command'
 // their records through the writers the real ones use, `gate` only once the metrics check passed.
 
 const WIP_REF = 'refs/heads/wip/board'
+// The fixture has no remote: the branch starts from this ref, which the recorder's fetch would refresh.
+const ORIGIN_MAIN_REF = 'refs/remotes/origin/main'
 const GROWN_FILE = 'scripts/grown.ts'
 const GROWN_TEXT = 'export const GROWN_A = 1\nexport const GROWN_B = 1\n'
 const ACCEPT: ReadonlyArray<string> = ['--accept', '--reason', 'Fixture code']
@@ -35,18 +38,23 @@ async function step(command: Command, argv: ReadonlyArray<string> = []): Promise
 	return await josh_in_process.run_in_process(environment('kit').root, command, argv)
 }
 
+async function point_at_head(reference: string): Promise<void> {
+	await git_fixture_workspace.git(environment('kit').root, ['update-ref', reference, 'HEAD'])
+}
+
 async function checkpoint(): Promise<void> {
 	const { root } = environment('kit')
 
 	await git_fixture_workspace.git(root, ['add', '-A'])
 	await git_fixture_workspace.git(root, ['commit', '-m', 'checkpoint'])
-	await git_fixture_workspace.git(root, ['update-ref', WIP_REF, 'HEAD'])
+	await point_at_head(WIP_REF)
 }
 
 async function start_grown_wip(): Promise<void> {
 	const { root } = environment('kit')
 	const file = path.join(root, GROWN_FILE)
 
+	await point_at_head(ORIGIN_MAIN_REF)
 	await git_fixture_workspace.git(root, ['switch', '-c', 'worktree-agent-1'])
 	mkdirSync(path.dirname(file), { recursive: true })
 	writeFileSync(file, GROWN_TEXT)
@@ -99,6 +107,7 @@ async function expect_verdict_recorded(): Promise<void> {
 
 beforeEach(() => {
 	vi.stubEnv(metrics_base.BASE_VARIABLE, '')
+	vi.spyOn(git_command, 'fetch_branch').mockResolvedValue('')
 })
 
 afterEach(() => {
