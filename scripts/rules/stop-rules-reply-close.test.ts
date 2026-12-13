@@ -208,7 +208,8 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		expect(reason).toContain(concise_reply.build_note(LONG_REPLY))
 		expect(reason).toContain(reply_close.close_note('en', true))
 		expect(reason).not.toContain(reply_close.REASON_OPENING)
-		expect(reason).not.toContain('do not repeat')
+		expect(reason?.split('do not repeat your previous reply')).toHaveLength(2)
+		expect(reason).not.toMatch(/resend/u)
 	})
 
 	it('passes a one-line wait reply with no close', () => {
