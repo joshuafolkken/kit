@@ -51,6 +51,18 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
 5. Run it on `wip/<name>-remove` (no built-in left); on a kit before E, first confirm `INSTALLED`
    lists the add-on (kit's own name shadows it).
 
+### Replay hash
+
+The add-on's baseline (prompt 3, "Aliases"; `<replay args>` are these) and each recheck (before C,
+step 4), quoted verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
+
+```sh
+pnpm josh board:replay --theme <name> --seed 1 --ticks <TICKS[name]> --columns 200 --rows 50 --at 1700000000000 --mute
+```
+
+Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and record both (isac:
+121 lines). Pitfalls: [kit session](theme-export-pitfalls.md).
+
 ## C. Release kit
 
 - Finish the export branch, merge it, `pnpm josh release`.
