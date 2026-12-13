@@ -206,6 +206,7 @@ const run_board_sound_ear_lines = {
 	track,
 	prominence,
 	sweep,
+	cents,
 }
 
 export { run_board_sound_ear_lines, type Line, type Sweep, type TrackPoint }

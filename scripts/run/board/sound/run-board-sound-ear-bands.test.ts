@@ -37,6 +37,39 @@ describe('run_board_sound_ear_bands.map_difference', () => {
 		expect(summary?.worst.difference_db).toBeCloseTo(6.02, 1)
 		expect(summary?.audible_ms).toBeGreaterThan(0)
 	})
+
+	it('ignores a difference 20 dB or more under the clip in its band, above −60 dB re peak', () => {
+		const loud = sine(TONE_HZ)
+		const clip = Float64Array.from([...loud, ...loud.map((value) => value * 0.05)])
+		const render = Float64Array.from([...loud, ...loud.map((value) => value * 0.02)])
+		const difference = run_board_sound_ear_bands.map_difference(clip, render)
+		const quiet = difference.slice(-10).map((row) => row.find((value) => value !== 0))
+
+		expect(quiet).toEqual(Array.from({ length: 10 }))
+	})
+
+	it('measures a cell against silence from the floor, not from the silence', () => {
+		const tone = sine(TONE_HZ)
+		const silent = new Float64Array(LENGTH)
+		const clip = Float64Array.from([...tone, ...silent])
+		const render = Float64Array.from([...tone, ...tone])
+		const difference = run_board_sound_ear_bands.map_difference(clip, render)
+		const worst = Math.max(...difference.flat())
+
+		expect(worst).toBeGreaterThan(0)
+		expect(worst).toBeLessThanOrEqual(60)
+	})
+})
+
+describe('run_board_sound_ear_bands.noise_bands', () => {
+	it('marks noise bands and not the band of a held line', () => {
+		const column = run_board_sound_ear_bands.BARK_BANDS.findIndex(
+			(band) => band[0] <= TONE_HZ && TONE_HZ < band[1],
+		)
+
+		expect(run_board_sound_ear_bands.noise_bands(noise())[column]).toBe(true)
+		expect(run_board_sound_ear_bands.noise_bands(sine(TONE_HZ))[column]).toBe(false)
+	})
 })
 
 describe('run_board_sound_ear_bands.long_peaks', () => {

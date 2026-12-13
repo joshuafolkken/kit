@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { copyFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -97,6 +98,31 @@ describe('run_board_sound_ear_cli.run — two WAVs and writing', () => {
 		expect(code).toBe(SUCCESS)
 		expect(vi.mocked(execFileSync)).toHaveBeenCalled()
 	})
+
+	it('check: cuts the clip, renders the cue and prints the verdict counts first', () => {
+		vi.mocked(execFileSync).mockImplementation((_command, args) => {
+			copyFileSync(TONE, args?.at(-1) ?? '')
+
+			return Buffer.alloc(0)
+		})
+
+		const argv = ['check', 'TICK', '1', SOURCE, '--from', '0', '--to', '500']
+		const { code, lines } = printed(argv)
+
+		expect(code).toBe(SUCCESS)
+		expect(lines[0]).toMatch(/^verdict: audible \d+, borderline \d+, inaudible \d+, unjudged \d+$/u)
+		expect(lines).toContain('ear features: clip | render')
+	})
+})
+
+describe('run_board_sound_ear_cli.run — usage', () => {
+	it('lists check in the usage', () => {
+		const { lines } = printed(['check'])
+
+		expect(lines.join('\n')).toContain(
+			'josh board:ear check <cue> <slot> <source> --from <ms> --to <ms>',
+		)
+	})
 })
 
 describe('run_board_sound_ear_cli.run — refusals', () => {
@@ -107,6 +133,7 @@ describe('run_board_sound_ear_cli.run — refusals', () => {
 		[['spectrum', TONE, '--range', 'x']],
 		[['track', TONE, '--every', '0']],
 		[['clip', SOURCE, 'out.wav', '--from', '2000', '--to', '1000']],
+		[['check', 'TICK', '1', SOURCE]],
 		[['shape', TONE, '--bogus']],
 		[['shape', TONE, '--from', '300', '--to', '100']],
 		[['shape', TONE, '--to', '1OO']],
