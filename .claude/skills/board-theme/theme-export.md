@@ -24,31 +24,10 @@ kit that still has the built-in.
 
 - Build E on its own kit branch `wip/<name>-remove`, based on the export branch; it stays unfinished
   until the add-on is published.
-- Pack both branches (`pnpm pack`).
-- A kit session edits only inside its worktree, and `theme:new` writes beside the main checkout: a
-  separate Claude session, opened by the user in `~/Development/josh-theme-<name>`, builds the
-  add-on. Hand it a prompt naming, in this order:
-  - the packed tgz paths: copy them into the add-on repo (`.kit/`, listed in `.gitignore`), so
-    cleaning a kit worktree keeps its dependency;
-  - setup, then stop: `pnpm josh theme:new <name> --kit <export pack>`, the package name set to
-    `@joshuafolkken/josh-theme-<name>` by hand (it emits `josh-theme-<name>`), the kit devDependency
-    `file:./.kit/<pack>.tgz`, `git init`, `pnpm install`, `pnpm josh init`. After `init` kit's guard
-    denies that session `git add` / `git commit` and direct edits, and a producer worktree needs a
-    first commit;
-  - the user's first commit there by hand:
-    `git add -A && git commit -m "Initial commit from josh theme:new <name> and josh init"`,
-    then a restart of that session: kit's agents (`kit:producer`) load only at session start;
-  - the user declares no-filing in that session (「このセッションは起票しない」); its producers move
-    in the kit files (the code, the tests, the def (intro, letter), the aliases and the sound) and
-    run the checks on `wip/<name>` with `WIP checkpoint:` commits:
-    - against the export pack: the add-on builds, and its tests and `boundary_suite` pass;
-    - against the remove pack: `board:replay` matches the export branch's
-      `tools/board/golden/<name>.jsonl.gz` (`tools/` is not shipped), with the parameters in
-      `tools/board/board-golden.ts`; each alias selects the theme; `pnpm josh run:board:build`
-      bundles it; its sound matches the built-in's.
+- Pack both branches (`pnpm pack`); check each tgz with `tar -tzf`.
+- A separate Claude session, opened by the user, builds the add-on: run
+  [the add-on session](theme-export-addon.md), its prompts filled in by the kit session.
 - Anything missing → add it to A, repack, and rerun the checks.
-- While the add-on folder exists and kit still has the built-in, kit's `run:board` warns "skipped
-  theme add-on … is kit's own": expected until E lands.
 
 ## C. Release kit
 
@@ -62,9 +41,10 @@ kit that still has the built-in.
 
 ## E. Remove the built-in from kit
 
-- On `wip/<name>-remove` (built in B), remove: its names and aliases, its defs row, its registry entry, its sound palette, its goldens
-  (`<name>.jsonl.gz`, its `smooth-*.json` rows, its row in the sound score golden), its demo footer
-  key, fixtures that borrow its data, and its mentions in docs, skills, `cspell.config.yaml` and
-  `.env.example`.
+- On `wip/<name>-remove` (built in B), remove: its names and aliases, its defs row, its registry
+  entry, its sound palette, its goldens (`<name>.jsonl.gz`, its `smooth-*.json` rows, its row in the
+  sound score golden), its demo footer key, every hit listed in 0, and its mentions in docs, skills,
+  `cspell.config.yaml` and `.env.example`. A fixture using its palette moves to another theme's.
+- A generated usage block: fix its source, then `pnpm josh command:derive`.
 - The add-on's kit peer range starts at the release from C.
 - Finish the branch after D: merge `main`, then `pnpm josh gate`.

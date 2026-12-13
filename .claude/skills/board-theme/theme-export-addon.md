@@ -1,0 +1,75 @@
+# The add-on session (theme export, step B)
+
+Read when [theme export](theme-export.md) B hands the add-on to its own Claude session. A kit
+session's producers edit only inside `.claude/worktrees/`, and `theme:new` writes beside kit's main
+checkout, so the user opens a separate session; the kit session fills in the prompts below and hands
+them over. A failure met here: [pitfalls](theme-export-pitfalls.md).
+
+## The kit session
+
+- Fill every `<…>`: `<name>`, `<aliases>`, the absolute tgz paths `<export pack>` / `<remove pack>`,
+  `<golden>` (the export branch's `tools/board/golden/<name>.jsonl.gz`; `tools/` is not shipped),
+  `<replay args>` (`tools/board/board-golden.ts` → `replay_argv`), `<files>` and `<sound>` (the
+  theme's files, def row and sound palette, listed in 0, with their paths in the export branch).
+- Hand each prompt whole: a session started after a restart remembers nothing earlier.
+- A result relayed from the add-on session → ask whether it came from a session started after the
+  last restart before acting on it.
+- Never hand over `/plugin marketplace …` / `/plugin install …`: the restart loads kit's agents.
+
+## 1. Setup (the user)
+
+1. Open a Claude session in `~/Development` (`theme:new` refuses a folder that exists).
+2. Send 「このセッションは起票しない」 as a message of its own, then prompt 1:
+
+```text
+Reply to me in Japanese. Code, commands and identifiers stay as they are.
+
+Set up the theme add-on repository ~/Development/josh-theme-<name>, then stop. Move no theme code.
+1. cd ~/Development/kit && pnpm josh theme:new <name> --kit <export pack>
+2. Create ~/Development/josh-theme-<name>/.kit/, add `.kit/` to .gitignore, and copy into it:
+   <export pack>, <remove pack>, <golden>. Check each tgz with `tar -tzf`.
+3. package.json: name `@joshuafolkken/josh-theme-<name>`; the kit devDependency
+   `file:./.kit/<export pack file name>`.
+4. In ~/Development/josh-theme-<name>: git init, pnpm install, pnpm josh init.
+5. Commit nothing. Report `git status --short` and stop.
+```
+
+## 2. First commit and restart (the user)
+
+After `josh init` kit's guard denies that session `git add` / `git commit`, and a producer worktree
+needs a first commit.
+
+1. In `~/Development/josh-theme-<name>`:
+   `git add -A && git commit -m "Initial commit from josh theme:new <name> and josh init"`.
+2. Quit the session; open a new one in `~/Development/josh-theme-<name>`; `/agents` lists
+   `kit:producer` (missing → restart again).
+3. Send 「このセッションは起票しない」 as a message of its own, then prompt 2:
+
+```text
+Reply to me in Japanese. Code, commands and identifiers stay as they are.
+
+Goal: move kit's built-in theme <name> into this add-on (@joshuafolkken/josh-theme-<name>) and show
+it matches the built-in. State: theme:new output, josh init, one commit. In .kit/: <export pack file
+name> (kit with the widened ./theme entries), <remove pack file name> (kit without the built-in),
+<name>.jsonl.gz (the built-in's golden replay).
+Build through kit:producer agents on branch wip/<name>; each step ends with a `WIP checkpoint:`
+commit (a producer stopping without one leaves nothing).
+1. Move in from kit: <files>. Import kit only through @joshuafolkken/kit/theme and /theme/testing.
+   Pass role_style an immutable `colors` value (it caches on its identity).
+2. Against the export pack: pnpm build and pnpm test (boundary_suite included) pass.
+3. Set the kit devDependency to file:./.kit/<remove pack file name>, pnpm install, pnpm build; then:
+   - pnpm josh board:replay <replay args> > .kit/replay.jsonl, and compare it with
+     `gunzip -c .kit/<name>.jsonl.gz` by cmp. A difference → do not loosen the check; report the
+     first differing line (kit renames an add-on's palette to <name>-<digest>).
+   - Each of <aliases>: board:replay with it in --theme gives the same output.
+   - pnpm josh run:board:build bundles the theme.
+   - A scratch script deep-equals the add-on's def row and sound palette with kit's <sound>,
+     ignoring only the palette-name rewrite.
+4. Report each check with its output line.
+```
+
+## While it runs
+
+- Kit's `run:board` warns "skipped theme add-on @joshuafolkken/josh-theme-<name>: it cannot be
+  loaded (Cannot find module …/dist/index.js)" until the add-on is built, and "… is kit's own"
+  while kit has the built-in: both expected until E lands.

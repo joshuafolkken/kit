@@ -95,6 +95,10 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound.md', bytes: 12_288 },
 	// Exporting a theme to an add-on repository (2026-12-13).
 	{ path: '.claude/skills/board-theme/theme-export.md', bytes: 4096 },
+	// The add-on session's steps and prompts, split out of theme-export.md B (2026-12-13).
+	{ path: '.claude/skills/board-theme/theme-export-addon.md', bytes: 8192 },
+	// One entry per theme export failure, growing with each export (2026-12-13).
+	{ path: '.claude/skills/board-theme/theme-export-pitfalls.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096); its sound rules moved to
 	// theme-sound-fit.md and theme-sound-check.md (2026-12-10).
