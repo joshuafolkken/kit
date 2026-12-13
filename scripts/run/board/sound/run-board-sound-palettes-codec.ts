@@ -27,8 +27,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
-// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s), the cry in among
-// them where the game puts its caller's cry (`OVER_CRY_MS`). IDLE stays silent.
+// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s), then the two
+// cries where the game puts its caller's (`OVER_CRIES`). IDLE stays silent.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
@@ -199,42 +199,32 @@ function over_whine(variant: string): Sound {
 	return in_room(dry, OVER_WHINE_PEAK)
 }
 
-// The game over's cry of each sound variant, one voice per set (the user, 2026-12-13): SOUND 1 "Josh!"
-// (`run-board-sound-codec-cue-josh.ts`), SOUND 2 its short urgent call
-// (`run-board-sound-codec-cue-josh-panic.ts`), SOUND 3 its long held call
-// (`run-board-sound-codec-cue-josh-scream.ts`), both SOUND 1's voice on the game over's own cries.
-const CRIES: Readonly<Record<string, SpuCue>> = {
-	[FIRST_VARIANT]: 'JOSH',
-	[SECOND_VARIANT]: 'JOSH_PANIC',
-	[THIRD_VARIANT]: 'JOSH_SCREAM',
+// The cry `name` on the SPU, in the game over's room as the whine's, the clip's ringing tail after the
+// voice.
+function josh_cry(name: SpuCue): Sound {
+	return in_room(spu(name, JOSH_PEAK), JOSH_PEAK)
 }
 
-// The cry of sound variant `variant` on the SPU, in the game over's room as the whine's, the clip's
-// ringing tail after the voice.
-function josh_cry(variant: string): Sound {
-	return in_room(spu(CRIES[variant] ?? 'JOSH', JOSH_PEAK), JOSH_PEAK)
-}
-
-// Each sound variant's cry, from the whine, where its pattern in the game over puts the caller's cry:
-// SOUND 1 the single late call (bagPyvhg21c 25.47 s, its whine at 18.5 s), in the fade; SOUND 2 the short
-// urgent call between the call and the shot, SOUND 3 the long call after the shot (AdAHlyDIV2Y 2.47 s
-// and 3.35 s, its whine before the clip, set by its underline's sweep).
-const OVER_CRY_MS: Readonly<Record<string, number>> = {
-	[FIRST_VARIANT]: 6970,
-	[SECOND_VARIANT]: 4270,
-	[THIRD_VARIANT]: 5150,
-}
+// The game over's two cries, every sound set's (the user, 2026-12-13): the short urgent first (JOSH_1)
+// and the long held second (JOSH_2), each from the whine where the game puts its own, its voice's onset
+// on the original's (bagPyvhg21c, one take: the whine at 144.99 s, the first cry's voice at 150.19 s,
+// the second's at 151.40 s), less the cry's /dʒ/ before its voice (`run-board-sound-codec-cue-josh.ts`
+// → `ONSET.voice`).
+const OVER_CRIES: ReadonlyArray<readonly [SpuCue, number]> = [
+	['JOSH_1', 5130],
+	['JOSH_2', 6350],
+]
 
 // The ENDING, the game over (l-IY1zkMbXM): the whine (of `variant`) as the flare comes in (73.70 s), the
-// call coming in as CALLBACK lights (77.06 s), the shot (78.58 s), and the cry of `variant` in among
-// them (`OVER_CRY_MS`). Their levels keep the scene's, each measured above the music just before it: the
+// call coming in as CALLBACK lights (77.06 s), the shot (78.58 s), and the two cries after them
+// (`OVER_CRIES`). Their levels keep the scene's, each measured above the music just before it: the
 // whine 4.0 dB and the call 10.8 dB under the shot.
 function over_cues(variant: string): Array<Cue> {
 	return [
 		{ at_ms: 0, sound: over_whine(variant) },
 		{ at_ms: OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
 		{ at_ms: OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
-		{ at_ms: OVER_CRY_MS[variant] ?? OVER_CRY_MS[FIRST_VARIANT] ?? 0, sound: josh_cry(variant) },
+		...OVER_CRIES.map(([name, at_ms]) => ({ at_ms, sound: josh_cry(name) })),
 	]
 }
 
@@ -347,16 +337,16 @@ function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 }
 
 // The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
-// NOTICE's alert named ALERT as the user names it, the typing's tick and the game over's cry of sound
-// variant `variant`; the blackout on SOUND 2 alone; the main menu's flutter, no event's, and putting an
-// item down, the OPENING's first (the user, 2026-12-13).
+// NOTICE's alert named ALERT as the user names it, the typing's tick, SOUND 1's "Josh!" and the game
+// over's two cries, every sound set's; the blackout on SOUND 2 alone; the main menu's flutter, no event's,
+// and putting an item down, the OPENING's first (the user, 2026-12-13).
 function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	const is_second = variant === SECOND_VARIANT
 
 	return [
 		['BLACKOUT', () => (is_second ? spu('BLACKOUT', BLACKOUT_PEAK) : SILENT)],
 		['ALERT_WHINE', () => spu('ALERT_WHINE', ALERT_WHINE_PEAK)],
-		['JOSH', () => josh_cry(variant)],
+		['JOSH', () => josh_cry('JOSH')],
 		['PO', () => spu('PO', PO_PEAK)],
 		['RADAR_CLEAR', () => spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)],
 		['ALERT', () => spu('ALERT', NOTICE_PEAK)],
@@ -367,6 +357,8 @@ function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 		['CLOSE_TOP', () => spu('CLOSE_TOP', PROGRESS_PEAK)],
 		['QB3', () => spu('QB3', QB3_PEAK)],
 		['DROP', () => spu('DROP', DROP_PEAK)],
+		['JOSH_1', () => josh_cry('JOSH_1')],
+		['JOSH_2', () => josh_cry('JOSH_2')],
 	]
 }
 

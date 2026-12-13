@@ -10,8 +10,8 @@ import { run_board_sound_codec_cue_countdown } from './run-board-sound-codec-cue
 import { run_board_sound_codec_cue_drop } from './run-board-sound-codec-cue-drop'
 import { run_board_sound_codec_cue_hiss } from './run-board-sound-codec-cue-hiss'
 import { run_board_sound_codec_cue_josh } from './run-board-sound-codec-cue-josh'
-import { run_board_sound_codec_cue_josh_panic } from './run-board-sound-codec-cue-josh-panic'
-import { run_board_sound_codec_cue_josh_scream } from './run-board-sound-codec-cue-josh-scream'
+import { run_board_sound_codec_cue_josh_1 } from './run-board-sound-codec-cue-josh-1'
+import { run_board_sound_codec_cue_josh_2 } from './run-board-sound-codec-cue-josh-2'
 import { run_board_sound_codec_cue_over_whine_dry } from './run-board-sound-codec-cue-over-whine-dry'
 import { run_board_sound_codec_cue_po } from './run-board-sound-codec-cue-po'
 import { run_board_sound_codec_cue_qb3 } from './run-board-sound-codec-cue-qb3'
@@ -41,9 +41,10 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 // whine as a harmonic tone (CLOSE_CLEAR_CHIP), the select in the clean rips' coding (SELECT_RIP_CHIP)
 // and the alert with its clip's grit (ALERT_GRIT_CHIP). The NOTICE's blackout and the alert's whine
 // (BLACKOUT_CHIP, ALERT_WHINE_CHIP) and the blackout's tone (PO_CHIP) are SOUND 2's alone, not yet
-// heard by the user. The game over's cry, one voice per sound set (`run-board-sound-palettes-codec.ts`
-// → `josh_cry`): SOUND 1's JOSH_CHIP, SOUND 2's short urgent JOSH_PANIC_CHIP, SOUND 3's long held
-// JOSH_SCREAM_CHIP, not yet heard by the user. The main menu's flutter and putting an item down
+// heard by the user. The cries: SOUND 1's "Josh!" (JOSH_CHIP), in the sound demo; the game over's two,
+// every sound set's (`run-board-sound-palettes-codec.ts` → `over_cues`), the short urgent first
+// (JOSH_1_CHIP) and the long held second (JOSH_2_CHIP), both approved by ear (the user, 2026-12-13).
+// The main menu's flutter and putting an item down
 // (QB3_CHIP, DROP_CHIP), their measured sounds as they were (`measured_chips`), in the sound demo, the
 // DROP also at the OPENING's start on SOUND 2 and SOUND 3 (the user, 2026-12-13), not yet heard by the
 // user on the SPU.
@@ -65,8 +66,8 @@ const CHIPS = {
 	ALERT_WHINE: run_board_sound_codec_cue_alert_whine.ALERT_WHINE_CHIP,
 	JOSH: run_board_sound_codec_cue_josh.JOSH_CHIP,
 	PO: run_board_sound_codec_cue_po.PO_CHIP,
-	JOSH_PANIC: run_board_sound_codec_cue_josh_panic.JOSH_PANIC_CHIP,
-	JOSH_SCREAM: run_board_sound_codec_cue_josh_scream.JOSH_SCREAM_CHIP,
+	JOSH_1: run_board_sound_codec_cue_josh_1.JOSH_1_CHIP,
+	JOSH_2: run_board_sound_codec_cue_josh_2.JOSH_2_CHIP,
 	QB3: run_board_sound_codec_cue_qb3.QB3_CHIP,
 	DROP: run_board_sound_codec_cue_drop.DROP_CHIP,
 } satisfies Readonly<Record<string, ReadonlyArray<ChipNote>>>

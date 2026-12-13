@@ -2,10 +2,10 @@ import { run_board_sound_codec_cue_josh } from './run-board-sound-codec-cue-josh
 import type { Resonance, Utterance } from './run-board-sound-formant'
 import type { Knot } from './run-board-sound-trace'
 
-// The codec's JOSH_SCREAM cue as a console instrument (`run-board-sound-codec-instruments.ts` →
-// `CHIPS`): SOUND 3's game over cry, the long call. SOUND 1's "Josh!" (`run-board-sound-codec-cue-josh.ts`)
+// The codec's JOSH_2 cue as a console instrument (`run-board-sound-codec-instruments.ts` →
+// `CHIPS`): the game over's second cry, the long call. SOUND 1's "Josh!" (`run-board-sound-codec-cue-josh.ts`)
 // as it is, its /dʒ/, formants, effort and /ʃ/ (the user, 2026-12-13: keep SOUND 1's voice and
-// pronunciation, derive from it), its vowel held as the game over's long "SNAAAKE!" holds its own
+// pronunciation, derive from it), its vowel held as the game over's long held "Snake!" holds its own
 // (AdAHlyDIV2Y 3.35 s, over its GAME OVER screen): every knot of the vowel's body stretched by `HOLD`, the
 // onset and the word's end as SOUND 1 has them. Its pitch is the long cry's: a quick rise to 460 Hz as the
 // voice opens, down to 400 Hz and held there, then falling away as the voice fades out; never a
@@ -35,7 +35,7 @@ function held_resonance(resonance: Resonance): Resonance {
 	return { ...resonance, hz: held_knots(resonance.hz), level: held_knots(resonance.level) }
 }
 
-const JOSH_SCREAM: Utterance = {
+const JOSH_2: Utterance = {
 	...JOSH,
 	pitch: [
 		[0, 390],
@@ -56,6 +56,6 @@ const JOSH_SCREAM: Utterance = {
 	seed: 1986,
 }
 
-const JOSH_SCREAM_CHIP = voice_chip(JOSH_SCREAM, 400)
+const JOSH_2_CHIP = voice_chip(JOSH_2, 400)
 
-export const run_board_sound_codec_cue_josh_scream = { JOSH_SCREAM, JOSH_SCREAM_CHIP }
+export const run_board_sound_codec_cue_josh_2 = { JOSH_2, JOSH_2_CHIP }
