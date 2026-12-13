@@ -15,16 +15,37 @@ interface Resonance {
 	level: ReadonlyArray<Knot>
 }
 
-// A word: the rate it is rendered at, its glottal pitch (Hz) and voicing level knots, the resonances
-// the glottal pulse drives (formants) and those the noise drives (frication, bursts), and the noise's
-// seed. It lasts to the last knot of its levels.
+// How hard the voice is pushed: the share of each period the glottis takes to close (shorter is a
+// pressed, brighter voice), each period's random length and level change (jitter, shimmer: shares of
+// the period and of its level, a living voice's unevenness), and the breath let through the glottis
+// while it is open (aspiration, against the pulse).
+interface Effort {
+	close: number
+	jitter: number
+	shimmer: number
+	breath: number
+}
+
+// A word: the rate it is rendered at, its glottal pitch (Hz) and voicing level knots, how hard the
+// voice is pushed, the resonances the glottal source drives (formants) and those the noise drives
+// (frication, bursts), and the noise's seed. It lasts to the last knot of its levels.
 interface Utterance {
 	rate: number
 	pitch: ReadonlyArray<Knot>
 	voicing: ReadonlyArray<Knot>
+	effort: Effort
 	formants: ReadonlyArray<Resonance>
 	frication: ReadonlyArray<Resonance>
 	seed: number
+}
+
+// The glottis's place in its period: the phase (0-1), the flow at the last sample, and this period's
+// pitch and level factors (its jitter and shimmer).
+interface Glottis {
+	phase: number
+	last: number
+	pitch: number
+	level: number
 }
 
 // A two-pole band-pass's state: its last two inputs and outputs.
@@ -47,15 +68,19 @@ const { level_at, pitch_at } = run_board_sound_trace
 const MS_PER_SECOND = 1000
 const TURN = Math.PI + Math.PI
 const TWICE = 2
-// The glottal pulse (Rosenberg's): the glottis opening over OPEN of the period, closing over CLOSE
-// after it, shut for the rest.
+// The glottal pulse (Rosenberg's): the glottis opening over OPEN of the period, closing over the
+// effort's `close` after it, shut for the rest.
 const OPEN = 0.4
-const CLOSE = 0.16
+// The glottal source's random draws (jitter, shimmer) and its breath noise: seeds offset from the
+// word's, so each stream is its own.
+const JITTER_SEED = 1
+const BREATH_SEED = 2
 
-// The glottal flow at `phase` (0-1 of the period): up as a half cosine, down as a quarter, then shut.
-function flow(phase: number): number {
+// The glottal flow at `phase` (0-1 of the period): up as a half cosine, down as a quarter over `close`,
+// then shut.
+function flow(phase: number, close: number): number {
 	if (phase < OPEN) return (1 - Math.cos((Math.PI * phase) / OPEN)) / TWICE
-	if (phase < OPEN + CLOSE) return Math.cos((Math.PI * (phase - OPEN)) / (TWICE * CLOSE))
+	if (phase < OPEN + close) return Math.cos((Math.PI * (phase - OPEN)) / (TWICE * close))
 
 	return 0
 }
@@ -64,23 +89,18 @@ function ms_of(index: number, rate: number): number {
 	return (index * MS_PER_SECOND) / rate
 }
 
-// The glottal source over `count` samples: the flow's slope (the lips radiating it), each period at the
-// pitch track's Hz, at the voicing's level.
-function glottal(utterance: Utterance, count: number): Samples {
-	const out = silence_of(count)
-	let phase = 0
-	let last = 0
+// A factor `depth` either side of 1, drawn from `random`.
+function wobble(random: () => number, depth: number): number {
+	return 1 + depth * (random() * TWICE - 1)
+}
 
-	for (let index = 0; index < count; index += 1) {
-		const ms = ms_of(index, utterance.rate)
-		const now = flow(phase)
-
-		out[index] = (now - last) * level_at(utterance.voicing, ms)
-		last = now
-		phase = (phase + pitch_at(utterance.pitch, ms) / utterance.rate) % 1
-	}
-
-	return out
+// The glottis moved on by `step` of a period; on a new period, its jitter and shimmer drawn again.
+function advance(glottis: Glottis, step: number, effort: Effort, random: () => number): void {
+	glottis.phase += step * glottis.pitch
+	if (glottis.phase < 1) return
+	glottis.phase -= 1
+	glottis.pitch = wobble(random, effort.jitter)
+	glottis.level = wobble(random, effort.shimmer)
 }
 
 // `count` samples of white noise from `seed`, -1 to 1.
@@ -88,6 +108,34 @@ function noise(seed: number, count: number): Samples {
 	const random = run_board_sound_click.seeded(seed)
 
 	return silence_of(count).map(() => random() * TWICE - 1)
+}
+
+// One sample of the glottal source: the flow's slope (the lips radiating it) at this period's level,
+// with `air` (the breath) let through as far as the glottis is open; the flow kept for the next.
+function pulse_of(glottis: Glottis, air: number, effort: Effort): number {
+	const now = flow(glottis.phase, effort.close)
+	const pulse = (now - glottis.last) * glottis.level + air * now * effort.breath
+
+	glottis.last = now
+
+	return pulse
+}
+
+// The glottal source over `count` samples, each period near the pitch track's Hz, at the voicing's
+// level.
+function glottal(utterance: Utterance, count: number): Samples {
+	const { effort, rate } = utterance
+	const random = run_board_sound_click.seeded(utterance.seed + JITTER_SEED)
+	const glottis: Glottis = { phase: 0, last: 0, pitch: 1, level: 1 }
+
+	return noise(utterance.seed + BREATH_SEED, count).map((air, index) => {
+		const ms = ms_of(index, rate)
+		const pulse = pulse_of(glottis, air, effort) * level_at(utterance.voicing, ms)
+
+		advance(glottis, pitch_at(utterance.pitch, ms) / rate, effort, random)
+
+		return pulse
+	})
 }
 
 // A band-pass at `hz`, `width` wide, at `rate` (the audio EQ cookbook's, its peak at 0 dB): its input
@@ -166,4 +214,4 @@ function spoken(utterance: Utterance): Samples {
 const run_board_sound_formant = { spoken }
 
 export { run_board_sound_formant }
-export type { Resonance, Utterance }
+export type { Effort, Resonance, Utterance }

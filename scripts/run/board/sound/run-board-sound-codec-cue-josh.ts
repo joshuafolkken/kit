@@ -5,25 +5,33 @@ import { run_board_sound_formant, type Utterance } from './run-board-sound-forma
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- an instrument is its numbers */
 
-// The game over's cry (Metal Gear Solid, l-IY1zkMbXM 72.97-73.55 s, Snake's cry as he falls, before the
-// whine at 73.70 s), in our own word: "Josh!", a man exclaiming, its pitch falling. The cry measured on
-// that clip, under the stage's music: a hit at 72.97 s, then the voice from 73.07 s, its harmonics 4, 5
-// and 8 standing over the music (1300, 1625 and 2600 Hz), so its pitch near 330 Hz, held to 73.22 s and
-// falling to 250 Hz by 73.45 s, its loudest resonance 1300 Hz falling to 1000 Hz with it, a ringing
-// tail to about 73.70 s; its top line near 2.7 kHz (the music above it). Here the word as a source-
-// filter voice (`run-board-sound-formant.ts`): the cry's pitch track and length on the vowel, which
-// opens with /dʒ/ (a burst, then a voiced hush as the voice comes up) and closes on /ʃ/.
-// Filled in where the clip shows nothing (a gap, chosen): the vowel /ɒ/'s formants as a man's (F1 570,
-// F2 950, F3 2450 Hz), their glides from /dʒ/ and into /ʃ/ by the palato-alveolar locus (F2 about
-// 1800 Hz), the noise bands (/dʒ/ near 2.8 kHz, /ʃ/ 2.5-6 kHz) and their levels against the vowel.
+// The game over's cry (Metal Gear Solid, l-IY1zkMbXM 72.93-73.42 s, Snake's cry as he falls, before the
+// whine at 73.70 s), in our own word: "Josh!", shouted in panic. The cry measured on that clip, over the
+// stage's music before it (72.80-72.91 s): a broadband rush at 72.93-73.00 s, loudest at 3-4.5 kHz,
+// then the voice 73.02-73.42 s; its strongest lines 1.2-2 kHz, 6 dB over 300-700 Hz (a bright,
+// pressed voice; 2-3 kHz 10 dB and 3-4.5 kHz 19 dB under 1.2-2 kHz); its loudest resonance 1313 Hz to
+// 73.17 s, moving to 1078 Hz by 73.30 s and to 1406 Hz after (the vowel's F2, not its pitch); its pitch
+// near 330 Hz and still near 352 Hz at 73.26-73.42 s (lines 352, 703 and 1406 Hz), held high, not
+// falling. Here the word as a source-filter voice (`run-board-sound-formant.ts`): a pressed, uneven
+// voice (a short glottal close, jitter, shimmer, breath) on that pitch, rising into the vowel and held;
+// the word short, as the cry. /dʒ/ as an affricate: a silent closure, a sharp broadband burst, a short
+// hush of frication, then the voice, its formants gliding in fast, with no voicing before the burst (a
+// voice under the closure is heard as a nasal and a glide, /ɲj/); /ʃ/ after the vowel.
+// The vowel's F2 on the clip's loudest resonance (1320 easing to 1250 Hz), over F1 as the clip's
+// balance has it. Filled in where the clip shows nothing (a gap, chosen): the shouted vowel's other
+// formants (F1 760, F3 2500, F4 3500 Hz; a shout opens the jaw, raising F1 from a spoken /ɒ/'s 570),
+// the voice's rise from 300 Hz into the held pitch, their glides from
+// /dʒ/ and into /ʃ/ by the palato-alveolar locus (F2 about 1800 Hz), the onset's timings, the noise bands
+// (/dʒ/ 2-4 kHz, /ʃ/ 2.5-6 kHz) and their levels against the vowel, and the voice's effort.
 // One one-shot sample at 22 050 Hz, a PS1 voice sample's rate, so /ʃ/'s band fits under half of it,
 // coded as the console's ADPCM; its room: `run-board-sound-palettes-codec.ts` → `josh_cry`.
 const JOSH_RATE = 22_050
-// The /dʒ/ burst, the voiced hush, the vowel (as long as the cry's voice) and the /ʃ/: their times
-// into the word.
-const VOWEL = { from: 70, held: 220, to: 450 }
-const SH = { from: 420, to: 640 }
-const FRICATION_HZ = 2800
+// /dʒ/: the closure's end (the burst), the voice's onset and the frication's end; then the vowel at
+// full voice and its end, and the /ʃ/: their times into the word.
+const ONSET = { burst: 15, voice: 60, hush: 70 }
+const VOWEL = { full: 85, to: 290 }
+const SH = { from: 260, to: 400 }
+const FRICATION_HZ = 3000
 const SH_HZ = 3900
 // The noise bands against the vowel: a wide band passes far more of the noise than a formant passes of
 // the voice, so the noise is brought down until /ʃ/ sits under the vowel as speech has it.
@@ -33,63 +41,69 @@ const SH_LEVEL = 0.35 * NOISE
 const JOSH: Utterance = {
 	rate: JOSH_RATE,
 	pitch: [
-		[0, 280],
-		[VOWEL.from, 330],
-		[VOWEL.held, 330],
-		[VOWEL.to, 250],
-		[SH.to, 240],
+		[0, 300],
+		[ONSET.voice, 300],
+		[130, 355],
+		[230, 350],
+		[SH.to, 320],
 	],
 	voicing: [
 		[0, 0],
-		[10, 0.12],
-		[60, 0.35],
-		[100, 1],
-		[300, 0.85],
-		[SH.from, 0.45],
-		[VOWEL.to + 20, 0],
+		[ONSET.voice, 0],
+		[VOWEL.full, 1],
+		[220, 0.9],
+		[SH.from, 0.55],
+		[VOWEL.to, 0],
 	],
+	effort: { close: 0.07, jitter: 0.02, shimmer: 0.12, breath: 0.08 },
 	formants: [
 		{
 			hz: [
-				[0, 280],
-				[VOWEL.from, 350],
-				[130, 570],
-				[400, 560],
-				[460, 380],
+				[0, 420],
+				[ONSET.voice, 420],
+				[95, 760],
+				[220, 740],
+				[VOWEL.to, 450],
 			],
-			width: 90,
-			level: [[0, 1]],
+			width: 130,
+			level: [[0, 0.7]],
 		},
 		{
 			hz: [
-				[0, 1900],
-				[VOWEL.from, 1750],
-				[150, 950],
-				[380, 1000],
-				[460, 1700],
+				[0, 1800],
+				[ONSET.voice, 1750],
+				[105, 1320],
+				[200, 1250],
+				[VOWEL.to, 1700],
 			],
-			width: 110,
-			level: [[0, 0.8]],
+			width: 150,
+			level: [[0, 1.6]],
 		},
 		{
 			hz: [
-				[0, 2650],
-				[150, 2450],
-				[460, 2550],
+				[0, 2600],
+				[105, 2500],
+				[VOWEL.to, 2600],
 			],
-			width: 160,
-			level: [[0, 0.4]],
+			width: 200,
+			level: [[0, 0.6]],
+		},
+		{
+			hz: [[0, 3500]],
+			width: 300,
+			level: [[0, 0.3]],
 		},
 	],
 	frication: [
 		{
-			hz: [[0, 3000]],
-			width: 3000,
+			hz: [[0, 3500]],
+			width: 6000,
 			level: [
 				[0, 0],
-				[1, 0.6 * NOISE],
-				[12, 0.15 * NOISE],
-				[20, 0],
+				[ONSET.burst - 1, 0],
+				[ONSET.burst, 1.2 * NOISE],
+				[ONSET.burst + 6, 0.2 * NOISE],
+				[ONSET.burst + 12, 0],
 			],
 		},
 		{
@@ -97,9 +111,10 @@ const JOSH: Utterance = {
 			width: 2000,
 			level: [
 				[0, 0],
-				[10, 0.25 * NOISE],
-				[60, 0.18 * NOISE],
-				[90, 0],
+				[ONSET.burst + 3, 0],
+				[ONSET.burst + 10, 0.6 * NOISE],
+				[ONSET.voice, 0.4 * NOISE],
+				[ONSET.hush, 0],
 			],
 		},
 		{
@@ -108,8 +123,8 @@ const JOSH: Utterance = {
 			level: [
 				[0, 0],
 				[SH.from, 0],
-				[SH.from + 50, SH_LEVEL],
-				[SH.to - 60, SH_LEVEL * 0.85],
+				[SH.from + 35, SH_LEVEL],
+				[SH.to - 50, SH_LEVEL * 0.85],
 				[SH.to, 0],
 			],
 		},
