@@ -62,7 +62,7 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   through to the global `josh` on PATH, an older kit (1.883.0) without `git:checkpoint`,
   `tree:status` or `worktree:seed` → install first: copy `.kit/`, frozen install,
   `git:checkpoint <name> "start"`, install again if the lockfile changed; never `git checkout` /
-  `git switch` (a refused git write). `pnpm josh --version` shows which kit ran. Prevented by:
+  `git switch` (a refused git write). `pnpm josh version` shows which kit ran. Prevented by:
   prompts 2 and 3.
 - Kit's `run:board` warns "skipped theme add-on @joshuafolkken/josh-theme-<name>: it cannot be
   loaded (Cannot find module …/dist/index.js)" → the add-on has no build yet → expected until it is
