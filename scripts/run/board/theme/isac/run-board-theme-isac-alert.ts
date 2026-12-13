@@ -1,6 +1,6 @@
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
-import { run_board_theme_host_frame } from '#scripts/run/board/theme/host/run-board-theme-host-frame'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
+import { run_board_theme_host_role } from '#scripts/run/board/theme/host/run-board-theme-host-role'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type { ThemeState } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import {
@@ -16,7 +16,7 @@ import { run_board_theme_isac_field } from './run-board-theme-isac-field'
 // over the play-out the red drains back to orange from left to right.
 
 const { trace_on } = run_board_theme_host_flash
-const { role_style } = run_board_theme_host_frame
+const { role_style } = run_board_theme_host_role
 const { ESC, restyle } = run_board_theme_host_grid
 const { PEAK_TICKS, active } = run_board_theme_host_state
 const { PAIR, area_pane, clear_pane, put_in, share_of } = run_board_theme_draw

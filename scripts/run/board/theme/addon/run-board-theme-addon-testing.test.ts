@@ -14,6 +14,8 @@ describe('run_board_theme_addon_testing', () => {
 	it('hands out the demo fixture’s board pieces, not copies', () => {
 		expect(run_board_theme_addon_testing.HOST).toBe(run_board_theme_demo_fixture.HOST)
 		expect(run_board_theme_addon_testing.draw_at).toBe(run_board_theme_demo_fixture.draw_at)
+		expect(run_board_theme_addon_testing.row_text).toBe(run_board_theme_demo_fixture.row_text)
+		expect(run_board_theme_addon_testing.panel_text).toBe(run_board_theme_demo_fixture.panel_text)
 		expect(run_board_theme_addon_testing.PEAK_TICKS).toBe(run_board_theme_host_state.PEAK_TICKS)
 	})
 

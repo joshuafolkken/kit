@@ -1,5 +1,5 @@
 // What a theme frame works out per cell, though most cells share it, every frame: a role's SGR
-// (`run-board-theme-host-frame.ts` → `role_style`), a wash color stepped (`stepped`) and a cell's
+// (`run-board-theme-host-role.ts` → `role_style`), a wash color stepped (`stepped`) and a cell's
 // style id (`run-board-theme-host-cells.ts`). Each is worked out once and kept here, so a frame of
 // 8,000 cells builds strings for the few dozen styles it uses, not for every cell. Every memo is
 // bounded: past `LIMIT` entries it starts afresh, so a theme that makes ever-new values holds no more.

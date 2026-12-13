@@ -103,7 +103,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 - Beyond those: your own files, `vitest` and Node builtins only.
 - Both entries ship built JS with types. The API entry does no I/O; the testing entry imports `vitest` from your `devDependencies`.
 - kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); a theme outside kit imports the package paths.
-- The API entry holds stateless helpers and constants only. Anything stateful comes through the `api` passed to `factory`.
+- The API entry holds stateless helpers and constants only: each helper's result depends only on its arguments, and it holds no observable state (some keep an internal bounded cache). Anything stateful comes through the `api` passed to `factory`.
 
 ## API version
 
