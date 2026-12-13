@@ -132,7 +132,9 @@ cd ~/Development/josh-theme-<name> && git switch wip/<name> && pnpm add -D --sav
 made before `theme:new` wrote it) → add it first, in this step, there and under
 `safe-chain.npm.minimumPackageAgeExclusions` in `.aikido` (what `josh init` / `josh sync` mirror;
 safe-chain reads only `.aikido`); the commit carries `.aikido` too. The release is younger than the
-age window.
+age window. Its test script lacks `--exclude '.claude/**'` (`templates/theme/package.json.template`)
+→ first `pnpm pkg set scripts.test="vitest run --exclude '.josh/**' --exclude '.claude/**'"`; the
+commit carries `package.json`.
 
 ## While it runs
 

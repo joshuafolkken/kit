@@ -1,8 +1,9 @@
 # Add-on session pitfalls
 
 Read when a step of [the add-on session](theme-export-addon.md) fails; the kit session's:
-[pitfalls](theme-export-pitfalls.md). Each entry: symptom → cause → fix, and the step that now
-prevents it. A new failure → add an entry here and fix that step in the same work.
+[pitfalls](theme-export-pitfalls.md); step 4 and an older repository:
+[upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md). Each entry: symptom → cause → fix, and the
+step that now prevents it. A new failure → add an entry here and fix that step in the same work.
 
 ## Add-on session
 
@@ -83,13 +84,3 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   add-on's, ignoring only the palette-name rewrite. Prevented by: prompt 3.
 - `role_style` returns stale colours → it caches on the identity of `colors` → pass an immutable
   value. Prevented by: prompt 2.
-- When D came, the add-on still had the kit devDependency `file:./.kit/kit-isac-export.tgz` and the
-  peer `>=1.4010.0` → no step switched them to C's release → one line sets both to
-  `>=1.<C minor>.0`. Prevented by: step 4, theme export D.
-- C's kit release could not be installed for 3 days → the theme template's `pnpm-workspace.yaml`
-  lacked the kit `minimumReleaseAgeExclude` entry → `theme:new` writes it; an older repository adds
-  it by hand. Prevented by: `templates/theme/pnpm-workspace.yaml.template`, step 4.
-- With that entry added by hand, step 4's `pnpm add` still failed: ERR_PNPM_NO_MATCHING_VERSION
-  ("latest release … is 1.3954.0"), "Safe-chain: Some package versions were suppressed … minimum
-  package age" → safe-chain reads `.aikido`, which listed only `vite` → add the kit line to
-  `.aikido` too (`josh init` / `josh sync` mirror it). Prevented by: step 4.

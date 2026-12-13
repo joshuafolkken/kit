@@ -113,10 +113,11 @@ describe('theme_new.generate — kit conventions', () => {
 		})
 	})
 
-	// Once `josh init` has run, kit's hooks save copies of edited files, tests among them, under `.josh/tmp/`.
-	it('keeps kit’s scratch files out of the tests and the repository', () => {
+	// Once `josh init` has run, kit's hooks save copies of edited files, tests among them, under `.josh/tmp/`;
+	// agent worktrees under `.claude/worktrees/` carry their own tests and an older kit in node_modules.
+	it('keeps kit’s scratch files and agent worktrees out of the tests', () => {
 		expect(read_json(PACKAGE_JSON)).toMatchObject({
-			scripts: { test: "vitest run --exclude '.josh/**'" },
+			scripts: { test: "vitest run --exclude '.josh/**' --exclude '.claude/**'" },
 		})
 		expect(readFileSync(path.join(GENERATED, GITIGNORE), 'utf8').split('\n')).toContain(
 			'.josh/tmp/',

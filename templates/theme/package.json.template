@@ -19,7 +19,7 @@
 		"prepack": "pnpm build",
 		"dev": "josh theme:build --watch",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run --exclude '.josh/**'"
+		"test": "vitest run --exclude '.josh/**' --exclude '.claude/**'"
 	},
 	"peerDependencies": {
 		"@joshuafolkken/kit": "{{KIT_RANGE}}"
