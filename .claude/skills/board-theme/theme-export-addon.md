@@ -32,7 +32,8 @@ Set up the theme add-on repository ~/Development/josh-theme-<name>, then stop. M
    to .gitignore) and copy into it: <export pack>, <remove pack>. Check each tgz with `tar -tzf`.
 3. package.json: name `@joshuafolkken/josh-theme-<name>`; the kit devDependency
    `file:./.kit/<export pack file name>`.
-4. In ~/Development/josh-theme-<name>: git init, pnpm install, pnpm josh init.
+4. In ~/Development/josh-theme-<name>: git init, pnpm install, pnpm josh init, pnpm josh sync
+   (kit's .github/ and .gitignore: theme-export-addon-pitfalls-upkeep.md).
 5. Commit nothing. Report `git status --short` and stop.
 
 起票せずに
@@ -134,8 +135,9 @@ made before `theme:new` wrote it) → add it first, in this step, there and unde
 safe-chain reads only `.aikido`); the commit carries `.aikido` too. The release is younger than the
 age window. Its test script lacks `--exclude '.claude/**'` (`templates/theme/package.json.template`)
 → first `pnpm pkg set scripts.test="vitest run --exclude '.josh/**' --exclude '.claude/**'"`; the
-commit carries `package.json`. Its `.gitignore` lacks `.claude/worktrees/`
-(kit's `templates/gitignore`) → first `pnpm josh sync`, which merges it in; the commit carries `.gitignore`.
+commit carries `package.json`. It lacks `.github/` or `.gitignore` lacks `.claude/worktrees/` (setup
+step 4 ran no `pnpm josh sync`) → first `pnpm josh sync`, then `git add .gitignore .github`; the
+commit carries both.
 
 ## While it runs
 

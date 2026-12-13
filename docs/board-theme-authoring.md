@@ -16,7 +16,7 @@ pnpm josh run:board --theme <name>
 
 The repository enables the `josh-theme` Claude Code plugin (`.claude/settings.json`), which carries the authoring skill.
 
-Optional: `pnpm josh init` in the repository adds kit's full tooling (lint, git hooks, CI).
+Optional: `pnpm josh init` then `pnpm josh sync` in the repository add kit's full tooling (lint, git hooks, CI). Run both before the first push: `init` writes no `.github/` until the repository has a GitHub `origin`; `sync` writes it anyway.
 
 ## Publish to npm
 
@@ -24,7 +24,7 @@ The template's `package.json` carries `repository.url` (`git+https://github.com/
 
 1. Name: our themes use `@joshuafolkken/josh-theme-<name>` (change `name` in `package.json`); `josh sync` hands `publish.yml` only to a `@joshuafolkken/` package already in the registry. Third parties may keep the unscoped name, but get no `publish.yml`.
 2. First release by hand (trusted publishing needs the package to exist): `command pnpm login` in the theme repository (safe-chain's `pnpm` shell wrapper keeps the web login from finishing: `ERR_PNPM_WEBAUTH_TIMEOUT`), then `pnpm build && pnpm publish --access public`. Publish opens a browser 2FA step too: press ENTER, approve in the browser.
-3. `pnpm josh sync` adds `publish.yml`; open its PR and merge it.
+3. `publish.yml` comes only now, the rest of `.github/` having come with the `sync` before the first push: run `pnpm josh sync`, open its PR and merge it.
 4. On npmjs.com, set the Trusted Publisher: Organization or user `joshuafolkken`, Repository `josh-theme-<name>`, Workflow filename `publish.yml`, Environment empty. Enable "npm publish" under Allowed actions (settings made after 2026-09-03 default to stage publish only). No dist-tag is needed.
 5. Within 2 days (a new setting expires unless a CI publish succeeds by then), run `pnpm josh release`. The merged sync PR is an unreleased change, so it bumps the version and publishes. Every later release is the same command; do not bump the version by hand.
 

@@ -29,3 +29,6 @@ prevents it. A new failure → add an entry here and fix that step in the same w
 - Pre-push `josh pre-push-unit` failed 10 suites under `.claude/worktrees/agent-*/` with the test
   script fixed → josh launches vitest itself, whose defaults (no vitest config) collect `.claude/`.
   Prevented by: `scripts/test/test-unit-guard.ts` (`WORKTREE_EXCLUDE_ARGUMENTS`).
+- Add-on pushed with no `.github/` → `pnpm josh sync` right after `josh init` (`init` skips
+  `.github/` without a GitHub `origin`: `scripts/init/init-ai-copy.ts`). Prevented by: setup step 4;
+  an older repository, step 4.
