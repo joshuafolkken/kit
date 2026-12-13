@@ -15,7 +15,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 // The codec board's palette: every sound rebuilt from the user's clips (`run-board-sound-codec-*.ts`),
 // each laid on the moment its picture draws, the times read from the theme's own time lines.
-// The OPENING, the user's call scene (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
+// The OPENING, on SOUND 2 and SOUND 3 the DROP on black before the card, then the user's call scene
+// (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
 // flashes, the static as the frame opens and the codec closes to a line, and right after it the
 // codec's opening whine as the sweep brings the board up; no typed end.
@@ -120,7 +121,7 @@ const JOSH_PEAK = 0.27
 // The NOTICE's close, the radar clearing, at the parts' level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
 // The main menu's flutter under the parts' level and putting an item down at it, as the sign-off ending
-// played them before its removal (2026-12-10); the sound demo plays them alone.
+// played them before its removal (2026-12-10); the sound demo plays them, the OPENING the DROP.
 const QB3_PEAK = PART_PEAK * 0.8
 const DROP_PEAK = PART_PEAK
 
@@ -143,8 +144,8 @@ const RADAR_CLEAR_MS = 1040
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
-// right after the static.
-function opening_cues(): Array<Cue> {
+// right after the static. Each counts from the card, the scene's start.
+function scene_cues(): Array<Cue> {
 	const select = spu('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
@@ -157,6 +158,16 @@ function opening_cues(): Array<Cue> {
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: spu('HISS', HISS_PEAK) },
 		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: spu('WHINE', WHINE_PEAK) },
 	]
+}
+
+// The OPENING of sound variant `variant`: on SOUND 2 and SOUND 3 the DROP as it starts, on black (the
+// user, 2026-12-13); after the theme's lead (`run-board-theme-codec-opening.ts` → `MG_OPEN.lead`), the
+// scene's cues. SOUND 1 waits the lead in silence, its cues as they were.
+function opening_cues(variant: string): Array<Cue> {
+	const lead_ms = MG_OPEN.lead * TICK_MS
+	const scene = scene_cues().map((cue) => ({ ...cue, at_ms: lead_ms + cue.at_ms }))
+
+	return variant === FIRST_VARIANT ? scene : [{ at_ms: 0, sound: spu('DROP', DROP_PEAK) }, ...scene]
 }
 
 // `dry` through the SPU's reverb in the game over's room (`run-board-sound-codec-spu-reverb.ts`), in
@@ -317,7 +328,7 @@ function codec_palette(name: string, variant: string): Palette {
 		progress_ring_ms: CLOSE_TOP_MS,
 		appear: SILENT,
 		vanish: SILENT,
-		opening_cues: opening_cues(),
+		opening_cues: opening_cues(variant),
 		ending_cues: over_cues(variant),
 		part_bed: QUIET,
 	}
@@ -342,7 +353,7 @@ function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 // The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
 // NOTICE's alert named ALERT as the user names it, the typing's tick and the game over's cry of sound
 // variant `variant`; the NOTICE's blackout and the alert's whine on SOUND 2 alone; the main menu's
-// flutter and putting an item down, no event's (the user, 2026-12-13).
+// flutter, no event's, and putting an item down, the OPENING's first (the user, 2026-12-13).
 function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	const is_second = variant === SECOND_VARIANT
 

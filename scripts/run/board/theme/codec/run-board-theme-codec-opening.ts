@@ -57,7 +57,11 @@ const CALL_MS = CALL_AT * TICK_MS
 // `line`, eight ticks as it always has, over the static's end; the sweep starts on the codec's opening
 // whine as the static ends, as the clip has it. Each tick is the sound's start; `ring` is the tick the
 // call's second burst starts in, the ring (`run-board-sound-codec-cue-call.ts` → `RING_CHIP`) played from
-// `ptt`. Each counts from the call's start; `MG_OPEN` places them after the card.
+// `ptt`. Each counts from the call's start; `MG_OPEN` places them after the card. Before the card,
+// `lead` ticks of the DROP (`run-board-sound-palettes-codec.ts` → `opening_cues`), the picture held as
+// the opening's first frame, black: its rumble and its rising harmonics' run to the last harmonic's
+// entry, rounded up to whole ticks; the card fades in under its echo's tail. Every sound set
+// waits as long, so the picture is the same on each.
 const CALL_SCENE = {
 	ptt: 38,
 	ring: 60,
@@ -69,6 +73,7 @@ const CALL_SCENE = {
 	ticks: 164,
 }
 const MG_OPEN = {
+	lead: 12,
 	call: CALL_AT,
 	ptt: CALL_AT + CALL_SCENE.ptt,
 	ring: CALL_AT + CALL_SCENE.ring,
@@ -318,14 +323,20 @@ function is_opening_moving(codec: Codec, tick: number): boolean {
 	return tick < MG_OPEN.call ? is_card_moving(tick) : is_call_moving(codec, tick)
 }
 
+// The opening's tick `tick` as the scene counts it, from the card, after the DROP's lead; held at the
+// scene's first moment through the lead.
+function scene_tick(tick: number): number {
+	return Math.max(0, tick - MG_OPEN.lead)
+}
+
 function opening_of(codec: Codec): ThemePart {
 	return {
-		ticks: MG_OPEN.ticks,
-		note: 'a credit card fades in and out, then a codec call: CALL blinks, 140.85 dials in, PTT — the frame opens on the board, the codec closes, a radar sweep brings the board up',
+		ticks: MG_OPEN.ticks + MG_OPEN.lead,
+		note: 'a drop on black, a credit card fades in and out, then a codec call: CALL blinks, 140.85 dials in, PTT — the frame opens on the board, the codec closes, a radar sweep brings the board up',
 		draw: (grid, tick, state) => {
-			opening_draw(codec, grid, tick + state.time - state.tick)
+			opening_draw(codec, grid, scene_tick(tick + state.time - state.tick))
 		},
-		moving: (state) => is_opening_moving(codec, state.tick),
+		moving: (state) => is_opening_moving(codec, scene_tick(state.tick)),
 	}
 }
 
