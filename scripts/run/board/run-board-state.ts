@@ -236,6 +236,8 @@ interface BoardView {
 	alert_level?: number | undefined
 	// The header's three clocks always dated, for a theme's own time readouts (`run-board-clocks.ts`).
 	dated_clocks?: ReadonlyArray<string> | undefined
+	// Whether no new lane can start, for a theme's full-lanes readout; none where no limit was read.
+	lanes_full?: boolean | undefined
 }
 
 type BoardState = BoardData & BoardView

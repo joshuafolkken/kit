@@ -18,6 +18,14 @@ const SOUND_ORDER: ReadonlyArray<string> = [
 	'TRILL',
 	'QB5',
 	'CLOSE_TOP',
+	'BLACKOUT',
+	'ALERT_WHINE',
+	'JOSH',
+	'PO',
+	'QB3',
+	'DROP',
+	'JOSH_1',
+	'JOSH_2',
 ]
 
 const run_board_sound_codec_order = { SOUND_ORDER }

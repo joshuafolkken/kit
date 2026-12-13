@@ -36,11 +36,13 @@ const TRACE_END = TRACE_EVERY + TRACE_EVERY + TRACE_ON
 const NOTICE_TAIL = 20
 const NOTICE_END = TRACE_END + NOTICE_TAIL
 
-// Where a place types, the moment in ticks (with its fraction) it is read at, and its letters' pace.
+// Where a place types, the moment in ticks (with its fraction) it is read at, its letters' pace, and the
+// ticks after a message starts that its typing starts (`ThemeModule.notice_typed_from`).
 interface Timing {
 	span: Span
 	time: number
 	letter_ms?: number | undefined
+	delay?: number | undefined
 }
 
 // `time` ticks in whole milliseconds: a frame drawn at a step's boundary is past it however the ticks'
@@ -133,25 +135,27 @@ function unstarted(name: ChannelName, span: Span, time: number): Channel {
 type Typed = Pick<Channel, 'cooled' | 'is_typing' | 'length'>
 
 // How much of `total` letters started `age` whole ticks and `since` ticks ago shows, and the whole ticks
-// since the last showed (0 through the tick its boundary shows it, counting up from there).
+// since the last showed (0 through the tick its boundary shows it, counting up from there). A typing
+// not yet started (`since` below 0, a message waiting out its delay) is not typing: no cursor, no trill.
 function typed_of(total: number, at: { since: number; age: number; letter_ms: number }): Typed {
 	const length = Math.min(total, letters_at(at.since, at.letter_ms))
-	const is_typing = length < total
+	const is_typing = length < total && at.since >= 0
 	const done = at.age - typing_ticks(total, at.letter_ms) + 1
 
 	return { length, is_typing, cooled: is_typing ? 0 : Math.max(0, done) }
 }
 
-// One place's typed state: which message, how much of it shows, and the ticks since it finished.
+// One place's typed state: which message, how much of it shows, and the ticks since it finished. A
+// message is the place's from its own start; its typing, and the ages counted from it, `delay` ticks on.
 function channel(name: ChannelName, messages: Array<TimelineMessage>, timing: Timing): Channel {
-	const { span, time, letter_ms = LETTER_MS } = timing
+	const { span, time, letter_ms = LETTER_MS, delay = 0 } = timing
 	const index = messages.findLastIndex(({ start }) => time >= start)
 	const message = messages[index]
 
 	if (!message) return unstarted(name, span, time)
 	const total = message_total(message, span)
-	const age = aged(message.start, time)
-	const since = time - message.start
+	const age = aged(message.start + delay, time)
+	const since = time - age.start
 	const typed = typed_of(total, { since, age: age.age, letter_ms })
 
 	return {
@@ -259,6 +263,7 @@ function places_of(
 			span: layout.notice,
 			time,
 			letter_ms: paces.notice,
+			delay: own.notice_typed_from,
 		}),
 		progress: channel('progress', timeline.progress, {
 			span: layout.progress,
@@ -296,9 +301,11 @@ function state_of(
 }
 
 // When the next letter of a place typing at `state` lands, in ticks as `state.time` — the layer draws
-// then, so letters at a pace of their own land on their moments; Infinity where none types.
+// then, so letters at a pace of their own land on their moments, a delayed typing's first too;
+// Infinity where none types or waits to.
 function next_letter(state: ThemeState): number {
-	const typing = [state.notice_text, state.progress, state.row].filter((each) => each.is_typing)
+	const places = [state.notice_text, state.progress, state.row]
+	const typing = places.filter((each) => each.length < each.total)
 	const moments = typing.map(
 		(each) => each.start + step_after(state.time - each.start, each.letter_ms),
 	)

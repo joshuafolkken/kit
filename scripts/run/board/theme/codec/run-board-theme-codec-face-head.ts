@@ -104,8 +104,11 @@ function eye_level(face: Face, ax: number, y: number, look: Look): number {
 const MOUTH = { open_w: 0.12, top: 0.345, bottom: 0.445, open: 0.03, w: 0.17, y: 0.37 }
 const LIPS = { tilt: 0.04, h: 0.02, level: 0.16 }
 
+// The open mouth's lower edge drops with `look.mouth`: no opening when closed, half way when half.
 function is_open_mouth(ax: number, y: number, look: Look): boolean {
-	return look.is_open && ax < MOUTH.open_w && within(y, MOUTH.top, MOUTH.bottom)
+	const bottom = MOUTH.top + (MOUTH.bottom - MOUTH.top) * look.mouth
+
+	return ax < MOUTH.open_w && within(y, MOUTH.top, bottom)
 }
 
 function mouth_level(ax: number, y: number, look: Look): number {

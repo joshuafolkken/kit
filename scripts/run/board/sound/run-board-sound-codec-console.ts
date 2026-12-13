@@ -4,6 +4,7 @@ import {
 	type Voice,
 } from './run-board-sound-codec-source'
 import type { BodyPart, Spectrum } from './run-board-sound-flux-body'
+import type { Samples } from './run-board-sound-shape'
 import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 import type { Sound } from './run-board-sound-voice'
 
@@ -37,7 +38,8 @@ interface Grain {
 // partial; the level knots along the sample, in its ms at the native speed, for a sample whose timbre
 // moves as it plays, as a recorded sweep's does), each imaged above half the rate where `imaged`, and
 // its grain where it has one; its harmonics in cosine phase swept by `pulse`'s share of the Schroeder
-// phase where it has one (one click a period, a buzz).
+// phase where it has one (one click a period, a buzz). An instrument of a computed `wave` alone (a
+// spoken word, `run-board-sound-formant.ts`) is that wave at its native rate, coded one-shot.
 interface Instrument {
 	rate?: number
 	pitch: number
@@ -45,6 +47,7 @@ interface Instrument {
 	imaged?: boolean
 	grain?: Grain
 	pulse?: number
+	wave?: () => Samples
 }
 
 // An SPU envelope, its times in ms: a linear attack to full, an exponential decay to `sustain` (0 to 1),

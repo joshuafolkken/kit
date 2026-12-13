@@ -73,6 +73,8 @@ words:
   - qutgfj
   # Part of the video id (t1RhdhA-ygM) the codec NOTICE's countdown bed cites as its source.
   - Rhdh
+  # Part of the video id (bagPyvhg21c) the codec game over's SOUND 1 cry cites for its placement.
+  - Pyvhg
   # The user's words for codec sounds as heard (the ROW start's "kyuru-kyuru, kyuru, pyuun", the
   # opening's "yobidashi-on" and "chuiin"), quoted in their comments.
   - kyuru
@@ -426,6 +428,11 @@ words:
   - recognisable
   - synthesise
   - synthesised
+  - synthesiser
+  # The codec theme's spoken cue (`run-board-sound-formant.ts`): Klatt's formant synthesiser.
+  - Klatt
+  - formants
+  - palato
   # More British spellings and terms of the rk800 theme's sources and the board-theme skill.
   - goldens
   - neighbours

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_codec_face_cells } from './run-board-theme-codec-face-cells'
+import { run_board_theme_codec_face_shapes } from './run-board-theme-codec-face-shapes'
 
 // joshuafolkken/kit#8917: the codec portraits sampled to an image of sub-pixel levels.
 
 const { BUST, RAMP, RAMP_DIM, cached_image, quantized } = run_board_theme_codec_face_cells
+const { MOUTH_SHAPE } = run_board_theme_codec_face_shapes
 const LEVELS = 14
-const SHUT = { is_open: false, is_blink: false }
+const SHUT = { mouth: MOUTH_SHAPE.closed, is_blink: false }
 const SUB = { columns: 2, rows: 4 }
 
 function brightness(rgb: string): number {
@@ -41,13 +43,13 @@ describe('run_board_theme_codec_face_cells.cached_image', () => {
 		const first = cached_image('operative', SHUT, BUST)
 
 		expect(cached_image('operative', SHUT, BUST)).toBe(first)
-		expect(cached_image('operative', { ...SHUT, is_open: true }, BUST)).not.toBe(first)
+		expect(cached_image('operative', { ...SHUT, mouth: MOUTH_SHAPE.open }, BUST)).not.toBe(first)
 		expect(cached_image('commander', SHUT, BUST)).not.toStrictEqual(first)
 	})
 
 	it('changes only the mouth’s rows when the mouth opens', () => {
 		const shut = cached_image('commander', SHUT, BUST)
-		const open = cached_image('commander', { ...SHUT, is_open: true }, BUST)
+		const open = cached_image('commander', { ...SHUT, mouth: MOUTH_SHAPE.open }, BUST)
 		const rows = [...shut.keys()].filter((y) => shut[y]?.join(',') !== open[y]?.join(','))
 
 		expect(rows.length).toBeGreaterThan(0)
