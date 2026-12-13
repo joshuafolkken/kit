@@ -4,5 +4,3 @@ dist
 .josh/tmp/
 # The local kit pack the theme export flow installs from (`file:./.kit/<pack>`); never committed
 .kit/
-# Agent worktrees an add-on session's producers create; left untracked they fail `pnpm publish`'s git checks
-.claude/worktrees/

@@ -115,13 +115,14 @@ describe('theme_new.generate — kit conventions', () => {
 
 	// Once `josh init` has run, kit's hooks save copies of edited files, tests among them, under `.josh/tmp/`;
 	// agent worktrees under `.claude/worktrees/` carry their own tests and an older kit in node_modules,
-	// and left untracked they fail `pnpm publish`'s clean-tree check.
+	// and left untracked they fail `pnpm publish`'s clean-tree check; their ignore line comes from kit's
+	// common template (below).
 	it('keeps kit’s scratch files and agent worktrees out of the tests and out of git', () => {
 		expect(read_json(PACKAGE_JSON)).toMatchObject({
 			scripts: { test: "vitest run --exclude '.josh/**' --exclude '.claude/**'" },
 		})
-		expect(readFileSync(path.join(GENERATED, GITIGNORE), 'utf8').split('\n')).toEqual(
-			expect.arrayContaining(['.josh/tmp/', '.claude/worktrees/']),
+		expect(readFileSync(path.join(GENERATED, GITIGNORE), 'utf8').split('\n')).toContain(
+			'.josh/tmp/',
 		)
 	})
 
@@ -168,16 +169,21 @@ describe('theme_new.generate — josh init workspace merge', () => {
 		})
 	})
 
-	// The export flow installs kit from a pack under `.kit/`, which a checkpoint must never commit.
-	it('keeps the local kit pack ignored once josh init merges kit’s .gitignore', () => {
-		const written = readFileSync(path.join(GENERATED, GITIGNORE), 'utf8')
-		const merged = init_logic.merge_gitignore(
-			written,
-			readFileSync(package_path('templates/gitignore'), 'utf8'),
-		)
+	// The export flow installs kit from a pack under `.kit/`, which a checkpoint must never commit; the
+	// add-on session's producers leave worktrees under `.claude/worktrees/`, which kit's common template
+	// ignores.
+	it.each(['.kit/', '.claude/worktrees/'])(
+		'keeps %s ignored once josh init merges kit’s .gitignore',
+		(line) => {
+			const written = readFileSync(path.join(GENERATED, GITIGNORE), 'utf8')
+			const merged = init_logic.merge_gitignore(
+				written,
+				readFileSync(package_path('templates/gitignore'), 'utf8'),
+			)
 
-		expect(merged.split('\n')).toContain('.kit/')
-	})
+			expect(merged.split('\n')).toContain(line)
+		},
+	)
 })
 
 if ('addon' in result) run_board_theme_addon_testing.motion_suite(result.addon)

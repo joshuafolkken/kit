@@ -135,7 +135,7 @@ safe-chain reads only `.aikido`); the commit carries `.aikido` too. The release 
 age window. Its test script lacks `--exclude '.claude/**'` (`templates/theme/package.json.template`)
 → first `pnpm pkg set scripts.test="vitest run --exclude '.josh/**' --exclude '.claude/**'"`; the
 commit carries `package.json`. Its `.gitignore` lacks `.claude/worktrees/`
-(`templates/theme/gitignore.template`) → add that line; the commit carries `.gitignore`.
+(kit's `templates/gitignore`) → first `pnpm josh sync`, which merges it in; the commit carries `.gitignore`.
 
 ## While it runs
 
