@@ -139,7 +139,7 @@ function opening_cues(): Array<Cue> {
 	const { confirm } = MG_DIAL
 
 	return [
-		{ at_ms: 0, sound: spu('CONFIRM_ON', CONFIRM_PEAK) },
+		{ at_ms: MG_OPEN.call * TICK_MS, sound: spu('CONFIRM_ON', CONFIRM_PEAK) },
 		...selects,
 		{ at_ms: confirm.at_ms, sound: spu('CONFIRM', CONFIRM_PEAK) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: spu('CALL', CALL_PEAK) },
