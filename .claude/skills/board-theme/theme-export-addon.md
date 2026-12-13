@@ -1,6 +1,7 @@
-# The add-on session (theme export, step B)
+# The add-on session (theme export, steps B and D)
 
-Read when [theme export](theme-export.md) B hands the add-on to its own Claude session. A kit
+Read when [theme export](theme-export.md) B hands the add-on to its own Claude session, and at D
+for step 4. A kit
 session's producers edit only inside `.claude/worktrees/`, and `theme:new` writes beside kit's main
 checkout, so the user opens a separate session; the kit session fills in the prompts below and hands
 them over. A failure met here: [add-on pitfalls](theme-export-addon-pitfalls.md). Golden parity is
@@ -10,7 +11,8 @@ the kit session's: [theme export](theme-export.md) → "Golden parity".
 
 - Fill every `<…>`: `<name>`, `<aliases>`, the absolute tgz paths `<export pack>` / `<remove pack>`,
   `<replay args>` (`tools/board/board-golden.ts` → `replay_argv`), `<files>` and `<sound>` (the
-  theme's files, def row and sound palette, listed in 0, with their paths in the export branch).
+  theme's files, def row and sound palette, listed in 0, with their paths in the export branch),
+  `<minor>` (the minor of C's kit release, step 4).
 - Hand each prompt whole: a session started after a restart remembers nothing earlier.
 - A result relayed from the add-on session → ask whether it came from a session started after the
   last restart before acting on it.
@@ -114,6 +116,20 @@ Report each check with its output line.
 
 起票せずに
 ```
+
+## 4. Point kit at the release (the user)
+
+Once, by hand, after C's kit release is on the registry and before D: the published package then
+carries no `file:./.kit/…`, and its peer minimum is the first kit with the widened `./theme`. The
+kit session fills in one line and hands it over; it runs at the add-on repo root, as step 3:
+
+```text
+cd ~/Development/josh-theme-<name> && git switch wip/<name> && pnpm add -D --save-peer '@joshuafolkken/kit@>=1.<minor>.0' && pnpm build && pnpm test && git commit -am "WIP checkpoint: point kit at release 1.<minor>.0" && git switch --detach
+```
+
+`pnpm-workspace.yaml` lacks `'@joshuafolkken/kit'` under `minimumReleaseAgeExclude` (a repository
+made before `theme:new` wrote it) → add that line first, in this step: the release is younger than
+the age window.
 
 ## While it runs
 

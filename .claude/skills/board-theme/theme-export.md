@@ -57,6 +57,9 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
 
 ## D. Publish the add-on (the user)
 
+- Before publishing, hand the add-on session [step 4](theme-export-addon.md) filled with C's version.
+- Then, at the add-on root, `git switch main && git merge --ff-only wip/<name>` before the first
+  publish.
 - Create the GitHub repository, then the first publish by hand, `pnpm josh sync` for `publish.yml`,
   the Trusted Publisher, and `pnpm josh release` within 2 days:
   [authoring](../../../docs/board-theme-authoring.md) → "Publish to npm".
@@ -68,5 +71,4 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
   sound score golden), its demo footer key, every hit listed in 0, and its mentions in docs, skills,
   `cspell.config.yaml` and `.env.example`. A fixture using its palette moves to another theme's.
 - A generated usage block: fix its source, then `pnpm josh command:derive`.
-- The add-on's kit peer range starts at the release from C.
 - Finish the branch after D: merge `main`, then `pnpm josh gate`.

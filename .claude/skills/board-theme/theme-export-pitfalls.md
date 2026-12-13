@@ -26,5 +26,8 @@ that now prevents it. A new failure → add an entry here and fix that step in t
   usage block at its source and run `pnpm josh command:derive`. Prevented by: 0, E.
 - The add-on's tests need a fixture from another theme (`panel_text`) → kit did not export it →
   move it to `/theme/testing`. Prevented by: A.
+- The remove pack (`pnpm pack --out .kit/kit-<name>-remove.tgz`, 10 MB) sat untracked in kit, and
+  a checkpoint would commit it → kit did not ignore `.kit/` → kit's `.kit/.gitignore` ignores it
+  (not the root `.gitignore`, which every consumer receives). Prevented by: `.kit/.gitignore`.
 - `--finish-quote does not carry the user's own call for the finish` → the user's words were not
   「仕上げ」 → ask for 「仕上げ」. Prevented by: A.
