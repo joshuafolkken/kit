@@ -26,3 +26,5 @@ that now prevents it. A new failure → add an entry here and fix that step in t
   usage block at its source and run `pnpm josh command:derive`. Prevented by: 0, E.
 - The add-on's tests need a fixture from another theme (`panel_text`) → kit did not export it →
   move it to `/theme/testing`. Prevented by: A.
+- `--finish-quote does not carry the user's own call for the finish` → the user's words were not
+  「仕上げ」 → ask for 「仕上げ」. Prevented by: A.

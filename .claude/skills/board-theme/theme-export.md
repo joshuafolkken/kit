@@ -16,6 +16,8 @@ export found missing after the release costs another kit release.
 - On a kit branch `wip/<name>-export`, add what is missing to `./theme` / `./theme/testing`
   ([authoring](../../../docs/board-theme-authoring.md) → "What you may import from kit").
 - Do not finish or release the branch yet.
+- Landing it → ask the user for 「仕上げ」 (`producer:brief --finish-quote` takes no other wording),
+  then, after the verdict record, for `fullrun new` (CLAUDE.md → "Explicit invocation required").
 
 ## B. Rehearse against the unreleased kit
 
