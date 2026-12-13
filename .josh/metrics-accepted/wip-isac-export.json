@@ -1,0 +1,9 @@
+{
+	"reason": "isac export: 9 public theme API exports with tests, and the new on-demand theme-export skill docs (kit and add-on steps and pitfalls) for epic #9654",
+	"date": "2026-12-13",
+	"growth": {
+		"scripts.code_lines": 18,
+		"ai_cost.on_demand_bytes": 21207,
+		"prose.long_paragraphs": 11
+	}
+}
