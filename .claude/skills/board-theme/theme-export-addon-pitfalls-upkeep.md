@@ -23,6 +23,6 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   session's producers left, run against their own node_modules (an older kit tgz) → exclude
   `.claude/**` too, as step 4 does. Prevented by: `templates/theme/package.json.template`, step 4.
 - `git status` showed `?? .claude/worktrees/` (an unclean tree for `pnpm publish`'s git checks at D)
-  → kit hides its own through `.git/info/exclude`, which no kit command writes, and the theme
-  `.gitignore` lacked the line → add `.claude/worktrees/` to `.gitignore`. Prevented by:
-  `templates/theme/gitignore.template`, step 4.
+  → kit hid its own through `.git/info/exclude`, which no kit command writes, and neither kit's
+  common `.gitignore` template nor the theme's had the line → `pnpm josh sync` merges `.claude/worktrees/` into `.gitignore`.
+  Prevented by: kit's `templates/gitignore` (`josh init` / `josh sync`), step 4.
