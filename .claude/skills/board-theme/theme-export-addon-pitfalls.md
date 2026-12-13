@@ -119,3 +119,10 @@ step that now prevents it. A new failure → add an entry here and fix that step
   release keeps it; the package exists from the manual first publish, and the next release of a
   merge that changes the package publishes through OIDC. Prevented by: `docs/board-theme-authoring.md`
   → "Publish to npm".
+
+## Finish
+
+- `document-byte-budget` refused a raised ceiling → the file shrank below it → lower it to the next
+  block (`residency.md` → "at-ceiling").
+- `issue-citation-budget` counted a placeholder like `#<digits>` as an Issue citation → record the
+  count, or drop the `#` (`scripts/document/issue-citation-budget.ts`).
