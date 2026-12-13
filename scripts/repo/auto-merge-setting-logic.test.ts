@@ -75,6 +75,14 @@ describe('format_auto_merge_report — disabled', () => {
 		)
 	})
 
+	it('sends the same write as the printed command', () => {
+		expect(auto_merge_setting_logic.enable_request(REPO)).toStrictEqual({
+			path: `repos/${REPO}`,
+			method: 'PATCH',
+			body: ENABLED_BODY,
+		})
+	})
+
 	it('falls back to a placeholder when the repository could not be resolved', () => {
 		expect(report('disabled', undefined)).toContain(
 			`repos/${repo_setting.REPO_PLACEHOLDER} -f allow_auto_merge=true`,

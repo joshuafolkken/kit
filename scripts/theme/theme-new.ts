@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	statSync,
+	writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -16,15 +24,26 @@ import { package_with_version_schema } from '#scripts/lib/schemas'
 
 type Values = Readonly<Record<string, string>>
 
+interface Options {
+	name: string
+	kit: string | undefined
+	scope: string | undefined
+}
+
 const TEMPLATE_DIRECTORY = package_path(path.join('templates', 'theme'))
 const TEMPLATE_SUFFIX = '.template'
 const DOTTED = new Set(['gitignore'])
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/u
+const SCOPE_PATTERN = /^@[a-z0-9][a-z0-9-._]*$/u
 const PLACEHOLDER = /\{\{([A-Z_]+)\}\}/gu
 const SETTINGS_FILE = path.join('.claude', 'settings.json')
+// A kit tarball is copied here and installed by a relative `file:` spec, so the repository holds no
+// absolute path of this machine; `templates/theme/gitignore.template` keeps it out of git.
+const PACK_DIRECTORY = '.kit'
+const TARBALL_SUFFIX = '.tgz'
 const ARGV_OFFSET = 2
 const OWNER_FALLBACK = 'OWNER'
-const USAGE = 'usage: josh theme:new <name> [--kit <spec | tarball | directory>]'
+const USAGE = 'usage: josh theme:new <name> [--scope <@scope>] [--kit <spec | tarball | directory>]'
 
 // The range a theme made against this kit accepts: this minor and every later release, open-ended across
 // majors.
@@ -34,23 +53,49 @@ function kit_range(version: string): string {
 	return `>=${major}.${minor}.0`
 }
 
-// A local tarball or directory as a `file:` spec, absolute so it holds from the new repository; any
-// other spec as given.
+function is_tarball(spec: string): boolean {
+	return spec.endsWith(TARBALL_SUFFIX) && existsSync(spec) && statSync(spec).isFile()
+}
+
+// A local tarball as a `file:` spec relative to the new repository, which `copy_pack` fills; a local
+// directory as an absolute `file:` spec; any other spec as given.
 function kit_spec(spec: string): string {
+	if (is_tarball(spec)) return `file:./${PACK_DIRECTORY}/${path.basename(spec)}`
+
 	return existsSync(spec) ? `file:${path.resolve(spec)}` : spec
 }
 
-function values_for(name: string, spec?: string, owner: string = OWNER_FALLBACK): Values {
+// The package name: unscoped by default, `<scope>/josh-theme-<name>` with `--scope`, the name our own
+// themes publish under (`docs/board-theme-authoring.md` → "Publish to npm").
+function package_name(name: string, scope?: string): string {
+	return scope === undefined ? `josh-theme-${name}` : `${scope}/josh-theme-${name}`
+}
+
+function values_for(
+	name: string,
+	spec?: string,
+	owner: string = OWNER_FALLBACK,
+	scope?: string,
+): Values {
 	const { version } = package_manifest.read_manifest(PACKAGE_DIR, package_with_version_schema)
 	const range = kit_range(version)
 
 	return {
 		NAME: name,
+		PACKAGE: package_name(name, scope),
 		OWNER: owner,
 		TITLE: name.toUpperCase(),
 		KIT_RANGE: range,
 		KIT_SPEC: spec === undefined ? range : kit_spec(spec),
 	}
+}
+
+function copy_pack(destination: string, spec: string | undefined): void {
+	if (spec === undefined || !is_tarball(spec)) return
+	const directory = path.join(destination, PACK_DIRECTORY)
+
+	mkdirSync(directory, { recursive: true })
+	copyFileSync(spec, path.join(directory, path.basename(spec)))
 }
 
 function render(template: string, values: Values): string {
@@ -100,30 +145,37 @@ function fail(message: string): number {
 	return 1
 }
 
-// The one name given, when it is a valid theme value, and the `--kit` spec if any.
-function parsed(argv: ReadonlyArray<string>): { name: string; kit?: string } | undefined {
+function is_valid_name(name: string | undefined, rest: ReadonlyArray<string>): name is string {
+	return name !== undefined && rest.length === 0 && NAME_PATTERN.test(name)
+}
+
+function is_valid_scope(scope: string | undefined): boolean {
+	return scope === undefined || SCOPE_PATTERN.test(scope)
+}
+
+// The one name given, when it is a valid theme value, and the `--kit` spec and `--scope` if any.
+function parsed(argv: ReadonlyArray<string>): Options | undefined {
 	const { positionals, values } = parseArgs({
 		args: [...argv],
 		allowPositionals: true,
 		strict: true,
-		options: { kit: { type: 'string' } },
+		options: { kit: { type: 'string' }, scope: { type: 'string' } },
 	})
 	const [name, ...rest] = positionals
 
-	if (name === undefined || rest.length > 0 || !NAME_PATTERN.test(name)) return undefined
+	if (!is_valid_name(name, rest) || !is_valid_scope(values.scope)) return undefined
 
-	return values.kit === undefined ? { name } : { name, kit: values.kit }
+	return { name, kit: values.kit, scope: values.scope }
 }
 
-// The commands that take a repository just written at `directory` to its theme on the board, `name`
-// its theme value; `docs/board-theme-authoring.md` → "Start from the template" lists the same.
-function next_steps(name: string, directory: string): ReadonlyArray<string> {
+// The one line that takes a repository just written at `directory` to its first commit: install, then
+// `josh start` — git init, kit's full tooling and the first commit, then the public GitHub repository
+// (`josh start --yes` refuses to plan that repository without `--github`: `start-plan.ts`
+// `github_consent`). `josh theme:launch` publishes it later. `docs/board-theme-authoring.md` → "Start
+// from the template" lists the same.
+function next_steps(directory: string): ReadonlyArray<string> {
 	return [
-		`cd ${directory}`,
-		'pnpm install',
-		'pnpm build',
-		'pnpm test',
-		`pnpm josh run:board --theme ${name}`,
+		`cd ${directory} && pnpm install && pnpm josh start --yes --github --public --profile full`,
 	]
 }
 
@@ -154,11 +206,14 @@ function main(
 
 	if (existsSync(destination)) return fail(`theme:new: ${destination} already exists`)
 
-	generate(destination, values_for(options.name, options.kit, origin_owner(root)))
+	const { name, kit, scope } = options
+
+	generate(destination, values_for(name, kit, origin_owner(root), scope))
+	copy_pack(destination, kit)
 	console.info(
 		[
-			`theme:new: josh-theme-${options.name} written to ${destination}. Next:`,
-			...next_steps(options.name, destination).map((step) => `  ${step}`),
+			`theme:new: ${package_name(name, scope)} written to ${destination}. Next:`,
+			...next_steps(destination).map((step) => `  ${step}`),
 		].join('\n'),
 	)
 
@@ -177,6 +232,7 @@ const theme_new = {
 	kit_spec,
 	main,
 	output_path,
+	package_name,
 	render,
 	values_for,
 }

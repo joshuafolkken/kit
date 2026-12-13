@@ -1,0 +1,93 @@
+import { git_gh_exec } from '#scripts/gh/git-gh-exec'
+import { start_exec } from '#scripts/init/start-exec'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LaunchState } from './theme-launch-plan'
+import { theme_launch_steps, type LaunchContext } from './theme-launch-steps'
+
+// The step actions with git, gh and the package manager stubbed: what is sent, in what order, and the
+// report a failed step stops with.
+
+const ROOT = '/repo/josh-theme-sample'
+const SWITCH_MAIN = 'switch main'
+
+const STATE: LaunchState = {
+	theme: 'sample',
+	package_name: '@someone/josh-theme-sample',
+	dirty_refusal: undefined,
+	is_gh_signed_in: true,
+	kit_spec: 'file:./.kit/kit.tgz',
+	kit_installed: '1.2.9',
+	kit_latest: '1.3.0',
+	has_unmerged_wip: true,
+	is_logged_in: true,
+	is_published: false,
+	has_origin: true,
+	has_publish_workflow: false,
+	has_trusted_publisher: false,
+	release_count: 0,
+}
+
+const CONTEXT: LaunchContext = { root: ROOT, state: STATE, slug: 'someone/josh-theme-sample' }
+
+function git_calls(): ReadonlyArray<string> {
+	return vi.mocked(start_exec.git_run).mock.calls.map(([args]) => args.join(' '))
+}
+
+beforeEach(() => {
+	vi.spyOn(console, 'info').mockImplementation(vi.fn())
+	vi.spyOn(start_exec, 'git_run').mockImplementation(vi.fn())
+	vi.spyOn(start_exec, 'git_read').mockReturnValue('abc123')
+	vi.spyOn(start_exec, 'run_local').mockImplementation(vi.fn())
+	vi.spyOn(git_gh_exec, 'exec_gh_api_sync').mockReturnValue('')
+})
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
+
+describe('theme_launch_steps.run_steps', () => {
+	it('fast-forwards main to the wip branch after switching to main', () => {
+		theme_launch_steps.run_steps(['merge_wip'], CONTEXT)
+
+		expect(git_calls()).toEqual([SWITCH_MAIN, 'merge --ff-only wip/sample'])
+	})
+
+	it('commits the kit release on a detached HEAD and fast-forwards main to it', () => {
+		theme_launch_steps.run_steps(['kit_release'], CONTEXT)
+
+		expect(vi.mocked(start_exec.run_local).mock.calls[0]?.[1]).toContain(
+			'@joshuafolkken/kit@>=1.3.0',
+		)
+		expect(git_calls()).toEqual([
+			SWITCH_MAIN,
+			'switch --detach',
+			'add --all',
+			'commit --message Point kit at release >=1.3.0',
+			SWITCH_MAIN,
+			'merge --ff-only abc123',
+		])
+	})
+
+	it('enables vulnerability alerts before automated security fixes, then auto-merge', () => {
+		theme_launch_steps.run_steps(['settings'], CONTEXT)
+		const sent = vi.mocked(git_gh_exec.exec_gh_api_sync).mock.calls.map(([request]) => request.path)
+
+		expect(sent).toEqual([
+			'repos/{owner}/{repo}/vulnerability-alerts',
+			'repos/{owner}/{repo}/automated-security-fixes',
+			'repos/{owner}/{repo}',
+		])
+	})
+})
+
+describe('theme_launch_steps.run_steps — a failed step', () => {
+	it('stops with the progress report', () => {
+		vi.mocked(start_exec.run_local).mockImplementation(() => {
+			throw new Error('E403 publish refused')
+		})
+
+		expect(() => theme_launch_steps.run_steps(['push', 'publish'], CONTEXT)).toThrow(
+			/stopped at: Publish[\s\S]*Completed: Push main[\s\S]*Cause: E403 publish refused/u,
+		)
+	})
+})

@@ -94,6 +94,22 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'theme:launch': {
+		script: 'scripts/theme/theme-launch.ts',
+		description:
+			'Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and the first release, resuming where a run stopped',
+		category: 'AI tools',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{
+					arguments: '',
+					note: 'run from the add-on’s root; answer the browser approvals it opens',
+				},
+				{ arguments: '--dry-run', note: 'prints the steps left without running them' },
+			],
+		},
+	},
 	'theme:build': {
 		script: 'scripts/theme/theme-build.ts',
 		description:
