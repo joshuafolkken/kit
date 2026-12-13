@@ -2,11 +2,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { repo_discovery } from '#scripts/discovery/repo-discovery'
+import { init_logic_workspace } from '#scripts/init/init-logic-workspace'
 import { package_path } from '#scripts/init/init-paths'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
 import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
 import { run_board_theme_names } from '#scripts/run/board/theme/run-board-theme-names'
+import { DEFAULT_RELEASE_AGE_MINUTES, release_window } from '#scripts/version/release-window'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
 import { theme_new } from './theme-new'
@@ -22,6 +24,7 @@ const SOURCE_DIRECTORY = 'src'
 const SOURCE = path.join(GENERATED, SOURCE_DIRECTORY)
 const PACKAGE_JSON = 'package.json'
 const GITIGNORE = '.gitignore'
+const WORKSPACE_YAML = 'pnpm-workspace.yaml'
 const DIST = 'dist'
 const BUILD = 'pnpm build'
 const BRIDGE = path.join(GENERATED, 'node_modules', 'bridge.mjs')
@@ -124,6 +127,23 @@ describe('theme_new.generate — kit conventions', () => {
 			)
 		},
 	)
+})
+
+// The kit release a theme export publishes is younger than the window `josh init` adds, and the merge
+// keeps an existing key whole, so the template carries kit's own `vite` exclusion too.
+describe('theme_new.generate — josh init workspace merge', () => {
+	it('keeps kit and vite out of the release-age window josh init adds', () => {
+		const written = readFileSync(path.join(GENERATED, WORKSPACE_YAML), 'utf8')
+		const template = init_logic_workspace.drop_kit_only_regions(
+			readFileSync(package_path(WORKSPACE_YAML), 'utf8'),
+		)
+		const merged = init_logic_workspace.merge_workspace_yaml(written, template)
+
+		expect(release_window.parse_release_window(merged)).toStrictEqual({
+			minutes: DEFAULT_RELEASE_AGE_MINUTES,
+			exclusions: ['vite', '@joshuafolkken/kit'],
+		})
+	})
 })
 
 if ('addon' in result) run_board_theme_addon_testing.motion_suite(result.addon)
