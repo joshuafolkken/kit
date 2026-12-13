@@ -425,6 +425,11 @@ words:
   - recognisable
   - synthesise
   - synthesised
+  - synthesiser
+  # The codec theme's spoken cue (`run-board-sound-formant.ts`): Klatt's formant synthesiser.
+  - Klatt
+  - formants
+  - palato
   # More British spellings and terms of the rk800 theme's sources and the board-theme skill.
   - goldens
   - neighbours

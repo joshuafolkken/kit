@@ -20,6 +20,7 @@ const SOUND_ORDER: ReadonlyArray<string> = [
 	'CLOSE_TOP',
 	'BLACKOUT',
 	'ALERT_WHINE',
+	'JOSH',
 ]
 
 const run_board_sound_codec_order = { SOUND_ORDER }

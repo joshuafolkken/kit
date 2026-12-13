@@ -110,6 +110,9 @@ const ALERT_WHINE_PEAK = 0.083
 // SOUND 2's blackout at half the alert's peak: the clip's own tail sits 27 dB under its alert, too
 // low to hear on a quiet board.
 const BLACKOUT_PEAK = 0.11
+// SOUND 2's cry 5 dB over the shot by each one's loudest short window, as the clip has it (4 to 6 dB
+// over the shot, 7.5 dB over the whine).
+const JOSH_PEAK = 0.27
 // The NOTICE's close, the radar clearing, at the parts' level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
 
@@ -148,21 +151,13 @@ function opening_cues(): Array<Cue> {
 	]
 }
 
-// The game over's whine of sound variant `variant` (the user's slot plan, 2026-12-12): SOUND 2 the dry
-// whine, the approved chip with its lines' beat brought down to its clean rip's and its fall on two
-// voices a little apart, as the rip's loop repeats (OVER_WHINE_DRY); SOUND 3, and SOUND 1 too (set into
-// it on the user's order, 2026-12-12), that dry whine through the SPU's reverb
-// (`run-board-sound-codec-spu-reverb.ts`), in one layer at the whine's peak, the reverb giving the room
-// the game plays it in, during the whine and after it.
-function over_whine(variant: string): Sound {
-	const dry = spu('OVER_WHINE_DRY', OVER_WHINE_PEAK)
-
-	if (variant === SECOND_VARIANT) return dry
-
+// `dry` through the SPU's reverb in the game over's room (`run-board-sound-codec-spu-reverb.ts`), in
+// one layer at `peak`.
+function in_room(dry: Sound, peak: number): Sound {
 	const { STUDIO_LARGE, with_reverb } = run_board_sound_codec_spu_reverb
 
 	return {
-		peak: OVER_WHINE_PEAK,
+		peak,
 		layers: [
 			[
 				{
@@ -177,6 +172,26 @@ function over_whine(variant: string): Sound {
 			],
 		],
 	}
+}
+
+// The game over's whine of sound variant `variant` (the user's slot plan, 2026-12-12): SOUND 2 the dry
+// whine, the approved chip with its lines' beat brought down to its clean rip's and its fall on two
+// voices a little apart, as the rip's loop repeats (OVER_WHINE_DRY); SOUND 3, and SOUND 1 too (set into
+// it on the user's order, 2026-12-12), that dry whine through the SPU's reverb
+// (`run-board-sound-codec-spu-reverb.ts`), in one layer at the whine's peak, the reverb giving the room
+// the game plays it in, during the whine and after it.
+function over_whine(variant: string): Sound {
+	const dry = spu('OVER_WHINE_DRY', OVER_WHINE_PEAK)
+
+	if (variant === SECOND_VARIANT) return dry
+
+	return in_room(dry, OVER_WHINE_PEAK)
+}
+
+// SOUND 2's cry, "Josh!" (`run-board-sound-codec-cue-josh.ts`), in the game over's room as the whine's,
+// the clip's ringing tail after the voice.
+function josh_cry(): Sound {
+	return in_room(spu('JOSH', JOSH_PEAK), JOSH_PEAK)
 }
 
 // The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine (of sound variant
@@ -308,6 +323,7 @@ function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	return [
 		['BLACKOUT', () => (is_second ? spu('BLACKOUT', BLACKOUT_PEAK) : SILENT)],
 		['ALERT_WHINE', () => (is_second ? spu('ALERT_WHINE', ALERT_WHINE_PEAK) : SILENT)],
+		['JOSH', () => (is_second ? josh_cry() : SILENT)],
 		['RADAR_CLEAR', () => spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)],
 		['ALERT', () => spu('ALERT', NOTICE_PEAK)],
 		['TICK', () => run_board_sound_codec.tick_sound(variant)],

@@ -130,7 +130,7 @@ interface Reader {
 	window: Array<number>
 }
 
-const { SAMPLE_RATE, silence_of } = run_board_sound_shape
+const { SAMPLE_RATE, loudest, silence_of } = run_board_sound_shape
 const { adsr_knots, envelope_of } = run_board_sound_codec_console
 const { GAUSS } = run_board_sound_codec_spu_gauss
 const { at_peak, body } = run_board_sound_flux_body
@@ -845,11 +845,26 @@ function grain_sampled(chip: ChipNote, grain: Grain, coding: Coding): Sampled {
 	}
 }
 
-// The chip note's looped sample at SAMPLE_PEAK under `coding`: the loop once, looping from its start
-// (`looped_of`); a grain note's noise sample (`grain_sampled`).
-function sampled(chip: ChipNote, coding: Coding): Sampled {
-	const { grain, harmonics } = chip.note.instrument
+// A wave note's sample: the instrument's computed wave (at its native rate) coded one-shot at
+// SAMPLE_PEAK under `coding` with the chip note's error feedback, as a PS1 sample tool stores a voice;
+// the scale carries the wave's own level against the note's envelope.
+function wave_sampled(chip: ChipNote, wave: () => Samples, coding: Coding): Sampled {
+	const pcm = wave()
+	const top = loudest(pcm)
 
+	return {
+		sample: coded(at_peak(pcm, SAMPLE_PEAK), coding, chip.feedback),
+		scale: top === 0 ? 1 : SAMPLE_PEAK / top,
+	}
+}
+
+// The chip note's looped sample at SAMPLE_PEAK under `coding`: the loop once, looping from its start
+// (`looped_of`); a grain note's noise sample (`grain_sampled`); a wave note's one-shot sample
+// (`wave_sampled`).
+function sampled(chip: ChipNote, coding: Coding): Sampled {
+	const { grain, harmonics, wave } = chip.note.instrument
+
+	if (wave !== undefined) return wave_sampled(chip, wave, coding)
 	if (grain !== undefined && harmonics.length === 0) return grain_sampled(chip, grain, coding)
 	const pcm = looped_pcm(chip.note.instrument, chip.blocks * BLOCK_SAMPLES)
 
