@@ -3,12 +3,12 @@
 Read when [theme export](theme-export.md) B hands the add-on to its own Claude session. A kit
 session's producers edit only inside `.claude/worktrees/`, and `theme:new` writes beside kit's main
 checkout, so the user opens a separate session; the kit session fills in the prompts below and hands
-them over. A failure met here: [pitfalls](theme-export-pitfalls.md).
+them over. A failure met here: [add-on pitfalls](theme-export-addon-pitfalls.md). Golden parity is
+the kit session's: [theme export](theme-export.md) → "Golden parity".
 
 ## The kit session
 
 - Fill every `<…>`: `<name>`, `<aliases>`, the absolute tgz paths `<export pack>` / `<remove pack>`,
-  `<golden>` (the export branch's `tools/board/golden/<name>.jsonl.gz`; `tools/` is not shipped),
   `<replay args>` (`tools/board/board-golden.ts` → `replay_argv`), `<files>` and `<sound>` (the
   theme's files, def row and sound palette, listed in 0, with their paths in the export branch).
 - Hand each prompt whole: a session started after a restart remembers nothing earlier.
@@ -27,7 +27,7 @@ Reply to me in Japanese. Code, commands and identifiers stay as they are.
 Set up the theme add-on repository ~/Development/josh-theme-<name>, then stop. Move no theme code.
 1. cd ~/Development/kit && pnpm josh theme:new <name> --kit <export pack>
 2. Create ~/Development/josh-theme-<name>/.kit/, add `.kit/` to .gitignore, and copy into it:
-   <export pack>, <remove pack>, <golden>. Check each tgz with `tar -tzf`.
+   <export pack>, <remove pack>. Check each tgz with `tar -tzf`.
 3. package.json: name `@joshuafolkken/josh-theme-<name>`; the kit devDependency
    `file:./.kit/<export pack file name>`.
 4. In ~/Development/josh-theme-<name>: git init, pnpm install, pnpm josh init.
@@ -57,12 +57,11 @@ Reply to me in Japanese. Code, commands and identifiers stay as they are.
 
 Goal: move kit's built-in theme <name> into this add-on (@joshuafolkken/josh-theme-<name>) and show
 it matches the built-in. State: theme:new output, josh init, one commit. In .kit/: <export pack file
-name> (kit with the widened ./theme entries), <remove pack file name> (kit without the built-in),
-<name>.jsonl.gz (the built-in's golden replay).
+name> (kit with the widened ./theme entries), <remove pack file name> (kit without the built-in).
 Build through kit:producer agents on branch wip/<name>; each step ends with a `WIP checkpoint:`
 commit (a producer stopping without one leaves nothing). A producer starts on its own worktree
 branch at main, without node_modules; `.kit/` is gitignored. Its order: copy
-~/Development/josh-theme-<name>/.kit/ (both packs, the golden) into its worktree's .kit/ →
+~/Development/josh-theme-<name>/.kit/ (both packs) into its worktree's .kit/ →
 `pnpm install --frozen-lockfile` → `pnpm josh git:checkpoint <name> "start"` (brings wip/<name>
 in) → `pnpm install --frozen-lockfile` again if the lockfile changed. Never git checkout / switch.
 Copy from that root .kit/ only; it must hold every pack the lockfile names (one missing → report
@@ -97,18 +96,17 @@ Reply to me in Japanese. Code, commands and identifiers stay as they are.
 
 Goal: show the add-on @joshuafolkken/josh-theme-<name> matches kit's former built-in theme <name>.
 State: wip/<name> holds the moved theme, passing on the export pack; its last commit points the kit
-devDependency at .kit/<remove pack file name> (kit without the built-in). .kit/<name>.jsonl.gz is
-the built-in's golden replay. Work through one kit:producer agent on wip/<name>, ending with a
+devDependency at .kit/<remove pack file name> (kit without the built-in). The kit session checks
+golden parity, not this one. Work through one kit:producer agent on wip/<name>, ending with a
 `WIP checkpoint:` commit. It starts on its own worktree branch at main, without node_modules;
 `.kit/` is gitignored. Its order: copy ~/Development/josh-theme-<name>/.kit/ into its worktree's
 .kit/ → `pnpm install --frozen-lockfile` → `pnpm josh git:checkpoint <name> "start"` (brings
 wip/<name> in) → `pnpm install --frozen-lockfile` again if the lockfile changed → pnpm build.
 Copy from that root .kit/ only; it must hold every pack the lockfile names (one missing → report
 its name and stop). Never git checkout / switch. Leave the kit devDependency as it is. Checks:
-- pnpm josh board:replay <replay args> > .kit/replay.jsonl, and compare it with
-  `gunzip -c .kit/<name>.jsonl.gz` by cmp. A difference → do not loosen the check; report the
-  first differing line (kit renames an add-on's palette to <name>-<digest>).
-- Each of <aliases>: board:replay with it in --theme gives the same output.
+- Aliases: pnpm josh board:replay <replay args> --at 1700000000000 (fixes the clock) for <name>,
+  each of <aliases>, wopr and an unknown name in --theme. Print sha256 of each output: <name> and
+  every alias are equal; wopr and the unknown name differ (no fallback to a default).
 - pnpm josh run:board:build bundles the theme.
 - A scratch script deep-equals the add-on's def row and sound palette with kit's <sound>,
   ignoring only the palette-name rewrite.

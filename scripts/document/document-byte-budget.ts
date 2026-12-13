@@ -97,6 +97,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude/skills/board-theme/theme-export.md', bytes: 4096 },
 	// The add-on session's steps and prompts, split out of theme-export.md B (2026-12-13).
 	{ path: '.claude/skills/board-theme/theme-export-addon.md', bytes: 8192 },
+	// The add-on session's pitfalls, split out of theme-export-pitfalls.md (2026-12-13).
+	{ path: '.claude/skills/board-theme/theme-export-addon-pitfalls.md', bytes: 8192 },
 	// One entry per theme export failure, growing with each export (2026-12-13).
 	{ path: '.claude/skills/board-theme/theme-export-pitfalls.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },

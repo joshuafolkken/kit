@@ -27,7 +27,27 @@ kit that still has the built-in.
 - Pack both branches (`pnpm pack`); check each tgz with `tar -tzf`.
 - A separate Claude session, opened by the user, builds the add-on: run
   [the add-on session](theme-export-addon.md), its prompts filled in by the kit session.
+- Golden parity, run by the kit session once the add-on's `dist/index.js` is built (below).
 - Anything missing → add it to A, repack, and rerun the checks.
+
+### Golden parity
+
+The golden is recorded on a fixed harness the add-on cannot reach, so kit checks it.
+
+1. Golden: main's `tools/board/golden/<name>.jsonl.gz`, read from the main checkout (its
+   `git hash-object` equals `git rev-parse main:tools/board/golden/<name>.jsonl.gz`; E deletes it
+   from the branch).
+2. Args from main's `tools/board/board-golden.ts`: `--theme <name> --seed <SEED> --ticks
+   <TICKS[name]> --columns <SIZE.columns> --rows <SIZE.rows>`.
+3. Scratch script `.josh/tmp/scratch/<name>-parity.ts`: before any import set
+   `JOSH_BOARD_THEME_ROOT=<add-on checkout>`, `FORCE_COLOR=3`, `TZ=UTC`; delete
+   `JOSH_BOARD_THEME`, `JOSH_BOARD_ICONS`, `NO_COLOR`. Then import dynamically
+   `run-board-theme-addon-load` (print `INSTALLED`; the add-on's dist is loaded),
+   `run-board-fixture`, `run-board-panel-fixture`, `run-board-replay`; replay as `replayed()` in
+   `tools/board/board-golden.test.ts`; write `lines_of(beats)` and the gunzipped golden to scratch.
+4. `pnpm josh scratch:run <script>`, then `cmp` (with `shasum -a 256`, `wc -l`); exit 0 = parity.
+5. Run it on `wip/<name>-remove` (no built-in left); on a kit before E, first confirm `INSTALLED`
+   lists the add-on (kit's own name shadows it).
 
 ## C. Release kit
 
