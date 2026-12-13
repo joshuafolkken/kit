@@ -1,7 +1,0 @@
-{
-	"reason": "New board:ear command: promotes the scratch ear analyses (fft, bands, lines, frames, shape, io, cli) into shared modules with tests",
-	"date": "2026-12-12",
-	"growth": {
-		"scripts.code_lines": 976
-	}
-}
