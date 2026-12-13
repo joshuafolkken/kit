@@ -40,23 +40,36 @@ entry here and fix that step in the same work.
   marketplace …` / `/plugin install` (the global `kit` marketplace entry pointing at another
   add-on's `node_modules` was a red herring). Prevented by: step 2.
 - Replies come in English → no CLAUDE.md there yet → start every prompt with `Reply to me in
-  Japanese. Code, commands and identifiers stay as they are.` Prevented by: both prompts.
+  Japanese. Code, commands and identifiers stay as they are.` Prevented by: every prompt.
 - `pnpm install`, `git checkout -b` refused although the prompt's second line declared no-filing →
   the hook did not accept the declaration after the English first line (cause not investigated);
   sent as a message of its own it is accepted → send 「このセッションは起票しない」 alone before
   each prompt. Prevented by: steps 1 and 2.
 - The session does not know the earlier prompts → a restarted session starts empty → every prompt
-  is self-contained (goal, state, paths, steps). Prevented by: prompt 2.
+  is self-contained (goal, state, paths, steps). Prevented by: prompts 2 and 3.
 - A producer's work is gone → it stopped without a `WIP checkpoint:` and its worktree was removed →
-  checkpoint after each step. Prevented by: prompt 2.
+  checkpoint after each step. Prevented by: prompts 2 and 3.
+- A producer cannot switch the kit devDependency between packs: "Matched rule: `install`, a
+  dependency change. A producer installs its worktree's locked dependencies with `pnpm install
+  --frozen-lockfile` as the whole command…", then `ERR_PNPM_OUTDATED_LOCKFILE … (lockfile:
+  file:./.kit/kit-<name>-export.tgz, manifest: file:./.kit/kit-<name>-remove.tgz)` → by design
+  `scripts/hooks/implementation-authority.ts` lets a producer run only that install and refuses a
+  local or tgz spec → after the export-pack checks pass and are committed, the user swaps once by
+  hand on `wip/<name>` with the line the kit session fills in; a fresh `kit:producer` runs the
+  remove-pack checks. Export pack first, then one swap, no swap back: kit's release (C) is the
+  export branch, which the peer minimum targets, and the remove pack has the same `./theme`
+  exports. Prevented by: step 3 between prompts 2 and 3.
+- `pnpm install --frozen-lockfile` fails in a producer's new worktree → `.kit/` is gitignored, so
+  the worktree has no packs → each producer first copies the add-on repository's `.kit/` into its
+  worktree's `.kit/`, then installs. Prevented by: prompts 2 and 3.
 - Kit's `run:board` warns "skipped theme add-on @joshuafolkken/josh-theme-<name>: it cannot be
   loaded (Cannot find module …/dist/index.js)" → the add-on has no build yet → expected until it is
   built. Prevented by: add-on session, "While it runs".
 - No `board:compare` in the add-on → it is kit-only → compare `board:replay` output with the
   gunzipped golden by `cmp`. A difference may come from kit renaming the palette to
   `<name>-<digest>`; do not loosen the check, report the first differing line (outcome pending).
-  Prevented by: prompt 2.
+  Prevented by: prompt 3.
 - No tool compares sound values → a scratch script deep-equals kit's def row and palette with the
-  add-on's, ignoring only the palette-name rewrite. Prevented by: prompt 2.
+  add-on's, ignoring only the palette-name rewrite. Prevented by: prompt 3.
 - `role_style` returns stale colours → it caches on the identity of `colors` → pass an immutable
   value. Prevented by: prompt 2.

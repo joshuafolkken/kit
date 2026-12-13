@@ -53,19 +53,47 @@ it matches the built-in. State: theme:new output, josh init, one commit. In .kit
 name> (kit with the widened ./theme entries), <remove pack file name> (kit without the built-in),
 <name>.jsonl.gz (the built-in's golden replay).
 Build through kit:producer agents on branch wip/<name>; each step ends with a `WIP checkpoint:`
-commit (a producer stopping without one leaves nothing).
+commit (a producer stopping without one leaves nothing). `.kit/` is gitignored: every producer
+first copies ~/Development/josh-theme-<name>/.kit/ (both packs, the golden) into its worktree's
+.kit/, then runs `pnpm install --frozen-lockfile`.
 1. Move in from kit: <files>. Import kit only through @joshuafolkken/kit/theme and /theme/testing.
    Pass role_style an immutable `colors` value (it caches on its identity).
 2. Against the export pack: pnpm build and pnpm test (boundary_suite included) pass.
-3. Set the kit devDependency to file:./.kit/<remove pack file name>, pnpm install, pnpm build; then:
-   - pnpm josh board:replay <replay args> > .kit/replay.jsonl, and compare it with
-     `gunzip -c .kit/<name>.jsonl.gz` by cmp. A difference → do not loosen the check; report the
-     first differing line (kit renames an add-on's palette to <name>-<digest>).
-   - Each of <aliases>: board:replay with it in --theme gives the same output.
-   - pnpm josh run:board:build bundles the theme.
-   - A scratch script deep-equals the add-on's def row and sound palette with kit's <sound>,
-     ignoring only the palette-name rewrite.
-4. Report each check with its output line.
+3. Leave the kit devDependency as it is. Report each check with its output line, and stop.
+```
+
+## 3. Swap to the remove pack (the user)
+
+Once, by hand, after prompt 2's checks pass and their `WIP checkpoint:` is committed; no swap back. The export pack is
+kit's release (theme export C), which the add-on's peer minimum targets, so the build and tests must
+pass on it; the remove pack has the same `./theme` exports. A producer cannot swap: its only install
+is `pnpm install --frozen-lockfile` (`scripts/hooks/implementation-authority.ts`). The kit session
+fills in one line and hands it over:
+
+```text
+cd <add-on worktree holding wip/<name> or the add-on repo> && git switch wip/<name> && cp <remove pack> .kit/<remove pack file name> && pnpm add -D file:./.kit/<remove pack file name> && git commit -am "WIP checkpoint: point kit devDependency at <remove pack file name>"
+```
+
+Then send 「このセッションは起票しない」 as a message of its own, then prompt 3:
+
+```text
+Reply to me in Japanese. Code, commands and identifiers stay as they are.
+
+Goal: show the add-on @joshuafolkken/josh-theme-<name> matches kit's former built-in theme <name>.
+State: wip/<name> holds the moved theme, passing on the export pack; its last commit points the kit
+devDependency at .kit/<remove pack file name> (kit without the built-in). .kit/<name>.jsonl.gz is
+the built-in's golden replay. Work through one kit:producer agent on wip/<name>, ending with a
+`WIP checkpoint:` commit. `.kit/` is gitignored: it first copies
+~/Development/josh-theme-<name>/.kit/ into its worktree's .kit/, runs
+`pnpm install --frozen-lockfile`, then pnpm build. Leave the kit devDependency as it is. Checks:
+- pnpm josh board:replay <replay args> > .kit/replay.jsonl, and compare it with
+  `gunzip -c .kit/<name>.jsonl.gz` by cmp. A difference → do not loosen the check; report the
+  first differing line (kit renames an add-on's palette to <name>-<digest>).
+- Each of <aliases>: board:replay with it in --theme gives the same output.
+- pnpm josh run:board:build bundles the theme.
+- A scratch script deep-equals the add-on's def row and sound palette with kit's <sound>,
+  ignoring only the palette-name rewrite.
+Report each check with its output line.
 ```
 
 ## While it runs
