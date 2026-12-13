@@ -5,10 +5,12 @@ import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { init_logic } from '#scripts/init/init-logic'
 import { init_logic_workspace } from '#scripts/init/init-logic-workspace'
 import { package_path } from '#scripts/init/init-paths'
+import { yaml_document } from '#scripts/lib/yaml-document'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
 import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
 import { run_board_theme_names } from '#scripts/run/board/theme/run-board-theme-names'
+import { project_config } from '#scripts/safe-chain/project-config'
 import { DEFAULT_RELEASE_AGE_MINUTES, release_window } from '#scripts/version/release-window'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
@@ -28,6 +30,7 @@ const GITIGNORE = '.gitignore'
 const WORKSPACE_YAML = 'pnpm-workspace.yaml'
 const DIST = 'dist'
 const BUILD = 'pnpm build'
+const KIT_PACKAGE = '@joshuafolkken/kit'
 const BRIDGE = path.join(GENERATED, 'node_modules', 'bridge.mjs')
 
 theme_new.generate(GENERATED, theme_new.values_for(NAME))
@@ -57,7 +60,7 @@ describe('theme_new.generate', () => {
 	it('names the package and accepts this kit minor onwards', () => {
 		expect(read_json(PACKAGE_JSON)).toMatchObject({
 			name: PACKAGE_NAME,
-			peerDependencies: { '@joshuafolkken/kit': theme_new.values_for(NAME)['KIT_RANGE'] },
+			peerDependencies: { [KIT_PACKAGE]: theme_new.values_for(NAME)['KIT_RANGE'] },
 		})
 	})
 
@@ -132,17 +135,34 @@ describe('theme_new.generate — kit conventions', () => {
 
 // The kit release a theme export publishes is younger than the window `josh init` adds, and the merge
 // keeps an existing key whole, so the template carries kit's own `vite` exclusion too.
+const AGE_EXCLUSIONS = ['vite', KIT_PACKAGE]
+
+function merged_workspace(): string {
+	const written = readFileSync(path.join(GENERATED, WORKSPACE_YAML), 'utf8')
+	const template = init_logic_workspace.drop_kit_only_regions(
+		readFileSync(package_path(WORKSPACE_YAML), 'utf8'),
+	)
+
+	return init_logic_workspace.merge_workspace_yaml(written, template)
+}
+
 describe('theme_new.generate — josh init workspace merge', () => {
 	it('keeps kit and vite out of the release-age window josh init adds', () => {
-		const written = readFileSync(path.join(GENERATED, WORKSPACE_YAML), 'utf8')
-		const template = init_logic_workspace.drop_kit_only_regions(
-			readFileSync(package_path(WORKSPACE_YAML), 'utf8'),
-		)
-		const merged = init_logic_workspace.merge_workspace_yaml(written, template)
+		const merged = merged_workspace()
 
 		expect(release_window.parse_release_window(merged)).toStrictEqual({
 			minutes: DEFAULT_RELEASE_AGE_MINUTES,
-			exclusions: ['vite', '@joshuafolkken/kit'],
+			exclusions: AGE_EXCLUSIONS,
+		})
+	})
+
+	// Safe Chain reads `.aikido`, not the workspace file, so the mirror `josh init` / `josh sync` write
+	// must carry the kit exclusion too, or the kit release is suppressed by its age.
+	it('mirrors kit and vite into the .aikido exclusions josh init writes', () => {
+		const aikido = project_config.merge_project_config('', merged_workspace())
+
+		expect(yaml_document.parse_yaml(aikido)).toMatchObject({
+			'safe-chain': { npm: { minimumPackageAgeExclusions: AGE_EXCLUSIONS } },
 		})
 	})
 
