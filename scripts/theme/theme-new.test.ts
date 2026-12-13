@@ -280,25 +280,60 @@ describe('theme_new.main closing hint', () => {
 		theme_new.main([NAME, '--kit', '^1.0.0'], root)
 
 		expect(info).toHaveBeenCalledWith(
-			expect.stringContaining(
-				[
-					`  cd ${destination}`,
-					'  pnpm install',
-					`  ${BUILD}`,
-					'  pnpm test',
-					`  pnpm josh run:board --theme ${NAME}`,
-				].join('\n'),
-			),
+			expect.stringContaining(`  cd ${destination} && pnpm install && pnpm josh start --yes`),
 		)
 	})
 })
 
 describe('theme_new.next_steps', () => {
-	it('is the sequence the authoring guide lists', () => {
+	it('is the line the authoring guide lists', () => {
 		const guide = readFileSync(package_path(path.join('docs', 'board-theme-authoring.md')), 'utf8')
 
 		expect(guide).toContain(
-			`\`\`\`sh\n${theme_new.next_steps('<name>', '../josh-theme-<name>').join('\n')}\n\`\`\``,
+			`\`\`\`sh\n${theme_new.next_steps('../josh-theme-<name>').join('\n')}\n\`\`\``,
+		)
+	})
+
+	it('creates the GitHub repository, which josh start --yes plans only with --github', () => {
+		expect(theme_new.next_steps('x').join('\n')).toContain('--github --public')
+	})
+})
+
+describe('theme_new.main --scope', () => {
+	it('names the package under the scope, the repository unscoped', () => {
+		const parent = create_directory('josh-theme-scope-')
+		const written = path.join(parent, PACKAGE_NAME, PACKAGE_JSON)
+
+		vi.spyOn(console, 'info').mockReturnValue()
+		theme_new.main([NAME, '--scope', '@someone', '--kit', '^1.0.0'], path.join(parent, 'project'))
+
+		const manifest: unknown = JSON.parse(readFileSync(written, 'utf8'))
+
+		expect(manifest).toMatchObject({ name: theme_new.package_name(NAME, '@someone') })
+		expect(theme_new.package_name(NAME, '@someone')).toBe(`@someone/${PACKAGE_NAME}`)
+	})
+
+	it.each([['someone'], ['@Bad']])('refuses the scope %s', (scope) => {
+		vi.spyOn(console, 'error').mockReturnValue()
+
+		expect(theme_new.main([NAME, '--scope', scope], GENERATED)).toBe(1)
+	})
+})
+
+describe('theme_new.main --kit <tarball>', () => {
+	it('copies the tarball into .kit/ and installs it by a relative spec', () => {
+		const pack = 'kit-sample.tgz'
+		const parent = create_directory('josh-theme-pack-')
+		const tarball = path.join(parent, pack)
+		const destination = path.join(parent, PACKAGE_NAME)
+
+		writeFileSync(tarball, 'pack')
+		vi.spyOn(console, 'info').mockReturnValue()
+		theme_new.main([NAME, '--kit', tarball], path.join(parent, 'project'))
+
+		expect(readFileSync(path.join(destination, '.kit', pack), 'utf8')).toBe('pack')
+		expect(readFileSync(path.join(destination, PACKAGE_JSON), 'utf8')).toContain(
+			`"${KIT_PACKAGE}": "file:./.kit/${pack}"`,
 		)
 	})
 })

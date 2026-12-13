@@ -1,0 +1,165 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
+import { npm_publish_files } from '#scripts/init/npm-publish-files'
+import { start_exec } from '#scripts/init/start-exec'
+import { working_tree } from '#scripts/init/working-tree'
+import { package_manifest } from '#scripts/lib/package-manifest'
+import { package_with_version_schema } from '#scripts/lib/schemas'
+import { npm_registry } from '#scripts/version/npm-registry'
+import { execaSync } from 'execa'
+import { z } from 'zod'
+import { theme_launch_plan, type LaunchState } from './theme-launch-plan'
+import { theme_launch_steps } from './theme-launch-steps'
+
+// `josh theme:launch`: everything between a theme add-on that builds and tests on its own and a
+// package npm publishes from GitHub Actions, in one command run from the add-on's root. What is left
+// for the person is the browser approvals the run opens (npm login, the publish's 2FA).
+
+const COMMAND = 'josh theme:launch'
+const ARGV_OFFSET = 2
+const DRY_RUN = '--dry-run'
+const MAIN = 'main'
+
+const manifest_schema = z.looseObject({
+	name: z.string(),
+	devDependencies: z.record(z.string(), z.string()).optional(),
+	repository: z.looseObject({ url: z.string() }).optional(),
+})
+
+type Manifest = z.infer<typeof manifest_schema>
+
+interface LaunchTarget {
+	manifest: Manifest
+	theme: string
+}
+
+// pnpm's own login, the one `pnpm publish` uses; npm keeps another (`theme-launch-steps.ts` → `trust`).
+function is_pnpm_logged_in(root: string): boolean {
+	return execaSync('pnpm', ['whoami'], { cwd: root, reject: false }).exitCode === 0
+}
+
+function has_unmerged_wip(theme: string, root: string): boolean {
+	const branch = `wip/${theme}`
+
+	if (
+		!start_exec.git_succeeds(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], root)
+	) {
+		return false
+	}
+
+	return !start_exec.git_succeeds(['merge-base', '--is-ancestor', branch, MAIN], root)
+}
+
+// A failure (npm not logged in, an npm without `trust`) reads as "not set": the trust step then logs
+// npm in, and falls back to the web form.
+function has_trusted_publisher(package_name: string): boolean {
+	const result = theme_launch_steps.npm_outside_project(['trust', 'list', package_name], false)
+
+	return result.is_success && result.stdout.includes(theme_launch_steps.WORKFLOW_FILE)
+}
+
+function kit_installed(root: string): string | undefined {
+	const directory = path.join(root, 'node_modules', theme_launch_steps.KIT_PACKAGE)
+
+	return package_manifest.read_manifest_if_valid(directory, package_with_version_schema)?.version
+}
+
+function kit_state(
+	manifest: Manifest,
+	root: string,
+): Pick<LaunchState, 'kit_installed' | 'kit_latest' | 'kit_spec'> {
+	return {
+		kit_spec: manifest.devDependencies?.[theme_launch_steps.KIT_PACKAGE],
+		kit_installed: kit_installed(root),
+		kit_latest: npm_registry.read_latest(theme_launch_steps.KIT_PACKAGE),
+	}
+}
+
+function publish_state(
+	name: string,
+): Pick<LaunchState, 'has_trusted_publisher' | 'is_published' | 'release_count'> {
+	const count = theme_launch_plan.release_count(npm_registry.read_release_times(name))
+
+	return {
+		release_count: count,
+		is_published: count > 0,
+		has_trusted_publisher: count > 0 && has_trusted_publisher(name),
+	}
+}
+
+function read_state(manifest: Manifest, theme: string, root: string): LaunchState {
+	return {
+		theme,
+		package_name: manifest.name,
+		dirty_refusal: working_tree.dirty_tree_refusal(root, COMMAND),
+		is_gh_signed_in: start_exec.is_gh_signed_in(root),
+		...kit_state(manifest, root),
+		has_unmerged_wip: has_unmerged_wip(theme, root),
+		is_logged_in: is_pnpm_logged_in(root),
+		has_origin: git_spawn_sync.origin_url(root) !== undefined,
+		has_publish_workflow: existsSync(path.join(root, npm_publish_files.PUBLISH_WORKFLOW)),
+		...publish_state(manifest.name),
+	}
+}
+
+function fail(message: string): number {
+	console.error(message)
+
+	return 1
+}
+
+function launch(manifest: Manifest, theme: string, root: string, is_dry_run: boolean): number {
+	const state = read_state(manifest, theme, root)
+	const reason = theme_launch_plan.refusal(state)
+
+	if (reason !== undefined) return fail(reason)
+	const steps = theme_launch_plan.plan(state)
+
+	console.info(theme_launch_plan.plan_summary(steps))
+	if (is_dry_run) return 0
+	const slug = theme_launch_plan.repository_slug(manifest.repository?.url)
+
+	theme_launch_steps.run_steps(steps, { root, state, slug })
+
+	return 0
+}
+
+// The add-on's manifest and theme, or nothing anywhere else.
+function target(manifest: Manifest | undefined): LaunchTarget | undefined {
+	if (manifest === undefined) return undefined
+	const theme = theme_launch_plan.theme_of(manifest.name)
+
+	return theme === undefined ? undefined : { manifest, theme }
+}
+
+function attempt(action: () => number): number {
+	try {
+		return action()
+	} catch (error) {
+		return fail(error instanceof Error ? error.message : String(error))
+	}
+}
+
+function main(
+	argv: ReadonlyArray<string> = process.argv.slice(ARGV_OFFSET),
+	root: string = process.cwd(),
+): number {
+	const manifest = package_manifest.read_manifest_if_valid(root, manifest_schema)
+	const found = target(manifest)
+
+	if (found === undefined) return fail(String(theme_launch_plan.theme_refusal(manifest?.name)))
+
+	return attempt(() => launch(found.manifest, found.theme, root, argv.includes(DRY_RUN)))
+}
+
+function run(): void {
+	process.exitCode = main()
+}
+
+const theme_launch = { main }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) run()
+
+export { theme_launch }

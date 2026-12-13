@@ -1,5 +1,5 @@
 {
-	"name": "josh-theme-{{NAME}}",
+	"name": "{{PACKAGE}}",
 	"version": "0.1.0",
 	"description": "{{TITLE}} theme for kit's run:board",
 	"license": "MIT",

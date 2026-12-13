@@ -1,3 +1,4 @@
+import type { GhApiRequest } from '#scripts/gh/git-gh-exec'
 import { repo_setting, type RepoSettingStatus } from '#scripts/repo/repo-setting'
 
 // GitHub's Dependabot security-updates setting, as reported by
@@ -17,10 +18,27 @@ const SETTING_LABEL = 'Dependabot security updates'
 const ENABLED_FIELD = 'enabled'
 const PAUSED_FIELD = 'paused'
 const ORIGIN_ISSUE = 'joshuafolkken/kit#803'
+const ENABLE_METHOD = 'PUT'
+const ENABLE_ENDPOINTS = ['vulnerability-alerts', 'automated-security-fixes']
+
+// The writes that enable the setting, in order: GitHub answers the automated-security-fixes PUT on a
+// repository whose vulnerability alerts are off (a new one) with HTTP 422 "Vulnerability alerts must
+// be enabled to configure automated security fixes", so the alerts go on first. The one source of the
+// printed remediation below and of the requests `josh theme:launch` sends.
+function enable_requests(repo: string | undefined): ReadonlyArray<GhApiRequest> {
+	const base = `repos/${repo_setting.command_target(repo)}`
+
+	return ENABLE_ENDPOINTS.map((endpoint) => ({
+		path: `${base}/${endpoint}`,
+		method: ENABLE_METHOD,
+	}))
+}
 
 // The remediation for `disabled`, addressed at the repository the report actually resolved.
 function enable_command(repo: string | undefined): string {
-	return `gh api -X PUT repos/${repo_setting.command_target(repo)}/automated-security-fixes`
+	return enable_requests(repo)
+		.map(({ path }) => `gh api -X ${ENABLE_METHOD} ${path}`)
+		.join(' && ')
 }
 
 // `paused` is held to the same standard as `enabled`: a present but non-boolean value means the
@@ -120,6 +138,7 @@ function format_security_updates_report(
 
 const security_updates_logic = {
 	enable_command,
+	enable_requests,
 	classify_security_updates,
 	is_exposed,
 	format_security_updates_report,
