@@ -6,10 +6,10 @@ import type {
 	ThemeAddonNames,
 } from '#scripts/run/board/theme/host/run-board-theme-host-addon'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
-import { run_board_theme_host_frame } from '#scripts/run/board/theme/host/run-board-theme-host-frame'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
+import { run_board_theme_host_role } from '#scripts/run/board/theme/host/run-board-theme-host-role'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type { ThemeFactory } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
@@ -103,7 +103,7 @@ const run_board_theme_addon_api = {
 	restyle,
 	set_cell,
 	// A theme color role's style. Pass `colors` as an immutable value: the cache keys on its identity.
-	role_style: run_board_theme_host_frame.role_style,
+	role_style: run_board_theme_host_role.role_style,
 	// Panes, rings, glints and shares drawn without a demo.
 	BLANK,
 	PAIR,

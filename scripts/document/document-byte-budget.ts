@@ -100,7 +100,7 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The add-on session's pitfalls, split out of theme-export-pitfalls.md (2026-12-13).
 	{ path: '.claude/skills/board-theme/theme-export-addon-pitfalls.md', bytes: 8192 },
 	// One entry per theme export failure, growing with each export (2026-12-13).
-	{ path: '.claude/skills/board-theme/theme-export-pitfalls.md', bytes: 8192 },
+	{ path: '.claude/skills/board-theme/theme-export-pitfalls.md', bytes: 4096 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096); its sound rules moved to
 	// theme-sound-fit.md and theme-sound-check.md (2026-12-10).

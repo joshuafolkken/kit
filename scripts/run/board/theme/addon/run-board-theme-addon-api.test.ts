@@ -1,8 +1,8 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
-import { run_board_theme_host_frame } from '#scripts/run/board/theme/host/run-board-theme-host-frame'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
+import { run_board_theme_host_role } from '#scripts/run/board/theme/host/run-board-theme-host-role'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -29,7 +29,7 @@ describe('run_board_theme_addon_api', () => {
 			ESC: run_board_theme_host_grid.ESC,
 			put: run_board_theme_host_grid.put,
 			trace_on: run_board_theme_host_flash.trace_on,
-			role_style: run_board_theme_host_frame.role_style,
+			role_style: run_board_theme_host_role.role_style,
 			PEAK_TICKS: run_board_theme_host_state.PEAK_TICKS,
 			read_time: run_board_theme_host_state.read_time,
 			blank_unless: run_board_theme_draw.blank_unless,
