@@ -28,6 +28,7 @@ import type { BoardPlayer } from './sound/run-board-sound-desk'
 import type { Pending } from './sound/run-board-sound-repeat'
 import type { SoundSnapshot } from './sound/run-board-sound-transition'
 import type { TypingSound } from './sound/run-board-sound-typing'
+import type { LaneRoom } from './theme/host/run-board-theme-host-types'
 import type { Theme } from './theme/run-board-theme-defs'
 import type { ThemeRun } from './theme/run-board-theme-run'
 
@@ -236,6 +237,8 @@ interface BoardView {
 	alert_level?: number | undefined
 	// The header's three clocks always dated, for a theme's own time readouts (`run-board-clocks.ts`).
 	dated_clocks?: ReadonlyArray<string> | undefined
+	// The run's lane limit and the lanes holding a place, for a theme's full-lanes readout.
+	lane_room?: LaneRoom | undefined
 }
 
 type BoardState = BoardData & BoardView

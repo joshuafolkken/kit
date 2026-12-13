@@ -4,6 +4,7 @@ import type { RunActivity } from './run-board-activity'
 import { run_board_labels, type Paint } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
+import type { LaneRoom } from './theme/host/run-board-theme-host-types'
 
 // The alert level a themed board draws at the end of the throughput rule, `DEFCON 5 4 [3] 2 1`:
 // 5 is calm, 1 the worst, and the lowest level whose condition holds is the one lit. A full set of lanes
@@ -42,6 +43,14 @@ function spare_lanes(read: DefconRead): number {
 	const occupied = occupied_of(read)
 
 	return (read.lane_limit ?? occupied) - occupied
+}
+
+// The lane limit and the lanes holding a place under it, for a theme's full-lanes readout; none where
+// no limit was read.
+function lane_room_of(read: DefconRead): LaneRoom | undefined {
+	if (read.lane_limit === undefined) return undefined
+
+	return { limit: read.lane_limit, occupied: occupied_of(read) }
 }
 
 // 1: the whole run is held — stopped, out of its usage, or blind to its own reads.
@@ -109,7 +118,7 @@ function field_of(level: number): string {
 	return [LABEL, ...steps].join(' ')
 }
 
-const run_board_header_defcon = { field_of, level_of }
+const run_board_header_defcon = { field_of, lane_room_of, level_of }
 
 export { run_board_header_defcon }
 export type { DefconRead }

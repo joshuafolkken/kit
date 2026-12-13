@@ -2,6 +2,7 @@ import type { Lamp } from './run-board-lamp-spots'
 import type { Spot } from './run-board-spot'
 import type { BoardPorts } from './run-board-state'
 import type { KeyedLine, Typing } from './run-board-type-rows'
+import type { LaneRoom } from './theme/host/run-board-theme-host-types'
 
 // What a live `run:board` frame turns between redraws: the spinners and the colons, and what a theme
 // layer lays itself out by (joshuafolkken/kit#8917). How each is drawn is its layer's
@@ -21,6 +22,7 @@ interface Turning {
 	keyed?: ReadonlyArray<KeyedLine> | undefined
 	alert_level?: number | undefined
 	dated_clocks?: ReadonlyArray<string> | undefined
+	lane_room?: LaneRoom | undefined
 }
 
 type SpinPorts = Pick<
