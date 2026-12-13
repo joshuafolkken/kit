@@ -12,13 +12,16 @@ const { CODEC, CODEC_VARIANTS, SOUND_ORDER } = run_board_sound_palettes_codec
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
 const { TICK_MS } = run_board_theme_host_state
 const BEAT_MS = 1000
-const OVER_CUES_MS = [0, 3360, 4880]
+// The ENDING's whine, call, shot, JOSH_1 and JOSH_2, on every sound set.
+const OVER_CUES_MS = [0, 3360, 5350, 3690, 4760]
 const CALL_PEAK = 0.16
 const CONFIRM_PEAK = CALL_PEAK * 0.989
 const HISS_PEAK = 0.23
 const WHINE_PEAK = 0.078
-// The ENDING's whine, call and shot.
-const OVER_PEAKS = [0.14, 0.064, 0.22]
+const DROP_PEAK = 0.12
+const OVER_PEAKS = [0.14, 0.064, 0.22, 0.27, 0.27]
+// The NOTICE's alert cues before its countdown: the blackout's tone, the alert and its whine.
+const ALERT_CUES = 3
 const PROGRESS_RING_MS = 790
 
 function times(cues: ReadonlyArray<Cue> | undefined): Array<number> {
@@ -37,6 +40,7 @@ describe('run_board_sound_palettes_codec', () => {
 	it('plays the OPENING on the dial and the call steps', () => {
 		expect(times(CODEC.opening_cues)).toEqual([
 			0,
+			MG_OPEN.call * TICK_MS,
 			...MG_DIAL.selects.map(({ at_ms }) => at_ms),
 			MG_DIAL.confirm.at_ms,
 			MG_OPEN.ptt * TICK_MS,
@@ -46,7 +50,7 @@ describe('run_board_sound_palettes_codec', () => {
 	})
 
 	it('beats the countdown a second apart before the radar clears', () => {
-		const beats = times(CODEC.notice.cues).slice(0, -1)
+		const beats = times(CODEC.notice.cues).slice(ALERT_CUES, -1)
 
 		const gaps = beats.slice(1).map((at, index) => at - (beats[index] ?? 0))
 
@@ -67,6 +71,7 @@ describe('run_board_sound_palettes_codec levels', () => {
 		const selects = MG_DIAL.selects.map(() => CALL_PEAK)
 
 		expect(peaks(CODEC.opening_cues)).toEqual([
+			DROP_PEAK,
 			CONFIRM_PEAK,
 			...selects,
 			CONFIRM_PEAK,

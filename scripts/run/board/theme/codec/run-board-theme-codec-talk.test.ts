@@ -3,6 +3,7 @@ import { run_board_theme_host_snap_fixture } from '#scripts/run/board/theme/host
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_codec } from './run-board-theme-codec'
 import { run_board_theme_codec_face_cells } from './run-board-theme-codec-face-cells'
+import { run_board_theme_codec_face_shapes } from './run-board-theme-codec-face-shapes'
 import { run_board_theme_codec_talk } from './run-board-theme-codec-talk'
 
 // joshuafolkken/kit#8917: the codec theme's PROGRESS call, drawn inside the panel only (the confirmed
@@ -10,10 +11,12 @@ import { run_board_theme_codec_talk } from './run-board-theme-codec-talk'
 
 const { bar_color, display_w, face_look, panel_bars } = run_board_theme_codec_talk
 const { BUST } = run_board_theme_codec_face_cells
+const { MOUTH_SHAPE } = run_board_theme_codec_face_shapes
 const { HOST } = run_board_theme_host_fixture
 const { frame_at, theme_of } = run_board_theme_host_snap_fixture
 const { area_end, area_top, px } = HOST.layout
 const CALL_TICKS = [12, 30, 45]
+const MOUTH_TICKS = Array.from({ length: 40 }, (_, tick) => tick)
 
 // The characters of the area left of the panel (an event may tint the idle drawing there).
 function area_left(frame: ReturnType<typeof frame_at>): string {
@@ -54,9 +57,13 @@ describe('run_board_theme_codec_talk parts', () => {
 	})
 
 	it('opens the mouth only while talking, and blinks now and then', () => {
-		expect(face_look(false, 0)).toMatchObject({ is_talking: false, is_open: false })
-		expect(face_look(true, 0)).toMatchObject({ is_talking: true, is_open: true })
-		expect(face_look(true, 2).is_open).toBe(false)
+		const talking = new Set(MOUTH_TICKS.map((tick) => face_look(true, tick).mouth))
+
+		expect(MOUTH_TICKS.every((tick) => face_look(false, tick).mouth === MOUTH_SHAPE.closed)).toBe(
+			true,
+		)
+		expect(talking).toContain(MOUTH_SHAPE.open)
+		expect(talking).toContain(MOUTH_SHAPE.half)
 		expect(face_look(false, 0).is_blink).toBe(true)
 		expect(face_look(false, 10).is_blink).toBe(false)
 	})

@@ -11,7 +11,8 @@ const PSG_CUES = new Set(['TICK', 'TRILL'])
 // The game over's whine: its dry chip, through the SPU's reverb in SOUND 1 and SOUND 3.
 const FITTED_AS = new Map([['OVER_WHINE', 'OVER_WHINE_DRY']])
 
-// The cues in the order the list held them before it was split per cue (2026-12-13).
+// The cues in the order the list held them before it was split per cue (2026-12-13), then the ones
+// added after, in the order they came.
 const CUE_ORDER = [
 	'OVER_WHINE_DRY',
 	'WHINE',
@@ -26,6 +27,14 @@ const CUE_ORDER = [
 	'CLOSE_TOP',
 	'SELECT',
 	'ALERT',
+	'BLACKOUT',
+	'ALERT_WHINE',
+	'JOSH',
+	'PO',
+	'JOSH_1',
+	'JOSH_2',
+	'QB3',
+	'DROP',
 ]
 
 describe('run_board_sound_codec_instruments', () => {

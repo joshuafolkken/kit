@@ -40,8 +40,8 @@ function slot_hashes(slot: string): Record<string, string> {
 }
 
 // Each sound as `<PCM hash> <peak hash>`, matching the render from before the instruments were split
-// per cue (2026-12-13). SOUND 2's game over whine is the dry chip; SOUND 1's and SOUND 3's add the
-// reverb.
+// per cue (2026-12-13), plus the cues added after. Every slot plays the same sounds: the game over
+// whine carries the reverb on SOUND 1–3 since the ordered S1=S2=S3 unification.
 const SHARED: Readonly<Record<string, string>> = {
 	HISS: 'd6eff35145486387 b4de7e78a1c13479',
 	BANG: '53fbfc21df8369ae dc08a4e8bbdd4019',
@@ -57,13 +57,20 @@ const SHARED: Readonly<Record<string, string>> = {
 	TRILL: '1d3d4840c779c721 375878499e83ada1',
 	QB5: '63994eb094e67a3b 375878499e83ada1',
 	CLOSE_TOP: 'c98042f781e56d5a e0b251b07c5800bb',
+	OVER_WHINE: '75220b58f8f29d41 358e553bf44a364c',
+	BLACKOUT: 'a84f49abd10a1ba8 375878499e83ada1',
+	ALERT_WHINE: 'e67dad1a2858ef16 25bd2b45a85ee4f5',
+	JOSH: '598af911a6884a6d 5b77c0a957ea84c0',
+	PO: 'fd67133413f3dbe6 375878499e83ada1',
+	JOSH_1: 'f9a1c84c076c7aab 5b77c0a957ea84c0',
+	JOSH_2: 'ce27e3471bd6342f 5b77c0a957ea84c0',
+	QB3: 'fe3581c5fb79de1a ee30834eb5b6163a',
+	DROP: 'c9f02257501451bc 4469f737b2dd8040',
 }
-const OVER_WHINE_WET = '75220b58f8f29d41 358e553bf44a364c'
-const OVER_WHINE_DRY = '71a9b4bb09266b10 358e553bf44a364c'
 const GOLDEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-	'1': { ...SHARED, OVER_WHINE: OVER_WHINE_WET },
-	'2': { ...SHARED, OVER_WHINE: OVER_WHINE_DRY },
-	'3': { ...SHARED, OVER_WHINE: OVER_WHINE_WET },
+	'1': SHARED,
+	'2': SHARED,
+	'3': SHARED,
 }
 
 describe('run_board_sound_codec_instruments golden', () => {
@@ -71,5 +78,5 @@ describe('run_board_sound_codec_instruments golden', () => {
 		const hashes = Object.fromEntries(VARIANT_STOPS.map((slot) => [slot, slot_hashes(slot)]))
 
 		expect(hashes).toStrictEqual(GOLDEN)
-	})
+	}, 60_000)
 })

@@ -154,8 +154,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// the recorded block is raised to the next multiple, the same value any lane would copy. The board's
 	// sound preparer (design F) then stated the prune's size-cap bound and its staging-file pass there.
 	// The frame ceiling, demo mode's `f` / `c` switches and the no-theme typing (2026-12-06) crossed the
-	// 53248 block, raised one block per `residency.md` → "at-ceiling".
-	{ path: 'docs/josh-commands-board.md', bytes: 57_344 },
+	// 53248 block, raised one block per `residency.md` → "at-ceiling"; `board:ear pitch` (2026-12-13)
+	// crossed the 57344 block, raised one more.
+	{ path: 'docs/josh-commands-board.md', bytes: 61_440 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
