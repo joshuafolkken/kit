@@ -5,7 +5,6 @@ import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
 import { run_board_sound_palettes_codec } from '#scripts/run/board/sound/run-board-sound-palettes-codec'
-import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
 import { run_board_sound_palettes_film } from '#scripts/run/board/sound/run-board-sound-palettes-film'
 import { run_board_sound_palettes_flux } from '#scripts/run/board/sound/run-board-sound-palettes-flux'
 import { run_board_sound_palettes_more } from '#scripts/run/board/sound/run-board-sound-palettes-more'
@@ -15,7 +14,6 @@ import { run_board_sound_score, type Palette } from '#scripts/run/board/sound/ru
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
 import { run_board_theme_flux_data } from './flux/run-board-theme-flux-data'
 import type { ThemeDefinition } from './host/run-board-theme-host-addon'
-import { run_board_theme_isac_data } from './isac/run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './rk800/run-board-theme-rk800-data'
 import { run_board_theme_addons } from './run-board-theme-addons'
@@ -76,9 +74,7 @@ const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
 const { FLUX } = run_board_sound_palettes_flux
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
-const { ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
 const { OPEN: RK800_OPEN } = run_board_theme_rk800_data
-const { OPEN: ISAC_OPEN } = run_board_theme_isac_data
 const WOPR_DATA = run_board_theme_wopr_data
 const { score_of } = run_board_sound_score
 
@@ -159,16 +155,11 @@ const BUILT_IN_DEFS = {
 			letter_ms: run_board_theme_magi_data.TITLE_LETTER_MS,
 		},
 	},
-	// Each of the three below types its own opening from the first tick, so its sound counts those letters:
-	// rk800's date card, two letters a tick.
+	// rk800 types its own opening, its date card, from the first tick, two letters a tick, so its sound
+	// counts those letters.
 	rk800: {
 		...voiced(RK800_VOICES, RK800),
 		intro: { line: RK800_OPEN.line, letter_ms: RK800_OPEN.letter_ms },
-	},
-	// isac's title.
-	isac: {
-		...voiced(ISAC_VOICES, ISAC),
-		intro: { line: ISAC_OPEN.title, letter_ms: ISAC_OPEN.letter_ms },
 	},
 } as const satisfies Readonly<Record<BuiltInTheme, ThemeDefinition>>
 

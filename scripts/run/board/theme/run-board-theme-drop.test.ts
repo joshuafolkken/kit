@@ -21,13 +21,13 @@ const BOARD: StressBoard = {
 const ORIGIN_MS = 10_000
 const AT_MS = 11_000
 const BROKEN = 'broken theme'
-const VALUE = 'isac'
+const VALUE = 'rk800'
 
 function throwing(): never {
 	throw new Error(BROKEN)
 }
 
-// A run showing isac past its opening, its factory throwing where `is_broken`.
+// A run showing rk800 past its opening, its factory throwing where `is_broken`.
 function run_with(is_broken: boolean): ThemeRun {
 	const run = run_board_theme_run.run_of(VALUE, (value) =>
 		is_broken ? throwing : run_board_theme_registry.factory_of(value),
