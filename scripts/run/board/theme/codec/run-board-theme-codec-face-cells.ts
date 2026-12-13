@@ -1,4 +1,3 @@
-import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_codec_face_level, type View } from './run-board-theme-codec-face-level'
 import { run_board_theme_codec_face_shapes, type Look } from './run-board-theme-codec-face-shapes'
 
@@ -8,7 +7,6 @@ import { run_board_theme_codec_face_shapes, type Look } from './run-board-theme-
 
 const { FACES, clamp } = run_board_theme_codec_face_shapes
 const { level_at } = run_board_theme_codec_face_level
-const { hash } = run_board_theme_host_hash
 
 type FaceName = keyof typeof FACES
 
@@ -135,7 +133,7 @@ function cached_image(face: FaceName, look: Look, view: View): Image {
 	return image
 }
 
-const run_board_theme_codec_face_cells = { BUST, RAMP, RAMP_DIM, cached_image, hash, quantized }
+const run_board_theme_codec_face_cells = { BUST, RAMP, RAMP_DIM, cached_image, quantized }
 
 export { run_board_theme_codec_face_cells }
 export type { FaceName, Image }

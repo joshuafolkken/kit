@@ -92,13 +92,26 @@ function fine_bars(grid: Grid, at: Point, lengths: ReadonlyArray<number>, level:
 	}
 }
 
-function face_look(is_talking: boolean, tick: number): FaceLook {
+function face_look(is_talking: boolean, tick: number, open = 1): FaceLook {
 	return {
 		is_talking,
 		tick,
+		open,
 		is_open: is_talking && Math.floor(tick / HALF) % HALF === 0,
 		is_blink: tick % BLINK.every < BLINK.ticks,
 	}
+}
+
+// Both portraits open together as a line starts (uTocTDcE0PY 14.63-14.83 s, measured at 30 fps):
+// from a strip a sixth of their height about their middle — 31 of 182 px on the first frame — to
+// the whole height in 0.2 s, here 4 ticks, the picture squashed into the strip.
+const OPEN = { ticks: 4, from: 0.17 }
+
+// The share of the portraits' height shown `talk.age` ticks into a line; 1 once open.
+function open_share(talk: Channel): number {
+	if (!talk.is_typing) return 1
+
+	return OPEN.from + (1 - OPEN.from) * Math.min(1, talk.age / OPEN.ticks)
 }
 
 // The commander at the panel's left end talks on even progress lines, the operative at its right
@@ -107,13 +120,14 @@ function panel_faces(grid: Grid, codec: Codec, talk: Channel, tick: number): voi
 	const { px, edge, area_top } = codec.layout
 	const y = area_top + 1
 	const is_left = talk.index % HALF === 0
+	const open = open_share(talk)
 
-	bust_portrait(grid, { y, x: px }, 'commander', face_look(talk.is_typing && is_left, tick))
+	bust_portrait(grid, { y, x: px }, 'commander', face_look(talk.is_typing && is_left, tick, open))
 	bust_portrait(
 		grid,
 		{ y, x: edge - BUST.columns },
 		'operative',
-		face_look(talk.is_typing && !is_left, tick),
+		face_look(talk.is_typing && !is_left, tick, open),
 	)
 }
 
