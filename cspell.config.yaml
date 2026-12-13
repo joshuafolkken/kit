@@ -120,6 +120,8 @@ words:
   - vmin
   - webgl
   - wcwidth
+  # pnpm's web-login timeout code, `ERR_PNPM_WEBAUTH_TIMEOUT` (`docs/board-theme-authoring.md`).
+  - WEBAUTH
   # The emoji sequence of a digit, VS16 and the enclosing keycap mark, one the served board's width
   # provider joins into one grapheme.
   - keycap

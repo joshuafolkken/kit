@@ -84,3 +84,8 @@ step that now prevents it. A new failure → add an entry here and fix that step
   add-on's, ignoring only the palette-name rewrite. Prevented by: prompt 3.
 - `role_style` returns stale colours → it caches on the identity of `colors` → pass an immutable
   value. Prevented by: prompt 2.
+
+## D: first publish
+
+- `pnpm login` ends in `ERR_PNPM_WEBAUTH_TIMEOUT` after the browser's "Authentication Successful" →
+  `command pnpm login` (`docs/board-theme-authoring.md` → "Publish to npm" step 2).
