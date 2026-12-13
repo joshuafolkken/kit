@@ -93,10 +93,13 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound-report.md', bytes: 8192 },
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound.md', bytes: 12_288 },
-	// Exporting a theme to an add-on repository (2026-12-13).
-	{ path: '.claude/skills/board-theme/theme-export.md', bytes: 4096 },
-	// The add-on session's steps and prompts, split out of theme-export.md B (2026-12-13).
-	{ path: '.claude/skills/board-theme/theme-export-addon.md', bytes: 8192 },
+	// Exporting a theme to an add-on repository (2026-12-13). Crossed the 4096 block with D's hand-over
+	// of add-on step 4 and the merge to the add-on's main (2026-12-13), raised one block per
+	// `residency.md` → "at-ceiling".
+	{ path: '.claude/skills/board-theme/theme-export.md', bytes: 8192 },
+	// The add-on session's steps and prompts, split out of theme-export.md B (2026-12-13). Crossed the
+	// 8192 block with step 4, pointing kit at C's release (2026-12-13), raised one block.
+	{ path: '.claude/skills/board-theme/theme-export-addon.md', bytes: 12_288 },
 	// The add-on session's pitfalls, split out of theme-export-pitfalls.md (2026-12-13).
 	{ path: '.claude/skills/board-theme/theme-export-addon-pitfalls.md', bytes: 8192 },
 	// One entry per theme export failure, growing with each export (2026-12-13).

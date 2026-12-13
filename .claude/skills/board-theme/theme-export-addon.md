@@ -1,6 +1,7 @@
-# The add-on session (theme export, step B)
+# The add-on session (theme export, steps B and D)
 
-Read when [theme export](theme-export.md) B hands the add-on to its own Claude session. A kit
+Read when [theme export](theme-export.md) B hands the add-on to its own Claude session, and at D
+for step 4. A kit
 session's producers edit only inside `.claude/worktrees/`, and `theme:new` writes beside kit's main
 checkout, so the user opens a separate session; the kit session fills in the prompts below and hands
 them over. A failure met here: [add-on pitfalls](theme-export-addon-pitfalls.md). Golden parity is
@@ -9,8 +10,9 @@ the kit session's: [theme export](theme-export.md) → "Golden parity".
 ## The kit session
 
 - Fill every `<…>`: `<name>`, `<aliases>`, the absolute tgz paths `<export pack>` / `<remove pack>`,
-  `<replay args>` (`tools/board/board-golden.ts` → `replay_argv`), `<files>` and `<sound>` (the
-  theme's files, def row and sound palette, listed in 0, with their paths in the export branch).
+  `<ticks>` (main's `tools/board/board-golden.ts` → `TICKS[name]`), `<files>` and `<sound>` (the
+  theme's files, def row and sound palette, listed in 0, with their paths in the export branch),
+  `<minor>` (the minor of C's kit release, step 4).
 - Hand each prompt whole: a session started after a restart remembers nothing earlier.
 - A result relayed from the add-on session → ask whether it came from a session started after the
   last restart before acting on it.
@@ -26,8 +28,8 @@ Reply to me in Japanese. Code, commands and identifiers stay as they are.
 
 Set up the theme add-on repository ~/Development/josh-theme-<name>, then stop. Move no theme code.
 1. cd ~/Development/kit && pnpm josh theme:new <name> --kit <export pack>
-2. Create ~/Development/josh-theme-<name>/.kit/, add `.kit/` to .gitignore, and copy into it:
-   <export pack>, <remove pack>. Check each tgz with `tar -tzf`.
+2. Create ~/Development/josh-theme-<name>/.kit/ (theme:new ignores it; an older repo adds `.kit/`
+   to .gitignore) and copy into it: <export pack>, <remove pack>. Check each tgz with `tar -tzf`.
 3. package.json: name `@joshuafolkken/josh-theme-<name>`; the kit devDependency
    `file:./.kit/<export pack file name>`.
 4. In ~/Development/josh-theme-<name>: git init, pnpm install, pnpm josh init.
@@ -104,16 +106,31 @@ golden parity, not this one. Work through one kit:producer agent on wip/<name>, 
 wip/<name> in) → `pnpm install --frozen-lockfile` again if the lockfile changed → pnpm build.
 Copy from that root .kit/ only; it must hold every pack the lockfile names (one missing → report
 its name and stop). Never git checkout / switch. Leave the kit devDependency as it is. Checks:
-- Aliases: pnpm josh board:replay <replay args> --at 1700000000000 (fixes the clock) for <name>,
-  each of <aliases>, wopr and an unknown name in --theme. Print sha256 of each output: <name> and
-  every alias are equal; wopr and the unknown name differ (no fallback to a default).
 - pnpm josh run:board:build bundles the theme.
+- Aliases: after it, for <theme> = <name>, each of <aliases>, wopr and an unknown name, run
+  pnpm josh board:replay --theme <theme> --seed 1 --ticks <ticks> --columns 200 --rows 50 --at 1700000000000 --mute
+  after set -o pipefail, piped to shasum -a 256 and to wc -l. Print both per <theme>: <name> and
+  every alias are equal; wopr and the unknown name differ (no fallback to a default).
 - A scratch script deep-equals the add-on's def row and sound palette with kit's <sound>,
   ignoring only the palette-name rewrite.
 Report each check with its output line.
 
 起票せずに
 ```
+
+## 4. Point kit at the release (the user)
+
+Once, by hand, after C's kit release is on the registry and before D: the published package then
+carries no `file:./.kit/…`, and its peer minimum is the first kit with the widened `./theme`. The
+kit session fills in one line and hands it over; it runs at the add-on repo root, as step 3:
+
+```text
+cd ~/Development/josh-theme-<name> && git switch wip/<name> && pnpm add -D --save-peer '@joshuafolkken/kit@>=1.<minor>.0' && pnpm build && pnpm test && git commit -am "WIP checkpoint: point kit at release 1.<minor>.0" && git switch --detach
+```
+
+`pnpm-workspace.yaml` lacks `'@joshuafolkken/kit'` under `minimumReleaseAgeExclude` (a repository
+made before `theme:new` wrote it) → add that line first, in this step: the release is younger than
+the age window.
 
 ## While it runs
 

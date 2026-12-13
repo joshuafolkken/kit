@@ -120,12 +120,12 @@ describe('run_board_sound_prepare_thread — the timing rows of many threads', (
 describe('run_board_sound_prepare_thread.listened — a thread that ran', () => {
 	it('fails only the production that failed, and works the next ask again', async () => {
 		const threads = offered()
-		const asked = book.ask('isac')
+		const asked = book.ask('skynet')
 
 		last(threads).emit('message', LOADED)
-		last(threads).emit('message', { theme: 'isac', event: 'start' })
-		last(threads).emit('message', { theme: 'isac', event: 'fail' })
-		void book.ask('isac')
+		last(threads).emit('message', { theme: 'skynet', event: 'start' })
+		last(threads).emit('message', { theme: 'skynet', event: 'fail' })
+		void book.ask('skynet')
 
 		expect(await asked).toBe('failed')
 		expect([book.can_prepare(), threads.posted.length]).toStrictEqual([true, 2])

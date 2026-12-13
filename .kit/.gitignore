@@ -1,0 +1,4 @@
+# Theme-export rehearsal packs (`pnpm pack --out .kit/…`). Kept here, not in the root .gitignore,
+# which is copied to every consumer (templates/gitignore).
+*
+!.gitignore

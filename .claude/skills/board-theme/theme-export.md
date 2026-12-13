@@ -51,12 +51,27 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
 5. Run it on `wip/<name>-remove` (no built-in left); on a kit before E, first confirm `INSTALLED`
    lists the add-on (kit's own name shadows it).
 
+### Replay hash
+
+The add-on's baseline (prompt 3, "Aliases", quotes it with `<ticks>`) and each recheck (before C,
+step 4), quoted verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
+
+```sh
+pnpm josh board:replay --theme <name> --seed 1 --ticks <TICKS[name]> --columns 200 --rows 50 --at 1700000000000 --mute
+```
+
+Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and record both (isac:
+121 lines). Pitfalls: [kit session](theme-export-pitfalls.md).
+
 ## C. Release kit
 
 - Finish the export branch, merge it, `pnpm josh release`.
 
 ## D. Publish the add-on (the user)
 
+- Before publishing, hand the add-on session [step 4](theme-export-addon.md) filled with C's version.
+- Then, at the add-on root, `git switch main && git merge --ff-only wip/<name>` before the first
+  publish.
 - Create the GitHub repository, then the first publish by hand, `pnpm josh sync` for `publish.yml`,
   the Trusted Publisher, and `pnpm josh release` within 2 days:
   [authoring](../../../docs/board-theme-authoring.md) → "Publish to npm".
@@ -68,5 +83,4 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
   sound score golden), its demo footer key, every hit listed in 0, and its mentions in docs, skills,
   `cspell.config.yaml` and `.env.example`. A fixture using its palette moves to another theme's.
 - A generated usage block: fix its source, then `pnpm josh command:derive`.
-- The add-on's kit peer range starts at the release from C.
 - Finish the branch after D: merge `main`, then `pnpm josh gate`.
