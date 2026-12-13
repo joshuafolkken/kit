@@ -98,6 +98,35 @@ describe('release_history.read_base', () => {
 	})
 })
 
+describe('release_history.read_base — a fresh repository', () => {
+	// A root commit has no parent, so `root^:package.json` fails like an absent path.
+	it('answers the root commit that introduced the version', async () => {
+		const reader = reader_for({
+			shas: ['deps', 'init', 'root'],
+			manifests: manifests_of([
+				['deps', CURRENT],
+				['init', CURRENT],
+				['root', CURRENT],
+			]),
+		})
+
+		expect(await release_history.read_base(reader)).toBe('root')
+	})
+
+	it('still refuses when the search limit is hit without a version change', async () => {
+		const shas = Array.from(
+			{ length: release_history.BASE_SEARCH_LIMIT },
+			(_, index) => `c${String(index)}`,
+		)
+		const reader = reader_for({
+			shas,
+			manifests: manifests_of(shas.map((sha) => [sha, CURRENT])),
+		})
+
+		expect(await release_history.read_base(reader)).toBeUndefined()
+	})
+})
+
 const ORIGIN_DEFAULT = 'origin/main'
 
 describe('release_history.read_current_version', () => {
