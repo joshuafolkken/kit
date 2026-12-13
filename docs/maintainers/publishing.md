@@ -81,8 +81,8 @@ Publish from outside the pnpm project to avoid its `devEngines.packageManager` c
 
 ```bash
 cd /tmp
-npm login --registry=https://registry.npmjs.org
-npm whoami --registry=https://registry.npmjs.org
+pnpm login --registry=https://registry.npmjs.org
+pnpm whoami --registry=https://registry.npmjs.org
 npm publish /tmp/kit-public.tgz --access public --registry=https://registry.npmjs.org '--@joshuafolkken:registry=https://registry.npmjs.org'
 ```
 
