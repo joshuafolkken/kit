@@ -62,6 +62,13 @@ entry here and fix that step in the same work.
 - `pnpm install --frozen-lockfile` fails in a producer's new worktree → `.kit/` is gitignored, so
   the worktree has no packs → each producer first copies the add-on repository's `.kit/` into its
   worktree's `.kit/`, then installs. Prevented by: prompts 2 and 3.
+- No producer can move `wip/<name>` after the swap → the swap line left it checked out in that
+  worktree → the line ends with `git switch --detach`. Prevented by: step 3.
+- A producer reported "Unknown command: git:checkpoint" and asked the user to move branches by
+  hand → the command ships (`scripts/josh/josh-commands-workflow.ts`, in the consumer's dist);
+  probable cause, unconfirmed: run before the worktree's install → copy `.kit/`, frozen install,
+  `git:checkpoint <name> "start"`, install again if the lockfile changed; never `git checkout` /
+  `git switch` (a refused git write). Prevented by: prompts 2 and 3.
 - Kit's `run:board` warns "skipped theme add-on @joshuafolkken/josh-theme-<name>: it cannot be
   loaded (Cannot find module …/dist/index.js)" → the add-on has no build yet → expected until it is
   built. Prevented by: add-on session, "While it runs".

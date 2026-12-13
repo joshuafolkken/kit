@@ -53,9 +53,11 @@ it matches the built-in. State: theme:new output, josh init, one commit. In .kit
 name> (kit with the widened ./theme entries), <remove pack file name> (kit without the built-in),
 <name>.jsonl.gz (the built-in's golden replay).
 Build through kit:producer agents on branch wip/<name>; each step ends with a `WIP checkpoint:`
-commit (a producer stopping without one leaves nothing). `.kit/` is gitignored: every producer
-first copies ~/Development/josh-theme-<name>/.kit/ (both packs, the golden) into its worktree's
-.kit/, then runs `pnpm install --frozen-lockfile`.
+commit (a producer stopping without one leaves nothing). A producer starts on its own worktree
+branch at main, without node_modules; `.kit/` is gitignored. Its order: copy
+~/Development/josh-theme-<name>/.kit/ (both packs, the golden) into its worktree's .kit/ →
+`pnpm install --frozen-lockfile` → `pnpm josh git:checkpoint <name> "start"` (brings wip/<name>
+in) → `pnpm install --frozen-lockfile` again if the lockfile changed. Never git checkout / switch.
 1. Move in from kit: <files>. Import kit only through @joshuafolkken/kit/theme and /theme/testing.
    Pass role_style an immutable `colors` value (it caches on its identity).
 2. Against the export pack: pnpm build and pnpm test (boundary_suite included) pass.
@@ -71,8 +73,10 @@ is `pnpm install --frozen-lockfile` (`scripts/hooks/implementation-authority.ts`
 fills in one line and hands it over:
 
 ```text
-cd <add-on worktree holding wip/<name> or the add-on repo> && git switch wip/<name> && cp <remove pack> .kit/<remove pack file name> && pnpm add -D file:./.kit/<remove pack file name> && git commit -am "WIP checkpoint: point kit devDependency at <remove pack file name>"
+cd <add-on worktree holding wip/<name> or the add-on repo> && git switch wip/<name> && cp <remove pack> .kit/<remove pack file name> && pnpm add -D file:./.kit/<remove pack file name> && git commit -am "WIP checkpoint: point kit devDependency at <remove pack file name>" && git switch --detach
 ```
+
+The trailing detach frees `wip/<name>`: a branch left checked out there cannot be moved by a producer.
 
 Then send 「このセッションは起票しない」 as a message of its own, then prompt 3:
 
@@ -83,9 +87,11 @@ Goal: show the add-on @joshuafolkken/josh-theme-<name> matches kit's former buil
 State: wip/<name> holds the moved theme, passing on the export pack; its last commit points the kit
 devDependency at .kit/<remove pack file name> (kit without the built-in). .kit/<name>.jsonl.gz is
 the built-in's golden replay. Work through one kit:producer agent on wip/<name>, ending with a
-`WIP checkpoint:` commit. `.kit/` is gitignored: it first copies
-~/Development/josh-theme-<name>/.kit/ into its worktree's .kit/, runs
-`pnpm install --frozen-lockfile`, then pnpm build. Leave the kit devDependency as it is. Checks:
+`WIP checkpoint:` commit. It starts on its own worktree branch at main, without node_modules;
+`.kit/` is gitignored. Its order: copy ~/Development/josh-theme-<name>/.kit/ into its worktree's
+.kit/ → `pnpm install --frozen-lockfile` → `pnpm josh git:checkpoint <name> "start"` (brings
+wip/<name> in) → `pnpm install --frozen-lockfile` again if the lockfile changed → pnpm build.
+Never git checkout / switch. Leave the kit devDependency as it is. Checks:
 - pnpm josh board:replay <replay args> > .kit/replay.jsonl, and compare it with
   `gunzip -c .kit/<name>.jsonl.gz` by cmp. A difference → do not loosen the check; report the
   first differing line (kit renames an add-on's palette to <name>-<digest>).
