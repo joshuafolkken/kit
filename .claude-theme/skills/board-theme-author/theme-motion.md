@@ -88,6 +88,8 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
   user's decision, 2026-12); do not build them for every theme or propose them again.
 - A change of look or speed (a flash given a fade, another pace) is decided one at a time against the
   current look; the current look stays the default until the user chooses.
+- Changing an existing effect's length → propose it before changing it. An added effect may lengthen
+  its event (the user's rule, 2026-12-13).
 - Typing: a letter every 50 ms by default. The pace is a setting a theme, an event or an action may
   change, not a fixed rule; letters that fall in one tick appear one at a time across it.
 - An effect reproducing a scene → its letters and motion at the original's own moments, between
