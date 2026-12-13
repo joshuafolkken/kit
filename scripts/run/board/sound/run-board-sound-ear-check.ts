@@ -56,6 +56,7 @@ interface Reading {
 const { at, decibels, samples_of } = run_board_sound_ear_fft
 const { BARK_BANDS, BAND_JND_DB, MAP_STEP_MS } = run_board_sound_ear_bands
 const VERDICTS: ReadonlyArray<Verdict> = ['audible', 'borderline', 'inaudible', 'unjudged']
+const SILENT_DB = decibels(0)
 const DECIBEL_BASE = 10
 const DECIBEL_STEP = 20
 const PITCH_JND_CENTS = 5
@@ -164,10 +165,13 @@ function aligned(clip: Samples, render: Samples): Alignment {
 		run_board_sound_ear_shape.shape(clip).attack.start_ms -
 		run_board_sound_ear_shape.shape(render).attack.start_ms
 	const moved = shifted(render, samples_of(shift_ms))
-	const gain_database = peak_database(clip) - peak_database(moved)
-	const factor = Number.isFinite(gain_database) ? DECIBEL_BASE ** (gain_database / DECIBEL_STEP) : 1
+	const clip_peak = peak_database(clip)
+	const render_peak = peak_database(moved)
+	// A silent side has no peak to match: its gain would read as the power floor, so nothing is scaled.
+	const gain = Math.min(clip_peak, render_peak) <= SILENT_DB ? 0 : clip_peak - render_peak
+	const factor = DECIBEL_BASE ** (gain / DECIBEL_STEP)
 
-	return { shift_ms, gain_db: gain_database, samples: moved.map((value) => value * factor) }
+	return { shift_ms, gain_db: gain, samples: moved.map((value) => value * factor) }
 }
 
 // The overall level is matched, not judged: a capture's gain is not the cue's.
@@ -222,22 +226,30 @@ function band_items(clip: Reading, render: Reading): Array<Item> {
 	return items.filter((item) => item !== undefined)
 }
 
-// The render's pitch less the clip's in cents, at each time both track a held line.
+// The render's pitch less the clip's in cents, step by step over the clip's track; undefined at a
+// step either side holds no line, so two short misses apart never read as one held run.
 function pitch_pairs(
 	clip: ReadonlyArray<TrackPoint>,
 	render: ReadonlyArray<TrackPoint>,
-): Array<number> {
+): Array<number | undefined> {
 	const render_hz = new Map(render.map((point) => [point.at_ms, point.hz]))
+	const clip_hz = new Map(clip.map((point) => [point.at_ms, point.hz]))
+	const last_ms = Math.max(0, ...clip.map((point) => point.at_ms))
+	const steps = Math.floor(last_ms / PITCH_RULE.step_ms) + 1
 
-	return clip.flatMap((point) => {
-		const hz = render_hz.get(point.at_ms)
+	return Array.from({ length: steps }, (_, step) => {
+		const at_ms = step * PITCH_RULE.step_ms
+		const hz = render_hz.get(at_ms)
+		const reference = clip_hz.get(at_ms)
 
-		return hz === undefined ? [] : run_board_sound_ear_lines.cents(hz, point.hz)
+		return hz === undefined || reference === undefined
+			? undefined
+			: run_board_sound_ear_lines.cents(hz, reference)
 	})
 }
 
-function is_same_line(cents: number): boolean {
-	return Math.abs(cents) <= SAME_LINE_CENTS
+function is_same_line(cents: number | undefined): cents is number {
+	return cents !== undefined && Math.abs(cents) <= SAME_LINE_CENTS
 }
 
 // Pitch compared only where both hold the same line; elsewhere each holds its own, a feature.

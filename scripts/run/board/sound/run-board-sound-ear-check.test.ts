@@ -31,6 +31,13 @@ const HISS = 0.01
 const BURST_DB = 12
 const PEAK_SPAN: [from: number, to: number] = [420, 480]
 const TONE = sine(TONE_HZ, LENGTH)
+// Two sharp stretches, each shorter than the pitch hold, split by a silent gap.
+const APART_CENTS = 12
+const APART_GAP: [from: number, to: number] = [230, 330]
+const APART_SHARP: ReadonlyArray<readonly [from: number, to: number]> = [
+	[200, 230],
+	[330, 360],
+]
 
 function gain(signal: Samples, database: number): Samples {
 	return signal.map((value) => value * 10 ** (database / DECIBEL_STEP))
@@ -66,6 +73,26 @@ function burst(spans: ReadonlyArray<readonly [from: number, to: number]>): Sampl
 	})
 }
 
+function in_span(ms: number, span: readonly [from: number, to: number]): boolean {
+	return ms >= span[0] && ms < span[1]
+}
+
+// The tone, `APART_CENTS` sharp in each `APART_SHARP` span and silent over `APART_GAP`; its phase
+// runs on through each change, so no edge splatters a line of its own.
+function apart(): Samples {
+	const sharp_hz = TONE_HZ * 2 ** (APART_CENTS / CENTS_PER_OCTAVE)
+	let phase = 0
+
+	return Float64Array.from({ length: LENGTH }, (_, index) => {
+		const ms = (index / SAMPLE_RATE) * MS_PER_SECOND
+		const hz = APART_SHARP.some((span) => in_span(ms, span)) ? sharp_hz : TONE_HZ
+
+		phase += (2 * Math.PI * hz) / SAMPLE_RATE
+
+		return in_span(ms, APART_GAP) ? 0 : Math.sin(phase)
+	})
+}
+
 function verdict_of(clip: Samples, render: Samples, name: string): Verdict | undefined {
 	const { items } = run_board_sound_ear_check.check(clip, render)
 
@@ -97,6 +124,12 @@ describe('run_board_sound_ear_check.check — alignment', () => {
 		expect(level?.verdict).toBe('unjudged')
 		expect(level?.detail).toMatch(/^render shifted 0\.0 ms, gain -6\.0 dB to the clip/u)
 		expect(judged(items)).toStrictEqual([])
+	})
+
+	it('reports no gain for a silent render: a side with no peak is not scaled', () => {
+		const { items } = run_board_sound_ear_check.check(TONE, new Float64Array(LENGTH))
+
+		expect(items.find((item) => item.name === LEVEL)?.detail).toMatch(/gain \+?0\.0 dB/u)
 	})
 
 	it('starts the render with the clip and reports the shift', () => {
@@ -191,6 +224,10 @@ describe('run_board_sound_ear_check.check — series items', () => {
 		const sharp = sine(TONE_HZ * 2 ** (cents / CENTS_PER_OCTAVE), LENGTH)
 
 		expect(verdict_of(TONE, sharp, 'pitch')).toBe(verdict)
+	})
+
+	it('pitch: two short sharp stretches split by a line-less gap never read as one held run', () => {
+		expect(verdict_of(TONE, apart(), 'pitch')).not.toBe('audible')
 	})
 
 	it.each([
