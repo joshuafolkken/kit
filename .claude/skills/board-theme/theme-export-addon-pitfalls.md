@@ -24,7 +24,7 @@ step that now prevents it. A new failure → add an entry here and fix that step
   Japanese. Code, commands and identifiers stay as they are.` Prevented by: every prompt.
 - `pnpm install`, `git checkout -b` refused although the prompt's second line declared no-filing →
   the hook did not accept the declaration after the English first line (cause not investigated);
-  sent as a message of its own it is accepted → send 「このセッションは起票しない」 alone before
+  sent as a message of its own it is accepted → send 「このセッションは起票せずに」 alone before
   each prompt. Prevented by: step 2.
 - A producer's install refused: "Grant missing: the person's own prompt before this producer's
   dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded" → a
@@ -114,7 +114,9 @@ step that now prevents it. A new failure → add an entry here and fix that step
   <n> --add-label ignore-for-release` and rerun the check.
 - `npm trust github <pkg> --repo … --file publish.yml --allow-publish -y` failed EBADDEVENGINES →
   npm refuses to run inside a project whose `devEngines` names pnpm → run it from an empty temp
-  directory. Prevented by: `theme:launch` (its trust step runs npm from a temp directory).
+  directory; npm here (and its login) is the pnpm-only exception, pnpm having no `npm trust`
+  (`operating-rules.md` → "pnpm-only"). Prevented by: `theme:launch` (its trust step runs npm from a
+  temp directory).
 - Authoring said "`pnpm josh release` within 2 days" or the Trusted Publisher expires → wrong: no
   release keeps it; the package exists from the manual first publish, and the next release of a
   merge that changes the package publishes through OIDC. Prevented by: `docs/board-theme-authoring.md`

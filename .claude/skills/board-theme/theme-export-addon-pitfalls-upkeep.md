@@ -21,8 +21,9 @@ prevents it. A new failure → add an entry here and fix that step in the same w
 - `pnpm install --safe-chain-skip-minimum-package-age` still could not install it → the flag lifts
   only safe-chain's wait; pnpm's own `minimumReleaseAge: 4320` (72 h) still applies → both need the
   kit line: `minimumReleaseAgeExclude` and `.aikido`.
-- Remove both kit lines only 72 h after that kit release; earlier, CI's safe-chain may stop the
-  install (unverified).
+- An older repository whose kit lines were added by hand → keep them; nothing needs removing.
+  `templates/theme/pnpm-workspace.yaml.template` carries the kit exclusion for good, and `josh init` /
+  `josh sync` copy it into `.aikido` (`sync.ts` → `sync_release_window_mirrors`).
 - `pnpm test` failed 18 suites under `.claude/worktrees/agent-*/` ("Cannot read properties of
   undefined (reading 'config')", "Cannot find module '#scripts/…'") while every `src/` test passed →
   the test script excluded only `.josh/**`, so vitest collected the tests of agent worktrees the
@@ -52,7 +53,7 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   …/vulnerability-alerts` first. Prevented by: `scripts/security/security-updates-logic.ts`
   (`enable_requests`), which `theme:launch` and `josh sync`'s printed command share.
 - The ghost repository had vulnerability alerts, automated security fixes and auto-merge all off →
-  a new repository takes the account's Code security defaults → once per GitHub account, the owner
-  sets Settings → Code security → "Automatically enable for new repositories" on for the alerts and
-  Dependabot items, self-hosted runners left off. Prevented by: `theme:launch` (its settings step)
-  and `docs/board-theme-authoring.md` → "Publish to npm".
+  a new repository takes the account's Code security defaults; seen before `theme:launch` had its
+  settings step. Prevented by: `theme:launch` (its settings step PUTs all three on every run). The
+  account default (Settings → Code security → "Automatically enable for new repositories") is
+  optional: it covers only a repository never launched, and the time between creation and launch.

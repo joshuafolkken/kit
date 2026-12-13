@@ -23,6 +23,7 @@
 ### pnpm-only — コマンドは pnpm で書く
 
 - **実行するコマンドも利用者へ渡すコマンドも pnpm で書く（`pnpm pkg`・`pnpm exec`・`pnpm dlx`）。npm・npx は使わない** — `package.json` の `devEngines.packageManager` が npm を拒否する（`EBADDEVENGINES`）
+- `npm trust` とそれに要る `npm login`・`npm whoami` → 例外で npm（pnpm に `npm trust` がない）。空の一時ディレクトリから実行: `docs/board-theme-authoring.md` → "Publish to npm"
 - 利用者へ npm ログインを渡す → `command pnpm login`（safe-chain の `pnpm` シェル関数は web ログインを終わらせない `ERR_PNPM_WEBAUTH_TIMEOUT`。ログインは何もインストールしないので検査は抜けない: `docs/board-theme-authoring.md` → "Publish to npm"）
 
 ### 指示されていない行動は取らない

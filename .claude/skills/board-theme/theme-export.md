@@ -91,3 +91,22 @@ Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and r
 - The removal deletes tests (isac: 59) → the landing PR body needs a `## 消えたテストの処置` line
   per deleted test file and per renamed or removed title, or the `josh ship` preflight refuses it
   ([report format](../../../prompts/collaboration-workflow/report-format.md) → "PR 本文の消えたテストの処置").
+- Landing it → as in A: 「仕上げ」, the verdict record, then the user's `fullrun new`.
+- The removal PR's title or body tells users `<name>` now needs `pnpm add -D
+  @joshuafolkken/josh-theme-<name>` and links [install](../../../docs/board-theme-install.md).
+- After it merges → `pnpm josh release` in kit: C's release still has the built-in.
+
+## Known gaps
+
+Each: gap → what a person does now → the idea that would close it.
+
+- The add-on's first CI on `main` after the sync push is checked by no step → a person watches it →
+  none tried yet.
+- Setup is one pasted line → the user pastes it → `theme:new` gains a repeatable `--kit` and a
+  `--start` that runs install and `josh start` (untried).
+- The kit-pack swap is one pasted line → the user pastes it → build the add-on against the remove
+  pack from the start and drop the swap; D's kit release step rebuilds and retests on C's release
+  anyway (untried).
+- `has_trusted_publisher` parses the output of `npm trust list`, never yet run logged in
+  (unverified) → if that output lacks `publish.yml`, every launch stops at trust: set the form, then
+  run `pnpm josh release` by hand → none tried yet.

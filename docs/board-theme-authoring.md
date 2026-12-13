@@ -20,7 +20,7 @@ The template's `package.json` carries `repository.url` (`git+https://github.com/
 
 Name: our themes use `@joshuafolkken/josh-theme-<name>` (`theme:new --scope @joshuafolkken`); `josh sync` hands `publish.yml` only to a `@joshuafolkken/` package already in the registry. Third parties may keep the unscoped name, but get no `publish.yml`.
 
-Once per GitHub account, before the first launch: Settings → Code security → "Automatically enable for new repositories" on for the vulnerability alerts and Dependabot items (self-hosted runners left off); a new repository otherwise starts with them off.
+Optional, once per GitHub account: Settings → Code security → "Automatically enable for new repositories" on for the vulnerability alerts and Dependabot items (self-hosted runners left off). `theme:launch`'s settings step enables alerts, security fixes and auto-merge on every run anyway; the default covers only a repository never launched, and the time before its launch.
 
 Then, at the repository root, `pnpm josh theme:launch` (`--dry-run` lists the steps left), and answer the browser approvals it opens. A run that stops resumes at the first step not done when run again. Its steps, each only while not done yet (the manual route, should a step fail):
 
@@ -28,7 +28,7 @@ Then, at the repository root, `pnpm josh theme:launch` (`--dry-run` lists the st
 2. `pnpm login` (spawned as the binary: safe-chain's `pnpm` shell function keeps the web login from finishing, `ERR_PNPM_WEBAUTH_TIMEOUT`; by hand, `command pnpm login`), the GitHub repository when there is none, push, labels.
 3. The first release by hand (trusted publishing needs the package to exist): `pnpm publish --access public`, which opens a browser 2FA step too: press ENTER, approve in the browser.
 4. `pnpm josh sync` for `publish.yml` (and `.github/`), committed and pushed; then Dependabot security updates (vulnerability alerts first) and auto-merge enabled.
-5. The Trusted Publisher, by `npm trust github <package> --repo <owner>/josh-theme-<name> --file publish.yml --allow-publish -y` after `npm login` (npm keeps its own login), run from an empty temp directory: inside the project npm fails `EBADDEVENGINES` (`theme:launch` runs it from one). By hand, on npmjs.com (the same setting `theme:launch` makes with `npm trust`; the form as filled for isac):
+5. The Trusted Publisher, by `npm trust github <package> --repo <owner>/josh-theme-<name> --file publish.yml --allow-publish -y` after `npm login` (npm keeps its own login), run from an empty temp directory; these npm commands are the one exception to pnpm-only (pnpm has no `npm trust`; `prompts/collaboration-workflow/operating-rules.md` → "pnpm-only"): inside the project npm fails `EBADDEVENGINES` (`theme:launch` runs it from one). By hand, on npmjs.com (the same setting `theme:launch` makes with `npm trust`; the form as filled for isac):
    - Publisher: GitHub Actions
    - Organization or user: `joshuafolkken`
    - Repository: `josh-theme-<name>`

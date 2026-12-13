@@ -122,11 +122,17 @@ function settings({ root }: LaunchContext): void {
 }
 
 function trust_fallback(context: LaunchContext): string {
+	const slug = String(context.slug)
+
 	return [
-		'npm trust failed; set it on npmjs.com instead and continue:',
-		`  ${context.state.package_name} → Settings → Trusted Publisher → GitHub Actions`,
-		`  Organization or user / Repository: ${String(context.slug)}, Workflow filename: ${WORKFLOW_FILE}, Environment empty`,
-		'  Allowed actions: enable "npm publish".',
+		`npm trust failed; on npmjs.com, ${context.state.package_name} → Settings → Trusted Publisher:`,
+		'  Publisher: GitHub Actions',
+		`  Organization or user: ${path.posix.dirname(slug)}`,
+		`  Repository: ${path.posix.basename(slug)}`,
+		`  Workflow filename: ${WORKFLOW_FILE}`,
+		'  Environment name: empty',
+		'  Allowed Actions: "npm publish" checked',
+		'  Save with "Set up connection", then run pnpm josh theme:launch again.',
 	].join('\n')
 }
 
@@ -142,14 +148,14 @@ function npm_outside_project(args: ReadonlyArray<string>, is_interactive: boolea
 
 // npm keeps its own login: with pnpm 12 logged in, `npm whoami` still answered E401 (seen
 // 2026-12-13), so the trust step logs npm in itself. Unverified: whether `npm trust` asks for 2FA; a
-// failure falls back to the web form, and the run continues.
+// failure stops the launch before `release` with the web form's fields, and the next run resumes.
 function trust(context: LaunchContext): void {
 	if (!npm_outside_project(['whoami'], false).is_success) npm_outside_project(['login'], true)
 	const args = ['trust', 'github', context.state.package_name, '--file', WORKFLOW_FILE]
 	const repository_args = ['--repo', String(context.slug), '--allow-publish', '--yes']
 
 	if (!npm_outside_project([...args, ...repository_args], true).is_success) {
-		console.warn(trust_fallback(context))
+		throw new Error(trust_fallback(context))
 	}
 }
 

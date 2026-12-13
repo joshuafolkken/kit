@@ -1,8 +1,11 @@
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { start_exec } from '#scripts/init/start-exec'
+import { execaSync } from 'execa'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LaunchState } from './theme-launch-plan'
 import { theme_launch_steps, type LaunchContext } from './theme-launch-steps'
+
+vi.mock('execa', () => ({ execaSync: vi.fn() }))
 
 // The step actions with git, gh and the package manager stubbed: what is sent, in what order, and the
 // report a failed step stops with.
@@ -28,6 +31,12 @@ const STATE: LaunchState = {
 }
 
 const CONTEXT: LaunchContext = { root: ROOT, state: STATE, slug: 'someone/josh-theme-sample' }
+
+function npm_result(exit_code: number): ReturnType<typeof execaSync> {
+	const value: unknown = { exitCode: exit_code, stdout: '' }
+
+	return value as ReturnType<typeof execaSync>
+}
 
 function git_calls(): ReadonlyArray<string> {
 	return vi.mocked(start_exec.git_run).mock.calls.map(([args]) => args.join(' '))
@@ -89,5 +98,16 @@ describe('theme_launch_steps.run_steps — a failed step', () => {
 		expect(() => theme_launch_steps.run_steps(['push', 'publish'], CONTEXT)).toThrow(
 			/stopped at: Publish[\s\S]*Completed: Push main[\s\S]*Cause: E403 publish refused/u,
 		)
+	})
+})
+
+describe('theme_launch_steps.run_steps — npm trust fails', () => {
+	it('stops before release with the npmjs.com form fields', () => {
+		vi.mocked(execaSync).mockReturnValueOnce(npm_result(0)).mockReturnValueOnce(npm_result(1))
+
+		expect(() => theme_launch_steps.run_steps(['trust', 'release'], CONTEXT)).toThrow(
+			/Publisher: GitHub Actions\n {2}Organization or user: someone\n {2}Repository: josh-theme-sample\n {2}Workflow filename: publish\.yml\n {2}Environment name: empty\n[\s\S]*"npm publish" checked[\s\S]*Set up connection[\s\S]*pnpm josh theme:launch/u,
+		)
+		expect(start_exec.run_local).not.toHaveBeenCalled()
 	})
 })

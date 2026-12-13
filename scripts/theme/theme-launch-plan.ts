@@ -40,8 +40,7 @@ type Check = (state: LaunchState) => string | undefined
 const THEME_PACKAGE = /(?:^|\/)josh-theme-([a-z0-9][a-z0-9-]*)$/u
 const GITHUB_SLUG = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/u
 const FILE_SPEC_PREFIX = 'file:'
-// The hand publish is the first version; `josh release` through `publish.yml` makes the second, and
-// with it npm's trusted publishing has published once (a new Trusted Publisher expires without that).
+// The hand publish is the first version; the first `josh release` through `publish.yml` makes the second.
 const RELEASED_VERSION_COUNT = 2
 
 const STEP_ORDER: ReadonlyArray<LaunchStep> = [
