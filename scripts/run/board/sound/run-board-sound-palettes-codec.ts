@@ -119,6 +119,10 @@ const PO_PEAK = 0.11
 const JOSH_PEAK = 0.27
 // The NOTICE's close, the radar clearing, at the parts' level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
+// The main menu's flutter under the parts' level and putting an item down at it, as the sign-off ending
+// played them before its removal (2026-12-10); the sound demo plays them alone.
+const QB3_PEAK = PART_PEAK * 0.8
+const DROP_PEAK = PART_PEAK
 
 // How long `sound` plays.
 function sound_ms(sound: Sound): number {
@@ -337,7 +341,8 @@ function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 
 // The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
 // NOTICE's alert named ALERT as the user names it, the typing's tick and the game over's cry of sound
-// variant `variant`; the NOTICE's blackout and the alert's whine on SOUND 2 alone.
+// variant `variant`; the NOTICE's blackout and the alert's whine on SOUND 2 alone; the main menu's
+// flutter and putting an item down, no event's (the user, 2026-12-13).
 function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	const is_second = variant === SECOND_VARIANT
 
@@ -353,6 +358,8 @@ function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 		['TRILL', () => trill()],
 		['QB5', () => spu('QB5', ROW_PEAK)],
 		['CLOSE_TOP', () => spu('CLOSE_TOP', PROGRESS_PEAK)],
+		['QB3', () => spu('QB3', QB3_PEAK)],
+		['DROP', () => spu('DROP', DROP_PEAK)],
 	]
 }
 

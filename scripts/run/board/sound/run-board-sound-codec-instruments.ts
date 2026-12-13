@@ -7,12 +7,14 @@ import { run_board_sound_codec_cue_close_top } from './run-board-sound-codec-cue
 import { run_board_sound_codec_cue_confirm } from './run-board-sound-codec-cue-confirm'
 import { run_board_sound_codec_cue_confirm_on } from './run-board-sound-codec-cue-confirm-on'
 import { run_board_sound_codec_cue_countdown } from './run-board-sound-codec-cue-countdown'
+import { run_board_sound_codec_cue_drop } from './run-board-sound-codec-cue-drop'
 import { run_board_sound_codec_cue_hiss } from './run-board-sound-codec-cue-hiss'
 import { run_board_sound_codec_cue_josh } from './run-board-sound-codec-cue-josh'
 import { run_board_sound_codec_cue_josh_panic } from './run-board-sound-codec-cue-josh-panic'
 import { run_board_sound_codec_cue_josh_scream } from './run-board-sound-codec-cue-josh-scream'
 import { run_board_sound_codec_cue_over_whine_dry } from './run-board-sound-codec-cue-over-whine-dry'
 import { run_board_sound_codec_cue_po } from './run-board-sound-codec-cue-po'
+import { run_board_sound_codec_cue_qb3 } from './run-board-sound-codec-cue-qb3'
 import { run_board_sound_codec_cue_qb5 } from './run-board-sound-codec-cue-qb5'
 import { run_board_sound_codec_cue_radar_clear } from './run-board-sound-codec-cue-radar-clear'
 import { run_board_sound_codec_cue_select } from './run-board-sound-codec-cue-select'
@@ -41,7 +43,9 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 // (BLACKOUT_CHIP, ALERT_WHINE_CHIP) and the blackout's tone (PO_CHIP) are SOUND 2's alone, not yet
 // heard by the user. The game over's cry, one voice per sound set (`run-board-sound-palettes-codec.ts`
 // → `josh_cry`): SOUND 1's JOSH_CHIP, SOUND 2's panicked JOSH_PANIC_CHIP, SOUND 3's long scream
-// JOSH_SCREAM_CHIP, not yet heard by the user.
+// JOSH_SCREAM_CHIP, not yet heard by the user. The main menu's flutter and putting an item down
+// (QB3_CHIP, DROP_CHIP), their measured sounds as they were (`measured_chips`), in the sound demo alone
+// (the user, 2026-12-13), not yet heard by the user on the SPU.
 const CHIPS = {
 	OVER_WHINE_DRY: run_board_sound_codec_cue_over_whine_dry.OVER_DRY_CHIP,
 	WHINE: run_board_sound_codec_cue_whine.OPENING_WHINE_CHIP,
@@ -62,6 +66,8 @@ const CHIPS = {
 	PO: run_board_sound_codec_cue_po.PO_CHIP,
 	JOSH_PANIC: run_board_sound_codec_cue_josh_panic.JOSH_PANIC_CHIP,
 	JOSH_SCREAM: run_board_sound_codec_cue_josh_scream.JOSH_SCREAM_CHIP,
+	QB3: run_board_sound_codec_cue_qb3.QB3_CHIP,
+	DROP: run_board_sound_codec_cue_drop.DROP_CHIP,
 } satisfies Readonly<Record<string, ReadonlyArray<ChipNote>>>
 
 // A cue played on the SPU, by name.
