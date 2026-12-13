@@ -2,6 +2,7 @@ import { run_board_labels } from '#scripts/run/board/run-board-labels'
 import { run_board_theme_style_memo } from '#scripts/run/board/theme/run-board-theme-style-memo'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
+import { run_board_theme_host_role } from './run-board-theme-host-role'
 import { run_board_theme_host_settle } from './run-board-theme-host-settle'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type {
@@ -12,7 +13,6 @@ import type {
 	PartName,
 	Point,
 	ThemeApi,
-	ThemeColors,
 	ThemeLayout,
 	ThemeModule,
 	ThemePart,
@@ -24,13 +24,13 @@ import type {
 // with the typed text laid in, named and cased for the theme, its spinner turning, drawn on by the
 // theme, its header colons blinking, an opening or ending over it, and every cell's style finished.
 
-const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, set_cell } =
+const { ESC, bg, cell_at, code_points, in_capitals, put, row_of, set_cell } =
 	run_board_theme_host_grid
+const { role_style } = run_board_theme_host_role
 const { TICK_MS, next_letter, state_of, step_after, step_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
 const { is_settling, is_tail_typed, settle_typed, tail_of } = run_board_theme_host_settle
 const { kept } = run_board_theme_style_memo
-const roles_of = run_board_theme_style_memo.owned_of<string>()
 const STEPPED = run_board_theme_style_memo.memo_of<string>()
 
 // The spinner keeps kit's own cycle and pace (`run-board-labels.ts`), mapping its frame onto the theme's
@@ -50,12 +50,8 @@ const SIGN_ROW = 2
 // The header clocks' colons: lit half a second, dark half a second.
 const COLON_MS = 500
 const COLON_PHASES = 2
-// The board's name, top left; kit's own names for the themes it has.
-const BOARD_NAMES: ReadonlyMap<string, string> = new Map([
-	['BTTF', 'josh-flux'],
-	['MATRIX', 'josh-trace'],
-	['WARGAMES', 'josh-wopr'],
-])
+// The board's name, top left: the one kit gives the theme (`run-board-theme-display.ts` → `named`).
+const NO_BOARD = 'josh'
 const NAME_AT = { y: 0, x: 2, w: 14 }
 // The progress line's icon sits three cells before its words.
 const ICON_BACK = 3
@@ -63,8 +59,6 @@ const ICON_BACK = 3
 // it more often; with it on, drawn as the theme gave it, so a slow change moves one level at a time.
 const WASH_STEP = 6
 const COLOR_MAX = 255
-// A role key is a role and at most one attribute ('body', 'rule:dim').
-const KEY_PARTS = 2
 const IDLE: ThemeTimeline = { notice: [], progress: [], row: [] }
 
 // The typed text over its span; the rest of the span blank.
@@ -138,7 +132,7 @@ function name_room(row: ReadonlyArray<Cell>, x: number): number {
 // (joshuafolkken/kit#8917) so a narrow column — a single run's short name — never has it run over the
 // clocks beside it.
 function board_name(grid: Grid, theme: ThemeModule): void {
-	const name = theme.board ?? BOARD_NAMES.get(theme.name) ?? 'josh'
+	const name = theme.board ?? NO_BOARD
 	const row = grid[NAME_AT.y] ?? []
 	const x = name_x(row)
 	const width = Math.max(name.length, name_room(row, x))
@@ -226,27 +220,6 @@ function blink_colons(grid: Grid, layout: ThemeLayout, theme: ThemeModule, tick:
 	if (!theme.colons || !is_colon_dark(tick)) return
 
 	for (const at of layout.head_colons) dim_colon(grid, at)
-}
-
-function color_of(colors: ThemeColors, role: string): string {
-	const named: Readonly<Partial<Record<string, string>>> = colors
-
-	return named[role] ?? colors.body
-}
-
-// A role key's SGR: the theme's color for the role (its body color for an unknown one), dim or bold.
-function role_style_of(colors: ThemeColors, key: string): string {
-	const [role = '', attribute] = key.split(':', KEY_PARTS)
-	const color = fg(color_of(colors, role))
-
-	if (attribute === 'dim') return `${color}${DIM}`
-
-	return attribute === 'bold' ? `${color}${BOLD}` : color
-}
-
-// `role_style_of`, worked out once per theme's colors and key (`run-board-theme-style-memo.ts`).
-function role_style(colors: ThemeColors, key: string): string {
-	return kept(roles_of(colors), key, () => role_style_of(colors, key))
 }
 
 function step_value(value: string): string {
@@ -363,7 +336,6 @@ const run_board_theme_host_frame = {
 	painted_of,
 	part_drawn,
 	part_of,
-	role_style,
 	sgr_of,
 	spinner_frame,
 	stepped,

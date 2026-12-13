@@ -62,7 +62,6 @@ function hud(draw: ThemeDraw): void {
 function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'ISAC',
-		board: 'josh-isac',
 		capitals: true,
 		spinner: '·∙•●◉◎○◌◦∙',
 		colons: true,

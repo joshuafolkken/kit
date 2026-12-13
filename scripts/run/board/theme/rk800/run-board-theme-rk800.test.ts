@@ -17,8 +17,8 @@ const IDLE_TICK = 100
 const WALL_TICK = START + 40
 
 describe('run_board_theme_rk800.theme', () => {
-	it('names its board and its spinner, and plays an opening and an ending', () => {
-		expect([THEME.name, THEME.board, THEME.spinner]).toStrictEqual(['RK800', 'josh-rk800', SPINNER])
+	it('leaves its board unnamed, kit’s to name, names its spinner, and plays an opening and an ending', () => {
+		expect([THEME.name, THEME.board, THEME.spinner]).toStrictEqual(['RK800', undefined, SPINNER])
 		expect(THEME.opening?.ticks).toBe(134)
 		expect(THEME.ending).toBeDefined()
 	})

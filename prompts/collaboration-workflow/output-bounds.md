@@ -38,7 +38,8 @@
 ## 記録ファイルと使い捨てスクリプト
 
 - 記録ファイル（`/tmp/review-N-*.md` など）を書く・直す → Write、次に Edit（`file-edits.md`）
-- 使い捨てスクリプト → `pnpm josh scratch:run <path>`（`scripts/scratch/scratch-run-cli.ts`）
+- 使い捨てスクリプト（解析・計測など） → TypeScript で `.josh/tmp/scratch/` に書き、`pnpm josh scratch:run <path>` で回す（`scripts/scratch/scratch-run-cli.ts`）。一時的な Python スクリプトは作らない
+- 再利用するコード → scratch に残さない。kit が配布する `scripts/`（`package.json` → `files`）に置き、`josh` コマンドとして登録し（`scripts/josh/josh-commands-*.ts`）、テストを付ける
 
 ## 検査
 

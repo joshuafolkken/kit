@@ -329,6 +329,23 @@ function result_facts_of(
 	}
 }
 
+// What the call's command line said about writing and searching, spread into `to_spans` for the same
+// line-limit reason as `result_facts_of`.
+function call_shape_of(
+	event: TimelineEvent,
+): Pick<
+	TimelineEvent,
+	'is_writing' | 'may_write' | 'has_prior_reference' | 'is_file_grep' | 'writes'
+> {
+	return {
+		is_writing: event.is_writing,
+		may_write: event.may_write,
+		has_prior_reference: event.has_prior_reference,
+		is_file_grep: event.is_file_grep,
+		writes: event.writes,
+	}
+}
+
 function to_spans(events: ReadonlyArray<TimelineEvent>, finished: FinishedAt): Array<Span> {
 	return events.slice(1).map((event, index) => ({
 		category: event.category,
@@ -340,10 +357,7 @@ function to_spans(events: ReadonlyArray<TimelineEvent>, finished: FinishedAt): A
 		marker: event.marker,
 		is_bundleable: event.is_bundleable,
 		targets: event.targets,
-		is_writing: event.is_writing,
-		may_write: event.may_write,
-		has_prior_reference: event.has_prior_reference,
-		writes: event.writes,
+		...call_shape_of(event),
 		message_id: event.message_id,
 		issue: event.issue,
 		branch: event.branch,

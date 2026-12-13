@@ -1,6 +1,7 @@
 import type { TypingLine } from '#scripts/run/board/run-board-type-rows'
 import { run_board_theme_events, type BoardEvent } from './run-board-theme-events'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
+import { run_board_theme_sound_demo } from './run-board-theme-sound-demo'
 
 // The events a theme run's rows start, held until their sounds exist (`run-board-sound-wait.ts`): a ROW
 // or a PROGRESS whose sound the store lacks waits as it arrives until the preparer answers — ready, or
@@ -75,14 +76,19 @@ function observe(run: ThemeRun, lines: ReadonlyArray<TypingLine>, now_ms: number
 	release(run, now_ms, run.held.length === arriving.length)
 }
 
-// Whether the run holds an effect for a sound the preparer makes: an arriving event, a demo key's effect
-// or the ending at exit. The board shows the preparing mark meanwhile (`run-board-preparing.ts`); with
-// nothing waiting — the sound off, every sound stored — it holds none, and with no preparer it holds
-// one only until its failed answer, a frame.
-function is_holding(run: ThemeRun): boolean {
-	const is_keyed_or_leaving = run.demo?.waiting !== undefined || run.is_leaving === true
+// Whether a demo key's effect, or the ending at exit, waits for its sound.
+function is_keyed_or_leaving(run: ThemeRun): boolean {
+	return run.demo?.waiting !== undefined || run.is_leaving === true
+}
 
-	return is_keyed_or_leaving || (run.held ?? []).length > 0
+// Whether the run holds an effect for a sound the preparer makes: an arriving event, a demo key's effect,
+// a sound demo's play or the ending at exit. The board shows the preparing mark meanwhile
+// (`run-board-preparing.ts`); with nothing waiting — the sound off, every sound stored — it holds none,
+// and with no preparer it holds one only until its failed answer, a frame.
+function is_holding(run: ThemeRun): boolean {
+	const is_waiting = is_keyed_or_leaving(run) || run_board_theme_sound_demo.is_preparing(run)
+
+	return is_waiting || (run.held ?? []).length > 0
 }
 
 const run_board_theme_held = { is_holding, observe, release }

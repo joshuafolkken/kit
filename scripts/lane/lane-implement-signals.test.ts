@@ -26,6 +26,8 @@ const PAST_BARS: ImplementSignals = {
 	untouched: 0,
 }
 const PLANNED_FILE = 'scripts/a.ts'
+const LANE_DIR = 'scripts/lane/'
+const RUN_GLOB = 'scripts/run/*.ts'
 
 function call(overrides: Partial<ToolCall>): ToolCall {
 	return {
@@ -73,6 +75,22 @@ describe('lane_implement_signals.counts_of', () => {
 	})
 })
 
+describe('lane_implement_signals.counts_of unplanned edits', () => {
+	// joshuafolkken/kit#9666: a plan naming a directory, glob or bare file name covers the edits it meets,
+	// as `untouched` already compares them.
+	it('does not count an edit a planned directory, glob or bare file name meets', () => {
+		const calls = [
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/lane/lane-plan-probe.ts` }),
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/run/tree-status.ts` }),
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/board/theme/theme-names.ts` }),
+			call({ tool: 'Edit', file_path: `${ROOT}/docs/outside.md` }),
+		]
+		const planned = [LANE_DIR, RUN_GLOB, 'theme-names.ts']
+
+		expect(lane_implement_signals.counts_of(calls, planned, ROOT).unplanned).toBe(1)
+	})
+})
+
 describe('lane_implement_signals.counts_of untouched planned files', () => {
 	// joshuafolkken/kit#9424: a declaration wider than the edit is recorded as the planned files left
 	// unedited.
@@ -88,7 +106,7 @@ describe('lane_implement_signals.counts_of untouched planned files', () => {
 			call({ tool: 'Edit', file_path: `${ROOT}/scripts/lane/lane-plan-probe.ts` }),
 			call({ tool: 'Edit', file_path: `${ROOT}/scripts/run/tree-status.ts` }),
 		]
-		const planned = ['scripts/lane/', 'scripts/run/*.ts', 'lane-plan-probe.ts', 'scripts/epic/']
+		const planned = [LANE_DIR, RUN_GLOB, 'lane-plan-probe.ts', 'scripts/epic/']
 
 		expect(lane_implement_signals.counts_of(calls, planned, ROOT).untouched).toBe(1)
 	})

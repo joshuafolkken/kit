@@ -2,6 +2,7 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { design_consultation as design_unit } from '#scripts/agent/design-consultation'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { json_value } from '#scripts/lib/json-value'
+import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { z } from 'zod'
 import { main_model_reader } from './main-model'
@@ -41,6 +42,12 @@ const LIST_SEPARATOR = ','
 const FULL_WIDTH_COLON = /：/gu
 const REGEX_SPECIAL = /[$()*+.?[\\\]^{|}]/gu
 const DELEGATION = '.claude/skills/workflow-commands/delegation.md'
+// What a notice-opened turn's opener names: a subagent hand-back's frame its agent, a task
+// notification its call; a background launch result names the agent after `AGENT_ID_LABEL`.
+const HAND_BACK_FROM = /<agent-message from="([^"]+)">/u
+const NOTICE_CALL = /<tool-use-id>([^<]+)<\/tool-use-id>/u
+const AGENT_ID_LABEL = 'agentId: '
+const OPENER_SCHEMA = z.object({ message: z.object({ content: z.unknown() }) })
 const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
 	design_unit
 
@@ -96,17 +103,52 @@ function has_signal(
 	return is_design_prompt(prompt, environment)
 }
 
-function turn_blocks(tail: string): ReadonlyArray<Block> {
-	return turn_filings
-		.current_turn(tail)
-		.split('\n')
-		.flatMap((line) => time_transcript_line.parse_line(line)?.blocks ?? [])
+function blocks_of(text: string): ReadonlyArray<Block> {
+	return text.split('\n').flatMap((line) => time_transcript_line.parse_line(line)?.blocks ?? [])
 }
 
 function is_design_dispatch(block: Block, design: string): boolean {
 	if (block.type !== cost_blocks.TOOL_USE_TYPE) return false
 
 	return is_consultation({ name: block.name, input: block.input }, design)
+}
+
+// The text of the line that opened this turn — `current_turn` starts at it.
+function opener_text(turn: string): string {
+	const opener = turn.split('\n', 1)[0] ?? ''
+	const parsed = OPENER_SCHEMA.safeParse(json_value.parse_or_undefined(opener))
+
+	return parsed.success ? time_reported_failure.result_text(parsed.data.message.content) : ''
+}
+
+// The call a background launch result names the agent in.
+function launch_call(reach: string, agent: string): string | undefined {
+	const line = reach.split('\n').find((text) => text.includes(`${AGENT_ID_LABEL}${agent}`))
+
+	return time_transcript_line.parse_line(line ?? '')?.blocks.find((block) => block.result_id !== '')
+		?.result_id
+}
+
+// The call whose report opened this turn: a task notification names the call, a hand-back its agent.
+function relayed_call(opener: string, reach: string): string | undefined {
+	const call = NOTICE_CALL.exec(opener)?.[1]
+	if (call !== undefined) return call
+	const agent = HAND_BACK_FROM.exec(opener)?.[1]
+
+	return agent === undefined ? undefined : launch_call(reach, agent)
+}
+
+// A dispatch counts for the turn it is made in, and for the turn its own report opens — found
+// anywhere in the tail, since the report may arrive after a later prompt from the person — never for
+// a later turn another notice opened (a new decision there owes its own dispatch).
+function is_dispatched(tail: string, design: string): boolean {
+	const turn = turn_filings.current_turn(tail)
+	const call = relayed_call(opener_text(turn), tail)
+
+	return (
+		blocks_of(turn).some((block) => is_design_dispatch(block, design)) ||
+		blocks_of(tail).some((block) => block.id === call && is_design_dispatch(block, design))
+	)
 }
 
 // No `Agent` call can name the design model, or the main line is on it already, or is not a Claude
@@ -127,7 +169,7 @@ function is_consulted(tail: string, environment: NodeJS.ProcessEnv = process.env
 	const design = design_model(environment)
 	if (needs_no_dispatch(tail, design)) return true
 
-	return turn_blocks(tail).some((block) => is_design_dispatch(block, design))
+	return is_dispatched(tail, design)
 }
 
 // Read at delivery, not import: the hook loads `.env`, which may name the design model.

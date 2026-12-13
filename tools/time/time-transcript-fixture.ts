@@ -321,6 +321,7 @@ const UNVARIED_SPAN = {
 	is_writing: false,
 	may_write: false,
 	has_prior_reference: false,
+	is_file_grep: false,
 	targets: [],
 	writes: [],
 	message_id: time_spans.NO_MESSAGE_ID,

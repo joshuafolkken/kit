@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
+import { durable_state_root } from '#scripts/josh/durable-state-root'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { TSX_ENTRY_TEST_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +18,6 @@ const SHELL_WRITTEN = 'export const value = 3\n'
 const APP = 'src/app.ts'
 const CREATED = 'src/new.ts'
 const SCRATCH = '.josh/tmp/plan.json'
-const BEFORE_CALL = '.josh/tmp/bash-revert/before-call'
 const OBSERVATION = '.josh/observations/2026-11-07.json'
 const DOC = 'docs/guide.md'
 const TRANSCRIPT = 'transcript.jsonl'
@@ -32,8 +32,22 @@ function root(): string {
 	return fixtures.at(-1)?.workspace ?? ''
 }
 
+// Where the hook keeps its copies: in the common git directory, not in the working tree (#9641).
+function backups(): string {
+	const { STATE_ROOT_OVERRIDE, state_root } = durable_state_root
+
+	return path.join(
+		state_root(STATE_ROOT_OVERRIDE, () => path.join(root(), '.git')),
+		'bash-revert',
+	)
+}
+
+function before_call(): string {
+	return path.join(backups(), 'before-call')
+}
+
 function in_workspace(relative: string): string {
-	return path.join(root(), relative)
+	return path.resolve(root(), relative)
 }
 
 function write(relative: string, content: string): void {
@@ -79,6 +93,8 @@ beforeEach(async () => {
 afterEach(async () => {
 	vi.unstubAllEnvs()
 	rmSync(stamp_target(), { force: true })
+	// The copies sit outside the workspace, so closing it does not remove them.
+	rmSync(backups(), { recursive: true, force: true })
 
 	await Promise.all(
 		fixtures.splice(0).map(async (fixture) => git_fixture_workspace.close_workspace(fixture)),
@@ -106,9 +122,18 @@ describe('bash_revert reverting a consultation shell', () => {
 		write(CREATED, WRITTEN)
 
 		const reason = String(JSON.parse(revert() ?? '{}').reason)
-		const backup = /(\.josh\/tmp\/bash-revert\/\S+)\/\./u.exec(reason)?.[1] ?? ''
+		const backup = /the revert: (\S+)\/\./u.exec(reason)?.[1] ?? ''
 
+		expect(backup.startsWith(backups())).toBe(true)
 		expect(read(path.join(backup, CREATED))).toBe(WRITTEN)
+	})
+
+	it('leaves nothing under .josh/tmp for a test runner to collect', () => {
+		stamp()
+		write(CREATED, WRITTEN)
+		revert()
+
+		expect(existsSync(in_workspace('.josh/tmp/bash-revert'))).toBe(false)
 	})
 
 	it('restores a runtime file the shell deleted', () => {
@@ -127,7 +152,7 @@ describe('bash_revert restoring a runtime file dirty before the call', () => {
 		write(APP, SHELL_WRITTEN)
 
 		const reason = String(JSON.parse(revert() ?? '{}').reason)
-		const backup = /(\.josh\/tmp\/bash-revert\/\S+)\/\./u.exec(reason)?.[1] ?? ''
+		const backup = /the revert: (\S+)\/\./u.exec(reason)?.[1] ?? ''
 
 		expect(reason).toContain(`Restored to their content before the call: ${APP}.`)
 		expect(reason).not.toContain('Reverted:')
@@ -158,7 +183,7 @@ describe('bash_revert without the content a dirty file had before the call', () 
 	it('names a dirty runtime file whose saved content no longer matches its stamp', () => {
 		write(APP, WRITTEN)
 		stamp()
-		rmSync(in_workspace(BEFORE_CALL), { recursive: true, force: true })
+		rmSync(before_call(), { recursive: true, force: true })
 		write(APP, SHELL_WRITTEN)
 
 		expect(revert()).toContain(`kept as dirty before the call: ${APP}`)
@@ -168,7 +193,7 @@ describe('bash_revert without the content a dirty file had before the call', () 
 	it('judges the call by its own stamp when saving the dirty content fails', () => {
 		stamp()
 		write(APP, WRITTEN)
-		write(BEFORE_CALL, '')
+		write(before_call(), '')
 		stamp()
 
 		expect(revert()).toBeUndefined()

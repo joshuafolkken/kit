@@ -37,9 +37,17 @@ describe('run_board_theme_sound.opening_sound_of', () => {
 		expect(opening_sound_of(undefined)).toBe(SILENT)
 	})
 
-	// joshuafolkken/kit#8917 (Issue 4-3): three of the works the demo added sound the wargames opening.
-	it.each(['codec', 'nixie', 'skynet'] as const)('sounds the %s opening as wopr', (theme) => {
+	// joshuafolkken/kit#8917 (Issue 4-3): two of the works the demo added sound the wargames opening.
+	it.each(['nixie', 'skynet'] as const)('sounds the %s opening as wopr', (theme) => {
 		expect(sound_of(theme)).toStrictEqual(sound_of('wopr'))
+	})
+
+	// The codec opening types no line: its own call scene plays over it, no typing under it.
+	it('types nothing under the codec opening', () => {
+		expect(sound_of('codec')).toStrictEqual({
+			spans: [{ from_ms: 0, to_ms: 0 }],
+			typed_ms: 0,
+		})
 	})
 })
 

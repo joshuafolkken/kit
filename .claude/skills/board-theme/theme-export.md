@@ -1,0 +1,72 @@
+# Move a built-in theme out to an add-on
+
+Read when a theme built into kit moves to its own add-on package (ghost first, then isac and the
+rest of epic #9654). The steps run in this order; B runs before kit's release in C, because an
+export found missing after the release costs another kit release.
+
+## 0. Investigate
+
+- List every import from the theme's files to a kit module outside its folder that
+  `@joshuafolkken/kit/theme` and `/theme/testing` do not export, test fixtures borrowed from other
+  themes included.
+- List the theme's sound palette and its def row.
+
+## A. Widen kit's entries
+
+- On a kit branch `wip/<name>-export`, add what is missing to `./theme` / `./theme/testing`
+  ([authoring](../../../docs/board-theme-authoring.md) → "What you may import from kit").
+- Do not finish or release the branch yet.
+- Landing it → ask the user for 「仕上げ」 (`producer:brief --finish-quote` takes no other wording),
+  then, after the verdict record, for `fullrun new` (CLAUDE.md → "Explicit invocation required").
+
+## B. Rehearse against the unreleased kit
+
+Kit's own theme names and aliases always win over an add-on's, so parity cannot be shown against a
+kit that still has the built-in.
+
+- Build E on its own kit branch `wip/<name>-remove`, based on the export branch; it stays unfinished
+  until the add-on is published.
+- Pack both branches (`pnpm pack`); check each tgz with `tar -tzf`.
+- A separate Claude session, opened by the user, builds the add-on: run
+  [the add-on session](theme-export-addon.md), its prompts filled in by the kit session.
+- Golden parity, run by the kit session once the add-on's `dist/index.js` is built (below).
+- Anything missing → add it to A, repack, and rerun the checks.
+
+### Golden parity
+
+The golden is recorded on a fixed harness the add-on cannot reach, so kit checks it.
+
+1. Golden: main's `tools/board/golden/<name>.jsonl.gz`, read from the main checkout (its
+   `git hash-object` equals `git rev-parse main:tools/board/golden/<name>.jsonl.gz`; E deletes it
+   from the branch).
+2. Args from main's `tools/board/board-golden.ts`: `--theme <name> --seed <SEED> --ticks
+   <TICKS[name]> --columns <SIZE.columns> --rows <SIZE.rows>`.
+3. Scratch script `.josh/tmp/scratch/<name>-parity.ts`: before any import set
+   `JOSH_BOARD_THEME_ROOT=<add-on checkout>`, `FORCE_COLOR=3`, `TZ=UTC`; delete
+   `JOSH_BOARD_THEME`, `JOSH_BOARD_ICONS`, `NO_COLOR`. Then import dynamically
+   `run-board-theme-addon-load` (print `INSTALLED`; the add-on's dist is loaded),
+   `run-board-fixture`, `run-board-panel-fixture`, `run-board-replay`; replay as `replayed()` in
+   `tools/board/board-golden.test.ts`; write `lines_of(beats)` and the gunzipped golden to scratch.
+4. `pnpm josh scratch:run <script>`, then `cmp` (with `shasum -a 256`, `wc -l`); exit 0 = parity.
+5. Run it on `wip/<name>-remove` (no built-in left); on a kit before E, first confirm `INSTALLED`
+   lists the add-on (kit's own name shadows it).
+
+## C. Release kit
+
+- Finish the export branch, merge it, `pnpm josh release`.
+
+## D. Publish the add-on (the user)
+
+- Create the GitHub repository, then the first publish by hand, `pnpm josh sync` for `publish.yml`,
+  the Trusted Publisher, and `pnpm josh release` within 2 days:
+  [authoring](../../../docs/board-theme-authoring.md) → "Publish to npm".
+
+## E. Remove the built-in from kit
+
+- On `wip/<name>-remove` (built in B), remove: its names and aliases, its defs row, its registry
+  entry, its sound palette, its goldens (`<name>.jsonl.gz`, its `smooth-*.json` rows, its row in the
+  sound score golden), its demo footer key, every hit listed in 0, and its mentions in docs, skills,
+  `cspell.config.yaml` and `.env.example`. A fixture using its palette moves to another theme's.
+- A generated usage block: fix its source, then `pnpm josh command:derive`.
+- The add-on's kit peer range starts at the release from C.
+- Finish the branch after D: merge `main`, then `pnpm josh gate`.

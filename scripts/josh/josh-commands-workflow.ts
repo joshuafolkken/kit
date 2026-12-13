@@ -305,7 +305,19 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Commit the worktree as a WIP checkpoint and point wip/<name> at it',
 		category: 'Workflow',
 		reference: ['<name> <what>', 'automation', ['git']],
-		usage: { examples: [{ arguments: 'theme "colors"' }] },
+		usage: {
+			examples: [
+				{ arguments: 'theme "colors"' },
+				{ arguments: 'theme "merged" --merge sound', note: 'take wip/sound in too' },
+			],
+			flags: [
+				{
+					names: ['--merge <other>'],
+					description:
+						'take `wip/<other>` in after `wip/<name>`, by the same merge — the consolidation before the finish.',
+				},
+			],
+		},
 	},
 	// A no-filing producer's file deletion (joshuafolkken/kit#9219): the producer hook refuses `rm` and
 	// `git rm`, so one named file is removed by a command that checks its target (`git-remove.ts`).

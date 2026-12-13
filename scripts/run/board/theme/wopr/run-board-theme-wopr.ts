@@ -105,7 +105,6 @@ function theme(api: ThemeApi): ThemeModule {
 
 	return {
 		name: 'WARGAMES',
-		board: 'josh-wopr',
 		capitals: true,
 		colons: true,
 		notes: NOTES,

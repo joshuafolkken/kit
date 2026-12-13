@@ -18,7 +18,7 @@ const LANE_ISSUE = '5342'
 const LANE_DIRECTORY = path.join(WORK_DIRECTORY, '.kit-lanes', LANE_ISSUE)
 const { bash_turn_lines, ms } = time_transcript_fixture
 const NOW_MS = ms(59)
-const GREP = 'grep -n mode_here scripts/lane/lane-guard-policy.ts'
+const GREP = 'grep -rn mode_here scripts/lane'
 const SWITCHED_OFF = '0'
 
 function payload_of(name: string, commands: ReadonlyArray<string>): string {
@@ -38,7 +38,7 @@ function payload_of(name: string, commands: ReadonlyArray<string>): string {
 	})
 }
 
-const SEARCHES = ['grep -n refuse scripts/hooks/batch-guard.ts', 'rg density tools/cost-audit/']
+const SEARCHES = ['grep -rn refuse scripts/hooks', 'rg density tools/cost-audit/']
 
 beforeEach(() => {
 	mkdirSync(LANE_DIRECTORY, { recursive: true })

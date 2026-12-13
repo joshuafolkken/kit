@@ -26,11 +26,11 @@ describe('run_board_theme_codec.theme', () => {
 		expect(check_problems(run_board_theme_codec.theme)).toStrictEqual([])
 	}, 60_000)
 
-	it('names the board and keeps the text as written', () => {
+	it('leaves its board unnamed, kit’s to name, and keeps the text as written', () => {
 		const theme = theme_of(run_board_theme_codec.theme)
 
 		expect(theme.name).toBe('METAL GEAR')
-		expect(theme.board).toBe('josh-snake')
+		expect(theme.board).toBeUndefined()
 		expect(theme.capitals).toBe(false)
 		expect(theme.spinner).toBe('▁▂▃▅▇█▇▅▃▂')
 	})

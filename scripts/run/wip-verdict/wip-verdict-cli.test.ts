@@ -2,6 +2,8 @@ import { check_reuse } from '#scripts/gate/check-reuse'
 import { gate_skip } from '#scripts/gate/gate-skip'
 import { gate_tree } from '#scripts/gate/gate-tree'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
+import { git_ancestor } from '#scripts/git/git-ancestor'
+import { git_command } from '#scripts/git/git-command'
 import { review_attest } from '#scripts/review/review-attest'
 import { review_checkout } from '#scripts/review/review-checkout'
 import { review_interaction } from '#scripts/review/review-interaction'
@@ -38,6 +40,12 @@ function stub_gate(): void {
 	vi.spyOn(check_reuse, 'reusable_checks').mockResolvedValue(new Map([['lint', TAKEN_AT]]))
 }
 
+function stub_main(): void {
+	vi.spyOn(git_command, 'get_default_branch').mockResolvedValue('main')
+	vi.spyOn(git_command, 'fetch_branch').mockResolvedValue('')
+	vi.spyOn(git_ancestor, 'is_ancestor').mockResolvedValue(true)
+}
+
 beforeEach(() => {
 	vi.spyOn(console, 'info').mockReturnValue()
 	vi.spyOn(console, 'error').mockReturnValue()
@@ -50,6 +58,7 @@ beforeEach(() => {
 	vi.spyOn(wip_verdict_here, 'read_identity').mockResolvedValue({ identity: IDENTITY })
 	vi.spyOn(wip_verdict_record, 'write').mockReturnValue('/common/record.json')
 	vi.spyOn(review_interaction, 'pending').mockResolvedValue('not-required')
+	stub_main()
 	stub_gate()
 	stub_review()
 })
@@ -77,6 +86,32 @@ describe('wip_verdict_cli.run — every verdict stands', () => {
 			files: GATE_TREE.files,
 		})
 		expect(run_handoff_wip.resolve_commit).toHaveBeenCalledWith('refs/heads/wip/x')
+	})
+
+	it('records a branch that contains the freshly fetched main', async () => {
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(0)
+
+		expect(git_command.fetch_branch).toHaveBeenCalledExactlyOnceWith('main')
+		expect(git_ancestor.is_ancestor).toHaveBeenCalledExactlyOnceWith('origin/main', HEAD)
+	})
+})
+
+// joshuafolkken/kit#9670: the drift from main is fixed on the branch, not in the lane.
+describe('wip_verdict_cli.run — the latest main', () => {
+	it('refuses a branch that does not contain the latest main', async () => {
+		vi.mocked(git_ancestor.is_ancestor).mockResolvedValue(false)
+
+		await expect_refused(
+			'merge it in, rerun the related checks, the gate and the review, then record',
+		)
+		expect(gate_tree.read_gate_tree).not.toHaveBeenCalled()
+	})
+
+	it('refuses when main cannot be fetched', async () => {
+		vi.mocked(git_command.fetch_branch).mockRejectedValue(new Error('offline'))
+
+		await expect_refused('could not fetch origin/main (offline)')
+		expect(git_ancestor.is_ancestor).not.toHaveBeenCalled()
 	})
 })
 

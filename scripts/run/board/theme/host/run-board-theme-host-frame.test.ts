@@ -37,8 +37,7 @@ const { HOST } = run_board_theme_host_fixture
 const { api } = HOST
 const { BOLD } = run_board_theme_host_grid
 const { BLOCKS } = run_board_theme_host_fonts
-const { blink_colons, lay_spinner, role_style, sgr_of, spinner_frame, stepped } =
-	run_board_theme_host_frame
+const { blink_colons, lay_spinner, sgr_of, spinner_frame, stepped } = run_board_theme_host_frame
 const { frame_at } = run_board_theme_host_snap_fixture
 const { state_of } = run_board_theme_host_state
 
@@ -121,6 +120,9 @@ const PROBES = new Map<string, ThemeModule>([
 		'8',
 		{
 			name: 'MATRIX',
+			// The name kit gave MATRIX when the demo side was recorded; kit now names a theme by its
+			// value (`run-board-theme-display.ts` → `named`), which a probe has none of.
+			board: 'josh-trace',
 			colons: true,
 			colors: PROBE_COLORS,
 			background: (x, y, tick) =>
@@ -324,14 +326,5 @@ describe('run_board_theme_host_frame.sgr_of', () => {
 	it('writes the wash after the painted style', () => {
 		expect(sgr_of(['c', BOLD, '6;6;252'])).toBe(`${BOLD}\u{1B}[48;2;6;6;252m`)
 		expect(sgr_of(['c', BOLD, ''])).toBe(BOLD)
-	})
-})
-
-describe('run_board_theme_host_frame.role_style', () => {
-	it('paints a role in its color, dim or bold, and an unknown role in the body color', () => {
-		expect(role_style(PROBE_COLORS, 'rule')).toBe('\u{1B}[38;2;140;70;0m')
-		expect(role_style(PROBE_COLORS, 'hi:dim')).toBe('\u{1B}[38;2;255;240;220m\u{1B}[2m')
-		expect(role_style(PROBE_COLORS, 'ok:bold')).toBe('\u{1B}[38;2;120;255;150m\u{1B}[1m')
-		expect(role_style(PROBE_COLORS, 'nothing')).toBe('\u{1B}[38;2;255;150;30m')
 	})
 })

@@ -19,16 +19,16 @@ import { run_board_theme_names } from './run-board-theme-names'
 // titles their aliases, and the base every theme draws over is one palette.
 
 const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS, row_of } = run_board_theme_defs
-// joshuafolkken/kit#8917: the four works the demo added each type and end in their own voice.
+// joshuafolkken/kit#8917: the works the demo added each type and end in their own voice; the codec's
+// has no typed end (its own test below).
 const OWN_VOICES = [
-	['codec', run_board_sound_codec],
 	['nixie', run_board_sound_nixie],
 	['skynet', run_board_sound_palettes_skynet.SKYNET_VOICES],
 ] as const
-// joshuafolkken/kit#9606: the codec theme keeps its value but names its board josh-snake.
-const BOARD_NAMES: ReadonlyMap<string, string> = new Map([['codec', 'snake']])
-// Issue 4-2: every alias and the value it names.
+// Every name `--theme` reads besides the values — the display names, then Issue 4-2's aliases — and the
+// value it names.
 const ALIASES = [
+	['snake', 'codec'],
 	['wargames', 'wopr'],
 	['matrix', 'trace'],
 	['bttf', 'flux'],
@@ -69,13 +69,8 @@ describe('run_board_theme_defs.THEMES', () => {
 		expect(run_board_theme.THEMES).toBe(THEMES)
 	})
 
-	it.each(THEMES)('names the %s board after josh-', (theme) => {
-		expect(row_of(theme).name).toBe(`josh-${BOARD_NAMES.get(theme) ?? theme}`)
-	})
-
-	it('holds rk800 as a value, its board josh-rk800', () => {
+	it('holds rk800 as a value', () => {
 		expect(THEMES).toContain('rk800')
-		expect(THEME_DEFS.rk800.name).toBe('josh-rk800')
 	})
 
 	it('holds deviant as neither a value nor an alias', () => {
@@ -97,9 +92,9 @@ describe('run_board_theme_defs.THEME_ALIASES', () => {
 
 // joshuafolkken/kit#9522: with no add-on installed, the values and aliases are the names table's.
 describe('run_board_theme_defs names', () => {
-	it('holds the names table’s values and aliases where no add-on is installed', () => {
+	it('holds the names table’s values, display names and aliases where no add-on is installed', () => {
 		expect(THEMES).toStrictEqual(run_board_theme_names.THEMES)
-		expect(THEME_ALIASES).toStrictEqual(run_board_theme_names.THEME_ALIASES)
+		expect(THEME_ALIASES).toStrictEqual(run_board_theme_names.THEME_INPUTS)
 	})
 
 	it('gives a list the worker check accepts a theme from', () => {
@@ -124,6 +119,14 @@ describe('run_board_theme_defs.THEME_DEFS voice', () => {
 	it('ends a wopr line in its own typed end and a trace line in none', () => {
 		expect(THEME_DEFS.wopr.typed_end).toBe(run_board_sound_palettes_film.wopr_typed_wav)
 		expect(THEME_DEFS.trace.typed_end()).toBeUndefined()
+	})
+
+	it('types codec to its tick, with no typed end and an opening of no letters', () => {
+		const { codec } = THEME_DEFS
+
+		expect(codec.typing).toBe(run_board_sound_codec.typing_wav)
+		expect(codec.typed_end()).toBeUndefined()
+		expect(codec.intro).toStrictEqual({ ...THEME_DEFS.wopr.intro, line: '' })
 	})
 
 	it.each(OWN_VOICES)('types %s in its own voice, its opening timed as wopr', (theme, voice) => {

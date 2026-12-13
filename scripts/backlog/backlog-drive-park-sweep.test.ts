@@ -1,12 +1,16 @@
+import path from 'node:path'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
 import { backlog_drive } from './backlog-drive'
 import { backlog_drive_fixture } from './backlog-drive-fixture'
+import { backlog_drive_notified_store } from './backlog-drive-notified-store'
 import { backlog_drive_park_sweep, type SweepPorts } from './backlog-drive-park-sweep'
 
 // joshuafolkken/kit#9485: the parks `backlog:drive` sweeps on every watch pass.
 
 const { FIRST_CHILD, harness, offer, state } = backlog_drive_fixture
+const create_directory = temporary_directory()
 const DATE = '2026-12-07T09:30Z'
 const DECIDED = 9501
 const WAITING = 9502
@@ -56,6 +60,7 @@ function recorded(pool: Array<OpenIssueData>, overrides: Partial<SweepPorts> = {
 			return true
 		},
 		notified: new Set(),
+		save_notified: () => undefined,
 		tried: new Set(),
 		...overrides,
 	}
@@ -157,6 +162,62 @@ describe('backlog_drive_park_sweep.sweep — the park notice (ac-6cb0d3f0)', () 
 		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
 
 		expect(sent).toHaveLength(2)
+	})
+})
+
+// A sweep whose announced record is read from and written to `file`, as a restarted process would.
+function stored(pool: Array<OpenIssueData>, file: string): Recorded {
+	const notified = backlog_drive_notified_store.load(file)
+	const result = recorded(pool, { notified })
+
+	result.ports.save_notified = (): void => {
+		backlog_drive_notified_store.save(notified, file)
+	}
+
+	return result
+}
+
+describe('backlog_drive_park_sweep.sweep — notices survive a restart (#9643)', () => {
+	it('announces once across two independent sweeps sharing a stored record (ac-45c12b5f)', async () => {
+		const file = path.join(create_directory('notified-'), 'n.json')
+		const pool = [parked(WAITING)]
+		const first = stored(pool, file)
+
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), first.ports)
+		const second = stored(pool, file)
+
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), second.ports)
+
+		expect(first.sent).toHaveLength(1)
+		expect(second.sent).toHaveLength(0)
+	})
+
+	it('does not announce an issue again when it returns from busy (ac-39f5f25f)', async () => {
+		let is_busy = false
+		const { ports, sent } = recorded([parked(WAITING)], { is_busy: () => is_busy })
+
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+		is_busy = true
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+		is_busy = false
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+
+		expect(sent).toHaveLength(1)
+	})
+})
+
+describe('backlog_drive_park_sweep.sweep — a failed read (#9643)', () => {
+	it('keeps the announced record when the pool read fails', async () => {
+		let pool: Array<OpenIssueData> | undefined = [parked(WAITING)]
+		const { ports, sent } = recorded([], { read_issues: async () => pool })
+
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+		pool = undefined
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+		pool = [parked(WAITING)]
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+
+		expect(sent).toHaveLength(1)
 	})
 })
 

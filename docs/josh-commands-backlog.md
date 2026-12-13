@@ -358,7 +358,7 @@ pnpm josh wip:verdict --record review-fix --rounds 1
 
 **Options:**
 
-- `--record <name>` — the `wip/<name>` branch (prefix optional), whose tip must be HEAD.
+- `--record <name>` — the `wip/<name>` branch (prefix optional), whose tip must be HEAD and contain the freshly fetched `origin/main`.
 - `--rounds <1|2>` — the round of the last review here.
 - `--interaction <n>=<disposition>` — a disposition for the interaction review's submitted line `<n>`, as `review:record --from-slot` takes it. A change that needs that pass is refused without its attested review.
 - `<finding>` — each finding, as `review:record` takes it.

@@ -211,7 +211,7 @@ const PLAIN_LINE_COUNT = 9
 const OWNERSHIP_LINES: ReadonlyArray<string> = [
 	`Files you own: ${OWNS}. Files the others own: ${OTHERS}.`,
 	'Other producers work wip/theme at once (`prompts/collaboration-workflow/no-filing.md` → "handoff")',
-	'When wip/theme moves, take it in with `git merge wip/theme`.',
+	'When wip/theme moves, `pnpm josh git:checkpoint theme "<what>"` takes it in; never run `git merge` yourself.',
 	'Before touching a shared file nobody owns, stop and report it.',
 	'The machine is shared: run only the checks you need.',
 ]

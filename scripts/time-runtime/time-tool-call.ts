@@ -73,6 +73,8 @@ interface ToolCall {
 	// Carried for the reason every field here is — the prompt it is read from
 	// is the input, and a span keeps none. `time-agent-bundles.ts` reads it.
 	has_prior_reference: boolean
+	// Whether it is a `grep` that names files only; see `BundleFacts` in `time-bundle-call.ts`.
+	is_file_grep: boolean
 	writes: ReadonlyArray<string>
 	message_id: string
 	issue: number

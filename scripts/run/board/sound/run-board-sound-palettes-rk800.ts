@@ -211,6 +211,9 @@ function row_beats(letters: number, text: string): Array<Cue> {
 	const prompt = { at_ms: (times.at(-1) ?? 0) + PROMPT_LAG_MS, sound: RECONSTRUCT_PROMPT }
 
 	return [
+		// Scan mode entered: its click and boom, from the camera's whip (video GHgSKxaCq1Q, 399.40 s). A
+		// beat, not the row's start, so the end keeps its own time after the letters.
+		{ at_ms: 0, sound: MODE_ENTER },
 		...clues,
 		...(clues.length > 0 ? [prompt] : []),
 		{ at_ms: found_ms, sound: RECON_FOUND },
@@ -284,8 +287,8 @@ const RK800: Palette = {
 		cues: NOTICE_CUES,
 	},
 	row: {
-		// Scan mode entered: its click and boom, from the camera's whip (video GHgSKxaCq1Q, 399.40 s).
-		start: MODE_ENTER,
+		// Scan mode entered is the first beat (`row_beats`).
+		start: SILENT,
 		// No bed while it types: its sounds fall on the screen's own beats.
 		during: { peak: 0, from_gain: 1 },
 		beats: row_beats,

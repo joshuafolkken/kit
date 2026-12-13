@@ -6,6 +6,7 @@ import { telegram_notify } from '#scripts/notify/telegram-notify'
 import type { DriveState } from './backlog-drive'
 import { backlog_drive_after_merge } from './backlog-drive-after-merge'
 import { backlog_drive_idle } from './backlog-drive-idle'
+import { backlog_drive_notified_store } from './backlog-drive-notified-store'
 
 // The parks `backlog:drive` sweeps on every watch pass (joshuafolkken/kit#9485). It decides each park
 // whose own recommendation needs no person (`backlog_drive_after_merge.resolve`'s `recommended` scope),
@@ -33,6 +34,8 @@ interface SweepPorts {
 	requeue: (issue: string) => Promise<boolean>
 	// The parks already announced; an issue leaves once it is no longer parked.
 	notified: Set<string>
+	// Writes `notified` where a restarted `backlog:drive` reads it back (joshuafolkken/kit#9643).
+	save_notified: () => void
 	// The parks already offered to `resolve`: a parent act that failed (a `josh latest`, a blocked-by
 	// write) stays a person's and is not retried while the issue stays parked.
 	tried: Set<string>
@@ -42,17 +45,21 @@ function key_of(issue: OpenIssueData): string {
 	return String(issue.number)
 }
 
-async function parked_issues(ports: SweepPorts): Promise<Array<OpenIssueData>> {
-	const issues = (await ports.read_issues()) ?? []
+// `undefined` when the read failed.
+async function parked_issues(ports: SweepPorts): Promise<Array<OpenIssueData> | undefined> {
+	const issues = await ports.read_issues()
 
-	return issues.filter((issue) => has_any_label(issue.labels, PARKED))
+	return issues?.filter((issue) => has_any_label(issue.labels, PARKED))
 }
 
-// Drops from `seen` every issue no longer in `present`.
-function forget_gone(seen: Set<string>, present: ReadonlyArray<OpenIssueData>): void {
+// Drops from `seen` every issue no longer in `present`; whether any was dropped.
+function forget_gone(seen: Set<string>, present: ReadonlyArray<OpenIssueData>): boolean {
 	const keys = new Set(present.map((issue) => key_of(issue)))
+	const gone = [...seen].filter((key) => !keys.has(key))
 
-	for (const key of seen) if (!keys.has(key)) seen.delete(key)
+	for (const key of gone) seen.delete(key)
+
+	return gone.length > 0
 }
 
 function requeue_failed(issue: OpenIssueData): string {
@@ -102,8 +109,6 @@ function unannounced(
 	waiting: ReadonlyArray<OpenIssueData>,
 	notified: Set<string>,
 ): Array<OpenIssueData> {
-	forget_gone(notified, waiting)
-
 	return waiting.filter((issue) => !notified.has(key_of(issue)))
 }
 
@@ -118,12 +123,17 @@ async function announce(waiting: ReadonlyArray<OpenIssueData>, ports: SweepPorts
 
 	if (fresh.length === 0 || !(await ports.send(describe(fresh)))) return
 	for (const issue of fresh) ports.notified.add(key_of(issue))
+	ports.save_notified()
 }
 
 async function sweep_with(state: DriveState, ports: SweepPorts): Promise<void> {
 	const labelled = await parked_issues(ports)
 
+	// A failed read says nothing about the labels, so it forgets nothing.
+	if (labelled === undefined) return
 	forget_gone(ports.tried, labelled)
+	// Only a lifted label forgets an announcement: a busy issue that returns is not announced again.
+	if (forget_gone(ports.notified, labelled)) ports.save_notified()
 	const parked = labelled.filter((issue) => !ports.is_busy(key_of(issue)))
 
 	await announce(await undecided(parked, state.in_flight.length === 0, ports), ports)
@@ -141,6 +151,9 @@ async function requeue(issue: string): Promise<boolean> {
 	return result.code === SUCCESS_EXIT_CODE
 }
 
+// One small file read at import: lazy loading would need a mutable top-level cache.
+const NOTIFIED = backlog_drive_notified_store.load()
+
 const DEFAULT_PORTS: SweepPorts = {
 	read_issues: backlog_drive_idle.read_pool,
 	resolve: async (issue) =>
@@ -149,7 +162,10 @@ const DEFAULT_PORTS: SweepPorts = {
 	is_latest: async (issue) => await backlog_drive_after_merge.is_latest_parked(issue),
 	send: send_parked,
 	requeue,
-	notified: new Set(),
+	notified: NOTIFIED,
+	save_notified: () => {
+		backlog_drive_notified_store.save(NOTIFIED)
+	},
 	tried: new Set(),
 }
 

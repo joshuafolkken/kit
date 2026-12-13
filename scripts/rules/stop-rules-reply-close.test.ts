@@ -13,6 +13,8 @@ const OPEN_REPLY = 'The gate passed and the pull request is open.'
 const NOTHING_LEFT_REPLY = `${OPEN_REPLY}\n\nNothing left in this session.`
 const NEXT_REPLY = `${OPEN_REPLY}\n\nNext: wait for the review`
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
+// A turn a notice opened while a delegated subagent is still out.
+const WAITING = { notice_turn: true, agent_pending: true }
 // Each thing that makes a nothing-left close false.
 const PENDING_WORK: ReadonlyArray<readonly [string, Partial<StopContext>]> = [
 	['a background task', { background_pending: true }],
@@ -68,6 +70,23 @@ describe('stop_rules.stop_outcome — reply close', () => {
 
 		expect(reason).toContain(concise_reply.REASON_OPENING)
 		expect(reason).toContain(reply_close.close_note('en'))
+	})
+})
+
+// joshuafolkken/kit#9662: a numbered row waiting on the user, left off the close, is sent back.
+describe('stop_rules.stop_outcome — numbered rows left off the close', () => {
+	const ROWS = `${OPEN_REPLY}\n\n1. File it (recommended)\n2. Skip it (recommended)`
+
+	it('sends back a close that leaves out a recommended row', () => {
+		const partial = context({ message: `${ROWS}\n\nNext: file 1` })
+
+		expect(stop_rules.stop_outcome(partial).reason).toContain(reply_close.OMITTED_OPENING)
+	})
+
+	it('passes a close citing every recommended row', () => {
+		const full = context({ message: `${ROWS}\n\nNext: file 1, skip 2` })
+
+		expect(stop_rules.stop_outcome(full).reason).toBeUndefined()
 	})
 })
 
@@ -169,6 +188,89 @@ describe('stop_rules.stop_outcome — nothing-left close while work is pending',
 	it('credits the pending refusal to the reply-close row', () => {
 		const stop = stop_line(reply_close.build_pending_reason('en'))
 		const reading = reading_for('reply-close', [[`${session('ls')}\n${stop}`]])
+
+		expect(reading.refusals).toBe(1)
+	})
+})
+
+// joshuafolkken/kit#9638: a notice turn while a delegated subagent is out replies one line.
+describe('stop_rules.stop_outcome — a reply while a delegated report is out', () => {
+	it('sends back a multi-line reply', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: NEXT_REPLY, ...WAITING }))
+
+		expect(reason).toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('sends back an over-long reply with the wait refusal, the length note and the close note', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
+
+		expect(reason).toContain(reply_close.WAITING_OPENING)
+		expect(reason).toContain(concise_reply.build_note(LONG_REPLY))
+		expect(reason).toContain(reply_close.close_note('en', true))
+		expect(reason).not.toContain(reply_close.REASON_OPENING)
+		expect(reason).not.toContain('do not repeat')
+	})
+
+	it('passes a one-line wait reply with no close', () => {
+		const quiet = context({ message: 'Waiting for two reports.', ...WAITING })
+
+		expect(stop_rules.stop_outcome(quiet).reason).toBeUndefined()
+	})
+
+	it('passes a next-step line listing the pending user decisions', () => {
+		const message = 'Next: decide F1 (recommended: A)\n- F2 adoption\n- F3 adoption'
+
+		expect(stop_rules.stop_outcome(context({ message, ...WAITING })).reason).toBeUndefined()
+	})
+
+	it.each([
+		['the person opened the turn', { notice_turn: false }],
+		['every report is back', { agent_pending: false }],
+		['the session is a lane child', { lane_child: true }],
+	])('does not ask for one line when %s', (_name, override) => {
+		const { reason } = stop_rules.stop_outcome(
+			context({ message: NEXT_REPLY, ...WAITING, ...override }),
+		)
+
+		expect(String(reason)).not.toContain(reply_close.WAITING_OPENING)
+	})
+})
+
+// The wait remedy allows a resend, which the loop-breaker lets stop unchecked, so the wait refusal
+// names what the resend must still carry.
+describe('stop_rules.stop_outcome — the wait refusal carries the close and language notes', () => {
+	it('names a drifted language and the missing close in the wait refusal', () => {
+		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
+		const waiting = reply_close.waiting_reason(LONG_REPLY, '', true, 'ja') ?? ''
+		const language = stop_rules.build_language_reason('ja')
+		const length = concise_reply.build_note(LONG_REPLY)
+		const expected = `${waiting} ${language} ${length}${reply_close.close_note('ja', true)}`
+
+		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
+	})
+
+	it('never asks for an unchanged resend while it appends notes', () => {
+		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
+
+		expect(stop_rules.stop_outcome(drifted).reason).not.toContain('unchanged')
+	})
+
+	it('offers an open reply only the next-step close while the report is out', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
+
+		expect(reason).toContain('`Next: <what to do next>`')
+		expect(reason).not.toContain('Nothing left in this session')
+	})
+
+	it('adds no close note to a wait refusal whose reply already closes', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: NEXT_REPLY, ...WAITING }))
+
+		expect(reason).toBe(reply_close.waiting_reason(NEXT_REPLY, '', true, 'en'))
+	})
+
+	it('credits the wait refusal to the reply-close row', () => {
+		const stop = stop_line(reply_close.waiting_reason(NEXT_REPLY, '', true, 'en') ?? '')
+		const reading = reading_for(reply_close.ROW.id, [[`${session('ls')}\n${stop}`]])
 
 		expect(reading.refusals).toBe(1)
 	})

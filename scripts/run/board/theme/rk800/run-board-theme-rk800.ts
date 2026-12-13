@@ -49,7 +49,7 @@ const { notice_trace } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
 const { NOTICE_END, PEAK_TICKS } = run_board_theme_host_state
 const { share_of } = run_board_theme_draw
-const { MODEL, RGB, SCAN, STRESS, WALL, theme_colors, theme_notes } = run_board_theme_rk800_data
+const { RGB, SCAN, STRESS, WALL, theme_colors, theme_notes } = run_board_theme_rk800_data
 const { after } = run_board_theme_rk800_after
 const { analysis, hopping_brackets, is_analyzing, scan_mode } = run_board_theme_rk800_analysis
 const { close, open } = run_board_theme_rk800_header
@@ -184,7 +184,6 @@ function theme(api: ThemeApi): ThemeModule {
 
 	return {
 		name: 'RK800',
-		board: MODEL.board,
 		spinner: SPINNER,
 		colons: true,
 		notes: theme_notes,

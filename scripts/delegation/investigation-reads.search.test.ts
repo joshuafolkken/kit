@@ -29,6 +29,12 @@ const NEXT_SEARCH = { name: 'Bash', input: { command: 'rg haystack scripts' } }
 const INSTRUCTION_SEARCH = { name: 'Bash', input: { command: 'grep -n rule prompts/review.md' } }
 const GLOB_SEARCH = { name: 'Bash', input: { command: 'grep -n needle scripts/delegation/*.ts' } }
 const MIXED_SEARCH = { name: 'Bash', input: { command: 'grep -rn needle CLAUDE.md scripts' } }
+const FILE_SEARCH = { name: 'Bash', input: { command: 'grep -n needle scripts/one.ts' } }
+const FILE_AND_DIRECTORY = {
+	name: 'Bash',
+	input: { command: 'grep -rn needle package.json scripts' },
+}
+const RG_FILE_SEARCH = { name: 'Bash', input: { command: 'rg needle scripts/one.ts' } }
 const WRITING_SEARCH = { name: 'Bash', input: { command: 'grep -rn needle scripts > hits.txt' } }
 
 // One closed turn holding `calls` searches, all under one message id.
@@ -132,6 +138,18 @@ describe('investigation_reads.tally_of — search targets', () => {
 		expect(investigation_reads.tally_of(single_search_text(GLOB_SEARCH)).searches).toBe(1)
 	})
 
+	it('does not count a search naming one file', () => {
+		expect(investigation_reads.tally_of(single_search_text(FILE_SEARCH)).searches).toBe(0)
+	})
+
+	it('counts a recursive search that names one file beside a directory', () => {
+		expect(investigation_reads.tally_of(single_search_text(FILE_AND_DIRECTORY)).searches).toBe(1)
+	})
+
+	it('counts an rg search naming one file, since rg recurses by default', () => {
+		expect(investigation_reads.tally_of(single_search_text(RG_FILE_SEARCH)).searches).toBe(1)
+	})
+
 	it('does not count a search the guard could not refuse because it writes', () => {
 		expect(investigation_reads.tally_of(single_search_text(WRITING_SEARCH)).searches).toBe(0)
 	})
@@ -181,6 +199,14 @@ describe('investigation_reads.should_block — search turns', () => {
 	})
 })
 
+describe('investigation_reads.should_block — single-file search', () => {
+	it('lets a search naming one file through at the threshold', () => {
+		expect(investigation_reads.should_block(AT_THRESHOLD_TEXT, FILE_SEARCH, NEVER_REFUSED_MS)).toBe(
+			false,
+		)
+	})
+})
+
 describe('investigation_reads.REASON', () => {
 	it('names the investigator agent the reading goes to', () => {
 		expect(investigation_reads.REASON).toContain(`\`${investigation_reads.INVESTIGATOR_AGENT}\``)
@@ -191,7 +217,7 @@ describe('investigation_reads.REASON', () => {
 	})
 
 	it('does not claim the instruction exemption covers searches', () => {
-		expect(investigation_reads.REASON).toContain('every read-only search turn counts')
+		expect(investigation_reads.REASON).toContain('every search turn counts, bar a one-file grep')
 		expect(investigation_reads.REASON).not.toContain('are never counted, so')
 	})
 })
