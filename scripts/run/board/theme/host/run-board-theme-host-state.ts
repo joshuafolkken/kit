@@ -135,10 +135,11 @@ function unstarted(name: ChannelName, span: Span, time: number): Channel {
 type Typed = Pick<Channel, 'cooled' | 'is_typing' | 'length'>
 
 // How much of `total` letters started `age` whole ticks and `since` ticks ago shows, and the whole ticks
-// since the last showed (0 through the tick its boundary shows it, counting up from there).
+// since the last showed (0 through the tick its boundary shows it, counting up from there). A typing
+// not yet started (`since` below 0, a message waiting out its delay) is not typing: no cursor, no trill.
 function typed_of(total: number, at: { since: number; age: number; letter_ms: number }): Typed {
 	const length = Math.min(total, letters_at(at.since, at.letter_ms))
-	const is_typing = length < total
+	const is_typing = length < total && at.since >= 0
 	const done = at.age - typing_ticks(total, at.letter_ms) + 1
 
 	return { length, is_typing, cooled: is_typing ? 0 : Math.max(0, done) }
@@ -300,9 +301,11 @@ function state_of(
 }
 
 // When the next letter of a place typing at `state` lands, in ticks as `state.time` — the layer draws
-// then, so letters at a pace of their own land on their moments; Infinity where none types.
+// then, so letters at a pace of their own land on their moments, a delayed typing's first too;
+// Infinity where none types or waits to.
 function next_letter(state: ThemeState): number {
-	const typing = [state.notice_text, state.progress, state.row].filter((each) => each.is_typing)
+	const places = [state.notice_text, state.progress, state.row]
+	const typing = places.filter((each) => each.length < each.total)
 	const moments = typing.map(
 		(each) => each.start + step_after(state.time - each.start, each.letter_ms),
 	)
