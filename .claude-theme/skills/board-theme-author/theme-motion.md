@@ -94,9 +94,11 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
   change, not a fixed rule; letters that fall in one tick appear one at a time across it.
 - An effect reproducing a scene → its letters and motion at the original's own moments, between
   ticks where they fall there, not the board's pace ([finishing](theme-finish.md) → "Reading").
-- An event reproducing a scene → the scene's own length and staging: the picture's actions land on the sound's events
-  (constants derived from the sound's), the board's earlier length does not bind; a short sound →
-  the event is shortened to it (the user's rule, 2026-12-07).
+- An event reproducing a scene → the scene's own length and staging, the board's earlier length does not bind; a short
+  sound → the event is shortened to it. A sound and the picture moment it marks (a shot ↔ the item's light) read one
+  constant, either way, so moving one moves the other, the picture's knots kept in order. Before moving a cue off the
+  original's time → learn what the moment is in the game (CONTINUE pressed → shot → item brightens) and move all its
+  picture parts with it (the user's rules, 2026-12-07, 2026-12-13).
 - A readout and a lamp driven by one value → they change on the same tick: truncate, never round, a
   readout that must not show its top value early; no spring or lag across the threshold
   (`readout_of`, `run-board-theme-flux-motion.ts`; the user's rule, 2026-12-07).
