@@ -20,6 +20,10 @@
 - **コミットは `pnpm josh git`、PR は `pnpm josh pr`** — `gh pr create` の直接実行は `direct-pr-create` 行が拒否する。GitHub 操作は `gh api` — [`gh-rest.md`](./gh-rest.md)
 - **作業ツリーの前提で動く前に `pnpm josh tree:status` をその場で実行する** — branch・status・stash list・hold を 1 回で読む
 
+### pnpm-only — コマンドは pnpm で書く
+
+- **実行するコマンドも利用者へ渡すコマンドも pnpm で書く（`pnpm pkg`・`pnpm exec`・`pnpm dlx`）。npm・npx は使わない** — `package.json` の `devEngines.packageManager` が npm を拒否する（`EBADDEVENGINES`）
+
 ### 指示されていない行動は取らない
 
 上記 "git-rules" の細則。対象には共有ブランチへの push・外部通知の追加送信・リポジトリ設定の変更も含む。
