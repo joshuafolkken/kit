@@ -286,7 +286,7 @@ describe('reply_close.waiting_reason', () => {
 	it('asks for a one-line rewrite that repeats nothing but the next step', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('repeating nothing already shown but `次の一手:`')
+		expect(reason).toContain('repeating nothing but `次の一手:`')
 	})
 
 	it('sends back one line longer than the quiet-notice limit', () => {
@@ -318,15 +318,21 @@ describe('reply_close.waiting_reason', () => {
 	})
 })
 
-// joshuafolkken/kit#9638 interaction review: the refusal names the allowed path for settled answers too.
-describe('reply_close.waiting_reason — a reply of settled answers', () => {
-	it('names the resend, changed only as the appended notes ask, before the one-line rewrite', () => {
+// A refused reply is already on screen: a resend would show the person the same reply twice.
+describe('reply_close.waiting_reason — the refused reply is already shown', () => {
+	it('asks for the one-line wait, never a resend of the shown reply', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(
-			'holds only answers no pending report can change. Nothing else here → resend, changed only as later notes ask; else rewrite as one line',
+			'holds only answers no pending report can change. Your reply is already shown: send only one line',
 		)
-		expect(reason).not.toContain('unchanged')
+		expect(reason).not.toMatch(/resend|unchanged/u)
+	})
+
+	it('ends its remedy with the ban on repeating the previous reply', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
+
+		expect(reason).toContain('— do not repeat your previous reply:')
 	})
 })
 
@@ -335,7 +341,7 @@ describe('reply_close.waiting_reason — the session language', () => {
 	it('names the next-step label of an English session', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'en')
 
-		expect(reason).toContain('repeating nothing already shown but `Next:`')
+		expect(reason).toContain('repeating nothing but `Next:`')
 		expect(reason).not.toContain('次の一手')
 	})
 })

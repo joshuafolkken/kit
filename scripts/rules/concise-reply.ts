@@ -57,8 +57,8 @@ function over_limit(message: string): string {
 	return `${REASON_OPENING} (${String(prose_length(message))} of ${String(PROSE_LIMIT)})`
 }
 
-// The length note a refusal whose remedy allows a resend appends, since the loop-breaker lets that
-// resend stop unchecked: the cut alone, with no ban on repeating the reply.
+// The length note another refusal appends, since the loop-breaker lets its rewrite stop unchecked:
+// the cut alone; that refusal carries its own ban on repeating the reply.
 function build_note(message: string): string {
 	return `${over_limit(message)}: ${CUT}.`
 }
