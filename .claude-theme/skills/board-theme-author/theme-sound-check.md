@@ -5,8 +5,14 @@ user.
 
 ## Stop on audibility
 
-- Judging a cue done → the check finds no audible residual on a Bark-band × 10 ms level map of cue
-  against clip, plus one long-window spectrum over the held parts (combs).
+- Judging a cue done → run `pnpm josh board:ear check <cue> <slot> <source> --from <ms> --to <ms>`
+  once and quote its lines; done when it finds no audible item. It cuts the clip, renders the cue,
+  aligns attack and peak-window level, and classes each item by the rules below: overall level, each
+  Bark band's worst 10 ms cell, pitch, onset, length and noise. Its `ear features` lines are the
+  comparison "Before the user listens" reports; the long-window line count stands for the comb check.
+- A line it marks `unjudged` → a capture cannot judge it (gain, a line only one side holds); read
+  the figures it prints beside the ear. An ear-approved cue it marks audible → no action ("Slots and
+  approval").
 - A difference below −60 dB re peak, or 20 dB or more under the clip in its band → under the floor,
   ignored.
 - JND → level 1 dB overall, 3 dB per Bark band; pitch 5 cents held ≥50 ms; onset 10 ms; tail
@@ -51,9 +57,9 @@ user.
 
 ## Before the user listens
 
-- Promoting or handing over a fitted cue → compare it with the clip by ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone) and report that beside the dB miss; a dB miss alone is not the ear (the user's rule, 2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
+- Promoting or handing over a fitted cue → compare it with the clip by ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone) and report that beside the dB miss, quoting `board:ear check`'s `ear features` lines; a dB miss alone is not the ear (the user's rule, 2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
 - A refit whose ear features match the version it replaces → say it changes nothing audible, or change what the ear hears (2026-12-09; the whine).
-- Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on the ear features above plus reverb and thickness; a failing cue goes back to fitting, never to the user; measure with `pnpm josh board:ear <analysis>` and leave the renders, the decoded clip excerpt and its outputs in scratch (the user's rule, 2026-12-09).
+- Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on the ear features above plus reverb and thickness; a failing cue goes back to fitting, never to the user; start from `pnpm josh board:ear check`'s output, measure what it leaves out (reverb, thickness) with `pnpm josh board:ear <analysis>`, and leave the renders, the decoded clip excerpt and its outputs in scratch (the user's rule, 2026-12-09).
 - Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
   held for the whole set (the user's rule, 2026-12-09).
 

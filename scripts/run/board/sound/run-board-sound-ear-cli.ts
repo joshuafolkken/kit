@@ -1,7 +1,11 @@
 #!/usr/bin/env tsx
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { run_board_sound_ear_bands } from './run-board-sound-ear-bands'
+import { run_board_sound_ear_check } from './run-board-sound-ear-check'
 import { run_board_sound_ear_fft } from './run-board-sound-ear-fft'
 import { run_board_sound_ear_frames } from './run-board-sound-ear-frames'
 import { run_board_sound_ear_io } from './run-board-sound-ear-io'
@@ -11,7 +15,8 @@ import type { Samples } from './run-board-sound-shape'
 
 // `josh board:ear <analysis>` (joshuafolkken/kit#9627) — the ear-review yardsticks a codec cue is fit
 // by, so a fit needs no scratch script ([fit](theme-sound-fit.md)): `clip` cuts a reference to a
-// clip, `render` writes a cue as a sound slot plays it, `map` compares the two band by band, and
+// clip, `render` writes a cue as a sound slot plays it, `map` compares the two band by band, `check`
+// cuts, renders and classes every item audible / borderline / inaudible (joshuafolkken/kit#9624), and
 // `spectrum`, `track`, `frames`, `top` and `shape` read one WAV. `--from` / `--to` slice the WAV an
 // analysis reads, in ms.
 
@@ -41,6 +46,7 @@ const USAGE = [
 	'Usage: josh board:ear clip <source> <out.wav> --from <ms> --to <ms>',
 	'       josh board:ear render <cue> <slot> <out.wav>',
 	'       josh board:ear map <clip.wav> <render.wav>',
+	'       josh board:ear check <cue> <slot> <source> --from <ms> --to <ms>',
 	'       josh board:ear spectrum|top <wav> [--range <dB>]',
 	'       josh board:ear track <wav> [--every <ms>]',
 	'       josh board:ear frames|shape <wav>',
@@ -65,15 +71,15 @@ function fixed(value: number, digits = DIGITS): string {
 	return value.toFixed(digits)
 }
 
-// The WAV at `path`, sliced to `--from` / `--to` where given; throws when the slice holds no
+// The WAV at `wav`, sliced to `--from` / `--to` where given; throws when the slice holds no
 // sample (past the WAV's end, or under one sample), which every analysis would misread as silence.
-function read(path: string, values: Values): Samples {
-	const samples = run_board_sound_ear_io.clip(path)
+function read(wav: string, values: Values): Samples {
+	const samples = run_board_sound_ear_io.clip(wav)
 	const from = samples_of(number_of(values.from) ?? 0)
 	const to = values.to === undefined ? samples.length : samples_of(number_of(values.to) ?? 0)
 	const slice = samples.subarray(from, to)
 
-	if (slice.length === 0) throw new Error(`${path}: --from / --to select no sample of the WAV`)
+	if (slice.length === 0) throw new Error(`${wav}: --from / --to select no sample of the WAV`)
 
 	return slice
 }
@@ -118,6 +124,32 @@ function render_lines(paths: ReadonlyArray<string>): Array<string> {
 	run_board_sound_ear_io.write_wav(out, run_board_sound_ear_io.render(cue, slot))
 
 	return [`wrote ${out}: ${cue} as SOUND ${slot}`]
+}
+
+// The cut of `source` over `span` as samples, through a temporary WAV removed afterwards.
+function cut_samples(source: string, span: [from: number, to: number]): Samples {
+	const directory = mkdtempSync(path.join(tmpdir(), 'board-ear-check-'))
+	const out = path.join(directory, 'clip.wav')
+
+	try {
+		run_board_sound_ear_io.cut(source, out, ...span)
+
+		return run_board_sound_ear_io.clip(out)
+	} finally {
+		rmSync(directory, { recursive: true, force: true })
+	}
+}
+
+function check_lines(paths: ReadonlyArray<string>, values: Values): Array<string> | undefined {
+	const [cue = '', slot = '', source = ''] = paths
+	const span = span_of(values)
+
+	if (span === undefined) return undefined
+
+	const rendered = run_board_sound_ear_io.render(cue, slot)
+	const result = run_board_sound_ear_check.check(cut_samples(source, span), rendered)
+
+	return run_board_sound_ear_check.lines(result)
 }
 
 function map_lines(paths: ReadonlyArray<string>, values: Values): Array<string> {
@@ -226,6 +258,7 @@ const ANALYSES: ReadonlyMap<string, Analysis> = new Map([
 	['clip', { arity: 2, lines: clip_lines }],
 	['render', { arity: 3, lines: render_lines }],
 	['map', { arity: 2, lines: map_lines }],
+	['check', { arity: 3, lines: check_lines }],
 	['spectrum', { arity: 1, lines: spectrum_lines }],
 	['track', { arity: 1, lines: track_lines }],
 	['frames', { arity: 1, lines: frames_lines }],

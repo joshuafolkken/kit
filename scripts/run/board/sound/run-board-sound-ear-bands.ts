@@ -57,9 +57,13 @@ const BARK_EDGES_HZ = [
 const MAP_STEP_MS = 10
 const MAP_FRAME = 2048
 const HALF = 0.5
-// [check](theme-sound-check.md) → "Stop on audibility": under −60 dB re peak is under the floor; a
-// Bark band's JND is 3 dB, audible past 2× it.
+// [check](theme-sound-check.md) → "Stop on audibility": under −60 dB re peak, or 20 dB or more under
+// the clip in its band, is under the floor; a Bark band's JND is 3 dB, audible past 2× it.
 const FLOOR_DB = -60
+const UNDER_CLIP_DB = -20
+// White noise's flatness is near 1, a held line's near 0.
+const NOISE_FLATNESS = 0.5
+const TINY_POWER = 1e-20
 const BAND_JND_DB = 3
 const AUDIBLE_MULTIPLE = 2
 const LONG_FRAME = 16_384
@@ -89,15 +93,25 @@ function map_peak(maps: ReadonlyArray<Array<Array<number>>>): number {
 	return Math.max(...maps.flat().flat())
 }
 
-// One cell's render − clip difference, 0 where both sit under the floor re the maps' peak.
+// The floor a cell must reach: the higher of −60 dB re the maps' peak and 20 dB under the clip's
+// loudest cell in its band.
+function floor_of(peak_database: number, band_top_database: number): number {
+	return Math.max(peak_database + FLOOR_DB, band_top_database + UNDER_CLIP_DB)
+}
+
+// One cell's render − clip difference, each side raised to the floor: 0 where both sit under it, a
+// silent cell counts as the floor.
 function cell_difference(
 	clip_database: number,
 	render_database: number,
-	peak_database: number,
+	floor_database: number,
 ): number {
-	if (Math.max(clip_database, render_database) < peak_database + FLOOR_DB) return 0
+	return Math.max(render_database, floor_database) - Math.max(clip_database, floor_database)
+}
 
-	return render_database - clip_database
+// Each band's loudest level over the clip's map.
+function band_tops(clip_map: ReadonlyArray<Array<number>>): Array<number> {
+	return BARK_BANDS.map((_band, column) => Math.max(...clip_map.map((row) => at(row, column))))
 }
 
 // The cue's map less its clip's, cell by cell over the shorter of the two.
@@ -105,11 +119,12 @@ function map_difference(clip: Samples, render: Samples): Array<Array<number>> {
 	const clip_map = level_map(clip)
 	const render_map = level_map(render)
 	const peak = map_peak([clip_map, render_map])
+	const floors = band_tops(clip_map).map((top) => floor_of(peak, top))
 	const rows = Math.min(clip_map.length, render_map.length)
 
 	return Array.from({ length: rows }, (_, row) =>
-		BARK_BANDS.map((_band, column) =>
-			cell_difference(at(clip_map[row] ?? [], column), at(render_map[row] ?? [], column), peak),
+		floors.map((floor, column) =>
+			cell_difference(at(clip_map[row] ?? [], column), at(render_map[row] ?? [], column), floor),
 		),
 	)
 }
@@ -161,6 +176,25 @@ function mean_power(samples: Samples, size: number): Float64Array {
 	return sum
 }
 
+// The spectral flatness of `power`'s bins in `band`: their geometric over their arithmetic mean,
+// near 1 for noise and near 0 for a line; 0 for a band with no bin.
+function flatness(power: Float64Array, band: Band): number {
+	const bins = power.slice(bin_of(band[0], MAP_FRAME), bin_of(band[1], MAP_FRAME))
+	const count = Math.max(1, bins.length)
+	const log_mean = bins.reduce((sum, value) => sum + Math.log(value + TINY_POWER), 0) / count
+	const mean = bins.reduce((sum, value) => sum + value, 0) / count
+
+	return bins.length === 0 ? 0 : Math.exp(log_mean) / (mean + TINY_POWER)
+}
+
+// Whether each Bark band of `samples` holds noise rather than lines: its flatness past
+// `NOISE_FLATNESS` (where a cue cleaner than its clip is never a defect).
+function noise_bands(samples: Samples): Array<boolean> {
+	const power = mean_power(samples, MAP_FRAME)
+
+	return BARK_BANDS.map((band) => flatness(power, band) > NOISE_FLATNESS)
+}
+
 // The long-window spectrum's lines within `range_db` of its loudest bin, the loudest first.
 function long_peaks(samples: Samples, range_database: number): Array<Peak> {
 	const levels = mean_power(samples, LONG_FRAME).map((power) => decibels(power))
@@ -196,7 +230,11 @@ function top_band(samples: Samples, range_database: number): TopBand {
 }
 
 const run_board_sound_ear_bands = {
+	BARK_BANDS,
+	BAND_JND_DB,
+	MAP_STEP_MS,
 	map_difference,
+	noise_bands,
 	band_summaries,
 	long_peaks,
 	top_band,
