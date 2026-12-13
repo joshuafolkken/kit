@@ -122,7 +122,7 @@ const IMAGES = new Map<string, Image>()
 
 // The image of a face, made once per mouth and eyes and reused.
 function cached_image(face: FaceName, look: Look, view: View): Image {
-	const key = `${face}${look.is_open ? 'o' : ''}${look.is_blink ? 'b' : ''}${String(view.columns)}x${String(view.rows)}`
+	const key = `${face}${String(look.mouth)}${look.is_blink ? 'b' : ''}${String(view.columns)}x${String(view.rows)}`
 	const known = IMAGES.get(key)
 
 	if (known) return known
