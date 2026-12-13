@@ -43,7 +43,6 @@ const LEVEL_OF: Readonly<Record<ThemeValue, RegExp>> = {
 	...LEVELS,
 	flux: /$^/u,
 	rk800: /STRESS \d+%/u,
-	isac: /STATUS (?:ALERT|ACTIVE|SECURE)/u,
 }
 // No level display while the board idles: flux has none, codec's CAUTION comes with a NOTICE.
 const EVENT_LEVEL: ReadonlySet<ThemeValue> = new Set(['flux', 'codec'])
@@ -58,7 +57,6 @@ const WORKS: ReadonlyArray<ThemeValue> = [
 	'skynet',
 	'magi',
 	'rk800',
-	'isac',
 ]
 // The lane rows' spinner column (0-based), past the lane's mark column.
 const LANE_SPIN_X = 2

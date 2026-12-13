@@ -208,7 +208,8 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		expect(reason).toContain(concise_reply.build_note(LONG_REPLY))
 		expect(reason).toContain(reply_close.close_note('en', true))
 		expect(reason).not.toContain(reply_close.REASON_OPENING)
-		expect(reason).not.toContain('do not repeat')
+		expect(reason?.split('do not repeat your previous reply')).toHaveLength(2)
+		expect(reason).not.toMatch(/resend/u)
 	})
 
 	it('passes a one-line wait reply with no close', () => {
@@ -236,8 +237,8 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 	})
 })
 
-// The wait remedy allows a resend, which the loop-breaker lets stop unchecked, so the wait refusal
-// names what the resend must still carry.
+// The loop-breaker lets the one-line wait rewrite stop unchecked, so the wait refusal names what
+// that line must still carry.
 describe('stop_rules.stop_outcome — the wait refusal carries the close and language notes', () => {
 	it('names a drifted language and the missing close in the wait refusal', () => {
 		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
@@ -249,10 +250,10 @@ describe('stop_rules.stop_outcome — the wait refusal carries the close and lan
 		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
 	})
 
-	it('never asks for an unchanged resend while it appends notes', () => {
+	it('never asks for a resend while it appends notes', () => {
 		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
 
-		expect(stop_rules.stop_outcome(drifted).reason).not.toContain('unchanged')
+		expect(stop_rules.stop_outcome(drifted).reason).not.toMatch(/resend|unchanged/u)
 	})
 
 	it('offers an open reply only the next-step close while the report is out', () => {

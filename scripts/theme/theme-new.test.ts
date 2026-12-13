@@ -2,11 +2,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { repo_discovery } from '#scripts/discovery/repo-discovery'
+import { init_logic } from '#scripts/init/init-logic'
+import { init_logic_workspace } from '#scripts/init/init-logic-workspace'
 import { package_path } from '#scripts/init/init-paths'
+import { yaml_document } from '#scripts/lib/yaml-document'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
 import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
 import { run_board_theme_names } from '#scripts/run/board/theme/run-board-theme-names'
+import { project_config } from '#scripts/safe-chain/project-config'
+import { DEFAULT_RELEASE_AGE_MINUTES, release_window } from '#scripts/version/release-window'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
 import { theme_new } from './theme-new'
@@ -22,8 +27,10 @@ const SOURCE_DIRECTORY = 'src'
 const SOURCE = path.join(GENERATED, SOURCE_DIRECTORY)
 const PACKAGE_JSON = 'package.json'
 const GITIGNORE = '.gitignore'
+const WORKSPACE_YAML = 'pnpm-workspace.yaml'
 const DIST = 'dist'
 const BUILD = 'pnpm build'
+const KIT_PACKAGE = '@joshuafolkken/kit'
 const BRIDGE = path.join(GENERATED, 'node_modules', 'bridge.mjs')
 
 theme_new.generate(GENERATED, theme_new.values_for(NAME))
@@ -53,7 +60,7 @@ describe('theme_new.generate', () => {
 	it('names the package and accepts this kit minor onwards', () => {
 		expect(read_json(PACKAGE_JSON)).toMatchObject({
 			name: PACKAGE_NAME,
-			peerDependencies: { '@joshuafolkken/kit': theme_new.values_for(NAME)['KIT_RANGE'] },
+			peerDependencies: { [KIT_PACKAGE]: theme_new.values_for(NAME)['KIT_RANGE'] },
 		})
 	})
 
@@ -106,10 +113,13 @@ describe('theme_new.generate — kit conventions', () => {
 		})
 	})
 
-	// Once `josh init` has run, kit's hooks save copies of edited files, tests among them, under `.josh/tmp/`.
-	it('keeps kit’s scratch files out of the tests and the repository', () => {
+	// Once `josh init` has run, kit's hooks save copies of edited files, tests among them, under `.josh/tmp/`;
+	// agent worktrees under `.claude/worktrees/` carry their own tests and an older kit in node_modules,
+	// and left untracked they fail `pnpm publish`'s clean-tree check; their ignore line comes from kit's
+	// common template (below).
+	it('keeps kit’s scratch files and agent worktrees out of the tests and out of git', () => {
 		expect(read_json(PACKAGE_JSON)).toMatchObject({
-			scripts: { test: "vitest run --exclude '.josh/**'" },
+			scripts: { test: "vitest run --exclude '.josh/**' --exclude '.claude/**'" },
 		})
 		expect(readFileSync(path.join(GENERATED, GITIGNORE), 'utf8').split('\n')).toContain(
 			'.josh/tmp/',
@@ -122,6 +132,56 @@ describe('theme_new.generate — kit conventions', () => {
 			expect(readFileSync(path.join(SOURCE, file), 'utf8')).not.toMatch(
 				/from '\.{1,2}\/[^']*\.ts'/u,
 			)
+		},
+	)
+})
+
+// The kit release a theme export publishes is younger than the window `josh init` adds, and the merge
+// keeps an existing key whole, so the template carries kit's own `vite` exclusion too.
+const AGE_EXCLUSIONS = ['vite', KIT_PACKAGE]
+
+function merged_workspace(): string {
+	const written = readFileSync(path.join(GENERATED, WORKSPACE_YAML), 'utf8')
+	const template = init_logic_workspace.drop_kit_only_regions(
+		readFileSync(package_path(WORKSPACE_YAML), 'utf8'),
+	)
+
+	return init_logic_workspace.merge_workspace_yaml(written, template)
+}
+
+describe('theme_new.generate — josh init workspace merge', () => {
+	it('keeps kit and vite out of the release-age window josh init adds', () => {
+		const merged = merged_workspace()
+
+		expect(release_window.parse_release_window(merged)).toStrictEqual({
+			minutes: DEFAULT_RELEASE_AGE_MINUTES,
+			exclusions: AGE_EXCLUSIONS,
+		})
+	})
+
+	// Safe Chain reads `.aikido`, not the workspace file, so the mirror `josh init` / `josh sync` write
+	// must carry the kit exclusion too, or the kit release is suppressed by its age.
+	it('mirrors kit and vite into the .aikido exclusions josh init writes', () => {
+		const aikido = project_config.merge_project_config('', merged_workspace())
+
+		expect(yaml_document.parse_yaml(aikido)).toMatchObject({
+			'safe-chain': { npm: { minimumPackageAgeExclusions: AGE_EXCLUSIONS } },
+		})
+	})
+
+	// The export flow installs kit from a pack under `.kit/`, which a checkpoint must never commit; the
+	// add-on session's producers leave worktrees under `.claude/worktrees/`, which kit's common template
+	// ignores.
+	it.each(['.kit/', '.claude/worktrees/'])(
+		'keeps %s ignored once josh init merges kit’s .gitignore',
+		(line) => {
+			const written = readFileSync(path.join(GENERATED, GITIGNORE), 'utf8')
+			const merged = init_logic.merge_gitignore(
+				written,
+				readFileSync(package_path('templates/gitignore'), 'utf8'),
+			)
+
+			expect(merged.split('\n')).toContain(line)
 		},
 	)
 })
@@ -220,25 +280,60 @@ describe('theme_new.main closing hint', () => {
 		theme_new.main([NAME, '--kit', '^1.0.0'], root)
 
 		expect(info).toHaveBeenCalledWith(
-			expect.stringContaining(
-				[
-					`  cd ${destination}`,
-					'  pnpm install',
-					`  ${BUILD}`,
-					'  pnpm test',
-					`  pnpm josh run:board --theme ${NAME}`,
-				].join('\n'),
-			),
+			expect.stringContaining(`  cd ${destination} && pnpm install && pnpm josh start --yes`),
 		)
 	})
 })
 
 describe('theme_new.next_steps', () => {
-	it('is the sequence the authoring guide lists', () => {
+	it('is the line the authoring guide lists', () => {
 		const guide = readFileSync(package_path(path.join('docs', 'board-theme-authoring.md')), 'utf8')
 
 		expect(guide).toContain(
-			`\`\`\`sh\n${theme_new.next_steps('<name>', '../josh-theme-<name>').join('\n')}\n\`\`\``,
+			`\`\`\`sh\n${theme_new.next_steps('../josh-theme-<name>').join('\n')}\n\`\`\``,
+		)
+	})
+
+	it('creates the GitHub repository, which josh start --yes plans only with --github', () => {
+		expect(theme_new.next_steps('x').join('\n')).toContain('--github --public')
+	})
+})
+
+describe('theme_new.main --scope', () => {
+	it('names the package under the scope, the repository unscoped', () => {
+		const parent = create_directory('josh-theme-scope-')
+		const written = path.join(parent, PACKAGE_NAME, PACKAGE_JSON)
+
+		vi.spyOn(console, 'info').mockReturnValue()
+		theme_new.main([NAME, '--scope', '@someone', '--kit', '^1.0.0'], path.join(parent, 'project'))
+
+		const manifest: unknown = JSON.parse(readFileSync(written, 'utf8'))
+
+		expect(manifest).toMatchObject({ name: theme_new.package_name(NAME, '@someone') })
+		expect(theme_new.package_name(NAME, '@someone')).toBe(`@someone/${PACKAGE_NAME}`)
+	})
+
+	it.each([['someone'], ['@Bad']])('refuses the scope %s', (scope) => {
+		vi.spyOn(console, 'error').mockReturnValue()
+
+		expect(theme_new.main([NAME, '--scope', scope], GENERATED)).toBe(1)
+	})
+})
+
+describe('theme_new.main --kit <tarball>', () => {
+	it('copies the tarball into .kit/ and installs it by a relative spec', () => {
+		const pack = 'kit-sample.tgz'
+		const parent = create_directory('josh-theme-pack-')
+		const tarball = path.join(parent, pack)
+		const destination = path.join(parent, PACKAGE_NAME)
+
+		writeFileSync(tarball, 'pack')
+		vi.spyOn(console, 'info').mockReturnValue()
+		theme_new.main([NAME, '--kit', tarball], path.join(parent, 'project'))
+
+		expect(readFileSync(path.join(destination, '.kit', pack), 'utf8')).toBe('pack')
+		expect(readFileSync(path.join(destination, PACKAGE_JSON), 'utf8')).toContain(
+			`"${KIT_PACKAGE}": "file:./.kit/${pack}"`,
 		)
 	})
 })

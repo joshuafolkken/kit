@@ -49,8 +49,8 @@ const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
 // joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out holds only
 // answers no pending report can change; the hook cannot tell those apart, so it asks once and the
-// loop-breaker passes the one-line rewrite, or the reply sent again when it holds only those — changed
-// only as the language and close notes appended to the refusal ask.
+// loop-breaker passes the one-line rewrite. A refused reply is already on screen, so the remedy never
+// sends it again: a resend shows the person the same reply twice.
 const SETTLED = 'answers no pending report can change'
 const WAITING_OPENING = `⛔ reply wait: a delegated report is out, so this reply holds only ${SETTLED}`
 // joshuafolkken/kit#9662: a numbered row the person must act on, left off the close, is missed.
@@ -177,7 +177,7 @@ function waiting_reason(
 	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Nothing else here → resend, changed only as later notes ask; else rewrite as one line naming what you wait for, repeating nothing already shown but \`${label}\`; with user decisions pending, that line is \`${label}\` listing them below: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only one line naming what you wait for, repeating nothing but \`${label}\`; with user decisions pending, that line is \`${label}\` listing them below — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {

@@ -31,7 +31,6 @@ const TICKS: Readonly<Record<GoldenTheme, number>> = {
 	skynet: 60,
 	magi: 140,
 	rk800: 154,
-	isac: 120,
 }
 const GOLDEN_DIRECTORY = fileURLToPath(new URL('golden/', import.meta.url))
 // Set to record the golden replays again instead of comparing with them.

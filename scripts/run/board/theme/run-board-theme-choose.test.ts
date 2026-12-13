@@ -71,7 +71,7 @@ describe('run_board_theme.choose a variable naming no installed theme', () => {
 		})
 		expect(write.mock.calls).toStrictEqual([
 			[
-				'JOSH_BOARD_THEME=ghost names no theme (wopr, trace, flux, codec, nixie, skynet, magi, rk800, isac); drawing none — install josh-theme-ghost for it\n',
+				'JOSH_BOARD_THEME=ghost names no theme (wopr, trace, flux, codec, nixie, skynet, magi, rk800); drawing none — install josh-theme-ghost for it\n',
 			],
 		])
 	})

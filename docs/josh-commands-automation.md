@@ -1444,7 +1444,23 @@ Start a theme add-on repository, `josh-theme-<name>`, beside the project’s mai
 
 ```bash
 pnpm josh theme:new neon                              # writes `../josh-theme-neon` with kit’s version as its peer range
-pnpm josh theme:new neon --kit ../kit-packs/kit.tgz   # installs kit from a local tarball or directory instead of the registry
+pnpm josh theme:new neon --kit ../kit-packs/kit.tgz   # installs kit from a local tarball (copied into `.kit/`) or directory instead of the registry
+pnpm josh theme:new neon --scope @joshuafolkken       # names the package `@joshuafolkken/josh-theme-neon`
 ```
 
 <!-- /usage -->
+
+### `josh theme:launch`
+
+<!-- usage: theme:launch -->
+
+Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and, once a pull request has merged into main, the first release, resuming where a run stopped.
+
+```bash
+pnpm josh theme:launch             # run from the add-on’s root; answer the browser approvals it opens
+pnpm josh theme:launch --dry-run   # prints the steps left without running them
+```
+
+<!-- /usage -->
+
+Repository settings (Dependabot security updates, auto-merge) are written only here: the owner approves these Tier C writes by running this command, so they stay in one place, and `josh doctor`, `josh sync` and every other command only print the enabling command.

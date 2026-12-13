@@ -17,7 +17,6 @@ const BUILT_IN_THEMES = [
 	'skynet',
 	'magi',
 	'rk800',
-	'isac',
 ] as const
 
 type BuiltInTheme = (typeof BUILT_IN_THEMES)[number]
@@ -73,8 +72,6 @@ const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	['eva', 'magi'],
 	['detroit', 'rk800'],
 	['dbh', 'rk800'],
-	['division', 'isac'],
-	['shd', 'isac'],
 ])
 
 // The display names of the built-in themes that have one, by value: the menu and the board's header show

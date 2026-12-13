@@ -61,14 +61,31 @@ function previous_version_of(
 // a base that is too new under-counts the merges since it, and the release then ships fewer minors
 // than issues — silently, which is the one failure this command exists to prevent. Finding no base at
 // all is reported as a failure by the caller, which is the honest end of the same reasoning.
+//
+// **The one exception is the version's introduction.** With `history_complete` the list reaches the
+// first commit that touched `package.json` (the log ran out before its limit), so nothing older
+// carries a version: an absent version before the oldest commit is known, not unread, and the
+// version there is the one the repository started with. A fresh repository's first release needs it.
+function is_version_change(
+	version: string | undefined,
+	previous: string | undefined,
+	is_introduced: boolean,
+): boolean {
+	if (version === undefined) return false
+
+	return previous === undefined ? is_introduced : version !== previous
+}
+
 function find_version_base(
 	commits: ReadonlyArray<VersionedCommit>,
 	oldest_parent_version: string | undefined,
+	is_history_complete = false,
 ): string | undefined {
+	const last_index = commits.length - 1
 	const found = commits.find((commit, index) => {
 		const previous = previous_version_of(commits, index, oldest_parent_version)
 
-		return commit.version !== undefined && previous !== undefined && commit.version !== previous
+		return is_version_change(commit.version, previous, is_history_complete && index === last_index)
 	})
 
 	return found?.sha

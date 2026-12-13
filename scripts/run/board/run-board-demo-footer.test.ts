@@ -15,7 +15,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run
 
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const KEYS_ROWS = [
-	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet   7 magi   8 rk800   9 isac',
+	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet   7 magi   8 rk800',
 	'        S IDLE   A PROGRESS   D ROW   W NOTICE   Q OPENING   E ENDING   F SMOOTH   C FPS 125 60 20   / EXIT',
 ]
 // The switches lit while they are on: smoothness, and the frame ceiling in force among its stops.
@@ -136,7 +136,7 @@ describe('run_board_demo_footer.rows_of', () => {
 
 	it('names the Detroit board rk800, its key 8, in the title and the keys', () => {
 		expect(plain_rows('rk800')).toStrictEqual(['', `  [8] rk800 - ${IDLE_TITLE}`, ...KEYS_ROWS])
-		expect(KEYS_ROWS[0]).toContain('   8 rk800   ')
+		expect(KEYS_ROWS[0]).toContain('   8 rk800')
 	})
 
 	it('names no theme as none, its key 0', () => {

@@ -34,7 +34,7 @@ const SELECTOR = [
 	'',
 	'  [0] none - [S] IDLE',
 	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet',
-	'        7 magi   8 rk800   9 isac',
+	'        7 magi   8 rk800',
 	'        S IDLE   A PROGRESS   D ROW   W NOTICE   Q OPENING   E ENDING   F SMOOTH',
 	`        C FPS 125 60 20   ${EXIT}`,
 ]
