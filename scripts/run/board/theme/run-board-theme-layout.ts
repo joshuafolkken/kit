@@ -5,7 +5,7 @@ import type { Spot } from '#scripts/run/board/run-board-spot'
 import type { KeyedLine } from '#scripts/run/board/run-board-type-rows'
 import { run_board_watch_panel } from '#scripts/run/board/run-board-watch-panel'
 import { run_board_theme_host_api } from './host/run-board-theme-host-api'
-import type { Grid, LaneRoom, Point, Span, ThemeLayout } from './host/run-board-theme-host-types'
+import type { Grid, Point, Span, ThemeLayout } from './host/run-board-theme-host-types'
 import { run_board_theme_rules } from './run-board-theme-rules'
 
 // A live board's places as the theme host reads them (joshuafolkken/kit#8917), taken from kit's own
@@ -25,8 +25,8 @@ interface LayoutView {
 	row_key?: string | undefined
 	// The header's three clocks always dated (`run-board-clocks.ts` dated_of); none off a live board.
 	dated_clocks?: ReadonlyArray<string> | undefined
-	// The run's lane limit and the lanes holding a place; none where no limit was read.
-	lane_room?: LaneRoom | undefined
+	// Whether no new lane can start; none where no limit was read.
+	lanes_full?: boolean | undefined
 }
 
 // The header's words end two columns short of the pins column; the level spot is the rule's last 18
@@ -322,7 +322,7 @@ function layout_of(view: LayoutView, board: Grid, size: TerminalSize): ThemeLayo
 		screen_cy: Math.floor(size.rows / HALF),
 		lanes_rule: lanes_rule_of(view, board, lanes.lane_rows),
 		dated_clocks: view.dated_clocks === undefined ? undefined : [...view.dated_clocks],
-		lane_room: view.lane_room,
+		lanes_full: view.lanes_full,
 	}
 }
 

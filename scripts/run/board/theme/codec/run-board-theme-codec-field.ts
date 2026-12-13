@@ -82,17 +82,16 @@ function picked_box(codec: Codec, paint: Paint, age: number): void {
 // with no blink, the name a film frame after the line — the same tick here. The name outlasts the
 // line: RATION, then FULL. Colours measured on frames. Here the line is the lane count and the name
 // the new lane's number, on the free row over the boxes, the name centred over PICKED UP; the line
-// reads LANES FULL once the lanes holding a place reach the run's lane limit (`layout.lane_room`), the
-// count where no limit was read.
+// reads LANES FULL once no new lane can start (`layout.lanes_full`), else the count.
 const PICKUP = { y: 1, line_x: 1, line_ticks: 63, name_ticks: 73, half: 2 }
 const PICKUP_STYLE = { name: `${fg('255;68;46')}${BOLD}`, line: `${fg('220;225;224')}${BOLD}` }
 
 function pickup_line(codec: Codec): string {
-	const { lane_room, lane_rows } = codec.layout
+	const { layout } = codec
 
-	if (lane_room !== undefined && lane_room.occupied >= lane_room.limit) return 'LANES FULL'
+	if (layout.lanes_full === true) return 'LANES FULL'
 
-	return `LANES X ${String(lane_rows.length)}`
+	return `LANES X ${String(layout.lane_rows.length)}`
 }
 
 function pickup_label(codec: Codec, paint: Paint, age: number): void {

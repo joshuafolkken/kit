@@ -127,12 +127,6 @@ interface ThemeState {
 
 // The board's places, found from its frame. `w` and `h` are the columns and rows drawn; `edge` is
 // the board's own right edge (its rules end there).
-// The run's lane limit and the lanes holding a place under it (`run-board-header-defcon.ts`).
-interface LaneRoom {
-	limit: number
-	occupied: number
-}
-
 interface ThemeLayout {
 	h: number
 	w: number
@@ -171,8 +165,9 @@ interface ThemeLayout {
 	// joshuafolkken/kit#8917: the header's estimate, now and start always as `MM-DD HH:MM` — the header
 	// drops a date all three share; none where the base is a captured frame (its clocks are dated).
 	dated_clocks?: Array<string> | undefined
-	// The lanes the run may hold at once and those holding one; none where no limit was read.
-	lane_room?: LaneRoom | undefined
+	// Whether no new lane can start — the run's lane limit reached, or no seat free below it
+	// (`run-board-header-defcon.ts`); none where no limit was read.
+	lanes_full?: boolean | undefined
 }
 
 // A stretch letters type over, in ms from the part's start.
@@ -335,7 +330,6 @@ export type {
 	FinalCell,
 	FinalGrid,
 	Grid,
-	LaneRoom,
 	LetterPaces,
 	PartName,
 	PartTyping,

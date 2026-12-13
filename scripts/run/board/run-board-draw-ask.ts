@@ -100,7 +100,7 @@ interface DrawSink {
 // The view a state keeps, alone: the rest of a board's state is the data, which stays on the worker.
 function view_of(state: DrawnView): DrawnView {
 	const { baseline_total, spots, lamps, colons, typing, sound_snapshot, sound_pending } = state
-	const { notice, keyed, alert_level, dated_clocks, lane_room, run_started_ms, starting_ms } = state
+	const { notice, keyed, alert_level, dated_clocks, run_started_ms, starting_ms } = state
 
 	return {
 		baseline_total,
@@ -114,7 +114,7 @@ function view_of(state: DrawnView): DrawnView {
 		keyed,
 		alert_level,
 		dated_clocks,
-		lane_room,
+		lanes_full: state.lanes_full,
 		run_started_ms,
 		starting_ms,
 	}
