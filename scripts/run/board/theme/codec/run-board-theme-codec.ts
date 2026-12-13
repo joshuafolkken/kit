@@ -40,7 +40,7 @@ const { contact_screen } = run_board_theme_codec_field
 const { idle_panel, idle_sweep, is_idle_sweeping, mark } = run_board_theme_codec_panel
 const { opening_of } = run_board_theme_codec_opening
 const { over_of } = run_board_theme_codec_over
-const { LASTS, PEAK, alert_state, is_prelude, prelude } = run_board_theme_codec_prelude
+const { LASTS, PEAK, TYPED_FROM, alert_state, is_prelude, prelude } = run_board_theme_codec_prelude
 
 const ROW_TAIL = 20
 const PROGRESS_TAIL = 12
@@ -142,6 +142,7 @@ function theme(api: ThemeApi): ThemeModule {
 		playing: is_playing,
 		moving: (state) => is_moving(codec, state),
 		peak_ticks: PEAK,
+		notice_typed_from: TYPED_FROM,
 		lasts: { n: LASTS },
 	}
 }
