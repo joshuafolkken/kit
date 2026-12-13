@@ -93,6 +93,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound-report.md', bytes: 8192 },
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound.md', bytes: 12_288 },
+	// Exporting a theme to an add-on repository (2026-12-13).
+	{ path: '.claude/skills/board-theme/theme-export.md', bytes: 4096 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096); its sound rules moved to
 	// theme-sound-fit.md and theme-sound-check.md (2026-12-10).
