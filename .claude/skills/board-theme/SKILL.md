@@ -22,6 +22,7 @@ Steps 0, 1, 2 and 4 → the `josh-theme` plugin's [author skill](../../../.claud
 | [Finishing](../../../.claude-theme/skills/board-theme-author/theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it; viewing from a work tree |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
+| [Export](theme-export.md) | Moving a kit built-in theme out to its own add-on package |
 | [Serving](serve-design.md) | Serving the board to a remote client (browser, app) |
 
 The order: the theme is built in its own repository → the live board's demo mode shows it (`/`, the theme's
