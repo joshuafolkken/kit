@@ -93,9 +93,11 @@ const OVER_WHINE_PEAK = 0.14
 const OVER_REVERB_DEPTH = 0.16
 const OVER_REVERB_TAIL_MS = 1000
 const OVER_CALL_PEAK = 0.064
-// The call's and the shot's starts after the whine (77.06 and 78.58 s against 73.70 s).
+// The call's start after the whine (77.06 s against 73.70 s); the shot's later than the clip's
+// (78.58 s), on the last quarter of JOSH_2's held voice as it trails off (the user, 2026-12-13), the
+// picture's flash at the clip's (`run-board-theme-codec-over.ts` → `MG_OVER.bang`).
 const OVER_CALL_MS = 3360
-const OVER_BANG_MS = 4880
+const OVER_BANG_MS = 5250
 // The NOTICE's countdown under the alert, at about half its peak, where the zoom it replaced sat.
 const COUNTDOWN_PEAK = 0.11
 // The countdown's beats a second apart, as the clip has them.
@@ -203,10 +205,11 @@ function josh_cry(name: SpuCue): Sound {
 // and the long held second (JOSH_2), each from the whine where the original's caller speaks, its voice's
 // onset on the caller's first and second words (bagPyvhg21c, one take: the whine at 144.99 s, the first
 // word at 148.74 s, the second at 150.19 s), less the cry's /dʒ/ before its voice
-// (`run-board-sound-codec-cue-josh.ts` → `ONSET.voice`).
+// (`run-board-sound-codec-cue-josh.ts` → `ONSET.voice`); JOSH_2 a little sooner than its word, so the
+// long cry is heard whole and the shot lands as it trails off (the user, 2026-12-13).
 const OVER_CRIES: ReadonlyArray<readonly [SpuCue, number]> = [
 	['JOSH_1', 3690],
-	['JOSH_2', 5130],
+	['JOSH_2', 4760],
 ]
 
 // The ENDING, the game over (l-IY1zkMbXM): the whine as the flare comes in (73.70 s), the
