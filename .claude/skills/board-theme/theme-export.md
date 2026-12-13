@@ -27,14 +27,19 @@ kit that still has the built-in.
 - Pack both branches (`pnpm pack`).
 - A kit session edits only inside its worktree, and `theme:new` writes beside the main checkout: a
   separate Claude session, opened by the user in `~/Development/josh-theme-<name>`, builds the
-  add-on. Hand it a prompt naming:
-  - the packed tgz paths: copy them into the add-on repo (`.kit/`), so cleaning a kit worktree keeps
-    its dependency;
-  - `pnpm josh theme:new <name> --kit <export pack>`, then set the package name to
-    `@joshuafolkken/josh-theme-<name>` by hand (it emits `josh-theme-<name>`) and run
-    `pnpm josh init` for the lint setup;
-  - the kit files to move in: the code, the tests, the def (intro, letter), the aliases and the sound;
-  - the checks:
+  add-on. Hand it a prompt naming, in this order:
+  - the packed tgz paths: copy them into the add-on repo (`.kit/`, listed in `.gitignore`), so
+    cleaning a kit worktree keeps its dependency;
+  - setup, then stop: `pnpm josh theme:new <name> --kit <export pack>`, the package name set to
+    `@joshuafolkken/josh-theme-<name>` by hand (it emits `josh-theme-<name>`), the kit devDependency
+    `file:./.kit/<pack>.tgz`, `git init`, `pnpm install`, `pnpm josh init`. After `init` kit's guard
+    denies that session `git add` / `git commit` and direct edits, and a producer worktree needs a
+    first commit;
+  - the user's first commit there by hand:
+    `git add -A && git commit -m "Initial commit from josh theme:new <name> and josh init"`;
+  - the user declares no-filing in that session (「このセッションは起票しない」); its producers move
+    in the kit files (the code, the tests, the def (intro, letter), the aliases and the sound) and
+    run the checks on `wip/<name>` with `WIP checkpoint:` commits:
     - against the export pack: the add-on builds, and its tests and `boundary_suite` pass;
     - against the remove pack: `board:replay` matches the export branch's
       `tools/board/golden/<name>.jsonl.gz` (`tools/` is not shipped), with the parameters in
