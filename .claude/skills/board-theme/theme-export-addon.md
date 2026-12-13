@@ -129,8 +129,10 @@ cd ~/Development/josh-theme-<name> && git switch wip/<name> && pnpm add -D --sav
 ```
 
 `pnpm-workspace.yaml` lacks `'@joshuafolkken/kit'` under `minimumReleaseAgeExclude` (a repository
-made before `theme:new` wrote it) → add that line first, in this step: the release is younger than
-the age window.
+made before `theme:new` wrote it) → add it first, in this step, there and under
+`safe-chain.npm.minimumPackageAgeExclusions` in `.aikido` (what `josh init` / `josh sync` mirror;
+safe-chain reads only `.aikido`); the commit carries `.aikido` too. The release is younger than the
+age window.
 
 ## While it runs
 

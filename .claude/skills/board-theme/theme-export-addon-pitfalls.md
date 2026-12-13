@@ -89,3 +89,7 @@ prevents it. A new failure → add an entry here and fix that step in the same w
 - C's kit release could not be installed for 3 days → the theme template's `pnpm-workspace.yaml`
   lacked the kit `minimumReleaseAgeExclude` entry → `theme:new` writes it; an older repository adds
   it by hand. Prevented by: `templates/theme/pnpm-workspace.yaml.template`, step 4.
+- With that entry added by hand, step 4's `pnpm add` still failed: ERR_PNPM_NO_MATCHING_VERSION
+  ("latest release … is 1.3954.0"), "Safe-chain: Some package versions were suppressed … minimum
+  package age" → safe-chain reads `.aikido`, which listed only `vite` → add the kit line to
+  `.aikido` too (`josh init` / `josh sync` mirror it). Prevented by: step 4.
