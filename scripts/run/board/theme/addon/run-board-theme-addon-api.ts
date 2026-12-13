@@ -6,6 +6,7 @@ import type {
 	ThemeAddonNames,
 } from '#scripts/run/board/theme/host/run-board-theme-host-addon'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
+import { run_board_theme_host_frame } from '#scripts/run/board/theme/host/run-board-theme-host-frame'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
@@ -48,6 +49,7 @@ interface ThemeAddon<Value extends string = string> extends ThemeAddonNames<Valu
 
 const {
 	BOLD,
+	ESC,
 	bg,
 	cell_at,
 	cells_bar,
@@ -56,6 +58,7 @@ const {
 	fg,
 	mixed,
 	pick,
+	put,
 	put_level,
 	restyle,
 	set_cell,
@@ -64,6 +67,7 @@ const {
 	BLANK,
 	PAIR,
 	area_pane,
+	blank_unless,
 	clear_pane,
 	data_pane,
 	glint_next,
@@ -73,16 +77,19 @@ const {
 	panel_pane,
 	put_in,
 	ring_point,
+	ring_reach,
 	rule_glint,
+	screen_pane,
 	share_of,
 	typed_share,
 } = run_board_theme_draw
-const { LINGER, active, ticks_of } = run_board_theme_host_state
+const { LINGER, PEAK_TICKS, active, read_time, ticks_of } = run_board_theme_host_state
 const { beep, hiss, one, rest } = run_board_sound_voice
 
 const run_board_theme_addon_api = {
 	// The grid: cells, styles and colors.
 	BOLD,
+	ESC,
 	bg,
 	cell_at,
 	cells_bar,
@@ -91,13 +98,17 @@ const run_board_theme_addon_api = {
 	fg,
 	mixed,
 	pick,
+	put,
 	put_level,
 	restyle,
 	set_cell,
+	// A theme color role's style.
+	role_style: run_board_theme_host_frame.role_style,
 	// Panes, rings, glints and shares drawn without a demo.
 	BLANK,
 	PAIR,
 	area_pane,
+	blank_unless,
 	clear_pane,
 	data_pane,
 	glint_next,
@@ -107,15 +118,20 @@ const run_board_theme_addon_api = {
 	panel_pane,
 	put_in,
 	ring_point,
+	ring_reach,
 	rule_glint,
+	screen_pane,
 	share_of,
 	typed_share,
 	// The state's channels and the NOTICE's trace and flash.
 	LINGER,
+	PEAK_TICKS,
 	active,
+	read_time,
 	ticks_of,
 	notice_trace: run_board_theme_host_flash.notice_trace,
 	peak_flash: run_board_theme_host_flash.peak_flash,
+	trace_on: run_board_theme_host_flash.trace_on,
 	eased: run_board_theme_host_parts.eased,
 	hash: run_board_theme_host_hash.hash,
 	// An issue number as the terminal shows it.
