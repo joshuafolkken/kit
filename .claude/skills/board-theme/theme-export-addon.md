@@ -28,8 +28,8 @@ Reply to me in Japanese. Code, commands and identifiers stay as they are.
 
 Set up the theme add-on repository ~/Development/josh-theme-<name>, then stop. Move no theme code.
 1. cd ~/Development/kit && pnpm josh theme:new <name> --kit <export pack>
-2. Create ~/Development/josh-theme-<name>/.kit/, add `.kit/` to .gitignore, and copy into it:
-   <export pack>, <remove pack>. Check each tgz with `tar -tzf`.
+2. Create ~/Development/josh-theme-<name>/.kit/ (theme:new ignores it; an older repo adds `.kit/`
+   to .gitignore) and copy into it: <export pack>, <remove pack>. Check each tgz with `tar -tzf`.
 3. package.json: name `@joshuafolkken/josh-theme-<name>`; the kit devDependency
    `file:./.kit/<export pack file name>`.
 4. In ~/Development/josh-theme-<name>: git init, pnpm install, pnpm josh init.

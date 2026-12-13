@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { repo_discovery } from '#scripts/discovery/repo-discovery'
+import { init_logic } from '#scripts/init/init-logic'
 import { init_logic_workspace } from '#scripts/init/init-logic-workspace'
 import { package_path } from '#scripts/init/init-paths'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
@@ -143,6 +144,17 @@ describe('theme_new.generate — josh init workspace merge', () => {
 			minutes: DEFAULT_RELEASE_AGE_MINUTES,
 			exclusions: ['vite', '@joshuafolkken/kit'],
 		})
+	})
+
+	// The export flow installs kit from a pack under `.kit/`, which a checkpoint must never commit.
+	it('keeps the local kit pack ignored once josh init merges kit’s .gitignore', () => {
+		const written = readFileSync(path.join(GENERATED, GITIGNORE), 'utf8')
+		const merged = init_logic.merge_gitignore(
+			written,
+			readFileSync(package_path('templates/gitignore'), 'utf8'),
+		)
+
+		expect(merged.split('\n')).toContain('.kit/')
 	})
 })
 
