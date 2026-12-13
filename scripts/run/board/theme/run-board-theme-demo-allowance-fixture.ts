@@ -1,4 +1,5 @@
 import { expect } from 'vitest'
+import { run_board_theme_codec_context } from './codec/run-board-theme-codec-context'
 import { run_board_theme_flux_fixture } from './flux/run-board-theme-flux-fixture'
 import { run_board_theme_host_fixture } from './host/run-board-theme-host-fixture'
 import { run_board_theme_host_grid } from './host/run-board-theme-host-grid'
@@ -114,6 +115,17 @@ const FLUX_READOUT_CELLS = FLUX_READOUT_ROWS.flatMap((y) =>
 		x: HOST.layout.px + index,
 	})),
 )
+// codec's small radar inside its frame, where the IDLE cardboard-box skit plays (the player ▣ under
+// the box, the guard walking in; the user's look, 2026-12-13). `run-board-theme-codec-box.test.ts`
+// and `run-board-theme-codec-radar.test.ts` hold what kit draws there.
+const CODEC_RADAR = run_board_theme_codec_context.codec_of(HOST.api).small_radar
+const FRAME_SIDES = 2
+const CODEC_RADAR_CELLS = Array.from({ length: CODEC_RADAR.h - FRAME_SIDES }, (_row, row) =>
+	Array.from({ length: CODEC_RADAR.w - FRAME_SIDES }, (_cell, index) => ({
+		y: CODEC_RADAR.y + 1 + row,
+		x: CODEC_RADAR.x + 1 + index,
+	})),
+).flat()
 // The header rows under the first, where trace's NOTICE rain falls (the demo left them clear).
 const TRACE_HEADER_ROWS = [HEADER_FIRST, HEADER_BELOW]
 
@@ -195,8 +207,14 @@ const ALLOWANCES = {
 	flux: masks_of(cells_changed('ipr', FLUX_READOUT_CELLS), snaps_redrawn('nox')),
 	// codec: the NOTICE, OPENING and ENDING re-timed to the sounds rebuilt from the user's clips, and
 	// the PROGRESS call shutting to a line as it ends (4p150), each held by its own tests
-	// (`run-board-theme-codec-alert.test.ts`, `-opening.test.ts`, `-over.test.ts`, `-talk.test.ts`).
-	codec: masks_of(level_moved(LEVELS.codec), snaps_redrawn('nox'), snaps_named(['4p150'])),
+	// (`run-board-theme-codec-alert.test.ts`, `-opening.test.ts`, `-over.test.ts`, `-talk.test.ts`),
+	// and the IDLE box skit inside the small radar.
+	codec: masks_of(
+		level_moved(LEVELS.codec),
+		snaps_redrawn('nox'),
+		snaps_named(['4p150']),
+		cells_changed('ipr', CODEC_RADAR_CELLS),
+	),
 	// The level's own text, which the opening's digit noise may half cover.
 	nixie: level_moved(/ATTRACTOR FIELD|WORLD LINE/u),
 	// The films' texts, reboot (opening) and shutdown (ending), each part held by its own tests
