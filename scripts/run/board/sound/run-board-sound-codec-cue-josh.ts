@@ -132,26 +132,35 @@ const JOSH: Utterance = {
 	seed: 1984,
 }
 
-const JOSH_CHIP: ReadonlyArray<ChipNote> = [
-	{
-		note: {
-			instrument: {
-				rate: JOSH_RATE,
-				pitch: 330,
-				harmonics: [],
-				wave: () => run_board_sound_formant.spoken(JOSH),
-			},
-			length: SH.to,
-			gain: 1,
-			envelope: [
-				[0, 1],
-				[SH.to, 1],
-			],
-		},
-		blocks: 0,
-	},
-]
+// A cry as a chip note: `utterance` rendered by the formant voice as the instrument's one-shot wave at
+// its own rate (coded as the console's ADPCM by the SPU, `run-board-sound-codec-spu.ts` →
+// `wave_sampled`), `pitch` its held pitch (Hz), played whole at full level.
+function voice_chip(utterance: Utterance, pitch: number): ReadonlyArray<ChipNote> {
+	const length = run_board_sound_formant.length_ms(utterance)
 
-const run_board_sound_codec_cue_josh = { JOSH, JOSH_CHIP }
+	return [
+		{
+			note: {
+				instrument: {
+					rate: utterance.rate,
+					pitch,
+					harmonics: [],
+					wave: () => run_board_sound_formant.spoken(utterance),
+				},
+				length,
+				gain: 1,
+				envelope: [
+					[0, 1],
+					[length, 1],
+				],
+			},
+			blocks: 0,
+		},
+	]
+}
+
+const JOSH_CHIP = voice_chip(JOSH, 330)
+
+const run_board_sound_codec_cue_josh = { JOSH, JOSH_CHIP, JOSH_RATE, NOISE, SH_LEVEL, voice_chip }
 
 export { run_board_sound_codec_cue_josh }

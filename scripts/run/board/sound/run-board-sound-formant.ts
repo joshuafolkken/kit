@@ -211,7 +211,7 @@ function spoken(utterance: Utterance): Samples {
 	return out
 }
 
-const run_board_sound_formant = { spoken }
+const run_board_sound_formant = { length_ms, spoken }
 
 export { run_board_sound_formant }
 export type { Effort, Resonance, Utterance }

@@ -32,8 +32,13 @@ type Knot = readonly [number, number]
 // the title from 74.00 s to 75.80 s (their own beats: `run-board-theme-codec-over-build.ts`, done by
 // `line`), the underline's sweep to 76.00 s, the menu (76.20 s), its first item brightening
 // from 76.80 s to 77.81 s and dimming to the shot (78.59 s), the fade from 78.71 s to black at 80.71 s,
-// the cut at 81.40 s.
+// the cut at 81.40 s. Before them, `lead` ticks of the cry (72.93 s, `run-board-sound-palettes-codec.ts`
+// → `josh_cry`), the picture held as the ending's first frame: the longest of the sound sets' cries
+// (SOUND 3's, `run-board-sound-codec-cue-josh-scream.ts`) and the clip's gap from the cry's end to the
+// whine (73.42 to 73.70 s), rounded up to whole ticks; every sound set waits as long, so the picture is
+// the same on each.
 const MG_OVER = {
+	lead: 38,
 	dark: 4,
 	drawn: 6,
 	line: 42,
@@ -190,14 +195,24 @@ function is_over_moving(state: ThemeState): boolean {
 	)
 }
 
+// The ending as the scene counts it: its tick and time from the whine, after the cry's lead; held at the
+// scene's first moment through the lead.
+function scene_state(state: ThemeState): ThemeState {
+	return {
+		...state,
+		tick: Math.max(0, state.tick - MG_OVER.lead),
+		time: Math.max(0, state.time - MG_OVER.lead),
+	}
+}
+
 function over_of(codec: Codec): ThemePart {
 	return {
-		ticks: MG_OVER.ticks,
-		note: 'link lost: lines fly in and build a hollow, slanted, deep LINK LOST, CALLBACK lights, a shot, the picture fades to black',
+		ticks: MG_OVER.ticks + MG_OVER.lead,
+		note: 'link lost: the cry, then lines fly in and build a hollow, slanted, deep LINK LOST, CALLBACK lights, a shot, the picture fades to black',
 		draw: (grid, _tick, state) => {
-			over_draw(codec, grid, state)
+			over_draw(codec, grid, scene_state(state))
 		},
-		moving: is_over_moving,
+		moving: (state) => is_over_moving(scene_state(state)),
 	}
 }
 

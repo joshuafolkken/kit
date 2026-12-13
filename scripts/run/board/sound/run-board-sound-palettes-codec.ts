@@ -1,4 +1,5 @@
 import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
+import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_codec_prelude } from '#scripts/run/board/theme/codec/run-board-theme-codec-prelude'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec } from './run-board-sound-codec'
@@ -24,7 +25,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
-// main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
+// main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 72.93 s): the cry, then its whine (syYug2rV1qQ 1.07 s) as the
 // flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s). IDLE stays
 // silent.
 
@@ -51,6 +52,7 @@ function spu(name: SpuCue, peak: number): Sound {
 
 const { NOTICE_END, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
+const { MG_OVER } = run_board_theme_codec_over
 // The theme's NOTICE peak, its prelude before the ALERT counted in (`run-board-theme-codec-prelude.ts`).
 const { PEAK, STING_FROM, WHINE_FROM } = run_board_theme_codec_prelude
 
@@ -112,7 +114,7 @@ const BLACKOUT_PEAK = 0.11
 // the mean of the alert's two gameplay uploads (JjPpX1g1juo 4.6 dB under the tone, NnLBZFgFhZY 1.8 dB
 // over it); the alert's loudest window sits 10.8 dB under its peak, the tone's 3 dB.
 const PO_PEAK = 0.11
-// SOUND 2's cry 5 dB over the shot by each one's loudest short window, as the clip has it (4 to 6 dB
+// The cry, every sound set's, 5 dB over the shot by each one's loudest short window, as the clip has it (4 to 6 dB
 // over the shot, 7.5 dB over the whine).
 const JOSH_PEAK = 0.27
 // The NOTICE's close, the radar clearing, at the parts' level, under the alert's.
@@ -190,21 +192,35 @@ function over_whine(variant: string): Sound {
 	return in_room(dry, OVER_WHINE_PEAK)
 }
 
-// SOUND 2's cry, "Josh!" (`run-board-sound-codec-cue-josh.ts`), in the game over's room as the whine's,
-// the clip's ringing tail after the voice.
-function josh_cry(): Sound {
-	return in_room(spu('JOSH', JOSH_PEAK), JOSH_PEAK)
+// The game over's cry of each sound variant, one voice per set (the user, 2026-12-13): SOUND 1 "Josh!"
+// (`run-board-sound-codec-cue-josh.ts`), SOUND 2 a panicked, stammered "Jo— Josh!"
+// (`run-board-sound-codec-cue-josh-panic.ts`), SOUND 3 a long scream
+// (`run-board-sound-codec-cue-josh-scream.ts`).
+const CRIES: Readonly<Record<string, SpuCue>> = {
+	[FIRST_VARIANT]: 'JOSH',
+	[SECOND_VARIANT]: 'JOSH_PANIC',
+	[THIRD_VARIANT]: 'JOSH_SCREAM',
 }
 
-// The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine (of sound variant
-// `variant`) as the flare comes in, the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s).
+// The cry of sound variant `variant` on the SPU, in the game over's room as the whine's, the clip's
+// ringing tail after the voice.
+function josh_cry(variant: string): Sound {
+	return in_room(spu(CRIES[variant] ?? 'JOSH', JOSH_PEAK), JOSH_PEAK)
+}
+
+// The ENDING, the game over (l-IY1zkMbXM): the cry of sound variant `variant` as it starts (72.93 s);
+// after the theme's lead (`run-board-theme-codec-over.ts` → `MG_OVER.lead`), the whine (of `variant`)
+// as the flare comes in (73.70 s), the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s).
 // Their levels keep the scene's, each measured above the music just before it: the whine 4.0 dB and the
 // call 10.8 dB under the shot.
 function over_cues(variant: string): Array<Cue> {
+	const lead_ms = MG_OVER.lead * TICK_MS
+
 	return [
-		{ at_ms: 0, sound: over_whine(variant) },
-		{ at_ms: OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
-		{ at_ms: OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
+		{ at_ms: 0, sound: josh_cry(variant) },
+		{ at_ms: lead_ms, sound: over_whine(variant) },
+		{ at_ms: lead_ms + OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
+		{ at_ms: lead_ms + OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
 	]
 }
 
@@ -320,15 +336,15 @@ function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 }
 
 // The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
-// NOTICE's alert named ALERT as the user names it, the typing's tick of sound variant `variant`; the
-// NOTICE's blackout and the alert's whine on SOUND 2 alone.
+// NOTICE's alert named ALERT as the user names it, the typing's tick and the game over's cry of sound
+// variant `variant`; the NOTICE's blackout and the alert's whine on SOUND 2 alone.
 function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	const is_second = variant === SECOND_VARIANT
 
 	return [
 		['BLACKOUT', () => (is_second ? spu('BLACKOUT', BLACKOUT_PEAK) : SILENT)],
 		['ALERT_WHINE', () => (is_second ? spu('ALERT_WHINE', ALERT_WHINE_PEAK) : SILENT)],
-		['JOSH', () => (is_second ? josh_cry() : SILENT)],
+		['JOSH', () => josh_cry(variant)],
 		['PO', () => (is_second ? spu('PO', PO_PEAK) : SILENT)],
 		['RADAR_CLEAR', () => spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)],
 		['ALERT', () => spu('ALERT', NOTICE_PEAK)],
