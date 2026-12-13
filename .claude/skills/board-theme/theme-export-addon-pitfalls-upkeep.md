@@ -26,3 +26,6 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   → kit hid its own through `.git/info/exclude`, which no kit command writes, and neither kit's
   common `.gitignore` template nor the theme's had the line → `pnpm josh sync` merges `.claude/worktrees/` into `.gitignore`.
   Prevented by: kit's `templates/gitignore` (`josh init` / `josh sync`), step 4.
+- Pre-push `josh pre-push-unit` failed 10 suites under `.claude/worktrees/agent-*/` with the test
+  script fixed → josh launches vitest itself, whose defaults (no vitest config) collect `.claude/`.
+  Prevented by: `scripts/test/test-unit-guard.ts` (`WORKTREE_EXCLUDE_ARGUMENTS`).
