@@ -42,7 +42,7 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 // and the alert with its clip's grit (ALERT_GRIT_CHIP). The NOTICE's blackout and the alert's whine
 // (BLACKOUT_CHIP, ALERT_WHINE_CHIP) and the blackout's tone (PO_CHIP) are SOUND 2's alone, not yet
 // heard by the user. The game over's cry, one voice per sound set (`run-board-sound-palettes-codec.ts`
-// → `josh_cry`): SOUND 1's JOSH_CHIP, SOUND 2's panicked JOSH_PANIC_CHIP, SOUND 3's long scream
+// → `josh_cry`): SOUND 1's JOSH_CHIP, SOUND 2's short urgent JOSH_PANIC_CHIP, SOUND 3's long held
 // JOSH_SCREAM_CHIP, not yet heard by the user. The main menu's flutter and putting an item down
 // (QB3_CHIP, DROP_CHIP), their measured sounds as they were (`measured_chips`), in the sound demo alone
 // (the user, 2026-12-13), not yet heard by the user on the SPU.

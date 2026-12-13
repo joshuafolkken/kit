@@ -1,5 +1,4 @@
 import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
-import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_codec_prelude } from '#scripts/run/board/theme/codec/run-board-theme-codec-prelude'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec } from './run-board-sound-codec'
@@ -25,9 +24,9 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
-// main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 72.93 s): the cry, then its whine (syYug2rV1qQ 1.07 s) as the
-// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s). IDLE stays
-// silent.
+// main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
+// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s), the cry in among
+// them where the game puts its caller's cry (`OVER_CRY_MS`). IDLE stays silent.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
@@ -52,7 +51,6 @@ function spu(name: SpuCue, peak: number): Sound {
 
 const { NOTICE_END, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
-const { MG_OVER } = run_board_theme_codec_over
 // The theme's NOTICE peak, its prelude before the ALERT counted in (`run-board-theme-codec-prelude.ts`).
 const { PEAK, STING_FROM, WHINE_FROM } = run_board_theme_codec_prelude
 
@@ -197,9 +195,9 @@ function over_whine(variant: string): Sound {
 }
 
 // The game over's cry of each sound variant, one voice per set (the user, 2026-12-13): SOUND 1 "Josh!"
-// (`run-board-sound-codec-cue-josh.ts`), SOUND 2 a panicked, stammered "Jo— Josh!"
-// (`run-board-sound-codec-cue-josh-panic.ts`), SOUND 3 a long scream
-// (`run-board-sound-codec-cue-josh-scream.ts`).
+// (`run-board-sound-codec-cue-josh.ts`), SOUND 2 its short urgent call
+// (`run-board-sound-codec-cue-josh-panic.ts`), SOUND 3 its long held call
+// (`run-board-sound-codec-cue-josh-scream.ts`), both SOUND 1's voice on the game over's own cries.
 const CRIES: Readonly<Record<string, SpuCue>> = {
 	[FIRST_VARIANT]: 'JOSH',
 	[SECOND_VARIANT]: 'JOSH_PANIC',
@@ -212,19 +210,26 @@ function josh_cry(variant: string): Sound {
 	return in_room(spu(CRIES[variant] ?? 'JOSH', JOSH_PEAK), JOSH_PEAK)
 }
 
-// The ENDING, the game over (l-IY1zkMbXM): the cry of sound variant `variant` as it starts (72.93 s);
-// after the theme's lead (`run-board-theme-codec-over.ts` → `MG_OVER.lead`), the whine (of `variant`)
-// as the flare comes in (73.70 s), the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s).
-// Their levels keep the scene's, each measured above the music just before it: the whine 4.0 dB and the
-// call 10.8 dB under the shot.
-function over_cues(variant: string): Array<Cue> {
-	const lead_ms = MG_OVER.lead * TICK_MS
+// Each sound variant's cry, from the whine, where its pattern in the game over puts the caller's cry:
+// SOUND 1 the single late call (bagPyvhg21c 25.47 s, its whine at 18.5 s), in the fade; SOUND 2 the short
+// urgent call between the call and the shot, SOUND 3 the long call after the shot (AdAHlyDIV2Y 2.47 s
+// and 3.35 s, its whine before the clip, set by its underline's sweep).
+const OVER_CRY_MS: Readonly<Record<string, number>> = {
+	[FIRST_VARIANT]: 6970,
+	[SECOND_VARIANT]: 4270,
+	[THIRD_VARIANT]: 5150,
+}
 
+// The ENDING, the game over (l-IY1zkMbXM): the whine (of `variant`) as the flare comes in (73.70 s), the
+// call coming in as CALLBACK lights (77.06 s), the shot (78.58 s), and the cry of `variant` in among
+// them (`OVER_CRY_MS`). Their levels keep the scene's, each measured above the music just before it: the
+// whine 4.0 dB and the call 10.8 dB under the shot.
+function over_cues(variant: string): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: josh_cry(variant) },
-		{ at_ms: lead_ms, sound: over_whine(variant) },
-		{ at_ms: lead_ms + OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
-		{ at_ms: lead_ms + OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
+		{ at_ms: 0, sound: over_whine(variant) },
+		{ at_ms: OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
+		{ at_ms: OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
+		{ at_ms: OVER_CRY_MS[variant] ?? OVER_CRY_MS[FIRST_VARIANT] ?? 0, sound: josh_cry(variant) },
 	]
 }
 
