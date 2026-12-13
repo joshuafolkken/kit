@@ -16,6 +16,7 @@ import { claude_plugin_config } from '#scripts/init/claude-plugin-config'
 import { PACKAGE_DIR, package_path } from '#scripts/init/init-paths'
 import { package_manifest } from '#scripts/lib/package-manifest'
 import { package_with_version_schema } from '#scripts/lib/schemas'
+import { theme_kit_range } from './theme-kit-range'
 
 // `theme:new <name>`: a new theme add-on repository, `josh-theme-<name>`, written beside the project's
 // main checkout — the place `run:board` looks for one (`run-board-theme-addon-find.ts`). Its files come
@@ -45,13 +46,7 @@ const ARGV_OFFSET = 2
 const OWNER_FALLBACK = 'OWNER'
 const USAGE = 'usage: josh theme:new <name> [--scope <@scope>] [--kit <spec | tarball | directory>]'
 
-// The range a theme made against this kit accepts: this minor and every later release, open-ended across
-// majors.
-function kit_range(version: string): string {
-	const [, major = '1', minor = '0'] = /^(\d+)\.(\d+)/u.exec(version) ?? []
-
-	return `>=${major}.${minor}.0`
-}
+const { kit_range } = theme_kit_range
 
 function is_tarball(spec: string): boolean {
 	return spec.endsWith(TARBALL_SUFFIX) && existsSync(spec) && statSync(spec).isFile()

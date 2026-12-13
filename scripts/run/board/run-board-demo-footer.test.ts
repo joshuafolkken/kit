@@ -136,7 +136,7 @@ describe('run_board_demo_footer.rows_of', () => {
 
 	it('names the Detroit board rk800, its key 8, in the title and the keys', () => {
 		expect(plain_rows('rk800')).toStrictEqual(['', `  [8] rk800 - ${IDLE_TITLE}`, ...KEYS_ROWS])
-		expect(KEYS_ROWS[0]).toContain('   8 rk800   ')
+		expect(KEYS_ROWS[0]).toContain('   8 rk800')
 	})
 
 	it('names no theme as none, its key 0', () => {

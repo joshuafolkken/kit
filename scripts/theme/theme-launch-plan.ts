@@ -1,5 +1,5 @@
 import semver from 'semver'
-import { theme_new } from './theme-new'
+import { theme_kit_range } from './theme-kit-range'
 
 // What `josh theme:launch` has left to do in a theme add-on repository, from what it read there. Every
 // step is planned only while it is not done yet, so a run that stopped (a failed test, a declined
@@ -122,7 +122,7 @@ function is_kit_released(installed: string | undefined, latest: string | undefin
 }
 
 function kit_target(latest: string): string {
-	return theme_new.kit_range(latest)
+	return theme_kit_range.kit_range(latest)
 }
 
 function release_count(times: Readonly<Record<string, string>> | undefined): number {
