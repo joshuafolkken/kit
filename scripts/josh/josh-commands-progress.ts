@@ -89,7 +89,11 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					arguments: 'neon --kit ../kit-packs/kit.tgz',
-					note: 'installs kit from a local tarball or directory instead of the registry',
+					note: 'installs kit from a local tarball (copied into `.kit/`) or directory instead of the registry',
+				},
+				{
+					arguments: 'neon --scope @joshuafolkken',
+					note: 'names the package `@joshuafolkken/josh-theme-neon`',
 				},
 			],
 		},

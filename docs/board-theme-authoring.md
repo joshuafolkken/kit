@@ -4,29 +4,30 @@ For anyone writing a `run:board` theme outside kit, third parties included. Inst
 
 ## Start from the template
 
-`pnpm josh theme:new <name>`, run in a project that uses kit, writes `josh-theme-<name>` beside the project's main checkout: the package below, a theme that draws its name on the level line, both tests and a `README.md`. `--kit <spec>` installs kit from a local tarball or directory instead of the registry. Then:
+`pnpm josh theme:new <name>`, run in a project that uses kit, writes `josh-theme-<name>` beside the project's main checkout: the package below, a theme that draws its name on the level line, both tests and a `README.md`. `--scope <@scope>` names the package `@scope/josh-theme-<name>`. `--kit <spec>` installs kit from a local tarball (copied into the repository's gitignored `.kit/`) or directory instead of the registry. Then, the line `theme:new` prints:
 
 ```sh
-cd ../josh-theme-<name>
-pnpm install
-pnpm build
-pnpm test
-pnpm josh run:board --theme <name>
+cd ../josh-theme-<name> && pnpm install && pnpm josh start --yes --github --public --profile full
 ```
 
-The repository enables the `josh-theme` Claude Code plugin (`.claude/settings.json`), which carries the authoring skill.
+`josh start` adds kit's full tooling (`josh init`: lint, git hooks, CI), makes the first commit and creates the public GitHub repository. Then `pnpm build`, `pnpm test` and `pnpm josh run:board --theme <name>`.
 
-Optional: `pnpm josh init` then `pnpm josh sync` in the repository add kit's full tooling (lint, git hooks, CI). Run both before the first push: `init` writes no `.github/` until the repository has a GitHub `origin`; `sync` writes it anyway.
+The repository enables the `josh-theme` Claude Code plugin (`.claude/settings.json`), which carries the authoring skill.
 
 ## Publish to npm
 
 The template's `package.json` carries `repository.url` (`git+https://github.com/<owner>/josh-theme-<name>.git`, the owner read from the project's `origin`) and a `prepack` that builds, so `pnpm pack` and `pnpm publish` ship `dist`. npm's trusted publishing needs `repository.url` to match the GitHub repository exactly.
 
-1. Name: our themes use `@joshuafolkken/josh-theme-<name>` (change `name` in `package.json`); `josh sync` hands `publish.yml` only to a `@joshuafolkken/` package already in the registry. Third parties may keep the unscoped name, but get no `publish.yml`.
-2. First release by hand (trusted publishing needs the package to exist): `command pnpm login` in the theme repository (safe-chain's `pnpm` shell wrapper keeps the web login from finishing: `ERR_PNPM_WEBAUTH_TIMEOUT`), then `pnpm build && pnpm publish --access public`. Publish opens a browser 2FA step too: press ENTER, approve in the browser.
-3. `publish.yml` comes only now, the rest of `.github/` having come with the `sync` before the first push: run `pnpm josh sync`, open its PR and merge it.
-4. On npmjs.com, set the Trusted Publisher: Organization or user `joshuafolkken`, Repository `josh-theme-<name>`, Workflow filename `publish.yml`, Environment empty. Enable "npm publish" under Allowed actions (settings made after 2026-09-03 default to stage publish only). No dist-tag is needed.
-5. Within 2 days (a new setting expires unless a CI publish succeeds by then), run `pnpm josh release`. The merged sync PR is an unreleased change, so it bumps the version and publishes. Every later release is the same command; do not bump the version by hand.
+Name: our themes use `@joshuafolkken/josh-theme-<name>` (`theme:new --scope @joshuafolkken`); `josh sync` hands `publish.yml` only to a `@joshuafolkken/` package already in the registry. Third parties may keep the unscoped name, but get no `publish.yml`.
+
+Then, at the repository root, `pnpm josh theme:launch` (`--dry-run` lists the steps left), and answer the browser approvals it opens. A run that stops resumes at the first step not done when run again. Its steps, each only while not done yet (the manual route, should a step fail):
+
+1. Fast-forward `main` to `wip/<name>`; a kit devDependency installed from `.kit/` → `pnpm add -D --save-peer '@joshuafolkken/kit@>=1.<minor>.0'` (the registry's latest minor), build, test and commit. Every commit goes straight to `main`.
+2. `pnpm login` (spawned as the binary: safe-chain's `pnpm` shell function keeps the web login from finishing, `ERR_PNPM_WEBAUTH_TIMEOUT`; by hand, `command pnpm login`), the GitHub repository when there is none, push, labels.
+3. The first release by hand (trusted publishing needs the package to exist): `pnpm publish --access public`, which opens a browser 2FA step too: press ENTER, approve in the browser.
+4. `pnpm josh sync` for `publish.yml` (and `.github/`), committed and pushed; then Dependabot security updates (vulnerability alerts first) and auto-merge enabled.
+5. The Trusted Publisher, by `npm trust github <package> --repo <owner>/josh-theme-<name> --file publish.yml --allow-publish` after `npm login` (npm keeps its own login). By hand, on npmjs.com: Organization or user `joshuafolkken`, Repository `josh-theme-<name>`, Workflow filename `publish.yml`, Environment empty, and "npm publish" enabled under Allowed actions (settings made after 2026-09-03 default to stage publish only). No dist-tag is needed.
+6. `pnpm josh release` within 2 days (a new setting expires unless a CI publish succeeds by then); the sync commit is an unreleased change, so it bumps the version and publishes. Every later release is the same command; do not bump the version by hand.
 
 `josh release` always goes through the `production` branch (`production.yml` merges the tag; `docs/josh-commands-automation.md` → release flow): keep it in the theme repository.
 

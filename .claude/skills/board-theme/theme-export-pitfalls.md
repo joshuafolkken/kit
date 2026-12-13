@@ -15,7 +15,8 @@ that now prevents it. A new failure → add an entry here and fix that step in t
 - `pnpm pack` prints "failed to write to stdout: Resource temporarily unavailable (os error 35)" →
   a stdout write error after the tgz is written → check it with `tar -tzf`. Prevented by: B.
 - The add-on's kit dependency vanishes → the tgz lived in a kit worktree that was cleaned → copy the
-  packs into the add-on's `.kit/` (gitignored). Prevented by: add-on session, prompt 1.
+  packs into the add-on's `.kit/` (gitignored). Prevented by: add-on session, step 1 (`theme:new
+  --kit <tgz>` copies the pack there).
 - The kit session sent the user `/plugin` commands → it read an agent list taken before the restart
   as one taken after → ask whether a relayed result came from a fresh session. Prevented by:
   add-on session, "The kit session".

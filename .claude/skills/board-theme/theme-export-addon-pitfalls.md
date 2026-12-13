@@ -1,33 +1,36 @@
 # Add-on session pitfalls
 
 Read when a step of [the add-on session](theme-export-addon.md) fails; the kit session's:
-[pitfalls](theme-export-pitfalls.md); step 4 and an older repository:
+[pitfalls](theme-export-pitfalls.md); `theme:launch` and an older repository:
 [upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md). Each entry: symptom → cause → fix, and the
 step that now prevents it. A new failure → add an entry here and fix that step in the same work.
 
 ## Add-on session
 
 - The package is named `josh-theme-<name>` and has no lint setup → `theme:new` emits the unscoped
-  name → set `@joshuafolkken/josh-theme-<name>`; `pnpm josh init`. Prevented by: prompt 1.
+  name → set `@joshuafolkken/josh-theme-<name>`; `pnpm josh init`. Prevented by: step 1
+  (`theme:new --scope`, `josh start`).
 - `git add` / `git commit` and direct edits refused; a producer worktree cannot start → after
   `josh init`, `.claude/settings.json` denies them and the PreToolUse hook refuses edits; the fresh
-  repository has no commit → the user makes the first commit by hand. Prevented by: step 2.
+  repository has no commit → make the first commit outside the session. Prevented by: step 1
+  (`josh start` commits).
 - Only built-in agent types listed; the session substituted `general-purpose` reading producer.md →
   kit's agents come from the `kit@kit` plugin, loaded only at session start, and `josh init` wrote
   it mid-session → restart the session; `/agents` lists `kit:producer`. Do not run `/plugin
   marketplace …` / `/plugin install` (the global `kit` marketplace entry pointing at another
-  add-on's `node_modules` was a red herring). Prevented by: step 2.
+  add-on's `node_modules` was a red herring). Prevented by: steps 1–2 (`josh init` runs in the
+  setup line, before the session opens).
 - Replies come in English → no CLAUDE.md there yet → start every prompt with `Reply to me in
   Japanese. Code, commands and identifiers stay as they are.` Prevented by: every prompt.
 - `pnpm install`, `git checkout -b` refused although the prompt's second line declared no-filing →
   the hook did not accept the declaration after the English first line (cause not investigated);
   sent as a message of its own it is accepted → send 「このセッションは起票しない」 alone before
-  each prompt. Prevented by: steps 1 and 2.
+  each prompt. Prevented by: step 2.
 - A producer's install refused: "Grant missing: the person's own prompt before this producer's
   dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded" → a
   restart (to load kit's agents) or resume ends the declaration, and the pasted prompt lacked
   「起票せずに」 → send 「このセッションは起票せずに」 alone after every restart or resume; every
-  prompt ends with a 「起票せずに」 line. Prevented by: steps 1–3, prompts 1–3.
+  prompt ends with a 「起票せずに」 line. Prevented by: steps 2–3, prompts 2–3.
 - Stopped on "Grant missing", the user sent 「このセッションは起票せずに」 alone, then a prompt; two
   producers ran and stopping one was refused without the user's order → the session resumes its
   pending step on the declaration alone, so the prompt dispatched a second → send only the
@@ -88,4 +91,7 @@ step that now prevents it. A new failure → add an entry here and fix that step
 ## D: first publish
 
 - `pnpm login` ends in `ERR_PNPM_WEBAUTH_TIMEOUT` after the browser's "Authentication Successful" →
-  `command pnpm login` (`docs/board-theme-authoring.md` → "Publish to npm" step 2).
+  safe-chain's `pnpm` shell function → `command pnpm login`. Prevented by: `theme:launch` (spawns the
+  `pnpm` binary).
+- `npm whoami` answers E401 with pnpm logged in → npm keeps its own login. Prevented by:
+  `theme:launch` (its trust step logs npm in).

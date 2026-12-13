@@ -4,6 +4,9 @@ Read when a theme built into kit moves to its own add-on package (ghost first, t
 rest of epic #9654). The steps run in this order; B runs before kit's release in C, because an
 export found missing after the release costs another kit release.
 
+An export minimizes the user's operations: a step a command can do goes into one (`theme:new`,
+`josh start`, `theme:launch`), and what is left for the user is batched into one command or line.
+
 ## 0. Investigate
 
 - List every import from the theme's files to a kit module outside its folder that
@@ -54,7 +57,7 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
 ### Replay hash
 
 The add-on's baseline (prompt 3, "Aliases", quotes it with `<ticks>`) and each recheck (before C,
-step 4), quoted verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
+before D), quoted verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
 
 ```sh
 pnpm josh board:replay --theme <name> --seed 1 --ticks <TICKS[name]> --columns 200 --rows 50 --at 1700000000000 --mute
@@ -69,12 +72,9 @@ Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and r
 
 ## D. Publish the add-on (the user)
 
-- Before publishing, hand the add-on session [step 4](theme-export-addon.md) filled with C's version.
-- Then, at the add-on root, `git switch main && git merge --ff-only wip/<name>` before the first
-  publish.
-- Create the GitHub repository, then the first publish by hand, `pnpm josh sync` for `publish.yml`,
-  the Trusted Publisher, and `pnpm josh release` within 2 days:
-  [authoring](../../../docs/board-theme-authoring.md) → "Publish to npm".
+- At the add-on root, `pnpm josh theme:launch`, and answer the browser approvals it opens. It
+  resumes at the first step not done; its steps: [authoring](../../../docs/board-theme-authoring.md)
+  → "Publish to npm"; a failure: [upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md).
 
 ## E. Remove the built-in from kit
 
