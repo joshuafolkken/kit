@@ -91,8 +91,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound-fit.md', bytes: 16_384 },
 	// The pre-hand-back checklist and the report table split out of theme-sound-check.md (2026-12-10).
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound-report.md', bytes: 8192 },
-	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
-	{ path: '.claude-theme/skills/board-theme-author/theme-sound.md', bytes: 12_288 },
+	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06),
+	// the 12288 one with the voice-masking rule (2026-12-13).
+	{ path: '.claude-theme/skills/board-theme-author/theme-sound.md', bytes: 16_384 },
 	// Exporting a theme to an add-on repository (2026-12-13).
 	{ path: '.claude/skills/board-theme/theme-export.md', bytes: 4096 },
 	// The add-on session's steps and prompts, split out of theme-export.md B (2026-12-13).
