@@ -80,18 +80,27 @@ function picked_box(codec: Codec, paint: Paint, age: number): void {
 // The item pickup label (R4I0l4o65JQ 2136.3–2140.0 s, confirmed on frames): a white "COM/BULLET X 12"
 // line at the screen's left edge and the item's name in red above the item, both shown whole at once
 // with no blink, the name a film frame after the line — the same tick here. The name outlasts the
-// line: RATION, then FULL; the board knows no lane limit, so the name holds all of it. Colours
-// measured on frames. Here the line is the lane count and the name the new lane's number, on the free
-// row over the boxes, the name centred over PICKED UP.
+// line: RATION, then FULL. Colours measured on frames. Here the line is the lane count and the name
+// the new lane's number, on the free row over the boxes, the name centred over PICKED UP; the line
+// reads LANES FULL once the lanes holding a place reach the run's lane limit (`layout.lane_room`), the
+// count where no limit was read.
 const PICKUP = { y: 1, line_x: 1, line_ticks: 63, name_ticks: 73, half: 2 }
 const PICKUP_STYLE = { name: `${fg('255;68;46')}${BOLD}`, line: `${fg('220;225;224')}${BOLD}` }
 
+function pickup_line(codec: Codec): string {
+	const { lane_room, lane_rows } = codec.layout
+
+	if (lane_room !== undefined && lane_room.occupied >= lane_room.limit) return 'LANES FULL'
+
+	return `LANES X ${String(lane_rows.length)}`
+}
+
 function pickup_label(codec: Codec, paint: Paint, age: number): void {
-	const { new_lane, area_top, lane_rows } = codec.layout
+	const { new_lane, area_top } = codec.layout
 	const y = area_top + PICKUP.y
 	const name = issue_cite.plain_for('terminal', new_lane)
 	const name_x = PICKED_BOX.x + Math.floor((PICKED_BOX.w - name.length) / PICKUP.half)
-	const line = `LANES X ${String(lane_rows.length)}`
+	const line = pickup_line(codec)
 
 	if (age < PICKUP.line_ticks) put(paint.grid, { y, x: PICKUP.line_x }, line, PICKUP_STYLE.line)
 	if (age < PICKUP.name_ticks) put(paint.grid, { y, x: name_x }, name, PICKUP_STYLE.name)

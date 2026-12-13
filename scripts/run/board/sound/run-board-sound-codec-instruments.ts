@@ -44,8 +44,9 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 // heard by the user. The game over's cry, one voice per sound set (`run-board-sound-palettes-codec.ts`
 // → `josh_cry`): SOUND 1's JOSH_CHIP, SOUND 2's short urgent JOSH_PANIC_CHIP, SOUND 3's long held
 // JOSH_SCREAM_CHIP, not yet heard by the user. The main menu's flutter and putting an item down
-// (QB3_CHIP, DROP_CHIP), their measured sounds as they were (`measured_chips`), in the sound demo alone
-// (the user, 2026-12-13), not yet heard by the user on the SPU.
+// (QB3_CHIP, DROP_CHIP), their measured sounds as they were (`measured_chips`), in the sound demo, the
+// DROP also at the OPENING's start on SOUND 2 and SOUND 3 (the user, 2026-12-13), not yet heard by the
+// user on the SPU.
 const CHIPS = {
 	OVER_WHINE_DRY: run_board_sound_codec_cue_over_whine_dry.OVER_DRY_CHIP,
 	WHINE: run_board_sound_codec_cue_whine.OPENING_WHINE_CHIP,

@@ -13,8 +13,8 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 const { measured_chips } = run_board_sound_codec_instruments_common
 
 // Putting an item down: a low 30-350 Hz rumble, then a rising run of the harmonics of about 494 Hz
-// (989 to 3955 Hz) with its echoes (GtivnpsI3R8 1.26-2.34 s). Not fitted further: a sound demo sound
-// alone, no event plays it (the user, 2026-12-13).
+// (989 to 3955 Hz) with its echoes (GtivnpsI3R8 1.26-2.34 s). Not fitted further: the sound demo plays it,
+// and the OPENING on SOUND 2 and SOUND 3 as it starts (the user, 2026-12-13).
 const DROP: Measured = {
 	lines: [
 		{
