@@ -15,8 +15,8 @@ import type { ThemeFactory } from '#scripts/run/board/theme/host/run-board-theme
 import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
 
 // The one public entry a theme add-on imports kit by (API v1 candidate): the add-on contract's types and
-// the stateless helpers a theme draws and sounds with — each a pure function or a constant, holding no
-// state of its own. Only what a shipped add-on uses is here; a helper joins when an add-on needs it.
+// the stateless helpers a theme draws and sounds with — each a constant, or a function whose result depends
+// only on its arguments and which holds no observable state (some keep an internal bounded cache). Only what a shipped add-on uses is here; a helper joins when an add-on needs it.
 
 // An add-on's sound, as data: its palette, and the sounds a letter and a line's end type with. Kit
 // writes their WAVs (`run-board-theme-addons.ts`); the add-on writes nothing.
@@ -102,7 +102,7 @@ const run_board_theme_addon_api = {
 	put_level,
 	restyle,
 	set_cell,
-	// A theme color role's style.
+	// A theme color role's style. Pass `colors` as an immutable value: the cache keys on its identity.
 	role_style: run_board_theme_host_frame.role_style,
 	// Panes, rings, glints and shares drawn without a demo.
 	BLANK,
