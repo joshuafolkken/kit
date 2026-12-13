@@ -27,8 +27,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
-// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s), then the two
-// cries where the game puts its caller's (`OVER_CRIES`). IDLE stays silent.
+// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s), and the two
+// cries where the game's caller speaks (`OVER_CRIES`). IDLE stays silent.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
@@ -206,17 +206,17 @@ function josh_cry(name: SpuCue): Sound {
 }
 
 // The game over's two cries, every sound set's (the user, 2026-12-13): the short urgent first (JOSH_1)
-// and the long held second (JOSH_2), each from the whine where the game puts its own, its voice's onset
-// on the original's (bagPyvhg21c, one take: the whine at 144.99 s, the first cry's voice at 150.19 s,
-// the second's at 151.40 s), less the cry's /dʒ/ before its voice (`run-board-sound-codec-cue-josh.ts`
-// → `ONSET.voice`).
+// and the long held second (JOSH_2), each from the whine where the original's caller speaks, its voice's
+// onset on the caller's first and second words (bagPyvhg21c, one take: the whine at 144.99 s, the first
+// word at 148.74 s, the second at 150.19 s), less the cry's /dʒ/ before its voice
+// (`run-board-sound-codec-cue-josh.ts` → `ONSET.voice`).
 const OVER_CRIES: ReadonlyArray<readonly [SpuCue, number]> = [
-	['JOSH_1', 5130],
-	['JOSH_2', 6350],
+	['JOSH_1', 3690],
+	['JOSH_2', 5130],
 ]
 
 // The ENDING, the game over (l-IY1zkMbXM): the whine (of `variant`) as the flare comes in (73.70 s), the
-// call coming in as CALLBACK lights (77.06 s), the shot (78.58 s), and the two cries after them
+// call coming in as CALLBACK lights (77.06 s), the shot (78.58 s), and the two cries around it
 // (`OVER_CRIES`). Their levels keep the scene's, each measured above the music just before it: the
 // whine 4.0 dB and the call 10.8 dB under the shot.
 function over_cues(variant: string): Array<Cue> {
