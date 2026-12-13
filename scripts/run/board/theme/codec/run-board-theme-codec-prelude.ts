@@ -2,38 +2,36 @@ import { run_board_theme_host_fonts } from '#scripts/run/board/theme/host/run-bo
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type { Grid, ThemeState } from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import type { Mark } from './run-board-theme-codec-context'
 
-// The codec NOTICE's prelude, before its ALERT: the TV blacks out, silent, with a name in its top right
-// corner, first large, then small; then a "!" alone pops up beside the notice and tints pink, the
-// ALERT's own start. The blackout is Psycho Mantis's own (METAL GEAR SOLID, youtube EJoH7x13YZE,
-// measured frame by frame: the hard cut to black at 7.20 s, the name large at once, right-aligned at
-// the top right, until 9.69 s; a hard cut, no shrinking, to the same name small and letter-spaced, its
-// top on the same line, until 17.43 s). The large form is our own three-row block letters. Held 1.25 s
-// large and 0.75 s small here, not the original's 2.49 s and 7.74 s; the "!" follows the small name at
-// once, the original's white frame left out (the user, 2026-12-13: no wait after the small name). The
-// "!" is a guard's (youtube JjPpX1g1juo 75.53 s: white for its first 0.70 s, pink from 76.23 s with
-// the alert's sting from 76.28 s, the sting over at 76.93 s, the whine's first key at 76.94 s and the
-// radar's ALERT at 76.97 s).
+// The codec NOTICE's prelude, before its ALERT: the TV blacks out with a name in its top right corner,
+// first large, then small; then, as the name goes, the alert's sting with a big pink "!" in the middle
+// of the board, until the ALERT starts. The blackout is Psycho Mantis's own (METAL GEAR SOLID, youtube
+// EJoH7x13YZE, measured frame by frame: the hard cut to black at 7.20 s, the name large at once,
+// right-aligned at the top right, until 9.69 s; a hard cut, no shrinking, to the same name small and
+// letter-spaced, its top on the same line, until 17.43 s). The large form is our own three-row block
+// letters. Held 1.25 s large and 0.75 s small here, not the original's 2.49 s and 7.74 s. The "!" is a
+// guard's (youtube JjPpX1g1juo 75.53 s: pink from 76.23 s with the alert's sting from 76.28 s, the
+// radar's ALERT at 76.97 s); it comes as the small name goes, with no wait (the user, 2026-12-13: its
+// white first beat left out), and stands big in the middle of the board (the user, 2026-12-13: the
+// sting had no picture of its own).
 
 const { banner } = run_board_theme_host_fonts
 const { BOLD, bg, fg, put, repeated } = run_board_theme_host_grid
 const { NOTICE_END, PEAK_TICKS } = run_board_theme_host_state
 
-// The prelude's beats, in ticks from the notice's start: black with the name large, then small, the
-// "!" white, pink.
+// The prelude's beats, in ticks from the notice's start: black with the name large, then small, then
+// the big "!" with the sting.
 const NAME_LARGE = 25
 const NAME_SMALL = 15
 const BLACK = NAME_LARGE + NAME_SMALL
-const MARK_WHITE = 14
 const MARK_PINK = 15
-const PRELUDE = BLACK + MARK_WHITE + MARK_PINK
+const PRELUDE = BLACK + MARK_PINK
 // The NOTICE builds the prelude longer before it peaks, and lasts that much longer; ALERT, EVASION
 // and CAUTION keep their own lengths.
 const PEAK = PEAK_TICKS + PRELUDE
 const LASTS = PEAK + NOTICE_END
-// The alert's moments in ticks from the notice's start, the original's order: its sting as the "!"
-// turns pink, STING_LEAD ticks before the ALERT; the sting's length rounded up to whole ticks (the
+// The alert's moments in ticks from the notice's start, the original's order: its sting as the big "!"
+// shows, STING_LEAD ticks before the ALERT; the sting's length rounded up to whole ticks (the
 // ALERT chip, `run-board-sound-codec-cue-alert.ts`); the whine right after it, on SOUND 2; the notice's text
 // typing from the whine, on every sound mode, so the picture is the same with or without the whine.
 // The single source of these moments: the palette lays its sounds on them
@@ -61,8 +59,21 @@ const NAME = {
 	small: { text: SMALL_TEXT, width: SMALL_TEXT.length, color: '0;161;0', side: 0.027 },
 	top: 0.04,
 }
-const SCREEN = { black: '0;0;0', white: '255;255;255' }
-const BANG = { white: SCREEN.white, pink: '255;190;215' }
+const SCREEN = { black: '0;0;0' }
+// The big "!": its height `rows` of the board's rows (at least `least`), its bar `width` of that in
+// columns (at least `least_width`; a cell twice as tall as wide), its dot as tall as half the bar is
+// wide, so it reads square, half that over it as the gap; pink as the guard's mark.
+const BANG = { color: '255;190;215', rows: 0.6, least: 5, width: 0.45, least_width: 2 }
+const HALF = 0.5
+
+interface Bang {
+	x: number
+	y: number
+	width: number
+	bar: number
+	gap: number
+	dot: number
+}
 
 // The notice as the ALERT counts it: its age and its build from the ALERT's start, after the prelude.
 function alert_state(state: ThemeState): ThemeState {
@@ -103,20 +114,51 @@ function blackout(grid: Grid, age: number): void {
 	else banner(grid, { ...at, w: look.width }, look.text, style)
 }
 
-// The "!" alone where the ALERT's own mark blinks next, white as it pops up, then pink.
-function bang(grid: Grid, state: ThemeState, look: Mark): void {
-	const color = state.notice.age < BLACK + MARK_WHITE ? BANG.white : BANG.pink
+// The big "!" on a board `rows` tall and `columns` wide, by BANG's rule, centred on it.
+function bang_of(rows: number, columns: number): Bang {
+	const height = Math.max(BANG.least, Math.round(rows * BANG.rows))
+	const width = Math.max(BANG.least_width, Math.round(height * BANG.width))
+	const dot = Math.max(1, Math.round(width * HALF))
+	const gap = Math.max(1, Math.round(dot * HALF))
 
-	put(grid, { y: state.notice.span.y, x: look.x }, ` ${look.glyph} `, `${fg(color)}${BOLD}`)
+	return {
+		x: Math.floor((columns - width) * HALF),
+		y: Math.floor((rows - height) * HALF),
+		width,
+		bar: height - dot - gap,
+		gap,
+		dot,
+	}
 }
 
-// The prelude over the board at `state`, the notice's own: the blackout, then the "!".
-function prelude(grid: Grid, state: ThemeState, look: Mark): void {
+// `count` rows from `top` filled `width` cells wide from `x` in `style`.
+function filled(
+	grid: Grid,
+	area: { x: number; top: number; width: number; count: number },
+	style: string,
+): void {
+	const cells = repeated(' ', area.width)
+
+	for (let y = area.top; y < area.top + area.count; y++) put(grid, { y, x: area.x }, cells, style)
+}
+
+// The big pink "!" over the board in block cells, centred on the whole board.
+function bang(grid: Grid): void {
+	const look = bang_of(grid.length, grid[0]?.length ?? 0)
+	const style = bg(BANG.color)
+	const { x, width } = look
+
+	filled(grid, { x, top: look.y, width, count: look.bar }, style)
+	filled(grid, { x, top: look.y + look.bar + look.gap, width, count: look.dot }, style)
+}
+
+// The prelude over the board at `state`, the notice's own: the blackout, then the big "!".
+function prelude(grid: Grid, state: ThemeState): void {
 	if (!is_prelude(state)) return
 	const { age } = state.notice
 
 	if (age < BLACK) blackout(grid, age)
-	else bang(grid, state, look)
+	else bang(grid)
 }
 
 const run_board_theme_codec_prelude = {
@@ -127,6 +169,7 @@ const run_board_theme_codec_prelude = {
 	TYPED_FROM,
 	WHINE_FROM,
 	alert_state,
+	bang_of,
 	is_prelude,
 	prelude,
 }

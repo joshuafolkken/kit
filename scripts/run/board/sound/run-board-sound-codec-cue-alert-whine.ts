@@ -6,7 +6,7 @@ import type { Knot } from './run-board-sound-trace'
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- an instrument is its numbers */
 
-const { skirted } = run_board_sound_codec_instruments_common
+const { hiss_note, skirted } = run_board_sound_codec_instruments_common
 
 // The alert's whine right after its sting, three keys under the alert music (Metal Gear Solid,
 // JjPpX1g1juo 76.94-78.35 s, its keys at 76.94, 77.35 and 77.84 s; NnLBZFgFhZY 32.81 s holds the same
@@ -14,9 +14,11 @@ const { skirted } = run_board_sound_codec_instruments_common
 // own start (KEYS: `from` Hz over `glide` ms to `to` Hz), then holds to `hold_end` swelling by
 // `swell_from`; the first two let go at once, the last over its short tail (LAST_TAIL). Its lines
 // measured on the holds: h2 -6.3 dB, h3 -6.9 dB. Rough as the clip's lines are: each line keeps its
-// level and gains a skirt (WHINE_ROUGH) one and two loop cycles off it, 14 and 18 dB under it, as the
-// clip's 60 and 150 Hz either side of the line sit (the plain chip's 23 and 37 dB). One looped sample
-// keyed three times (WHINE_LOOP: 42 cycles of 2646 Hz at 44.1 kHz, its loop 63 Hz).
+// level and gains a skirt (WHINE_ROUGH) one and two loop cycles off it, 14 and 16 dB under it, the
+// render's sidebands at the clip's 60 and 150 Hz either side of the line (the plain chip's 23 and
+// 37 dB; the outer ones raised to the clip's on the user's ear, 2026-12-13: a little noisier), and a
+// noise floor under the lines (WHINE_FLOOR). One looped sample keyed three times (WHINE_LOOP: 42 cycles
+// of 2646 Hz at 44.1 kHz, its loop 63 Hz).
 const WHINE_LOOP = 25
 const WHINE_PITCH = 2646
 const LOOP_HZ = 63
@@ -46,8 +48,18 @@ const WHINE_ROUGH = {
 	keep: 1,
 	skirt: [
 		[LOOP_HZ, 0.2],
-		[LOOP_HZ + LOOP_HZ, 0.125],
+		[LOOP_HZ + LOOP_HZ, 0.165],
 	],
+} as const
+
+// The floor under the lines: flat noise from 2.4 to 10.2 kHz, steep at both edges, as the clip's floor
+// between the lines on the holds (NnLBZFgFhZY 33.45-34.40 s: flat 2.4-10.2 kHz, 20 dB under the line in
+// a 40 Hz band; under it the alert music fills 3-7 kHz alike, the floor 7-10 dB over the music's above
+// 7.5 kHz). Here 8 dB under the clip's floor, a moderate step past the lines alone (the user,
+// 2026-12-13: a little noisier), each key's own on that key's envelope.
+const WHINE_FLOOR = {
+	spectrum: [[2400, 10_200, 0]],
+	gain: 4,
 } as const
 
 // A key's envelope: up at once, on through the glide, swelling over the hold, then let go — at once
@@ -92,7 +104,20 @@ function whine_key(key: Key, index: number): ChipNote {
 	}
 }
 
-const ALERT_WHINE_CHIP: ReadonlyArray<ChipNote> = KEYS.map((key, index) => whine_key(key, index))
+// A key's floor: one-shot ADPCM noise on the key's own envelope, from `at`.
+function whine_floor(key: Key, index: number): ChipNote {
+	const envelope = whine_envelope(key, index === KEYS.length - 1)
+
+	return {
+		note: { ...hiss_note(WHINE_FLOOR.spectrum, envelope, key.at), gain: WHINE_FLOOR.gain },
+		blocks: 0,
+	}
+}
+
+const ALERT_WHINE_CHIP: ReadonlyArray<ChipNote> = KEYS.flatMap((key, index) => [
+	whine_key(key, index),
+	whine_floor(key, index),
+])
 
 const run_board_sound_codec_cue_alert_whine = { ALERT_WHINE_CHIP }
 

@@ -10,6 +10,7 @@ import { run_board_sound_codec_cue_countdown } from './run-board-sound-codec-cue
 import { run_board_sound_codec_cue_hiss } from './run-board-sound-codec-cue-hiss'
 import { run_board_sound_codec_cue_josh } from './run-board-sound-codec-cue-josh'
 import { run_board_sound_codec_cue_over_whine_dry } from './run-board-sound-codec-cue-over-whine-dry'
+import { run_board_sound_codec_cue_po } from './run-board-sound-codec-cue-po'
 import { run_board_sound_codec_cue_qb5 } from './run-board-sound-codec-cue-qb5'
 import { run_board_sound_codec_cue_radar_clear } from './run-board-sound-codec-cue-radar-clear'
 import { run_board_sound_codec_cue_select } from './run-board-sound-codec-cue-select'
@@ -35,8 +36,8 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 // CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP), the progress's end with its
 // whine as a harmonic tone (CLOSE_CLEAR_CHIP), the select in the clean rips' coding (SELECT_RIP_CHIP)
 // and the alert with its clip's grit (ALERT_GRIT_CHIP). The NOTICE's blackout and the alert's whine
-// (BLACKOUT_CHIP, ALERT_WHINE_CHIP) and the game over's cry (JOSH_CHIP) are SOUND 2's alone, not yet
-// heard by the user.
+// (BLACKOUT_CHIP, ALERT_WHINE_CHIP), the game over's cry (JOSH_CHIP) and the blackout's tone (PO_CHIP)
+// are SOUND 2's alone, not yet heard by the user.
 const CHIPS = {
 	OVER_WHINE_DRY: run_board_sound_codec_cue_over_whine_dry.OVER_DRY_CHIP,
 	WHINE: run_board_sound_codec_cue_whine.OPENING_WHINE_CHIP,
@@ -54,6 +55,7 @@ const CHIPS = {
 	BLACKOUT: run_board_sound_codec_cue_blackout.BLACKOUT_CHIP,
 	ALERT_WHINE: run_board_sound_codec_cue_alert_whine.ALERT_WHINE_CHIP,
 	JOSH: run_board_sound_codec_cue_josh.JOSH_CHIP,
+	PO: run_board_sound_codec_cue_po.PO_CHIP,
 } satisfies Readonly<Record<string, ReadonlyArray<ChipNote>>>
 
 // A cue played on the SPU, by name.

@@ -102,11 +102,16 @@ const BEAT_MS = 1000
 // (`run-board-sound-score.ts` → `AFTER_PEAK_MS`).
 const NOTICE_MS = (PEAK + NOTICE_END - 1) * TICK_MS
 // SOUND 2's alert whine 8.5 dB under the alert as the clip has it (NnLBZFgFhZY), by each one's loudest
-// short window.
-const ALERT_WHINE_PEAK = 0.083
+// short window, its floor counted in.
+const ALERT_WHINE_PEAK = 0.079
 // The blackout at half the alert's peak, in the sound demo alone (the clip's own tail sits 27 dB under
-// its alert, too low to hear on a quiet board): the NOTICE's black is silent (the user, 2026-12-13).
+// its alert, too low to hear on a quiet board): the NOTICE's black holds the blackout's tone alone.
 const BLACKOUT_PEAK = 0.11
+// SOUND 2's blackout tone (the user, 2026-12-13: its "pō" as the black comes in, the one sound under the
+// name) 1.4 dB over the alert by each one's loudest short window, as its clip (EJoH7x13YZE) stands over
+// the mean of the alert's two gameplay uploads (JjPpX1g1juo 4.6 dB under the tone, NnLBZFgFhZY 1.8 dB
+// over it); the alert's loudest window sits 10.8 dB under its peak, the tone's 3 dB.
+const PO_PEAK = 0.11
 // SOUND 2's cry 5 dB over the shot by each one's loudest short window, as the clip has it (4 to 6 dB
 // over the shot, 7.5 dB over the whine).
 const JOSH_PEAK = 0.27
@@ -222,15 +227,19 @@ function countdown_cues(after_ms: number): Array<Cue> {
 	}))
 }
 
-// The alert's sting as the prelude's "!" turns pink, and on SOUND 2 (`variant`) its whine right after
-// it, as the ALERT starts, on the theme's moments (`run-board-theme-codec-prelude.ts` → `STING_FROM`,
-// `WHINE_FROM`).
+// The alert's sting as the small name goes and the big pink "!" shows, and on SOUND 2 (`variant`) the
+// blackout's tone as the black comes in and the alert's whine right after the sting, as the ALERT
+// starts, on the theme's moments (`run-board-theme-codec-prelude.ts` → `STING_FROM`, `WHINE_FROM`).
 function alert_cues(variant: string): Array<Cue> {
 	const alert = { at_ms: STING_FROM * TICK_MS, sound: spu('ALERT', NOTICE_PEAK) }
 
 	if (variant !== SECOND_VARIANT) return [alert]
 
-	return [alert, { at_ms: WHINE_FROM * TICK_MS, sound: spu('ALERT_WHINE', ALERT_WHINE_PEAK) }]
+	return [
+		{ at_ms: 0, sound: spu('PO', PO_PEAK) },
+		alert,
+		{ at_ms: WHINE_FROM * TICK_MS, sound: spu('ALERT_WHINE', ALERT_WHINE_PEAK) },
+	]
 }
 
 // The NOTICE's cues: the alert's (`alert_cues`), the countdown from their end to the last trace bar,
@@ -320,6 +329,7 @@ function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 		['BLACKOUT', () => (is_second ? spu('BLACKOUT', BLACKOUT_PEAK) : SILENT)],
 		['ALERT_WHINE', () => (is_second ? spu('ALERT_WHINE', ALERT_WHINE_PEAK) : SILENT)],
 		['JOSH', () => (is_second ? josh_cry() : SILENT)],
+		['PO', () => (is_second ? spu('PO', PO_PEAK) : SILENT)],
 		['RADAR_CLEAR', () => spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)],
 		['ALERT', () => spu('ALERT', NOTICE_PEAK)],
 		['TICK', () => run_board_sound_codec.tick_sound(variant)],

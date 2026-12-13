@@ -137,7 +137,7 @@ function theme(api: ThemeApi): ThemeModule {
 		ending: over_of(codec),
 		draw: (grid, state, tick) => {
 			metal_gear(codec, { grid, s: alert_state(state), tick })
-			prelude(grid, state, codec.alert_mark)
+			prelude(grid, state)
 		},
 		playing: is_playing,
 		moving: (state) => is_moving(codec, state),
