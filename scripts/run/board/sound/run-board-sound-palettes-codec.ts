@@ -14,7 +14,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 // The codec board's palette: every sound rebuilt from the user's clips (`run-board-sound-codec-*.ts`),
 // each laid on the moment its picture draws, the times read from the theme's own time lines.
-// The OPENING, on SOUND 2 and SOUND 3 the DROP on black before the card, then the user's call scene
+// The OPENING, on SOUND 2 and SOUND 3 the DROP as the card fades in, then the user's call scene
 // (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
 // flashes, the static as the frame opens and the codec closes to a line, and right after it the
@@ -142,13 +142,16 @@ const RADAR_CLEAR_MS = 1040
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
-// right after the static. Each counts from the card, the scene's start.
-function scene_cues(): Array<Cue> {
+// right after the static. On SOUND 2 and SOUND 3 (`variant`) the DROP first, as the card fades in (the
+// user, 2026-12-13); SOUND 1 without it.
+function opening_cues(variant: string): Array<Cue> {
 	const select = spu('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
+	const drops = variant === FIRST_VARIANT ? [] : [{ at_ms: 0, sound: spu('DROP', DROP_PEAK) }]
 
 	return [
+		...drops,
 		{ at_ms: MG_OPEN.call * TICK_MS, sound: spu('CONFIRM_ON', CONFIRM_PEAK) },
 		...selects,
 		{ at_ms: confirm.at_ms, sound: spu('CONFIRM', CONFIRM_PEAK) },
@@ -156,16 +159,6 @@ function scene_cues(): Array<Cue> {
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: spu('HISS', HISS_PEAK) },
 		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: spu('WHINE', WHINE_PEAK) },
 	]
-}
-
-// The OPENING of sound variant `variant`: on SOUND 2 and SOUND 3 the DROP as it starts, on black (the
-// user, 2026-12-13); after the theme's lead (`run-board-theme-codec-opening.ts` → `MG_OPEN.lead`), the
-// scene's cues. SOUND 1 waits the lead in silence, its cues as they were.
-function opening_cues(variant: string): Array<Cue> {
-	const lead_ms = MG_OPEN.lead * TICK_MS
-	const scene = scene_cues().map((cue) => ({ ...cue, at_ms: lead_ms + cue.at_ms }))
-
-	return variant === FIRST_VARIANT ? scene : [{ at_ms: 0, sound: spu('DROP', DROP_PEAK) }, ...scene]
 }
 
 // `dry` through the SPU's reverb in the game over's room (`run-board-sound-codec-spu-reverb.ts`), in
