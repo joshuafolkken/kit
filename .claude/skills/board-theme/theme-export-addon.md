@@ -45,8 +45,12 @@ needs a first commit.
    `git add -A && git commit -m "Initial commit from josh theme:new <name> and josh init"`.
 2. Quit the session; open a new one in `~/Development/josh-theme-<name>`; `/agents` lists
    `kit:producer` (missing → restart again).
-3. A restart or resume ends the no-filing declaration: after every one, send
-   「このセッションは起票せずに」 as a message of its own before pasting the next prompt. Then prompt 2:
+3. A restart or resume ends the no-filing declaration. The session stopped waiting only for it
+   (e.g. "Grant missing") → send 「このセッションは起票せずに」 alone and nothing more: it resumes the
+   pending step, and a prompt after it dispatches a second producer. No step pending after a restart
+   or resume → send it alone, then the prompt. Otherwise paste the prompt alone: each ends with
+   「起票せずに」. Two producers running → let the first finish (stopping one needs the user's order;
+   a restart loses its progress). Then prompt 2:
 
 ```text
 Reply to me in Japanese. Code, commands and identifiers stay as they are.
@@ -86,7 +90,7 @@ cd ~/Development/josh-theme-<name> && cp <remove pack> .kit/<remove pack file na
 
 The trailing detach frees `wip/<name>`: a branch left checked out there cannot be moved by a producer.
 
-Then send 「このセッションは起票せずに」 as a message of its own, then prompt 3:
+Then prompt 3 (a restart or resume before it → 2.3 first):
 
 ```text
 Reply to me in Japanese. Code, commands and identifiers stay as they are.

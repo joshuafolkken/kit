@@ -50,6 +50,11 @@ entry here and fix that step in the same work.
   restart (to load kit's agents) or resume ends the declaration, and the pasted prompt lacked
   「起票せずに」 → send 「このセッションは起票せずに」 alone after every restart or resume; every
   prompt ends with a 「起票せずに」 line. Prevented by: steps 1–3, prompts 1–3.
+- Stopped on "Grant missing", the user sent 「このセッションは起票せずに」 alone, then a prompt; two
+  producers ran and stopping one was refused without the user's order → the session resumes its
+  pending step on the declaration alone, so the prompt dispatched a second → send only the
+  declaration when the session waits for it; two running → let the first finish. Prevented by:
+  step 2.3.
 - The session does not know the earlier prompts → a restarted session starts empty → every prompt
   is self-contained (goal, state, paths, steps). Prevented by: prompts 2 and 3.
 - A producer's work is gone → it stopped without a `WIP checkpoint:` and its worktree was removed →
@@ -74,11 +79,10 @@ entry here and fix that step in the same work.
   the lockfile names but it lacks. Prevented by: step 3, prompts 2 and 3.
 - No producer can move `wip/<name>` after the swap → the swap line left it checked out in that
   worktree → the line ends with `git switch --detach`. Prevented by: step 3.
-- A producer reported "Unknown command: git:checkpoint" and "Unknown command: tree:status" (the
-  hook text names `tree:status`) and asked the user to move branches by hand → the root's kit
-  (1.4010.0) and both packs register both, and `tree:status` runs at the root; a fresh worktree has
-  no node_modules, so josh run before its install resolves a different (older) josh, likely the
-  global one on PATH (probable, unconfirmed) → install first: copy `.kit/`, frozen install,
+- A producer reported "Unknown command: git:checkpoint" / "… tree:status" (named by the hook text)
+  and asked the user to move branches by hand → the root's kit (1.4010.0) and both packs register
+  both, and `tree:status` runs at the root; a fresh worktree has no node_modules, so josh run before
+  its install resolves an older josh, probably the global one on PATH (unconfirmed) → install first: copy `.kit/`, frozen install,
   `git:checkpoint <name> "start"`, install again if the lockfile changed; never `git checkout` /
   `git switch` (a refused git write). Prevented by: prompts 2 and 3.
 - Kit's `run:board` warns "skipped theme add-on @joshuafolkken/josh-theme-<name>: it cannot be
