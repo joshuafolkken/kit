@@ -418,6 +418,14 @@ async function oldest_merge_ms(range: string): Promise<number | undefined> {
 	return seconds > 0 ? seconds * MS_PER_SECOND : undefined
 }
 
+// Whether this clone is shallow (a CI checkout with `fetch-depth` other than 0): its first-parent log
+// ends at the shallow boundary rather than at the repository's first commit.
+async function is_shallow(): Promise<boolean> {
+	const output = await git_spawn.read(['rev-parse', '--is-shallow-repository'])
+
+	return output.trim() === 'true'
+}
+
 const git_command = {
 	GIT_DIRECTORY_ARGUMENTS,
 	branch,
@@ -451,6 +459,7 @@ const git_command = {
 	show_file,
 	count_merges,
 	oldest_merge_ms,
+	is_shallow,
 	merge_count_arguments,
 	is_upstream_not_set_error,
 }

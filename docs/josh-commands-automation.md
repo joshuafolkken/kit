@@ -1454,7 +1454,7 @@ pnpm josh theme:new neon --scope @joshuafolkken       # names the package `@josh
 
 <!-- usage: theme:launch -->
 
-Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and the first release, resuming where a run stopped.
+Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and, once a pull request has merged into main, the first release, resuming where a run stopped.
 
 ```bash
 pnpm josh theme:launch             # run from the add-on’s root; answer the browser approvals it opens

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { start_exec } from '#scripts/init/start-exec'
 import { execaSync } from 'execa'
@@ -28,6 +29,7 @@ const STATE: LaunchState = {
 	has_publish_workflow: false,
 	has_trusted_publisher: false,
 	release_count: 0,
+	has_main_merge: false,
 }
 
 const CONTEXT: LaunchContext = { root: ROOT, state: STATE, slug: 'someone/josh-theme-sample' }
@@ -109,5 +111,24 @@ describe('theme_launch_steps.run_steps — npm trust fails', () => {
 			/Publisher: GitHub Actions\n {2}Organization or user: someone\n {2}Repository: josh-theme-sample\n {2}Workflow filename: publish\.yml\n {2}Environment name: empty\n[\s\S]*"npm publish" checked[\s\S]*Set up connection[\s\S]*pnpm josh theme:launch/u,
 		)
 		expect(start_exec.run_local).not.toHaveBeenCalled()
+	})
+
+	it('stops before any npm call when package.json names no GitHub repository', () => {
+		expect(() => theme_launch_steps.run_steps(['trust'], { ...CONTEXT, slug: undefined })).toThrow(
+			/no GitHub repository\.url, which npm trust needs/u,
+		)
+		expect(execaSync).not.toHaveBeenCalled()
+	})
+})
+
+describe('theme_launch_steps.npm_outside_project', () => {
+	it('removes its empty directory after the npm call', () => {
+		vi.mocked(execaSync).mockReturnValueOnce(npm_result(0))
+
+		theme_launch_steps.npm_outside_project(['whoami'], false)
+		const directory = vi.mocked(execaSync).mock.calls.at(-1)?.[2]?.cwd
+
+		expect(typeof directory).toBe('string')
+		expect(existsSync(String(directory))).toBe(false)
 	})
 })

@@ -40,6 +40,17 @@ function is_pnpm_logged_in(root: string): boolean {
 	return execaSync('pnpm', ['whoami'], { cwd: root, reject: false }).exitCode === 0
 }
 
+// Any pull request merged into main's own line, the thing `josh release` counts
+// (`theme-launch-plan.ts` → `needs_release`).
+function has_main_merge(root: string): boolean {
+	const count = start_exec.git_read(
+		['rev-list', '--count', '--merges', '--first-parent', MAIN],
+		root,
+	)
+
+	return Number(count) > 0
+}
+
 function has_unmerged_wip(theme: string, root: string): boolean {
 	const branch = `wip/${theme}`
 
@@ -100,6 +111,7 @@ function read_state(manifest: Manifest, theme: string, root: string): LaunchStat
 		is_logged_in: is_pnpm_logged_in(root),
 		has_origin: git_spawn_sync.origin_url(root) !== undefined,
 		has_publish_workflow: existsSync(path.join(root, npm_publish_files.PUBLISH_WORKFLOW)),
+		has_main_merge: has_main_merge(root),
 		...publish_state(manifest.name),
 	}
 }

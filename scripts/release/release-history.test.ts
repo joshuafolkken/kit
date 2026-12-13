@@ -18,6 +18,7 @@ function reader_for(input: {
 	manifests: Map<string, string>
 	merges?: number
 	oldest_merge_ms?: () => Promise<number | undefined>
+	is_shallow?: boolean
 }): HistoryReader {
 	return {
 		log_first_parent: async () => input.shas,
@@ -30,6 +31,7 @@ function reader_for(input: {
 		},
 		count_merges: async () => input.merges ?? 0,
 		oldest_merge_ms: input.oldest_merge_ms ?? (async () => OLDEST_MS),
+		is_shallow: async () => input.is_shallow ?? false,
 	}
 }
 
@@ -124,6 +126,35 @@ describe('release_history.read_base — a fresh repository', () => {
 		})
 
 		expect(await release_history.read_base(reader)).toBeUndefined()
+	})
+})
+
+// In a shallow clone the log ends at the boundary, which is not where the version began.
+describe('release_history.read_base — a shallow clone', () => {
+	it('refuses a shallow clone whose log ran out before a version change', async () => {
+		const reader = reader_for({
+			shas: ['deps', 'boundary'],
+			manifests: manifests_of([
+				['deps', CURRENT],
+				['boundary', CURRENT],
+			]),
+			is_shallow: true,
+		})
+
+		await expect(release_history.read_base(reader)).rejects.toThrow(/git fetch --unshallow/u)
+	})
+
+	it('keeps a version change found inside a shallow clone', async () => {
+		const reader = reader_for({
+			shas: ['c2', 'c1'],
+			manifests: manifests_of([
+				['c2', CURRENT],
+				['c1', PREVIOUS],
+			]),
+			is_shallow: true,
+		})
+
+		expect(await release_history.read_base(reader)).toBe('c2')
 	})
 })
 

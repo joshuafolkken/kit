@@ -33,6 +33,7 @@ interface LaunchState {
 	has_publish_workflow: boolean
 	has_trusted_publisher: boolean
 	release_count: number
+	has_main_merge: boolean
 }
 
 type Check = (state: LaunchState) => string | undefined
@@ -66,6 +67,13 @@ function needs_login(state: LaunchState): boolean {
 	return !state.is_logged_in && !state.is_published
 }
 
+// `josh release` counts the pull requests main merged since the version last changed, and every
+// launch commit lands on main directly: with no merge on main it releases nothing and exits 0, so the
+// step waits for the first merged pull request rather than running on every pass.
+function needs_release(state: LaunchState): boolean {
+	return state.release_count < RELEASED_VERSION_COUNT && state.has_main_merge
+}
+
 // `push`, `labels` and `settings` are idempotent writes whose state costs the same request to read, so
 // they run on every pass.
 const NEEDS: Readonly<Record<LaunchStep, (state: LaunchState) => boolean>> = {
@@ -79,7 +87,7 @@ const NEEDS: Readonly<Record<LaunchStep, (state: LaunchState) => boolean>> = {
 	sync: (state) => !state.has_publish_workflow,
 	settings: () => true,
 	trust: (state) => !state.has_trusted_publisher,
-	release: (state) => state.release_count < RELEASED_VERSION_COUNT,
+	release: needs_release,
 }
 
 const STEP_LABELS: Readonly<Record<LaunchStep, string>> = {

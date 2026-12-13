@@ -101,7 +101,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 	'theme:launch': {
 		script: 'scripts/theme/theme-launch.ts',
 		description:
-			'Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and the first release, resuming where a run stopped',
+			'Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and, once a pull request has merged into main, the first release, resuming where a run stopped',
 		category: 'AI tools',
 		reference: ['[--dry-run]', 'automation', ['files', 'git', 'network', 'release']],
 		usage: {

@@ -27,6 +27,7 @@ interface HistoryReader {
 	show_file: (spec: string) => Promise<string>
 	count_merges: (range: string) => Promise<number>
 	oldest_merge_ms: (range: string) => Promise<number | undefined>
+	is_shallow: () => Promise<boolean>
 }
 
 const git_reader: HistoryReader = {
@@ -34,7 +35,11 @@ const git_reader: HistoryReader = {
 	show_file: git_command.show_file,
 	count_merges: git_command.count_merges,
 	oldest_merge_ms: git_command.oldest_merge_ms,
+	is_shallow: git_command.is_shallow,
 }
+
+const SHALLOW_REFUSAL =
+	'This clone is shallow: its history ends before the commit that last changed the version, so the merges since it cannot be counted. Run git fetch --unshallow, then retry.'
 
 // The age is a remark beside the count, never a reason to lose it: a failed read drops only the age.
 async function read_oldest_merge_ms(
@@ -84,18 +89,41 @@ async function read_versioned_commits(
 	)
 }
 
+async function read_oldest_parent_version(
+	reader: HistoryReader,
+	commits: ReadonlyArray<VersionedCommit>,
+): Promise<string | undefined> {
+	const oldest = commits.at(-1)
+
+	return oldest === undefined ? undefined : await read_version_at(reader, `${oldest.sha}^`)
+}
+
+// **Fewer entries than asked for means the log ran out: the oldest is where `package.json` began —
+// unless the clone is shallow.** There the log stops at the shallow boundary, which would become the
+// base and silently under-count every merge before it, so a base only the version's introduction
+// would answer is refused in a shallow clone rather than taken.
+async function read_introduced_base(
+	reader: HistoryReader,
+	commits: ReadonlyArray<VersionedCommit>,
+	oldest_parent_version: string | undefined,
+): Promise<string | undefined> {
+	if (commits.length >= BASE_SEARCH_LIMIT) return undefined
+	if (await reader.is_shallow()) throw new Error(SHALLOW_REFUSAL)
+
+	return release_plan.find_version_base(commits, oldest_parent_version, true)
+}
+
 async function read_base(
 	reader: HistoryReader = git_reader,
 	tip: string = DEFAULT_TIP,
 ): Promise<string | undefined> {
 	const commits = await read_versioned_commits(reader, tip)
-	const oldest = commits.at(-1)
-	const oldest_parent_version =
-		oldest === undefined ? undefined : await read_version_at(reader, `${oldest.sha}^`)
-	// Fewer entries than asked for means the log ran out: the oldest is where `package.json` began.
-	const is_history_complete = commits.length < BASE_SEARCH_LIMIT
+	const oldest_parent_version = await read_oldest_parent_version(reader, commits)
 
-	return release_plan.find_version_base(commits, oldest_parent_version, is_history_complete)
+	return (
+		release_plan.find_version_base(commits, oldest_parent_version) ??
+		(await read_introduced_base(reader, commits, oldest_parent_version))
+	)
 }
 
 // The version `package.json` carries at a git revision. `josh release` reads it from

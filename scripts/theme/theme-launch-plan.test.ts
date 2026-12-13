@@ -25,6 +25,7 @@ const LAUNCHED: LaunchState = {
 	has_publish_workflow: true,
 	has_trusted_publisher: true,
 	release_count: 2,
+	has_main_merge: true,
 }
 
 // A repository fresh from the setup line, before its push to GitHub.
@@ -67,6 +68,14 @@ describe('theme_launch_plan.plan', () => {
 		const steps = theme_launch_plan.plan({ ...published, is_logged_in: false, release_count: 1 })
 
 		expect(steps).toEqual([...ALWAYS, 'trust', 'release'])
+	})
+
+	// `josh release` exits 0 with nothing released while main has no merge, so planning it would
+	// rerun it on every pass.
+	it('waits to release until a pull request has merged into main', () => {
+		const steps = theme_launch_plan.plan({ ...LAUNCHED, release_count: 1, has_main_merge: false })
+
+		expect(steps).toEqual(ALWAYS)
 	})
 })
 
