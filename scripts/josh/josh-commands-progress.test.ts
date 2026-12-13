@@ -14,4 +14,14 @@ describe('PROGRESS_COMMANDS', () => {
 		expect(options).toContain(run_board_theme_aliases.value_text())
 		expect(options).toContain(run_board_theme_aliases.alias_text())
 	})
+
+	// `theme:launch` pushes, creates the GitHub repository and publishes to npm, so a scratch tree
+	// (`review:selfcheck` q10) never runs it as a files-only command.
+	it('declares the git, network and release side effects of `theme:launch`', () => {
+		expect(PROGRESS_COMMANDS['theme:launch']?.reference).toStrictEqual([
+			'[--dry-run]',
+			'automation',
+			['files', 'git', 'network', 'release'],
+		])
+	})
 })
