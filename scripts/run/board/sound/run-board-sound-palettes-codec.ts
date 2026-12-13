@@ -213,7 +213,7 @@ const OVER_JOSH_1_MS = 3690
 // (73.70 s), the call coming in as CALLBACK lights (77.06 s), the shot, and the two cries around it,
 // each where the original's caller speaks (`OVER_JOSH_1_MS`); the shot and JOSH_2 where the variant's
 // ENDING puts them (`run-board-theme-codec-over.ts` → `OVER_SLOTS`, its picture's single source: on
-// SOUND 2 and 3 the shot on CALLBACK's flash, as pressing CONTINUE fires it, the user, 2026-12-13).
+// SOUND 1 and 3 the shot on CALLBACK's flash, as pressing CONTINUE fires it, the user, 2026-12-13).
 // Their levels keep the scene's, each measured above the music just before it: the whine 4.0 dB and
 // the call 10.8 dB under the shot.
 function over_cues(variant: string): Array<Cue> {

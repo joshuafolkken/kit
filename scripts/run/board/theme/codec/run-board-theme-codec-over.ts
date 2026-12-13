@@ -59,31 +59,28 @@ interface OverTimes {
 	josh_2_ms: number
 }
 
-// SOUND 1: the clip's picture (the flash at 78.59 s, the fade from 78.71 s to black at 80.71 s, the cut
-// at 81.40 s), the shot later than the clip's flash, on JOSH_2's closing /ʃ/
+// JOSH_2 in every slot: before the shot, which lands on its closing /ʃ/
 // (`run-board-sound-codec-cue-josh-2.ts` → `HOLD`), the vowel heard whole (the user, 2026-12-13).
-const OVER_FIRST: OverTimes = {
-	bang: 98,
-	fade: 100,
-	black: 140,
-	ticks: 154,
-	shot_ms: 5350,
-	josh_2_ms: 4760,
-}
+const OVER_JOSH_2_MS = 4760
 
-// The ENDING whose picture `picture` puts CALLBACK's light on the shot, with SOUND 1's JOSH_2: pressing
-// CONTINUE (CALLBACK) fires the shot and CALLBACK brightens, so the light belongs on the shot, and the
-// whole fade after it moves later with it (the user, 2026-12-13).
+// The ENDING whose picture `picture` puts CALLBACK's light on the shot: pressing CONTINUE (CALLBACK)
+// fires the shot and CALLBACK brightens, so the light belongs on the shot, and the whole fade after it
+// moves later with it (the user, 2026-12-13).
 function on_shot(picture: Omit<OverTimes, 'josh_2_ms' | 'shot_ms'>): OverTimes {
-	return { ...picture, shot_ms: picture.bang * TICK_MS, josh_2_ms: OVER_FIRST.josh_2_ms }
+	return { ...picture, shot_ms: picture.bang * TICK_MS, josh_2_ms: OVER_JOSH_2_MS }
 }
 
-// Each sound slot's ENDING (`run-board-sound-codec-variant.ts`): SOUND 2 the clip's from the flash on,
-// moved onto SOUND 1's shot, the black held as long (0.7 s); SOUND 3 the same, cut at SOUND 1's length,
-// the black held 0.25 s, for the user to compare the two lengths (2026-12-13).
+// SOUND 1, the approved ENDING (the user, 2026-12-13: SOUND 2's approved, moved into SOUND 1): the
+// clip's picture from the flash on, moved onto the shot, the black held as long as the clip's (0.7 s).
+const OVER_FIRST = on_shot({ bang: 107, fade: 109, black: 149, ticks: 163 })
+
+// Each sound slot's ENDING (`run-board-sound-codec-variant.ts`): SOUND 2 the clip's picture as it is
+// (the flash at 78.59 s, the fade from 78.71 s to black at 80.71 s, the cut at 81.40 s), the shot
+// later than its flash, on SOUND 1's; SOUND 3 SOUND 1's cut 0.45 s sooner, the black held 0.25 s, for
+// the user to compare the two lengths (2026-12-13).
 const OVER_SLOTS: Readonly<Record<string, OverTimes>> = {
 	[FIRST_VARIANT]: OVER_FIRST,
-	[SECOND_VARIANT]: on_shot({ bang: 107, fade: 109, black: 149, ticks: 163 }),
+	[SECOND_VARIANT]: { ...OVER_FIRST, bang: 98, fade: 100, black: 140, ticks: 154 },
 	[THIRD_VARIANT]: on_shot({ bang: 107, fade: 109, black: 149, ticks: 154 }),
 }
 
