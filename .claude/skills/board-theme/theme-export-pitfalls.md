@@ -45,6 +45,11 @@ entry here and fix that step in the same work.
   the hook did not accept the declaration after the English first line (cause not investigated);
   sent as a message of its own it is accepted → send 「このセッションは起票しない」 alone before
   each prompt. Prevented by: steps 1 and 2.
+- A producer's install refused: "Grant missing: the person's own prompt before this producer's
+  dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded" → a
+  restart (to load kit's agents) or resume ends the declaration, and the pasted prompt lacked
+  「起票せずに」 → send 「このセッションは起票せずに」 alone after every restart or resume; every
+  prompt ends with a 「起票せずに」 line. Prevented by: steps 1–3, prompts 1–3.
 - The session does not know the earlier prompts → a restarted session starts empty → every prompt
   is self-contained (goal, state, paths, steps). Prevented by: prompts 2 and 3.
 - A producer's work is gone → it stopped without a `WIP checkpoint:` and its worktree was removed →
@@ -62,11 +67,18 @@ entry here and fix that step in the same work.
 - `pnpm install --frozen-lockfile` fails in a producer's new worktree → `.kit/` is gitignored, so
   the worktree has no packs → each producer first copies the add-on repository's `.kit/` into its
   worktree's `.kit/`, then installs. Prevented by: prompts 2 and 3.
+- After the swap the committed lockfile named `file:.kit/kit-<name>-remove.tgz`, but the repo root's
+  `.kit/` held only the export pack; the file sat in an old producer worktree's `.kit/` (sha512
+  matched) → the swap copied the pack into a worktree's `.kit/` → the swap line copies it into the
+  root's `.kit/` and runs at the root; producers copy from the root `.kit/` only and stop on a pack
+  the lockfile names but it lacks. Prevented by: step 3, prompts 2 and 3.
 - No producer can move `wip/<name>` after the swap → the swap line left it checked out in that
   worktree → the line ends with `git switch --detach`. Prevented by: step 3.
-- A producer reported "Unknown command: git:checkpoint" and asked the user to move branches by
-  hand → the command ships (`scripts/josh/josh-commands-workflow.ts`, in the consumer's dist);
-  probable cause, unconfirmed: run before the worktree's install → copy `.kit/`, frozen install,
+- A producer reported "Unknown command: git:checkpoint" and "Unknown command: tree:status" (the
+  hook text names `tree:status`) and asked the user to move branches by hand → the root's kit
+  (1.4010.0) and both packs register both, and `tree:status` runs at the root; a fresh worktree has
+  no node_modules, so josh run before its install resolves a different (older) josh, likely the
+  global one on PATH (probable, unconfirmed) → install first: copy `.kit/`, frozen install,
   `git:checkpoint <name> "start"`, install again if the lockfile changed; never `git checkout` /
   `git switch` (a refused git write). Prevented by: prompts 2 and 3.
 - Kit's `run:board` warns "skipped theme add-on @joshuafolkken/josh-theme-<name>: it cannot be

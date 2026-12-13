@@ -19,7 +19,7 @@ them over. A failure met here: [pitfalls](theme-export-pitfalls.md).
 ## 1. Setup (the user)
 
 1. Open a Claude session in `~/Development` (`theme:new` refuses a folder that exists).
-2. Send 「このセッションは起票しない」 as a message of its own, then prompt 1:
+2. Send 「このセッションは起票せずに」 as a message of its own, then prompt 1:
 
 ```text
 Reply to me in Japanese. Code, commands and identifiers stay as they are.
@@ -32,6 +32,8 @@ Set up the theme add-on repository ~/Development/josh-theme-<name>, then stop. M
    `file:./.kit/<export pack file name>`.
 4. In ~/Development/josh-theme-<name>: git init, pnpm install, pnpm josh init.
 5. Commit nothing. Report `git status --short` and stop.
+
+起票せずに
 ```
 
 ## 2. First commit and restart (the user)
@@ -43,7 +45,8 @@ needs a first commit.
    `git add -A && git commit -m "Initial commit from josh theme:new <name> and josh init"`.
 2. Quit the session; open a new one in `~/Development/josh-theme-<name>`; `/agents` lists
    `kit:producer` (missing → restart again).
-3. Send 「このセッションは起票しない」 as a message of its own, then prompt 2:
+3. A restart or resume ends the no-filing declaration: after every one, send
+   「このセッションは起票せずに」 as a message of its own before pasting the next prompt. Then prompt 2:
 
 ```text
 Reply to me in Japanese. Code, commands and identifiers stay as they are.
@@ -58,10 +61,14 @@ branch at main, without node_modules; `.kit/` is gitignored. Its order: copy
 ~/Development/josh-theme-<name>/.kit/ (both packs, the golden) into its worktree's .kit/ →
 `pnpm install --frozen-lockfile` → `pnpm josh git:checkpoint <name> "start"` (brings wip/<name>
 in) → `pnpm install --frozen-lockfile` again if the lockfile changed. Never git checkout / switch.
+Copy from that root .kit/ only; it must hold every pack the lockfile names (one missing → report
+its name and stop).
 1. Move in from kit: <files>. Import kit only through @joshuafolkken/kit/theme and /theme/testing.
    Pass role_style an immutable `colors` value (it caches on its identity).
 2. Against the export pack: pnpm build and pnpm test (boundary_suite included) pass.
 3. Leave the kit devDependency as it is. Report each check with its output line, and stop.
+
+起票せずに
 ```
 
 ## 3. Swap to the remove pack (the user)
@@ -70,15 +77,16 @@ Once, by hand, after prompt 2's checks pass and their `WIP checkpoint:` is commi
 kit's release (theme export C), which the add-on's peer minimum targets, so the build and tests must
 pass on it; the remove pack has the same `./theme` exports. A producer cannot swap: its only install
 is `pnpm install --frozen-lockfile` (`scripts/hooks/implementation-authority.ts`). The kit session
-fills in one line and hands it over:
+fills in one line and hands it over. It runs at the add-on repo root and first copies the pack into
+the root's `.kit/`, which producers copy from; never a worktree's `.kit/`:
 
 ```text
-cd <add-on worktree holding wip/<name> or the add-on repo> && git switch wip/<name> && cp <remove pack> .kit/<remove pack file name> && pnpm add -D file:./.kit/<remove pack file name> && git commit -am "WIP checkpoint: point kit devDependency at <remove pack file name>" && git switch --detach
+cd ~/Development/josh-theme-<name> && cp <remove pack> .kit/<remove pack file name> && git switch wip/<name> && pnpm add -D file:./.kit/<remove pack file name> && git commit -am "WIP checkpoint: point kit devDependency at <remove pack file name>" && git switch --detach
 ```
 
 The trailing detach frees `wip/<name>`: a branch left checked out there cannot be moved by a producer.
 
-Then send 「このセッションは起票しない」 as a message of its own, then prompt 3:
+Then send 「このセッションは起票せずに」 as a message of its own, then prompt 3:
 
 ```text
 Reply to me in Japanese. Code, commands and identifiers stay as they are.
@@ -91,7 +99,8 @@ the built-in's golden replay. Work through one kit:producer agent on wip/<name>,
 `.kit/` is gitignored. Its order: copy ~/Development/josh-theme-<name>/.kit/ into its worktree's
 .kit/ → `pnpm install --frozen-lockfile` → `pnpm josh git:checkpoint <name> "start"` (brings
 wip/<name> in) → `pnpm install --frozen-lockfile` again if the lockfile changed → pnpm build.
-Never git checkout / switch. Leave the kit devDependency as it is. Checks:
+Copy from that root .kit/ only; it must hold every pack the lockfile names (one missing → report
+its name and stop). Never git checkout / switch. Leave the kit devDependency as it is. Checks:
 - pnpm josh board:replay <replay args> > .kit/replay.jsonl, and compare it with
   `gunzip -c .kit/<name>.jsonl.gz` by cmp. A difference → do not loosen the check; report the
   first differing line (kit renames an add-on's palette to <name>-<digest>).
@@ -100,6 +109,8 @@ Never git checkout / switch. Leave the kit devDependency as it is. Checks:
 - A scratch script deep-equals the add-on's def row and sound palette with kit's <sound>,
   ignoring only the palette-name rewrite.
 Report each check with its output line.
+
+起票せずに
 ```
 
 ## While it runs
