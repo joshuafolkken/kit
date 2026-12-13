@@ -72,6 +72,10 @@ pnpm() { [ "$1" = josh ] && { command pnpm "$@"; return; }; wrapSafeChainCommand
 
 `pnpm install`, `pnpm add` and every other subcommand still go through safe-chain.
 
+## Release-Age Window Exception for Theme Add-ons
+
+A theme add-on repository created by `josh theme:new` lists `'@joshuafolkken/kit'` beside `vite` under `minimumReleaseAgeExclude` in its `pnpm-workspace.yaml` ([template](https://github.com/joshuafolkken/kit/blob/main/templates/theme/pnpm-workspace.yaml.template)); `josh sync` mirrors the list into `.aikido`, so safe-chain's age filter skips kit there too. kit is first-party, released by the same owner just before the add-on switches to it, so waiting out the 3-day `minimumReleaseAge` adds no verification. The exclusion matches the package name only: kit's own dependencies still wait out the window. A hijacked kit publish is guarded on the publishing side (2FA, provenance), not by the window. A project set up by `josh init` excludes only `vite`.
+
 ## Secrets
 
 kit never stores a secret in a file it ships or commits. The ones it uses:
