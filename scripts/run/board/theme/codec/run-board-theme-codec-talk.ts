@@ -1,11 +1,13 @@
 import { run_board_theme_host_fonts } from '#scripts/run/board/theme/host/run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
+import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import type { Channel, Grid, Point } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { run_board_theme_codec_call } from './run-board-theme-codec-call'
 import type { Codec, Paint } from './run-board-theme-codec-context'
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 import { run_board_theme_codec_face_cells } from './run-board-theme-codec-face-cells'
 import { run_board_theme_codec_face_fit, type FaceLook } from './run-board-theme-codec-face-fit'
+import { run_board_theme_codec_face_shapes, type Mouth } from './run-board-theme-codec-face-shapes'
 import { run_board_theme_codec_unit } from './run-board-theme-codec-unit'
 
 // The codec theme's call (joshuafolkken/kit#8917), ported from the confirmed theme demo's
@@ -18,6 +20,8 @@ const { codec_freq, voice_level } = run_board_theme_codec_call
 const { STYLE } = run_board_theme_codec_data
 const { BUST } = run_board_theme_codec_face_cells
 const { bust_portrait } = run_board_theme_codec_face_fit
+const { MOUTH_SHAPE } = run_board_theme_codec_face_shapes
+const { hash } = run_board_theme_host_hash
 const { big_number, big_width } = run_board_theme_host_fonts
 const { bg, fg, put, repeated } = run_board_theme_host_grid
 const { MG_LINE } = run_board_theme_codec_unit
@@ -92,13 +96,43 @@ function fine_bars(grid: Grid, at: Point, lengths: ReadonlyArray<number>, level:
 	}
 }
 
-function face_look(is_talking: boolean, tick: number): FaceLook {
+// The talking mouth (uTocTDcE0PY, left portrait, measured frame by frame): three shapes, each held
+// two to four frames, changing eight to ten times a second; open and half mostly alternate,
+// closed now and then. Here a 5-tick block splits 2+3 or 3+2 ticks by a hash of the
+// block: the first part open (closed a quarter of the time), the second half open.
+const MOUTH_BLOCK = { ticks: 5, short: 2, long: 3, closed: 0.25, salt: 71, pepper: 29 }
+
+function talk_mouth(tick: number): Mouth {
+	const block = Math.floor(tick / MOUTH_BLOCK.ticks)
+	const first = hash(block, MOUTH_BLOCK.salt) < 1 / HALF ? MOUTH_BLOCK.short : MOUTH_BLOCK.long
+
+	if (tick % MOUTH_BLOCK.ticks >= first) return MOUTH_SHAPE.half
+
+	return hash(block, MOUTH_BLOCK.salt, MOUTH_BLOCK.pepper) < MOUTH_BLOCK.closed
+		? MOUTH_SHAPE.closed
+		: MOUTH_SHAPE.open
+}
+
+function face_look(is_talking: boolean, tick: number, open = 1): FaceLook {
 	return {
 		is_talking,
 		tick,
-		is_open: is_talking && Math.floor(tick / HALF) % HALF === 0,
+		open,
+		mouth: is_talking ? talk_mouth(tick) : MOUTH_SHAPE.closed,
 		is_blink: tick % BLINK.every < BLINK.ticks,
 	}
+}
+
+// Both portraits open together as a line starts (uTocTDcE0PY 14.63-14.83 s, measured at 30 fps):
+// from a strip a sixth of their height about their middle — 31 of 182 px on the first frame — to
+// the whole height in 0.2 s, here 4 ticks, the picture squashed into the strip.
+const OPEN = { ticks: 4, from: 0.17 }
+
+// The share of the portraits' height shown `talk.age` ticks into a line; 1 once open.
+function open_share(talk: Channel): number {
+	if (!talk.is_typing) return 1
+
+	return OPEN.from + (1 - OPEN.from) * Math.min(1, talk.age / OPEN.ticks)
 }
 
 // The commander at the panel's left end talks on even progress lines, the operative at its right
@@ -107,13 +141,14 @@ function panel_faces(grid: Grid, codec: Codec, talk: Channel, tick: number): voi
 	const { px, edge, area_top } = codec.layout
 	const y = area_top + 1
 	const is_left = talk.index % HALF === 0
+	const open = open_share(talk)
 
-	bust_portrait(grid, { y, x: px }, 'commander', face_look(talk.is_typing && is_left, tick))
+	bust_portrait(grid, { y, x: px }, 'commander', face_look(talk.is_typing && is_left, tick, open))
 	bust_portrait(
 		grid,
 		{ y, x: edge - BUST.columns },
 		'operative',
-		face_look(talk.is_typing && !is_left, tick),
+		face_look(talk.is_typing && !is_left, tick, open),
 	)
 }
 
