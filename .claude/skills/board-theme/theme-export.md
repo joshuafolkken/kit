@@ -85,3 +85,9 @@ Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and r
   `cspell.config.yaml` and `.env.example`. A fixture using its palette moves to another theme's.
 - A generated usage block: fix its source, then `pnpm josh command:derive`.
 - Finish the branch after D: merge `main`, then `pnpm josh gate`.
+- The removal grows the metrics → before the gate, `pnpm josh metrics --accept --reason "<why>"`
+  ([land a wip branch](../../../docs/how-to/land-a-wip-branch.md) → "Hand the branch to a run",
+  step 2).
+- The removal deletes tests (isac: 59) → the landing PR body needs a `## 消えたテストの処置` line
+  per deleted test file and per renamed or removed title, or the `josh ship` preflight refuses it
+  ([report format](../../../prompts/collaboration-workflow/report-format.md) → "PR 本文の消えたテストの処置").
