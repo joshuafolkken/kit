@@ -36,7 +36,8 @@ kit that still has the built-in.
     denies that session `git add` / `git commit` and direct edits, and a producer worktree needs a
     first commit;
   - the user's first commit there by hand:
-    `git add -A && git commit -m "Initial commit from josh theme:new <name> and josh init"`;
+    `git add -A && git commit -m "Initial commit from josh theme:new <name> and josh init"`,
+    then a restart of that session: kit's agents (`kit:producer`) load only at session start;
   - the user declares no-filing in that session (「このセッションは起票しない」); its producers move
     in the kit files (the code, the tests, the def (intro, letter), the aliases and the sound) and
     run the checks on `wip/<name>` with `WIP checkpoint:` commits:
