@@ -10,7 +10,7 @@ import type { Knot } from './run-board-sound-trace'
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- an instrument is its numbers */
 
-const { hiss_note } = run_board_sound_codec_instruments_common
+const { hiss_note, skirted } = run_board_sound_codec_instruments_common
 
 // The alert on the SPU, decided (the user approved it by ear, 2026-12-09), fitted on DVmL_6XyVhE
 // 1.04-1.95 s and cross-checked on 29ayN0ExAFw at 0.63 s: a 285 -> 1324 Hz glide rich in sidebands (they carry the clip's noise; no noise layer), held at its
@@ -619,24 +619,22 @@ function alert_partials(pitch: number): Array<Line> {
 // level and gains a skirt, ALERT_ROUGH_SKIRT (Hz off it and level re its own) on either side: lines
 // one loop cycle apart (150 blocks at 44.1 kHz, 10.5 Hz), whose beats at 10-84 Hz roughen it.
 const ALERT_ROUGH_FROM = 2000
-const ALERT_ROUGH_LINE = 0.6
-const ALERT_ROUGH_SKIRT: ReadonlyArray<readonly [hz: number, level: number]> = [
-	[10.5, 0.3],
-	[21, 0.25],
-	[31.5, 0.2],
-	[42, 0.15],
-]
+const ALERT_ROUGH = {
+	keep: 0.6,
+	skirt: [
+		[10.5, 0.3],
+		[21, 0.25],
+		[31.5, 0.2],
+		[42, 0.15],
+	],
+} as const
 
 // `alert_partials` at `pitch`, each from ALERT_ROUGH_FROM Hz with its skirt.
 function alert_rough_partials(pitch: number): Array<Line> {
-	return alert_partials(pitch).flatMap(function rough([multiple, level]): Array<Line> {
-		if (multiple * pitch < ALERT_ROUGH_FROM) return [[multiple, level]]
-		const skirt = ALERT_ROUGH_SKIRT.flatMap(([off, share]): Array<Line> => [
-			[multiple - off / pitch, level * share],
-			[multiple + off / pitch, level * share],
-		])
+	return alert_partials(pitch).flatMap(function rough(line): Array<Line> {
+		if (line[0] * pitch < ALERT_ROUGH_FROM) return [line]
 
-		return [[multiple, level * ALERT_ROUGH_LINE], ...skirt]
+		return skirted(line, pitch, ALERT_ROUGH)
 	})
 }
 

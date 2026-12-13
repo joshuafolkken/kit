@@ -18,9 +18,9 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
 // flashes, the static as the frame opens and the codec closes to a line, and right after it the
 // codec's opening whine as the sweep brings the board up; no typed end.
-// A NOTICE reproduces the alert scene, its own sounds only: on SOUND 2, the blackout's ringing tail
-// (EJoH7x13YZE 7.19 s) under the prelude's black; the alert (DVmL_6XyVhE 1.04 s, on the
-// SPU) as ALERT flashes, after the prelude; on SOUND 2 its whine (NnLBZFgFhZY 32.81 s) after it; then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
+// A NOTICE reproduces the alert scene, its own sounds only: the prelude's black silent; the alert
+// (DVmL_6XyVhE 1.04 s, on the SPU) as the prelude's "!" turns pink (JjPpX1g1juo 76.23 s); on SOUND 2
+// its whine (JjPpX1g1juo 76.94 s) right after it, as ALERT flashes; then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
@@ -52,7 +52,7 @@ function spu(name: SpuCue, peak: number): Sound {
 const { NOTICE_END, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
 // The theme's NOTICE peak, its prelude before the ALERT counted in (`run-board-theme-codec-prelude.ts`).
-const { PEAK, PRELUDE } = run_board_theme_codec_prelude
+const { PEAK, STING_FROM, WHINE_FROM } = run_board_theme_codec_prelude
 
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
@@ -101,14 +101,11 @@ const BEAT_MS = 1000
 // How long a NOTICE shows: to its peak, then its effect to one tick before its end
 // (`run-board-sound-score.ts` → `AFTER_PEAK_MS`).
 const NOTICE_MS = (PEAK + NOTICE_END - 1) * TICK_MS
-// The alert as ALERT first flashes, after the prelude.
-const ALERT_MS = PRELUDE * TICK_MS
-// SOUND 2's alert whine, after the alert's start as the clip has it (NnLBZFgFhZY 32.00 and 32.81 s),
-// 8.5 dB under the alert as the clip has it, by each one's loudest short window.
-const ALERT_WHINE_MS = 810
+// SOUND 2's alert whine 8.5 dB under the alert as the clip has it (NnLBZFgFhZY), by each one's loudest
+// short window.
 const ALERT_WHINE_PEAK = 0.083
-// SOUND 2's blackout at half the alert's peak: the clip's own tail sits 27 dB under its alert, too
-// low to hear on a quiet board.
+// The blackout at half the alert's peak, in the sound demo alone (the clip's own tail sits 27 dB under
+// its alert, too low to hear on a quiet board): the NOTICE's black is silent (the user, 2026-12-13).
 const BLACKOUT_PEAK = 0.11
 // SOUND 2's cry 5 dB over the shot by each one's loudest short window, as the clip has it (4 to 6 dB
 // over the shot, 7.5 dB over the whine).
@@ -225,13 +222,15 @@ function countdown_cues(after_ms: number): Array<Cue> {
 	}))
 }
 
-// The alert as ALERT first flashes, and on SOUND 2 (`variant`) its whine after it.
+// The alert's sting as the prelude's "!" turns pink, and on SOUND 2 (`variant`) its whine right after
+// it, as the ALERT starts, on the theme's moments (`run-board-theme-codec-prelude.ts` → `STING_FROM`,
+// `WHINE_FROM`).
 function alert_cues(variant: string): Array<Cue> {
-	const alert = { at_ms: ALERT_MS, sound: spu('ALERT', NOTICE_PEAK) }
+	const alert = { at_ms: STING_FROM * TICK_MS, sound: spu('ALERT', NOTICE_PEAK) }
 
 	if (variant !== SECOND_VARIANT) return [alert]
 
-	return [alert, { at_ms: ALERT_MS + ALERT_WHINE_MS, sound: spu('ALERT_WHINE', ALERT_WHINE_PEAK) }]
+	return [alert, { at_ms: WHINE_FROM * TICK_MS, sound: spu('ALERT_WHINE', ALERT_WHINE_PEAK) }]
 }
 
 // The NOTICE's cues: the alert's (`alert_cues`), the countdown from their end to the last trace bar,
@@ -248,16 +247,13 @@ function notice_cues(variant: string): Array<Cue> {
 	]
 }
 
-// The NOTICE of sound variant `variant`, on the theme's peak: the prelude's blackout on SOUND 2 (else
-// silence), the alert as ALERT flashes, on the SPU, then the countdown beating on; nothing of its own
-// on the blinks or the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather
-// than being cut by it.
+// The NOTICE of sound variant `variant`, on the theme's peak: the prelude's blackout silent, the alert
+// as the "!" turns pink, on the SPU, then the countdown beating on; nothing of its own on the blinks or
+// the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather than being cut by it.
 function notice_of(variant: string): Palette['notice'] {
-	const call = variant === SECOND_VARIANT ? spu('BLACKOUT', BLACKOUT_PEAK) : SILENT
-
 	return {
 		peak_ticks: PEAK,
-		call,
+		call: SILENT,
 		bed: QUIET,
 		peak: SILENT,
 		close: SILENT,

@@ -149,9 +149,30 @@ function one_shot_noise(
 	}
 }
 
+// A smeared line's skirt: lines `hz` off it on either side at `share` of its level.
+type Skirt = ReadonlyArray<readonly [hz: number, share: number]>
+
+// `line` (a multiple of `pitch` Hz and its level) smeared: it keeps `keep` of its level and gains
+// `skirt` on either side, lines whose beats against it roughen the tone (the alert's rough lines,
+// `run-board-sound-codec-cue-alert.ts`; the alert's whine, `run-board-sound-codec-cue-alert-whine.ts`).
+// Skirt lines on whole loop cycles keep a looped sample's loop whole.
+function skirted(
+	[multiple, level]: Line,
+	pitch: number,
+	smear: { keep: number; skirt: Skirt },
+): Array<Line> {
+	const sides = smear.skirt.flatMap(([off, share]): Array<Line> => [
+		[multiple - off / pitch, level * share],
+		[multiple + off / pitch, level * share],
+	])
+
+	return [[multiple, level * smear.keep], ...sides]
+}
+
 const run_board_sound_codec_instruments_common = {
 	HISS_SEED,
 	amplitude,
+	skirted,
 	HISS_ORDER,
 	hiss_note,
 	CONFIRM_PITCH,
