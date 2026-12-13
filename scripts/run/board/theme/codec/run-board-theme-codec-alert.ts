@@ -15,7 +15,8 @@ import { run_board_theme_codec_radar } from './run-board-theme-codec-radar'
 // The codec theme's alert (joshuafolkken/kit#8917), ported from the confirmed theme demo: a NOTICE
 // is ALERT while it types and a second after, then EVASION, then CAUTION — each with its
 // countdown; ALERT jams the radar across the area and overflows into the header, and every phase
-// sends a gradient wave along the rules and the rows' first words.
+// sends a gradient wave along the rules and the rows' first words. The ALERT's radar and plate are
+// MGS1's (youtube NnLBZFgFhZY 32 s).
 
 const { BOLD, bg, cell_at, centered, fg, is_rule, mixed, put, repeated, restyle, set_cell } =
 	run_board_theme_host_grid
@@ -85,10 +86,12 @@ function later_phase(cooled: number): Phase | undefined {
 }
 
 // The alert phases follow the notice: ALERT while it types and a second after, then EVASION, CAUTION.
+// `state` counts the notice from the ALERT's start (`run-board-theme-codec-prelude.ts`), so none
+// holds before it.
 function phase_of(state: ThemeState): Phase | undefined {
 	const { notice } = state
 
-	if (notice.index < 0) return undefined
+	if (notice.index < 0 || notice.age < 0) return undefined
 	if (notice.is_typing || notice.cooled < ALERT_TAIL) return alert_phase(notice)
 
 	return later_phase(notice.cooled)

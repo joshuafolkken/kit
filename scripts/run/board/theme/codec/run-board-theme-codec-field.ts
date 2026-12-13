@@ -11,7 +11,7 @@ import { run_board_theme_codec_radar } from './run-board-theme-codec-radar'
 // ROW takes the area — LIFE and two equipment boxes on the left, the mission log typing in the
 // middle, and the radar on the right with the new contact pinging on it.
 
-const { BOLD, cells_bar, centered, framed, put, repeated } = run_board_theme_host_grid
+const { BOLD, cells_bar, centered, fg, framed, put, repeated } = run_board_theme_host_grid
 const { big_digit, big_number } = run_board_theme_host_fonts
 const { STYLE, life_color } = run_board_theme_codec_data
 const { radar } = run_board_theme_codec_radar
@@ -77,6 +77,26 @@ function picked_box(codec: Codec, paint: Paint, age: number): void {
 	put(grid, { y: top + PICKED_BOX.tag_y, x: PICKED_BOX.tag_x }, tag, STYLE.pale_bold)
 }
 
+// The item pickup label (R4I0l4o65JQ 2136.3–2140.0 s, confirmed on frames): a white "COM/BULLET X 12"
+// line at the screen's left edge and the item's name in red above the item, both shown whole at once
+// with no blink, the name a film frame after the line — the same tick here. The name outlasts the
+// line: RATION, then FULL; the board knows no lane limit, so the name holds all of it. Colours
+// measured on frames. Here the line is the lane count and the name the new lane's number, on the free
+// row over the boxes, the name centred over PICKED UP.
+const PICKUP = { y: 1, line_x: 1, line_ticks: 63, name_ticks: 73, half: 2 }
+const PICKUP_STYLE = { name: `${fg('255;68;46')}${BOLD}`, line: `${fg('220;225;224')}${BOLD}` }
+
+function pickup_label(codec: Codec, paint: Paint, age: number): void {
+	const { new_lane, area_top, lane_rows } = codec.layout
+	const y = area_top + PICKUP.y
+	const name = issue_cite.plain_for('terminal', new_lane)
+	const name_x = PICKED_BOX.x + Math.floor((PICKED_BOX.w - name.length) / PICKUP.half)
+	const line = `LANES X ${String(lane_rows.length)}`
+
+	if (age < PICKUP.line_ticks) put(paint.grid, { y, x: PICKUP.line_x }, line, PICKUP_STYLE.line)
+	if (age < PICKUP.name_ticks) put(paint.grid, { y, x: name_x }, name, PICKUP_STYLE.name)
+}
+
 // The field display's left: the LIFE bar over two equipment boxes.
 function equipment(codec: Codec, paint: Paint): void {
 	const { grid, s, tick } = paint
@@ -85,6 +105,7 @@ function equipment(codec: Codec, paint: Paint): void {
 
 	put(grid, { y, x: LIFE_ROW.label_x }, 'LIFE', `${STYLE.body}${BOLD}`)
 	put(grid, { y, x: LIFE_ROW.bar_x }, '█'.repeat(LIFE_ROW.w), life_color(tick))
+	pickup_label(codec, paint, age)
 	lanes_box(codec, paint, age)
 	picked_box(codec, paint, age)
 }
