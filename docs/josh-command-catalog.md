@@ -61,7 +61,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh sonar:hotspots` | `<PR>` | automation | network | Fetch SonarCloud hotspots on a pull request and print each one's Step B disposition |
 | `josh sonar:new-code` | `<PR>` | automation | network | Fail when a pull request adds any new SonarCloud issue or duplicated block |
 | `josh start` · `josh st` | `[--profile basic\|full] [--yes] [--github] [--public] [--dry-run] [--init-command <command>] [--push-preflight-command <command>]` | developer | files, git, network, processes | Set a project up for the GitHub Issue workflow, from git init to the setup PR |
-| `josh sync` · `josh sy` | `[--force]` | developer | files | Sync config files |
+| `josh sync` · `josh sy` | `[--force]` | developer | files, network | Sync config files |
 | `josh sync:scope` | `[--staged] [--json]` | automation | none | Say whether this change touches a file josh sync distributes |
 | `josh ui:routes` | `[--staged]` | automation | none | List the screenshot-target routes the current change touches |
 | `josh ui:shot` | `<route> [route...]` | automation | processes | Capture routes with this project's own screenshot command |
