@@ -1,10 +1,10 @@
 {
-	"reason": "isac add-on migration: josh theme:launch, release root-commit base fix, security and auto-merge setting rules, the theme-export add-on steps and pitfalls pages, and the owner-approved migration doc additions (trust stops the launch, pnpm-only npm trust exception, optional account security default, E landing lines, known gaps); cutting them would change the finished documents",
+	"reason": "isac add-on export: review-round fixes added the npm exception lines, the board-theme Finish/Known-gaps sections and theme:launch fixes",
 	"date": "2026-12-13",
 	"growth": {
-		"rules.lines": 8,
+		"rules.lines": 9,
 		"ai_cost.resident_bytes": 164,
-		"ai_cost.on_demand_bytes": 12238,
-		"prose.long_paragraphs": 8
+		"ai_cost.on_demand_bytes": 12466,
+		"prose.long_paragraphs": 10
 	}
 }
