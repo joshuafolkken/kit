@@ -36,11 +36,13 @@ const TRACE_END = TRACE_EVERY + TRACE_EVERY + TRACE_ON
 const NOTICE_TAIL = 20
 const NOTICE_END = TRACE_END + NOTICE_TAIL
 
-// Where a place types, the moment in ticks (with its fraction) it is read at, and its letters' pace.
+// Where a place types, the moment in ticks (with its fraction) it is read at, its letters' pace, and the
+// ticks after a message starts that its typing starts (`ThemeModule.notice_typed_from`).
 interface Timing {
 	span: Span
 	time: number
 	letter_ms?: number | undefined
+	delay?: number | undefined
 }
 
 // `time` ticks in whole milliseconds: a frame drawn at a step's boundary is past it however the ticks'
@@ -142,16 +144,17 @@ function typed_of(total: number, at: { since: number; age: number; letter_ms: nu
 	return { length, is_typing, cooled: is_typing ? 0 : Math.max(0, done) }
 }
 
-// One place's typed state: which message, how much of it shows, and the ticks since it finished.
+// One place's typed state: which message, how much of it shows, and the ticks since it finished. A
+// message is the place's from its own start; its typing, and the ages counted from it, `delay` ticks on.
 function channel(name: ChannelName, messages: Array<TimelineMessage>, timing: Timing): Channel {
-	const { span, time, letter_ms = LETTER_MS } = timing
+	const { span, time, letter_ms = LETTER_MS, delay = 0 } = timing
 	const index = messages.findLastIndex(({ start }) => time >= start)
 	const message = messages[index]
 
 	if (!message) return unstarted(name, span, time)
 	const total = message_total(message, span)
-	const age = aged(message.start, time)
-	const since = time - message.start
+	const age = aged(message.start + delay, time)
+	const since = time - age.start
 	const typed = typed_of(total, { since, age: age.age, letter_ms })
 
 	return {
@@ -259,6 +262,7 @@ function places_of(
 			span: layout.notice,
 			time,
 			letter_ms: paces.notice,
+			delay: own.notice_typed_from,
 		}),
 		progress: channel('progress', timeline.progress, {
 			span: layout.progress,

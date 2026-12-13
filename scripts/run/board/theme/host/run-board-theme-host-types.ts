@@ -241,10 +241,14 @@ interface ThemeModule {
 	// The ticks its NOTICE builds before it peaks, where not the host's own (`PEAK_TICKS`): a theme
 	// reproducing a scene peaks on the scene's own moment; the NOTICE's length follows it.
 	peak_ticks?: number
+	// The ticks (with their fraction) after a NOTICE starts that its text starts typing, where not at
+	// once: a theme reproducing a scene types the notice on the scene's own moment. Until then the
+	// notice's place shows its cursor alone.
+	notice_typed_from?: number
 }
 
-// What of a theme times its events' places: its letters' pace and its NOTICE's peak.
-type ThemeOwn = Pick<ThemeModule, 'letter_ms' | 'peak_ticks'>
+// What of a theme times its events' places: its letters' pace, its NOTICE's peak and typing start.
+type ThemeOwn = Pick<ThemeModule, 'letter_ms' | 'notice_typed_from' | 'peak_ticks'>
 
 // How a digit or a number in three-row digits is drawn: its style, and the unlit segments' under it.
 interface BigLook {
