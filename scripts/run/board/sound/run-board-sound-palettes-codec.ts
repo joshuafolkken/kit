@@ -19,9 +19,10 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
 // flashes, the static as the frame opens and the codec closes to a line, and right after it the
 // codec's opening whine as the sweep brings the board up; no typed end.
-// A NOTICE reproduces the alert scene, its own sounds only: the prelude's black silent; the alert
-// (DVmL_6XyVhE 1.04 s, on the SPU) as the prelude's "!" turns pink (JjPpX1g1juo 76.23 s); on SOUND 2
-// its whine (JjPpX1g1juo 76.94 s) right after it, as ALERT flashes; then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
+// A NOTICE reproduces the alert scene, its own sounds only, SOUND 2's on every sound set: the
+// blackout's tone as the prelude's black comes in; the alert (DVmL_6XyVhE 1.04 s, on the SPU) as the
+// prelude's "!" turns pink (JjPpX1g1juo 76.23 s); its whine (JjPpX1g1juo 76.94 s) right after it, as
+// ALERT flashes; then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
@@ -256,25 +257,22 @@ function countdown_cues(after_ms: number): Array<Cue> {
 	}))
 }
 
-// The alert's sting as the small name goes and the big pink "!" shows, and on SOUND 2 (`variant`) the
-// blackout's tone as the black comes in and the alert's whine right after the sting, as the ALERT
-// starts, on the theme's moments (`run-board-theme-codec-prelude.ts` → `STING_FROM`, `WHINE_FROM`).
-function alert_cues(variant: string): Array<Cue> {
-	const alert = { at_ms: STING_FROM * TICK_MS, sound: spu('ALERT', NOTICE_PEAK) }
-
-	if (variant !== SECOND_VARIANT) return [alert]
-
+// The blackout's tone as the black comes in, the alert's sting as the small name goes and the big pink
+// "!" shows, and the alert's whine right after the sting, as the ALERT starts, on the theme's moments
+// (`run-board-theme-codec-prelude.ts` → `STING_FROM`, `WHINE_FROM`); every sound set SOUND 2's (the
+// user, 2026-12-13).
+function alert_cues(): Array<Cue> {
 	return [
 		{ at_ms: 0, sound: spu('PO', PO_PEAK) },
-		alert,
+		{ at_ms: STING_FROM * TICK_MS, sound: spu('ALERT', NOTICE_PEAK) },
 		{ at_ms: WHINE_FROM * TICK_MS, sound: spu('ALERT_WHINE', ALERT_WHINE_PEAK) },
 	]
 }
 
 // The NOTICE's cues: the alert's (`alert_cues`), the countdown from their end to the last trace bar,
 // then the radar clearing, ending as the NOTICE ends, after the last beat has died away.
-function notice_cues(variant: string): Array<Cue> {
-	const alerts = alert_cues(variant)
+function notice_cues(): Array<Cue> {
+	const alerts = alert_cues()
 	const after_ms = Math.max(...alerts.map(({ at_ms, sound }) => at_ms + sound_ms(sound)))
 	const close = spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)
 
@@ -285,17 +283,17 @@ function notice_cues(variant: string): Array<Cue> {
 	]
 }
 
-// The NOTICE of sound variant `variant`, on the theme's peak: the prelude's blackout silent, the alert
-// as the "!" turns pink, on the SPU, then the countdown beating on; nothing of its own on the blinks or
+// The NOTICE, every sound set's, on the theme's peak: the blackout's tone, the alert as the "!" turns
+// pink and its whine, on the SPU, then the countdown beating on; nothing of its own on the blinks or
 // the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather than being cut by it.
-function notice_of(variant: string): Palette['notice'] {
+function notice_of(): Palette['notice'] {
 	return {
 		peak_ticks: PEAK,
 		call: SILENT,
 		bed: QUIET,
 		peak: SILENT,
 		close: SILENT,
-		cues: notice_cues(variant),
+		cues: notice_cues(),
 	}
 }
 
@@ -320,7 +318,7 @@ function row_of(): Palette['row'] {
 function codec_palette(name: string, variant: string): Palette {
 	return {
 		name,
-		notice: notice_of(variant),
+		notice: notice_of(),
 		row: row_of(),
 		progress_end: spu('CLOSE_TOP', PROGRESS_PEAK),
 		progress_ring_ms: CLOSE_TOP_MS,
@@ -350,16 +348,16 @@ function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 
 // The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
 // NOTICE's alert named ALERT as the user names it, the typing's tick and the game over's cry of sound
-// variant `variant`; the NOTICE's blackout and the alert's whine on SOUND 2 alone; the main menu's
-// flutter, no event's, and putting an item down, the OPENING's first (the user, 2026-12-13).
+// variant `variant`; the blackout on SOUND 2 alone; the main menu's flutter, no event's, and putting an
+// item down, the OPENING's first (the user, 2026-12-13).
 function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	const is_second = variant === SECOND_VARIANT
 
 	return [
 		['BLACKOUT', () => (is_second ? spu('BLACKOUT', BLACKOUT_PEAK) : SILENT)],
-		['ALERT_WHINE', () => (is_second ? spu('ALERT_WHINE', ALERT_WHINE_PEAK) : SILENT)],
+		['ALERT_WHINE', () => spu('ALERT_WHINE', ALERT_WHINE_PEAK)],
 		['JOSH', () => josh_cry(variant)],
-		['PO', () => (is_second ? spu('PO', PO_PEAK) : SILENT)],
+		['PO', () => spu('PO', PO_PEAK)],
 		['RADAR_CLEAR', () => spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)],
 		['ALERT', () => spu('ALERT', NOTICE_PEAK)],
 		['TICK', () => run_board_sound_codec.tick_sound(variant)],
