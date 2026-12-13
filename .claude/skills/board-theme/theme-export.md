@@ -53,7 +53,7 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
 
 ### Replay hash
 
-The add-on's baseline (prompt 3, "Aliases"; `<replay args>` are these) and each recheck (before C,
+The add-on's baseline (prompt 3, "Aliases", quotes it with `<ticks>`) and each recheck (before C,
 step 4), quoted verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
 
 ```sh

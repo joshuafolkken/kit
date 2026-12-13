@@ -10,7 +10,7 @@ the kit session's: [theme export](theme-export.md) → "Golden parity".
 ## The kit session
 
 - Fill every `<…>`: `<name>`, `<aliases>`, the absolute tgz paths `<export pack>` / `<remove pack>`,
-  `<replay args>` (`tools/board/board-golden.ts` → `replay_argv`), `<files>` and `<sound>` (the
+  `<ticks>` (main's `tools/board/board-golden.ts` → `TICKS[name]`), `<files>` and `<sound>` (the
   theme's files, def row and sound palette, listed in 0, with their paths in the export branch),
   `<minor>` (the minor of C's kit release, step 4).
 - Hand each prompt whole: a session started after a restart remembers nothing earlier.
@@ -106,10 +106,11 @@ golden parity, not this one. Work through one kit:producer agent on wip/<name>, 
 wip/<name> in) → `pnpm install --frozen-lockfile` again if the lockfile changed → pnpm build.
 Copy from that root .kit/ only; it must hold every pack the lockfile names (one missing → report
 its name and stop). Never git checkout / switch. Leave the kit devDependency as it is. Checks:
-- Aliases: pnpm josh board:replay <replay args> --at 1700000000000 (fixes the clock) for <name>,
-  each of <aliases>, wopr and an unknown name in --theme. Print sha256 of each output: <name> and
-  every alias are equal; wopr and the unknown name differ (no fallback to a default).
 - pnpm josh run:board:build bundles the theme.
+- Aliases: after it, for <theme> = <name>, each of <aliases>, wopr and an unknown name, run
+  pnpm josh board:replay --theme <theme> --seed 1 --ticks <ticks> --columns 200 --rows 50 --at 1700000000000 --mute
+  after set -o pipefail, piped to shasum -a 256 and to wc -l. Print both per <theme>: <name> and
+  every alias are equal; wopr and the unknown name differ (no fallback to a default).
 - A scratch script deep-equals the add-on's def row and sound palette with kit's <sound>,
   ignoring only the palette-name rewrite.
 Report each check with its output line.

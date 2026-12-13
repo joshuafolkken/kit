@@ -76,9 +76,9 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   (byte-identical for isac). Prevented by: theme export B, golden parity; prompt 3 has no golden
   step.
 - Alias replays differ after line 31 / 51 → `board:replay` without `--at` reads the real clock, so
-  two runs differ → pass `--at <epoch ms>` (e.g. `--at 1700000000000`) to every replay compared;
-  with it `isac` twice, `division` and `shd` were byte-identical. Prevented by: prompt 3 (alias
-  check).
+  two runs differ → pass `--at 1700000000000` to every replay compared; with it `isac` twice,
+  `division` and `shd` were byte-identical. Prevented by: prompt 3 (alias check), theme export B,
+  "Replay hash".
 - No tool compares sound values → a scratch script deep-equals kit's def row and palette with the
   add-on's, ignoring only the palette-name rewrite. Prevented by: prompt 3.
 - `role_style` returns stale colours → it caches on the identity of `colors` → pass an immutable
