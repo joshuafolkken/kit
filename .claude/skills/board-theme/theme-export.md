@@ -13,26 +13,40 @@ export found missing after the release costs another kit release.
 
 ## A. Widen kit's entries
 
-- On a kit branch, add what is missing to `./theme` / `./theme/testing`
+- On a kit branch `wip/<name>-export`, add what is missing to `./theme` / `./theme/testing`
   ([authoring](../../../docs/board-theme-authoring.md) → "What you may import from kit").
 - Do not finish or release the branch yet.
 
 ## B. Rehearse against the unreleased kit
 
-- `pnpm josh theme:new <name> --kit <the A branch, packed>`.
-- Move into the add-on the code, the tests, the def (intro, letter), the aliases and the sound.
-- Check, all against that packed kit:
-  - the add-on builds, and its tests and `boundary_suite` pass;
-  - `board:replay` matches kit's golden `tools/board/golden/<name>.jsonl.gz`, with the parameters
-    in `tools/board/board-golden.ts`;
-  - each alias selects the theme;
-  - `pnpm josh run:board:build` bundles it;
-  - its sound matches the built-in's.
-- Anything missing → add it to A and run B again.
+Kit's own theme names and aliases always win over an add-on's, so parity cannot be shown against a
+kit that still has the built-in.
+
+- Build E on its own kit branch `wip/<name>-remove`, based on the export branch; it stays unfinished
+  until the add-on is published.
+- Pack both branches (`pnpm pack`).
+- A kit session edits only inside its worktree, and `theme:new` writes beside the main checkout: a
+  separate Claude session, opened by the user in `~/Development/josh-theme-<name>`, builds the
+  add-on. Hand it a prompt naming:
+  - the packed tgz paths: copy them into the add-on repo (`.kit/`), so cleaning a kit worktree keeps
+    its dependency;
+  - `pnpm josh theme:new <name> --kit <export pack>`, then set the package name to
+    `@joshuafolkken/josh-theme-<name>` by hand (it emits `josh-theme-<name>`) and run
+    `pnpm josh init` for the lint setup;
+  - the kit files to move in: the code, the tests, the def (intro, letter), the aliases and the sound;
+  - the checks:
+    - against the export pack: the add-on builds, and its tests and `boundary_suite` pass;
+    - against the remove pack: `board:replay` matches the export branch's
+      `tools/board/golden/<name>.jsonl.gz` (`tools/` is not shipped), with the parameters in
+      `tools/board/board-golden.ts`; each alias selects the theme; `pnpm josh run:board:build`
+      bundles it; its sound matches the built-in's.
+- Anything missing → add it to A, repack, and rerun the checks.
+- While the add-on folder exists and kit still has the built-in, kit's `run:board` warns "skipped
+  theme add-on … is kit's own": expected until E lands.
 
 ## C. Release kit
 
-- Finish A, merge it, `pnpm josh release`.
+- Finish the export branch, merge it, `pnpm josh release`.
 
 ## D. Publish the add-on (the user)
 
@@ -42,9 +56,9 @@ export found missing after the release costs another kit release.
 
 ## E. Remove the built-in from kit
 
-- Remove: its names and aliases, its defs row, its registry entry, its sound palette, its goldens
+- On `wip/<name>-remove` (built in B), remove: its names and aliases, its defs row, its registry entry, its sound palette, its goldens
   (`<name>.jsonl.gz`, its `smooth-*.json` rows, its row in the sound score golden), its demo footer
   key, fixtures that borrow its data, and its mentions in docs, skills, `cspell.config.yaml` and
   `.env.example`.
 - The add-on's kit peer range starts at the release from C.
-- Then `pnpm josh gate`.
+- Finish the branch after D: merge `main`, then `pnpm josh gate`.
