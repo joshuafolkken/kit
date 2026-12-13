@@ -1,5 +1,7 @@
 import { run_board_sound_codec_cue_alert } from './run-board-sound-codec-cue-alert'
+import { run_board_sound_codec_cue_alert_whine } from './run-board-sound-codec-cue-alert-whine'
 import { run_board_sound_codec_cue_bang } from './run-board-sound-codec-cue-bang'
+import { run_board_sound_codec_cue_blackout } from './run-board-sound-codec-cue-blackout'
 import { run_board_sound_codec_cue_call } from './run-board-sound-codec-cue-call'
 import { run_board_sound_codec_cue_close_top } from './run-board-sound-codec-cue-close-top'
 import { run_board_sound_codec_cue_confirm } from './run-board-sound-codec-cue-confirm'
@@ -31,7 +33,8 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 // with less data (SMALL_BANG_CHIP), both confirms as the clean rips have them (CONFIRM_ON_RIP_CHIP,
 // CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP), the progress's end with its
 // whine as a harmonic tone (CLOSE_CLEAR_CHIP), the select in the clean rips' coding (SELECT_RIP_CHIP)
-// and the alert with its clip's grit (ALERT_GRIT_CHIP).
+// and the alert with its clip's grit (ALERT_GRIT_CHIP). The NOTICE's blackout and the alert's whine
+// (BLACKOUT_CHIP, ALERT_WHINE_CHIP) are SOUND 2's alone, not yet heard by the user.
 const CHIPS = {
 	OVER_WHINE_DRY: run_board_sound_codec_cue_over_whine_dry.OVER_DRY_CHIP,
 	WHINE: run_board_sound_codec_cue_whine.OPENING_WHINE_CHIP,
@@ -46,6 +49,8 @@ const CHIPS = {
 	CLOSE_TOP: run_board_sound_codec_cue_close_top.CLOSE_CLEAR_CHIP,
 	SELECT: run_board_sound_codec_cue_select.SELECT_RIP_CHIP,
 	ALERT: run_board_sound_codec_cue_alert.ALERT_GRIT_CHIP,
+	BLACKOUT: run_board_sound_codec_cue_blackout.BLACKOUT_CHIP,
+	ALERT_WHINE: run_board_sound_codec_cue_alert_whine.ALERT_WHINE_CHIP,
 } satisfies Readonly<Record<string, ReadonlyArray<ChipNote>>>
 
 // A cue played on the SPU, by name.
