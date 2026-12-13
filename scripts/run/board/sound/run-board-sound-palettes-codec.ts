@@ -29,7 +29,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
 // flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s), and the two
-// cries where the game's caller speaks (`OVER_TIMES`). IDLE stays silent.
+// cries where the game's caller speaks (`over_cues`). IDLE stays silent.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
@@ -54,7 +54,7 @@ function spu(name: SpuCue, peak: number): Sound {
 
 const { NOTICE_END, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
-const { MG_OVER } = run_board_theme_codec_over
+const { over_times_of } = run_board_theme_codec_over
 // The theme's NOTICE peak, its prelude before the ALERT counted in (`run-board-theme-codec-prelude.ts`).
 const { PEAK, STING_FROM, WHINE_FROM } = run_board_theme_codec_prelude
 
@@ -206,34 +206,23 @@ function josh_cry(name: SpuCue): Sound {
 // word at 148.74 s, the second at 150.19 s), less the cry's /dʒ/ before its voice
 // (`run-board-sound-codec-cue-josh.ts` → `ONSET.voice`); JOSH_2 a little sooner than its word, so the
 // long cry is heard whole and the shot lands as it trails off (the user, 2026-12-13). JOSH_2 where
-// `OVER_TIMES` puts it.
+// the variant's ENDING puts it.
 const OVER_JOSH_1_MS = 3690
 
-// The shot and JOSH_2 of each sound variant (the user, 2026-12-13), the picture the same on all three
-// (`run-board-theme-codec-over.ts` → `MG_OVER`, the clip's): SOUND 1's shot later than the clip's
-// (78.58 s), on the last quarter of JOSH_2's held voice as it trails off; SOUND 2's later still, on
-// JOSH_2's closing /ʃ/ (where its vowel turns to it: `run-board-sound-codec-cue-josh-2.ts` → `HOLD`),
-// the vowel heard whole; SOUND 3's on the clip's moment, with CALLBACK's flash, and JOSH_2 as much
-// sooner, so the shot still lands on its /ʃ/.
-const OVER_FIRST = { bang_ms: 5250, josh_2_ms: 4760 }
-const OVER_TIMES: Readonly<Record<string, typeof OVER_FIRST>> = {
-	[FIRST_VARIANT]: OVER_FIRST,
-	[SECOND_VARIANT]: { bang_ms: 5350, josh_2_ms: 4760 },
-	[THIRD_VARIANT]: { bang_ms: MG_OVER.bang * TICK_MS, josh_2_ms: 4340 },
-}
-
 // The ENDING, the game over (l-IY1zkMbXM), of sound variant `variant`: the whine as the flare comes in
-// (73.70 s), the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s), and the two cries
-// around it, each where the original's caller speaks (`OVER_JOSH_1_MS`, `OVER_TIMES`). Their levels
-// keep the scene's, each measured above the music just before it: the whine 4.0 dB and the call
-// 10.8 dB under the shot.
+// (73.70 s), the call coming in as CALLBACK lights (77.06 s), the shot, and the two cries around it,
+// each where the original's caller speaks (`OVER_JOSH_1_MS`); the shot and JOSH_2 where the variant's
+// ENDING puts them (`run-board-theme-codec-over.ts` → `OVER_SLOTS`, its picture's single source: on
+// SOUND 2 and 3 the shot on CALLBACK's flash, as pressing CONTINUE fires it, the user, 2026-12-13).
+// Their levels keep the scene's, each measured above the music just before it: the whine 4.0 dB and
+// the call 10.8 dB under the shot.
 function over_cues(variant: string): Array<Cue> {
-	const { bang_ms, josh_2_ms } = OVER_TIMES[variant] ?? OVER_FIRST
+	const { shot_ms, josh_2_ms } = over_times_of(variant)
 
 	return [
 		{ at_ms: 0, sound: over_whine() },
 		{ at_ms: OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
-		{ at_ms: bang_ms, sound: spu('BANG', OVER_BANG_PEAK) },
+		{ at_ms: shot_ms, sound: spu('BANG', OVER_BANG_PEAK) },
 		{ at_ms: OVER_JOSH_1_MS, sound: josh_cry('JOSH_1') },
 		{ at_ms: josh_2_ms, sound: josh_cry('JOSH_2') },
 	]
