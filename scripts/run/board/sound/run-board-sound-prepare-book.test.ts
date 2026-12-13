@@ -105,10 +105,10 @@ function swept(): Array<FakeLink> {
 	const links = offered_each()
 
 	book.want(() => true)
-	void book.ask('isac')
-	book.heard(nth(links, 0), { id: 'isac', event: 'start' })
+	void book.ask('skynet')
+	book.heard(nth(links, 0), { id: 'skynet', event: 'start' })
 	book.heard(nth(links, 0), { rendered: true })
-	book.heard(nth(links, 0), { id: 'isac', event: 'done' })
+	book.heard(nth(links, 0), { id: 'skynet', event: 'done' })
 	book.heard(nth(links, 0), { idle: true })
 
 	return links
@@ -266,14 +266,14 @@ describe('run_board_sound_prepare_book.ask — answers per ask, and no preparer'
 describe('run_board_sound_prepare_book — a failed production is retried', () => {
 	it('answers failed, leaves no entry, and posts the next ask again', async () => {
 		const link = offered()
-		const first = book.ask('isac')
+		const first = book.ask('skynet')
 
-		book.heard(link, { theme: 'isac', event: 'start' })
-		book.heard(link, { theme: 'isac', event: 'fail' })
+		book.heard(link, { theme: 'skynet', event: 'start' })
+		book.heard(link, { theme: 'skynet', event: 'fail' })
 
 		await expect(first).resolves.toBe('failed')
-		expect(book.status_of('isac')).toBe('missing')
-		void book.ask('isac')
+		expect(book.status_of('skynet')).toBe('missing')
+		void book.ask('skynet')
 		expect(link.posted).toHaveLength(2)
 	})
 

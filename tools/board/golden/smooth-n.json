@@ -32,10 +32,6 @@
 		"rk800 n": {
 			"off": "db6ed47de7b8ff1c",
 			"on": "fa173bb765d75a49"
-		},
-		"isac n": {
-			"off": "dd97aadced32a892",
-			"on": "ada3b62a491e5eff"
 		}
 	}
 }
