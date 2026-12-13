@@ -1,0 +1,10 @@
+{
+	"reason": "isac add-on migration: josh theme:launch, release root-commit base fix, security and auto-merge setting rules, and the theme-export add-on steps and pitfalls pages the owner approved; cutting them would change the finished documents",
+	"date": "2026-12-13",
+	"growth": {
+		"rules.lines": 7,
+		"ai_cost.resident_bytes": 164,
+		"ai_cost.on_demand_bytes": 9652,
+		"prose.long_paragraphs": 7
+	}
+}
