@@ -14,7 +14,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 // The codec board's palette: every sound rebuilt from the user's clips (`run-board-sound-codec-*.ts`),
 // each laid on the moment its picture draws, the times read from the theme's own time lines.
-// The OPENING, on SOUND 2 and SOUND 3 the DROP as the card fades in, then the user's call scene
+// The OPENING, the DROP as the card fades in, then the user's call scene
 // (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
 // flashes, the static as the frame opens and the codec closes to a line, and right after it the
@@ -75,7 +75,7 @@ const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
-// SOUND 1's and SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large
+// The game over's whine, every sound set's: the dry chip through the SPU's reverb at the Studio Large
 // setting, at this depth and with this long a tail after the chip ends: the depth whose tail after the
 // whine meets the
 // game's where it plays it under a quiet stretch of its music (ZgMQYScXCRY, H-SoN3Xkbt4). The clean rip
@@ -143,16 +143,15 @@ const RADAR_CLEAR_MS = 1040
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
-// right after the static. On SOUND 2 and SOUND 3 (`variant`) the DROP first, as the card fades in (the
-// user, 2026-12-13); SOUND 1 without it.
-function opening_cues(variant: string): Array<Cue> {
+// right after the static. The DROP first, as the card fades in, on every sound set (the user,
+// 2026-12-13).
+function opening_cues(): Array<Cue> {
 	const select = spu('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
-	const drops = variant === FIRST_VARIANT ? [] : [{ at_ms: 0, sound: spu('DROP', DROP_PEAK) }]
 
 	return [
-		...drops,
+		{ at_ms: 0, sound: spu('DROP', DROP_PEAK) },
 		{ at_ms: MG_OPEN.call * TICK_MS, sound: spu('CONFIRM_ON', CONFIRM_PEAK) },
 		...selects,
 		{ at_ms: confirm.at_ms, sound: spu('CONFIRM', CONFIRM_PEAK) },
@@ -185,18 +184,13 @@ function in_room(dry: Sound, peak: number): Sound {
 	}
 }
 
-// The game over's whine of sound variant `variant` (the user's slot plan, 2026-12-12): SOUND 2 the dry
-// whine, the approved chip with its lines' beat brought down to its clean rip's and its fall on two
-// voices a little apart, as the rip's loop repeats (OVER_WHINE_DRY); SOUND 3, and SOUND 1 too (set into
-// it on the user's order, 2026-12-12), that dry whine through the SPU's reverb
-// (`run-board-sound-codec-spu-reverb.ts`), in one layer at the whine's peak, the reverb giving the room
-// the game plays it in, during the whine and after it.
-function over_whine(variant: string): Sound {
-	const dry = spu('OVER_WHINE_DRY', OVER_WHINE_PEAK)
-
-	if (variant === SECOND_VARIANT) return dry
-
-	return in_room(dry, OVER_WHINE_PEAK)
+// The game over's whine, every sound set's (the user, 2026-12-13): the approved chip with its lines'
+// beat brought down to its clean rip's and its fall on two voices a little apart, as the rip's loop
+// repeats (OVER_WHINE_DRY), through the SPU's reverb (`run-board-sound-codec-spu-reverb.ts`), in one
+// layer at the whine's peak, the reverb giving the room the game plays it in, during the whine and
+// after it.
+function over_whine(): Sound {
+	return in_room(spu('OVER_WHINE_DRY', OVER_WHINE_PEAK), OVER_WHINE_PEAK)
 }
 
 // The cry `name` on the SPU, in the game over's room as the whine's, the clip's ringing tail after the
@@ -215,13 +209,13 @@ const OVER_CRIES: ReadonlyArray<readonly [SpuCue, number]> = [
 	['JOSH_2', 5130],
 ]
 
-// The ENDING, the game over (l-IY1zkMbXM): the whine (of `variant`) as the flare comes in (73.70 s), the
+// The ENDING, the game over (l-IY1zkMbXM): the whine as the flare comes in (73.70 s), the
 // call coming in as CALLBACK lights (77.06 s), the shot (78.58 s), and the two cries around it
 // (`OVER_CRIES`). Their levels keep the scene's, each measured above the music just before it: the
 // whine 4.0 dB and the call 10.8 dB under the shot.
-function over_cues(variant: string): Array<Cue> {
+function over_cues(): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: over_whine(variant) },
+		{ at_ms: 0, sound: over_whine() },
 		{ at_ms: OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
 		{ at_ms: OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
 		...OVER_CRIES.map(([name, at_ms]) => ({ at_ms, sound: josh_cry(name) })),
@@ -304,8 +298,8 @@ function row_of(): Palette['row'] {
 
 // The codec palette named `name`: the PROGRESS's end the codec closing with its top (`CLOSE_TOP`); the
 // board appearing on the codec's whine, an OPENING cue at the sweep rather than a last sound ending
-// with the OPENING; the ENDING silent after its cues, its whine of sound variant `variant`.
-function codec_palette(name: string, variant: string): Palette {
+// with the OPENING; the ENDING silent after its cues.
+function codec_palette(name: string): Palette {
 	return {
 		name,
 		notice: notice_of(),
@@ -314,22 +308,21 @@ function codec_palette(name: string, variant: string): Palette {
 		progress_ring_ms: CLOSE_TOP_MS,
 		appear: SILENT,
 		vanish: SILENT,
-		opening_cues: opening_cues(variant),
-		ending_cues: over_cues(variant),
+		opening_cues: opening_cues(),
+		ending_cues: over_cues(),
 		part_bed: QUIET,
 	}
 }
 
 // The sound demo's sounds (`run-board-theme-sound-demo.ts`) of the parts' cues, each at the level its
-// first cue plays it: the OPENING's, the ENDING's (its whine of sound variant `variant`), the call's
-// ring named CALL as the user names it.
-function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
+// first cue plays it: the OPENING's, the ENDING's, the call's ring named CALL as the user names it.
+function part_sounds(): Array<readonly [string, () => Sound]> {
 	return [
 		['HISS', () => spu('HISS', HISS_PEAK)],
 		['BANG', () => spu('BANG', OVER_BANG_PEAK)],
 		['SELECT', () => spu('SELECT', CALL_PEAK)],
 		['WHINE', () => spu('WHINE', WHINE_PEAK)],
-		['OVER_WHINE', () => over_whine(variant)],
+		['OVER_WHINE', () => over_whine()],
 		['CALL', () => spu('CALL', CALL_PEAK)],
 		['CONFIRM_ON', () => spu('CONFIRM_ON', CONFIRM_PEAK)],
 		['CONFIRM', () => spu('CONFIRM', CONFIRM_PEAK)],
@@ -338,13 +331,11 @@ function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 
 // The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
 // NOTICE's alert named ALERT as the user names it, the typing's tick, SOUND 1's "Josh!" and the game
-// over's two cries, every sound set's; the blackout on SOUND 2 alone; the main menu's flutter, no event's,
-// and putting an item down, the OPENING's first (the user, 2026-12-13).
+// over's two cries and the blackout, every sound set's; the main menu's flutter, no event's, and
+// putting an item down, the OPENING's first (the user, 2026-12-13); the tick of sound variant `variant`.
 function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
-	const is_second = variant === SECOND_VARIANT
-
 	return [
-		['BLACKOUT', () => (is_second ? spu('BLACKOUT', BLACKOUT_PEAK) : SILENT)],
+		['BLACKOUT', () => spu('BLACKOUT', BLACKOUT_PEAK)],
 		['ALERT_WHINE', () => spu('ALERT_WHINE', ALERT_WHINE_PEAK)],
 		['JOSH', () => josh_cry('JOSH')],
 		['PO', () => spu('PO', PO_PEAK)],
@@ -366,20 +357,19 @@ const { SOUND_ORDER } = run_board_sound_codec_order
 
 // The sounds of sound variant `variant`'s palette.
 function sounds_of(variant: string): ReadonlyMap<string, () => Sound> {
-	const sounds = new Map([...part_sounds(variant), ...event_sounds(variant)])
+	const sounds = new Map([...part_sounds(), ...event_sounds(variant)])
 
 	return new Map(SOUND_ORDER.map((name) => [name, sounds.get(name) ?? (() => SILENT)]))
 }
 
 // The codec palette of sound variant `variant`, with the sound demo's sounds.
 function demo_palette(name: string, variant: string): Palette {
-	return { ...codec_palette(name, variant), sounds: sounds_of(variant) }
+	return { ...codec_palette(name), sounds: sounds_of(variant) }
 }
 
 const CODEC = demo_palette('codec', FIRST_VARIANT)
 
-// The candidates, its tracks WAVs of their own by its name: every cue as SOUND 1 plays it, the game
-// over's whine its dry chip (OVER_WHINE_DRY).
+// The candidates, its tracks WAVs of their own by its name: every cue as SOUND 1 plays it.
 const CANDIDATE = demo_palette('codec-2', SECOND_VARIANT)
 
 // The experiments, its own tick; every other cue as SOUND 1 plays it.
