@@ -9,6 +9,10 @@ that now prevents it. A new failure → add an entry here and fix that step in t
 - A kit producer cannot write `~/Development/josh-theme-<name>` → it edits only inside
   `.claude/worktrees/` (`scripts/hooks/implementation-authority.ts`), and `theme:new` writes beside
   the main checkout → a separate session builds the add-on. Prevented by: B, add-on session.
+  Write access is not granted because:
+  - hooks refuse it in 3 places;
+  - granting it would delay isac;
+  - the worktree isolation is lost.
 - The add-on is skipped ("… is kit's own" / "… is kit's alias for …") → kit's names and aliases win
   over an add-on's (`run-board-theme-addon-find.ts` → `kept_of`) → build the remove branch early and
   pack it. Prevented by: B.

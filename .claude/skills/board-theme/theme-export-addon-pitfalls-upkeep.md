@@ -18,12 +18,25 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   package age" → safe-chain reads `.aikido`, which listed only `vite` → add the kit line under
   `safe-chain.npm.minimumPackageAgeExclusions` in `.aikido` too (`josh init` / `josh sync` mirror
   it). Prevented by: `josh start` in setup (runs `josh init`).
+- `pnpm install --safe-chain-skip-minimum-package-age` still could not install it → the flag lifts
+  only safe-chain's wait; pnpm's own `minimumReleaseAge: 4320` (72 h) still applies → both need the
+  kit line: `minimumReleaseAgeExclude` and `.aikido`.
+- Remove both kit lines only 72 h after that kit release; earlier, CI's safe-chain may stop the
+  install (unverified).
 - `pnpm test` failed 18 suites under `.claude/worktrees/agent-*/` ("Cannot read properties of
   undefined (reading 'config')", "Cannot find module '#scripts/…'") while every `src/` test passed →
   the test script excluded only `.josh/**`, so vitest collected the tests of agent worktrees the
   session's producers left, run against their own node_modules (an older kit tgz) → exclude
   `.claude/**` too (`pnpm pkg set scripts.test=…` in an older repository). Prevented by:
   `templates/theme/package.json.template`.
+- Ghost's commit failed 5 suites under `.josh/tmp/bash-revert/` → `test` was still `vitest run`
+  (the `npm pkg set` had not applied) → read it back with `pnpm pkg get scripts.test`; it must
+  exclude both `.josh/**` and `.claude/**`. Prevented by: `templates/theme/package.json.template`.
+- After `josh init`, a commit on `main` is refused (lefthook `prevent-main-commit`) → commit on a
+  branch without a number, such as `kit-init`: on `123-…` commit-msg demands Issue `#123`
+  (`scripts/hooks/check-commit-message.ts` → `extract_issue_number`).
+- Ghost's first push warned osv-scanner 2.3.5 is stale → an old machine-wide copy →
+  `brew upgrade osv-scanner` (≥ 2.6.0). The stale josh-audit exclusion: joshuafolkken/josh-audit#14.
 - `git status` showed `?? .claude/worktrees/` (an unclean tree for `pnpm publish`'s git checks at D)
   → kit hid its own through `.git/info/exclude`, which no kit command writes, and neither kit's
   common `.gitignore` template nor the theme's had the line → `pnpm josh sync` merges `.claude/worktrees/` into `.gitignore`.

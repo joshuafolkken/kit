@@ -99,10 +99,16 @@ step that now prevents it. A new failure → add an entry here and fix that step
   last 30 commits that touched package.json." → the version came with the root commit, which has no
   parent to compare with → update kit; its release takes the root as the base when the log ends
   early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`.
-- After a CI-only merge, the first `josh release` planned 0.2.0 and created the release branch →
-  `pending` counts every merge since the version base, `ignore-for-release` included (the label
-  only keeps a PR out of the notes) → intended: on a fresh add-on repository the first release
-  plans the next minor; "Nothing to release" only when no merge follows the base.
+- After a CI-only merge, the first `josh release` planned 0.2.0 and went through → `pending` counts
+  every merge since the version base, `ignore-for-release` included (the label only keeps a PR out
+  of the notes) → intended: on a fresh add-on repository the first release plans the next minor;
+  "Nothing to release" only when no merge follows the base.
+- No tag, `production` branch or GitHub release after the manual first publish → `josh release`
+  only opens and merges the version-bump PR; the workflows do the rest: main's CI dispatches
+  `auto-tag.yml`, which pushes `v<version>`, starts `publish.yml` on it (npm via OIDC) and
+  dispatches `production.yml` (merges the tag into `production`, creating it the first time) and
+  `github-release.yml` (the release notes, once Publish succeeded) → expected until the first
+  `josh release`. Prevented by: `docs/board-theme-authoring.md` → "Publish to npm".
 - The add-on's PR #1 failed the Release classification check → it was opened with `gh pr create`,
   which adds no release label → open add-on PRs with `pnpm josh pr`; already open → `gh pr edit
   <n> --add-label ignore-for-release` and rerun the check.
