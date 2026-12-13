@@ -72,7 +72,8 @@ Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and r
 
 ## D. Publish the add-on (the user)
 
-- At the add-on root, `pnpm josh theme:launch`, and answer the browser approvals it opens. It
+- At the add-on root, `pnpm josh theme:launch` (handed as one line: `principles.md` →
+  "concise-reply"), and answer the browser approvals it opens. It
   resumes at the first step not done; its steps: [authoring](../../../docs/board-theme-authoring.md)
   → "Publish to npm"; a failure: [upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md).
 

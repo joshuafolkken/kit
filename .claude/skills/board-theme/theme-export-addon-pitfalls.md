@@ -99,3 +99,17 @@ step that now prevents it. A new failure → add an entry here and fix that step
   last 30 commits that touched package.json." → the version came with the root commit, which has no
   parent to compare with → update kit; its release takes the root as the base when the log ends
   early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`.
+- After a CI-only merge, the first `josh release` planned 0.2.0 and created the release branch →
+  `pending` counts every merge since the version base, `ignore-for-release` included (the label
+  only keeps a PR out of the notes) → intended: on a fresh add-on repository the first release
+  plans the next minor; "Nothing to release" only when no merge follows the base.
+- The add-on's PR #1 failed the Release classification check → it was opened with `gh pr create`,
+  which adds no release label → open add-on PRs with `pnpm josh pr`; already open → `gh pr edit
+  <n> --add-label ignore-for-release` and rerun the check.
+- `npm trust github <pkg> --repo … --file publish.yml --allow-publish -y` failed EBADDEVENGINES →
+  npm refuses to run inside a project whose `devEngines` names pnpm → run it from an empty temp
+  directory. Prevented by: `theme:launch` (its trust step runs npm from a temp directory).
+- Authoring said "`pnpm josh release` within 2 days" or the Trusted Publisher expires → wrong: no
+  release keeps it; the package exists from the manual first publish, and the next release of a
+  merge that changes the package publishes through OIDC. Prevented by: `docs/board-theme-authoring.md`
+  → "Publish to npm".

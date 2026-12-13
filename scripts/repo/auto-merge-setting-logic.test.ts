@@ -89,10 +89,10 @@ describe('format_auto_merge_report — disabled', () => {
 		)
 	})
 
-	// kit reports the setting and never changes it — a repository setting is outward-facing and needs
-	// admin scope, which is why `josh doctor --fix` does not enable it either.
-	it('states that kit never changes the repository setting itself', () => {
-		expect(report_for_repo('disabled')).toContain('kit never changes this setting')
+	// A repository setting is outward-facing and needs admin scope: only `josh theme:launch`, the
+	// owner-approved launch of a new add-on, writes it; the report and `josh doctor --fix` only print.
+	it('names josh theme:launch as the only command that enables the setting', () => {
+		expect(report_for_repo('disabled')).toContain('only `josh theme:launch` enables this setting')
 	})
 })
 

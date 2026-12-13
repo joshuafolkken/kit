@@ -1462,3 +1462,5 @@ pnpm josh theme:launch --dry-run   # prints the steps left without running them
 ```
 
 <!-- /usage -->
+
+Repository settings (Dependabot security updates, auto-merge) are written only here: the owner approves these Tier C writes by running this command, so they stay in one place, and `josh doctor`, `josh sync` and every other command only print the enabling command.

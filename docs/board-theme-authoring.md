@@ -20,14 +20,16 @@ The template's `package.json` carries `repository.url` (`git+https://github.com/
 
 Name: our themes use `@joshuafolkken/josh-theme-<name>` (`theme:new --scope @joshuafolkken`); `josh sync` hands `publish.yml` only to a `@joshuafolkken/` package already in the registry. Third parties may keep the unscoped name, but get no `publish.yml`.
 
+Once per GitHub account, before the first launch: Settings → Code security → "Automatically enable for new repositories" on for the vulnerability alerts and Dependabot items (self-hosted runners left off); a new repository otherwise starts with them off.
+
 Then, at the repository root, `pnpm josh theme:launch` (`--dry-run` lists the steps left), and answer the browser approvals it opens. A run that stops resumes at the first step not done when run again. Its steps, each only while not done yet (the manual route, should a step fail):
 
 1. Fast-forward `main` to `wip/<name>`; a kit devDependency installed from `.kit/` → `pnpm add -D --save-peer '@joshuafolkken/kit@>=1.<minor>.0'` (the registry's latest minor), build, test and commit. Every commit goes straight to `main`.
 2. `pnpm login` (spawned as the binary: safe-chain's `pnpm` shell function keeps the web login from finishing, `ERR_PNPM_WEBAUTH_TIMEOUT`; by hand, `command pnpm login`), the GitHub repository when there is none, push, labels.
 3. The first release by hand (trusted publishing needs the package to exist): `pnpm publish --access public`, which opens a browser 2FA step too: press ENTER, approve in the browser.
 4. `pnpm josh sync` for `publish.yml` (and `.github/`), committed and pushed; then Dependabot security updates (vulnerability alerts first) and auto-merge enabled.
-5. The Trusted Publisher, by `npm trust github <package> --repo <owner>/josh-theme-<name> --file publish.yml --allow-publish` after `npm login` (npm keeps its own login). By hand, on npmjs.com: Organization or user `joshuafolkken`, Repository `josh-theme-<name>`, Workflow filename `publish.yml`, Environment empty, and "npm publish" enabled under Allowed actions (settings made after 2026-09-03 default to stage publish only). No dist-tag is needed.
-6. `pnpm josh release` within 2 days (a new setting expires unless a CI publish succeeds by then); the sync commit is an unreleased change, so it bumps the version and publishes. Every later release is the same command; do not bump the version by hand.
+5. The Trusted Publisher, by `npm trust github <package> --repo <owner>/josh-theme-<name> --file publish.yml --allow-publish -y` after `npm login` (npm keeps its own login), run from an empty temp directory: inside the project npm fails `EBADDEVENGINES` (`theme:launch` runs it from one). By hand, on npmjs.com: Organization or user `joshuafolkken`, Repository `josh-theme-<name>`, Workflow filename `publish.yml`, Environment empty, and "npm publish" enabled under Allowed actions (settings made after 2026-09-03 default to stage publish only). No dist-tag is needed.
+6. `pnpm josh release`, the first publish through `publish.yml`. The Trusted Publisher needs no release to stay set: the package exists from step 3, and the next release of a merge that changes the package publishes through OIDC. On a fresh repository it plans the next minor (`0.2.0`) and creates the release branch even when the only merge since the version is an `ignore-for-release` CI merge: `pending` counts every merge since the version base; "Nothing to release" only when none follows it. Every later release is the same command; do not bump the version by hand.
 
 `josh release` always goes through the `production` branch (`production.yml` merges the tag; `docs/josh-commands-automation.md` → release flow): keep it in the theme repository.
 
