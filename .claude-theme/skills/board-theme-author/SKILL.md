@@ -70,6 +70,9 @@ theme's key, `s` `a` `d` `w` `q` `e`) → its tests check every board size and s
 - Every reply: the one view command alone in its code block, no trailing comment —
   `cd <theme repository> && pnpm josh run:board --theme <value>`; then `/`, the theme's key and
   `s` `a` `d` `w` `q` `e`.
+- A proposal is built, not described in words: the theme has free variant slots (codec's
+  `JOSH_BOARD_CODEC_SOUND=2` / `3`) → build each proposal on a free slot for the user to compare by
+  eye and ear; leave the slot the user approved unchanged.
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how
