@@ -13,6 +13,8 @@ vi.mock('execa', () => ({ execaSync: vi.fn() }))
 
 const ROOT = '/repo/josh-theme-sample'
 const SWITCH_MAIN = 'switch main'
+// execaSync(file, args, options): where the options sit in a recorded call.
+const OPTIONS_INDEX = 2
 
 const STATE: LaunchState = {
 	theme: 'sample',
@@ -121,12 +123,23 @@ describe('theme_launch_steps.run_steps — npm trust fails', () => {
 	})
 })
 
+// The `cwd` the last execaSync call was given; the call is read as a plain argument list, since the
+// mocked type keeps only execa's two-argument overload.
+function last_cwd(): unknown {
+	const call: ReadonlyArray<unknown> = vi.mocked(execaSync).mock.calls.at(-1) ?? []
+	const options = call.at(OPTIONS_INDEX)
+
+	return typeof options === 'object' && options !== null && 'cwd' in options
+		? options.cwd
+		: undefined
+}
+
 describe('theme_launch_steps.npm_outside_project', () => {
 	it('removes its empty directory after the npm call', () => {
 		vi.mocked(execaSync).mockReturnValueOnce(npm_result(0))
 
 		theme_launch_steps.npm_outside_project(['whoami'], false)
-		const directory = vi.mocked(execaSync).mock.calls.at(-1)?.[2]?.cwd
+		const directory = last_cwd()
 
 		expect(typeof directory).toBe('string')
 		expect(existsSync(String(directory))).toBe(false)
