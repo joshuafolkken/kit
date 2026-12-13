@@ -27,6 +27,8 @@ const ISSUE_CITATION_BUDGET: ReadonlyArray<CitationBudget> = [
 	{ path: '.claude/skills/board-theme/SKILL.md', citations: 15 },
 	// The render-cost steps point at the budget test's Issue and the Issue holding the --timing baseline.
 	{ path: '.claude/skills/board-theme/render-cost.md', citations: 3 },
+	// The theme export steps name the epic whose themes they move out.
+	{ path: '.claude/skills/board-theme/theme-export.md', citations: 1 },
 	{ path: 'docs/josh-commands-backlog.md', citations: 13 },
 	{ path: 'docs/josh-commands-lane.md', citations: 1 },
 	{ path: 'docs/josh-commands-run.md', citations: 4 },

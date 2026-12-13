@@ -1,0 +1,9 @@
+{
+	"reason": "isac export: 9 public theme API exports with tests, role_style split into its own module so the API bundles no node built-in, and the new on-demand theme-export skill docs (kit and add-on steps and pitfalls) for epic #9654",
+	"date": "2026-12-13",
+	"growth": {
+		"scripts.code_lines": 26,
+		"ai_cost.on_demand_bytes": 21207,
+		"prose.long_paragraphs": 11
+	}
+}

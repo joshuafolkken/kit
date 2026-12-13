@@ -22,6 +22,7 @@ Steps 0, 1, 2 and 4 → the `josh-theme` plugin's [author skill](../../../.claud
 | [Finishing](../../../.claude-theme/skills/board-theme-author/theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it; viewing from a work tree |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
+| [Export](theme-export.md), [add-on session](theme-export-addon.md), [pitfalls](theme-export-pitfalls.md), [add-on pitfalls](theme-export-addon-pitfalls.md) | Moving a kit built-in theme out to its own add-on package |
 | [Serving](serve-design.md) | Serving the board to a remote client (browser, app) |
 
 The order: the theme is built in its own repository → the live board's demo mode shows it (`/`, the theme's
@@ -154,6 +155,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   with that cost at a larger count.
 - A request for one theme, clearly a rule for all → the same. Ask only where it collides with a
   rule of the user's or may not be general.
+- A failure met while moving a theme out (kit or add-on session) → record it in
+  [pitfalls](theme-export-pitfalls.md) and fix the step that prevents it, in the same work, unasked.
 - A rule added to this skill → put it in the file it belongs to; a file at its byte ceiling →
   `prompts/collaboration-workflow/residency.md` → "at-ceiling" (a split-off file gets its row in
   the "Read | When" table); report which.
