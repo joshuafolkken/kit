@@ -95,3 +95,7 @@ step that now prevents it. A new failure → add an entry here and fix that step
   `pnpm` binary).
 - `npm whoami` answers E401 with pnpm logged in → npm keeps its own login. Prevented by:
   `theme:launch` (its trust step logs npm in).
+- The first `josh release` fails "Could not find the commit that last changed the version within the
+  last 30 commits that touched package.json." → the version came with the root commit, which has no
+  parent to compare with → update kit; its release takes the root as the base when the log ends
+  early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`.

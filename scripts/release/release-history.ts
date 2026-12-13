@@ -92,8 +92,10 @@ async function read_base(
 	const oldest = commits.at(-1)
 	const oldest_parent_version =
 		oldest === undefined ? undefined : await read_version_at(reader, `${oldest.sha}^`)
+	// Fewer entries than asked for means the log ran out: the oldest is where `package.json` began.
+	const is_history_complete = commits.length < BASE_SEARCH_LIMIT
 
-	return release_plan.find_version_base(commits, oldest_parent_version)
+	return release_plan.find_version_base(commits, oldest_parent_version, is_history_complete)
 }
 
 // The version `package.json` carries at a git revision. `josh release` reads it from
