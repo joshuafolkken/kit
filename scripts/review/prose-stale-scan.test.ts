@@ -278,3 +278,21 @@ describe('prose_stale_scan.report — a plain-word name', () => {
 		)
 	})
 })
+
+describe('prose_stale_scan.report — a plain-word constant', () => {
+	it('lists a plain word only where prose writes it as code, and an `_` constant everywhere', () => {
+		const plain: Term = { kind: 'constant', word: 'ALERT' }
+		const shaped: Term = { kind: 'constant', word: 'OLD_ALERT' }
+
+		expect(
+			prose_stale_scan.report([
+				{
+					term: plain,
+					hits: [hit('docs/p.md', 'an ALERT cue'), hit('docs/q.md', 'the `ALERT` cue')],
+					has_failed: false,
+				},
+				{ term: shaped, hits: [hit('docs/r.md', 'an OLD_ALERT cue')], has_failed: false },
+			]).text,
+		).toBe(['docs/q.md:3 constant ALERT', 'docs/r.md:3 constant OLD_ALERT'].join('\n'))
+	})
+})

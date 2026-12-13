@@ -20,6 +20,13 @@
 - **コミットは `pnpm josh git`、PR は `pnpm josh pr`** — `gh pr create` の直接実行は `direct-pr-create` 行が拒否する。GitHub 操作は `gh api` — [`gh-rest.md`](./gh-rest.md)
 - **作業ツリーの前提で動く前に `pnpm josh tree:status` をその場で実行する** — branch・status・stash list・hold を 1 回で読む
 
+### pnpm-only — コマンドは pnpm で書く
+
+- **実行するコマンドも利用者へ渡すコマンドも pnpm で書く（`pnpm pkg`・`pnpm exec`・`pnpm dlx`）。npm・npx は使わない** — `package.json` の `devEngines.packageManager` が npm を拒否する（`EBADDEVENGINES`）
+- `npm trust` とそれに要る `npm login`・`npm whoami` → 例外で npm（pnpm に `npm trust` がない）。空の一時ディレクトリから実行: `docs/board-theme-authoring.md` → "Publish to npm"
+- kit の公開 npm への手動初回公開（`npm login`・`npm whoami`・`npm publish`）→ 例外で npm（pnpm 12 は `--@joshuafolkken:registry` を受け付けず、`pnpm login` のログインは npm に見えない）
+- 利用者へ npm ログインを渡す → `command pnpm login`（safe-chain の `pnpm` シェル関数は web ログインを終わらせない `ERR_PNPM_WEBAUTH_TIMEOUT`。ログインは何もインストールしないので検査は抜けない: `docs/board-theme-authoring.md` → "Publish to npm"）
+
 ### 指示されていない行動は取らない
 
 上記 "git-rules" の細則。対象には共有ブランチへの push・外部通知の追加送信・リポジトリ設定の変更も含む。

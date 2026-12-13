@@ -52,6 +52,11 @@ describe.each([GITIGNORE, 'templates/gitignore'])('%s', (gitignore_source) => {
 		expect(is_ignored_by(gitignore_source, '.claude/settings.local.json')).toBe(true)
 	})
 
+	// Claude Code subagent worktrees: untracked they fail `pnpm publish`'s git checks and risk `git add -A`.
+	it('ignores Claude Code subagent worktrees', () => {
+		expect(is_ignored_by(gitignore_source, '.claude/worktrees/agent-1/package.json')).toBe(true)
+	})
+
 	it('keeps the rest of .claude/ tracked', () => {
 		expect(is_ignored_by(gitignore_source, '.claude/settings.json')).toBe(false)
 	})

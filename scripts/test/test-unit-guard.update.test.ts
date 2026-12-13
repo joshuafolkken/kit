@@ -20,6 +20,7 @@ vi.mock('./test-read-recording', () => ({ test_read_recording: { with_read_recor
 vi.mock('./vitest-failure-summary', () => ({ vitest_failure_summary: { report: vi.fn() } }))
 
 const FILTER = 'run-transcript'
+const { WORKTREE_EXCLUDE_ARGUMENTS } = test_unit_guard
 const ctx = { project_directory: '' }
 const make_directory = temporary_directory()
 
@@ -60,7 +61,7 @@ describe('test_unit_guard.run_guarded_unit — a filter after the update flag', 
 		).resolves.toBe(0)
 		expect(execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', 'run', FILTER, '-u'],
+			['exec', 'vitest', 'run', FILTER, '-u', ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({ reject: false }),
 		)
 		expect(info).toHaveBeenCalledWith(expect.stringContaining(`"${FILTER}"`))
@@ -73,7 +74,7 @@ describe('test_unit_guard.run_guarded_unit — a filter after the update flag', 
 
 		expect(execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', 'run', '-u', 'all', FILTER],
+			['exec', 'vitest', 'run', '-u', 'all', FILTER, ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({ reject: false }),
 		)
 		expect(info).not.toHaveBeenCalled()

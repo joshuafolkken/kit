@@ -112,6 +112,18 @@ describe('format_security_updates_report remediation', () => {
 		expect(lines).not.toContain('<owner>')
 	})
 
+	// A new repository answers the automated-security-fixes PUT with HTTP 422 "Vulnerability alerts
+	// must be enabled to configure automated security fixes" until the alerts are on.
+	it('enables vulnerability alerts before automated security fixes', () => {
+		expect(security_updates_logic.enable_command(REPO)).toBe(
+			`gh api -X PUT repos/${REPO}/vulnerability-alerts && gh api -X PUT repos/${REPO}/automated-security-fixes`,
+		)
+		expect(security_updates_logic.enable_requests(REPO).map(({ path }) => path)).toStrictEqual([
+			`repos/${REPO}/vulnerability-alerts`,
+			`repos/${REPO}/automated-security-fixes`,
+		])
+	})
+
 	it('omits the enabling command when paused, because the endpoint cannot clear a pause', () => {
 		const lines = report('paused')
 

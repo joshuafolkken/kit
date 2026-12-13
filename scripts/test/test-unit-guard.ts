@@ -15,12 +15,19 @@ import { test_read_recording, type RecordingEnvironment } from './test-read-reco
 import { unit_run_record, type Sizing } from './unit-run-record'
 import { unit_update_arguments } from './unit-update-arguments'
 import { unit_worker_share } from './unit-worker-share'
+import { vitest_cli_excludes } from './vitest-cli-excludes'
 import { vitest_failure_summary } from './vitest-failure-summary'
 
 const FAIL_EXIT_CODE = 1
 const VITEST_PACKAGE = path.join('node_modules', 'vitest')
 const UNIT_GLOB = '**/*.{test,spec}.{ts,js}'
 const NODE_MODULES = 'node_modules'
+// **Claude Code's subagent worktrees are other checkouts, never this project's suite.** A consumer
+// with no vitest config of its own runs vitest's defaults, which do not leave `.claude/` out, so its
+// unit run collected every worktree's test files. Vitest appends a command line's `--exclude` to its
+// default excludes (`node_modules` kept), and kit's projects take it in through `vitest-cli-excludes.ts`.
+// `has_unit_tests` needs no counterpart: `globSync` does not descend into dot directories.
+const WORKTREE_EXCLUDE_ARGUMENTS = [vitest_cli_excludes.EXCLUDE_FLAG, '.claude/worktrees/**']
 
 // **A unit check that executed nothing may report success only where the project has no unit suite
 // at all**. The two halves of "nothing ran" are not the same state:
@@ -251,7 +258,12 @@ async function execute_vitest(
 	directory: string,
 ): Promise<number> {
 	// Shown as it runs and kept as well, so a failed run can end with its summary (joshuafolkken/kit#4869).
-	const launch = direct_launch(directory, ['exec', 'vitest', ...vitest_arguments])
+	const launch = direct_launch(directory, [
+		'exec',
+		'vitest',
+		...vitest_arguments,
+		...WORKTREE_EXCLUDE_ARGUMENTS,
+	])
 	const result = await execa(launch.file, [...launch.args], {
 		cwd: directory,
 		env: { ...isolated_unit_environment(), ...recording },
@@ -367,6 +379,7 @@ async function run_guarded_unit(
 
 const test_unit_guard = {
 	SKIP_MARKER,
+	WORKTREE_EXCLUDE_ARGUMENTS,
 	guard_action,
 	is_skipping,
 	is_running,

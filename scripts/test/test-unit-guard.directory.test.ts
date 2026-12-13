@@ -28,6 +28,7 @@ const ROOT = path.resolve('/repo')
 const CHECKOUT = path.resolve('/checkout')
 const RELATED = ['related', 'scripts/git/change-base.ts', '--run']
 const VITEST_OUTPUT = ' FAIL  scripts/git/change-base.test.ts > fails'
+const { WORKTREE_EXCLUDE_ARGUMENTS } = test_unit_guard
 
 beforeEach(() => {
 	// joshuafolkken/kit#8769: the unit config blanks the gate's run mark, so these runs declare
@@ -57,7 +58,7 @@ describe('test_unit_guard.run_vitest_in', () => {
 		await expect(test_unit_guard.run_vitest_in(CHECKOUT, RELATED)).resolves.toBe(0)
 		expect(mocked_execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', ...RELATED],
+			['exec', 'vitest', ...RELATED, ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({ cwd: CHECKOUT, env: isolated, extendEnv: false }),
 		)
 	})
@@ -70,7 +71,7 @@ describe('test_unit_guard.run_vitest_in', () => {
 		await expect(test_unit_guard.run_vitest_in(CHECKOUT, RELATED)).resolves.toBe(1)
 		expect(mocked_execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', ...RELATED],
+			['exec', 'vitest', ...RELATED, ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({
 				stdout: ['inherit', 'pipe'],
 				stderr: ['inherit', 'pipe'],
@@ -85,8 +86,22 @@ describe('test_unit_guard.run_vitest_in', () => {
 
 		expect(mocked_execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', ...RELATED],
+			['exec', 'vitest', ...RELATED, ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({ cwd: process.cwd() }),
+		)
+	})
+})
+
+// A consumer with no vitest config runs vitest's defaults, which collect the test files of Claude
+// Code's subagent worktrees; every launch leaves them out.
+describe('test_unit_guard.run_vitest_in — subagent worktrees', () => {
+	it('leaves .claude/worktrees out of the run', async () => {
+		await test_unit_guard.run_vitest_in(CHECKOUT, RELATED)
+
+		expect(mocked_execa).toHaveBeenCalledWith(
+			DIRECT_LAUNCH_FILE,
+			expect.arrayContaining(['--exclude', '.claude/worktrees/**']),
+			expect.anything(),
 		)
 	})
 })

@@ -79,6 +79,8 @@ e2e/.auth/chrome-profile/
 .claude/tmp/
 # The machine-local permission allowlist (commands and paths), never shared
 .claude/settings.local.json
+# Claude Code subagent worktrees; untracked they fail `pnpm publish`'s git checks and risk `git add -A`
+.claude/worktrees/
 
 # Scratch files any agent writes (Issue / PR bodies, plans, handoffs, logs); the rest of .josh/ is tracked
 .josh/tmp/
