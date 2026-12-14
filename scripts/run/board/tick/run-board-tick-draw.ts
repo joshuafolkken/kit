@@ -326,8 +326,17 @@ function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): 
 	draw(redraw.ports, drawn.lines)
 	const alert_level = run_board_header_defcon.level_of(header)
 	const dated_clocks = run_board_header.dated_clocks(header)
+	const is_lanes_full = run_board_header_defcon.lanes_full_of(header)
 
-	return { ...state, ...display.carried, ...turned_of(drawn), typing, alert_level, dated_clocks }
+	return {
+		...state,
+		...display.carried,
+		...turned_of(drawn),
+		typing,
+		alert_level,
+		dated_clocks,
+		lanes_full: is_lanes_full,
+	}
 }
 
 const run_board_tick_draw = {

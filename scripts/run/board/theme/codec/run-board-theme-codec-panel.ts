@@ -6,6 +6,7 @@ import type {
 	ThemeState,
 } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { run_board_theme_codec_alert, type Phase } from './run-board-theme-codec-alert'
+import { run_board_theme_codec_box } from './run-board-theme-codec-box'
 import { run_board_theme_codec_call } from './run-board-theme-codec-call'
 import type { Codec, Mark, Paint } from './run-board-theme-codec-context'
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
@@ -21,6 +22,7 @@ const { CODEC_FREQUENCIES, STYLE, freq_at } = run_board_theme_codec_data
 const { blip_level, dialing, level_bars } = run_board_theme_codec_call
 const { counter_of, status_block } = run_board_theme_codec_alert
 const { radar, radar_idle } = run_board_theme_codec_radar
+const { box_skit, is_walking } = run_board_theme_codec_box
 
 // Idle, the standby codec scans its memory: every six seconds the frequency dials round to the
 // next stored channel.
@@ -51,8 +53,37 @@ function mission_clock(tick: number): string {
 	return parts.map((part) => String(part).padStart(CLOCK.digits, '0')).join(':')
 }
 
+// Nothing is happening: no event types and the last one finished long enough ago that every
+// theme's afterglow is over. A theme's whole-screen idle touch plays only then.
+const QUIET_TICKS = 150
+
+function is_quiet(state: ThemeState): boolean {
+	return !state.busy && state.since >= QUIET_TICKS
+}
+
+const SWEEP = { every: 160, pace: 3, w: 3 }
+
+// Now and then the cardboard-box skit takes the place of the sweep: the first two eight-second
+// sweeps of every six (added, unconfirmed: the skit runs 9.45 s, so it takes two whole sweeps).
+const SKIT = { slots: 2, every: 6 }
+
+// The skit's age at `time`, or undefined outside a skit's sweeps.
+function skit_age(time: number): number | undefined {
+	const age = time % (SWEEP.every * SKIT.every)
+
+	return age < SWEEP.every * SKIT.slots ? age : undefined
+}
+
+// Idle, the radar: in a skit's sweeps the cardboard-box skit plays on it.
+function idle_skit(codec: Codec, paint: Paint): void {
+	const { s, tick } = paint
+	const age = skit_age(tick + s.time - s.tick)
+
+	if (age !== undefined && is_quiet(s)) box_skit(paint.grid, codec.small_radar, age)
+}
+
 // With no alert phase: the mission clock runs where the countdown would be, MEM names the channel
-// the codec is on, and the radar sweeps and pings.
+// the codec is on, and the radar sweeps and pings — or plays the cardboard-box skit.
 function idle_clock(codec: Codec, paint: Paint): void {
 	const { grid, tick } = paint
 	const { px, area_top } = codec.layout
@@ -68,6 +99,7 @@ function idle_clock(codec: Codec, paint: Paint): void {
 	)
 	put(grid, mem_at, `MEM ${String(memory)}`, memory_style)
 	radar_idle(grid, codec.small_radar, tick)
+	idle_skit(codec, paint)
 }
 
 // An alert phase's label and countdown in the level spot.
@@ -132,33 +164,28 @@ function mark(grid: Grid, typed: Channel, look: Mark): void {
 	put(grid, { y, x: look.x }, ` ${look.glyph} `, style)
 }
 
-// Nothing is happening: no event types and the last one finished long enough ago that every
-// theme's afterglow is over. A theme's whole-screen idle touch plays only then.
-const QUIET_TICKS = 150
-
-function is_quiet(state: ThemeState): boolean {
-	return !state.busy && state.since >= QUIET_TICKS
-}
-
-const SWEEP = { every: 160, pace: 3, w: 3 }
-
 // The idle sweep's column `time` ticks in: three cells a tick, a cell at a time between ticks.
 function idle_sweep_x(codec: Codec, time: number): number {
 	return codec.layout.edge - 1 - Math.floor((time % SWEEP.every) * SWEEP.pace)
 }
 
-// Whether the idle sweep is on the screen at `state`, moving on between ticks.
+// Whether the idle sweep, or the skit's guard in its place, moves at `state` between ticks.
 function is_idle_sweeping(codec: Codec, state: ThemeState): boolean {
-	return is_quiet(state) && idle_sweep_x(codec, state.tick) >= -SWEEP.w
+	if (!is_quiet(state)) return false
+	const age = skit_age(state.tick)
+
+	return age === undefined ? idle_sweep_x(codec, state.tick) >= -SWEEP.w : is_walking(age)
 }
 
 // Idle, across the whole screen: every eight seconds a faint line of light sweeps from the radar's
-// side to the left edge, brightening the text it passes for a moment — the radar's reach.
+// side to the left edge, brightening the text it passes for a moment — the radar's reach. A skit's
+// sweeps show none.
 function idle_sweep(codec: Codec, paint: Paint): void {
 	const { s, tick } = paint
-	const x = idle_sweep_x(codec, tick + s.time - s.tick)
+	const time = tick + s.time - s.tick
+	const x = idle_sweep_x(codec, time)
 
-	if (!is_quiet(s) || x < -SWEEP.w) return
+	if (!is_quiet(s) || skit_age(time) !== undefined || x < -SWEEP.w) return
 	restyle(
 		paint.grid,
 		([ch, style], xx) => ch !== ' ' && xx >= x && xx < x + SWEEP.w && !style.startsWith(ESC),

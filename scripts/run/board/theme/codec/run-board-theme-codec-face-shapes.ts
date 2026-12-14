@@ -8,9 +8,14 @@ const NONE = -1
 const SMOOTH = { cubic: 3, square: 2 }
 const SQUARED = 2
 
-// How a portrait looks this tick: the mouth open, the eyes shut.
+// The mouth's three shapes, as the share of the open mouth's depth shown.
+const MOUTH_SHAPE = { closed: 0, half: 0.5, open: 1 } as const
+
+type Mouth = (typeof MOUTH_SHAPE)[keyof typeof MOUTH_SHAPE]
+
+// How a portrait looks this tick: the mouth's shape, the eyes shut.
 interface Look {
-	is_open: boolean
+	mouth: Mouth
 	is_blink: boolean
 }
 
@@ -189,7 +194,15 @@ const FACES: Readonly<Record<'commander' | 'operative', Face>> = {
 	},
 }
 
-const run_board_theme_codec_face_shapes = { FACES, HEAD, NONE, clamp, half_width, smooth }
+const run_board_theme_codec_face_shapes = {
+	FACES,
+	HEAD,
+	MOUTH_SHAPE,
+	NONE,
+	clamp,
+	half_width,
+	smooth,
+}
 
 export { run_board_theme_codec_face_shapes }
-export type { Face, Look }
+export type { Face, Look, Mouth }

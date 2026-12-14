@@ -379,7 +379,7 @@ function variant_opening(score: Score, variant: string): Samples {
 }
 
 describe('run_board_sound_score.score_of sound variants', () => {
-	it('names a variant’s ROW, PROGRESS and parts by its palette, the first’s and its NOTICE as they were', () => {
+	it('names a variant’s ROW, PROGRESS, parts and NOTICE by its palette, the first’s as they were', () => {
 		writes()
 		const plain = palette_of({ progress_end: sound() })
 		const { name } = plain
@@ -398,7 +398,7 @@ describe('run_board_sound_score.score_of sound variants', () => {
 			`/sounds/${name}-2-row-${letters}.wav`,
 			`/sounds/${name}-2-progress-${letters}.wav`,
 			`/sounds/${name}-2-opening-${ms}.wav`,
-			`/sounds/${name}-notice.wav`,
+			`/sounds/${name}-2-notice.wav`,
 		])
 	})
 })

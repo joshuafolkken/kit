@@ -421,10 +421,10 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 	'board:ear': {
 		script: 'scripts/run/board/sound/run-board-sound-ear-cli.ts',
 		description:
-			'Ear-review yardsticks for fitting a codec cue: cut a reference clip, render a cue, compare them band by band, class a cue against its clip, or read one WAV’s lines, frames, top band or shape',
+			'Ear-review yardsticks for fitting a codec cue: cut a reference clip, render a cue, compare them band by band, class a cue against its clip, or read one WAV’s lines, pitch, frames, top band or shape',
 		category: 'AI tools',
 		reference: [
-			'clip|render|map|check|spectrum|track|frames|top|shape <args…> [--from <ms> --to <ms>]',
+			'clip|render|map|check|spectrum|track|pitch|frames|top|shape <args…> [--from <ms> --to <ms>]',
 			'automation',
 			['files'],
 		],
@@ -441,6 +441,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 					note: 'every item audible / borderline / inaudible',
 				},
 				{ arguments: 'track clip.wav --every 50', note: 'the held line, its steps and FM depth' },
+				{ arguments: 'pitch clip.wav --every 50', note: 'the voice’s pitch and its clarity' },
 				{ arguments: 'frames clip.wav --from 100 --to 600', note: 'AM, pulse, kurtosis, crackle' },
 			],
 		},

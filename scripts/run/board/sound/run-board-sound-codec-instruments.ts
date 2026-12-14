@@ -1,12 +1,20 @@
 import { run_board_sound_codec_cue_alert } from './run-board-sound-codec-cue-alert'
+import { run_board_sound_codec_cue_alert_whine } from './run-board-sound-codec-cue-alert-whine'
 import { run_board_sound_codec_cue_bang } from './run-board-sound-codec-cue-bang'
+import { run_board_sound_codec_cue_blackout } from './run-board-sound-codec-cue-blackout'
 import { run_board_sound_codec_cue_call } from './run-board-sound-codec-cue-call'
 import { run_board_sound_codec_cue_close_top } from './run-board-sound-codec-cue-close-top'
 import { run_board_sound_codec_cue_confirm } from './run-board-sound-codec-cue-confirm'
 import { run_board_sound_codec_cue_confirm_on } from './run-board-sound-codec-cue-confirm-on'
 import { run_board_sound_codec_cue_countdown } from './run-board-sound-codec-cue-countdown'
+import { run_board_sound_codec_cue_drop } from './run-board-sound-codec-cue-drop'
 import { run_board_sound_codec_cue_hiss } from './run-board-sound-codec-cue-hiss'
+import { run_board_sound_codec_cue_josh } from './run-board-sound-codec-cue-josh'
+import { run_board_sound_codec_cue_josh_1 } from './run-board-sound-codec-cue-josh-1'
+import { run_board_sound_codec_cue_josh_2 } from './run-board-sound-codec-cue-josh-2'
 import { run_board_sound_codec_cue_over_whine_dry } from './run-board-sound-codec-cue-over-whine-dry'
+import { run_board_sound_codec_cue_po } from './run-board-sound-codec-cue-po'
+import { run_board_sound_codec_cue_qb3 } from './run-board-sound-codec-cue-qb3'
 import { run_board_sound_codec_cue_qb5 } from './run-board-sound-codec-cue-qb5'
 import { run_board_sound_codec_cue_radar_clear } from './run-board-sound-codec-cue-radar-clear'
 import { run_board_sound_codec_cue_select } from './run-board-sound-codec-cue-select'
@@ -31,7 +39,15 @@ import type { ChipNote } from './run-board-sound-codec-spu'
 // with less data (SMALL_BANG_CHIP), both confirms as the clean rips have them (CONFIRM_ON_RIP_CHIP,
 // CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP), the progress's end with its
 // whine as a harmonic tone (CLOSE_CLEAR_CHIP), the select in the clean rips' coding (SELECT_RIP_CHIP)
-// and the alert with its clip's grit (ALERT_GRIT_CHIP).
+// and the alert with its clip's grit (ALERT_GRIT_CHIP). The NOTICE's blackout and the alert's whine
+// (BLACKOUT_CHIP, ALERT_WHINE_CHIP) and the blackout's tone (PO_CHIP) are SOUND 2's alone, not yet
+// heard by the user. The cries: SOUND 1's "Josh!" (JOSH_CHIP), in the sound demo; the game over's two,
+// every sound set's (`run-board-sound-palettes-codec.ts` → `over_cues`), the short urgent first
+// (JOSH_1_CHIP) and the long held second (JOSH_2_CHIP), both approved by ear (the user, 2026-12-13).
+// The main menu's flutter and putting an item down
+// (QB3_CHIP, DROP_CHIP), their measured sounds as they were (`measured_chips`), in the sound demo, the
+// DROP also at the OPENING's start on SOUND 2 and SOUND 3 (the user, 2026-12-13), not yet heard by the
+// user on the SPU.
 const CHIPS = {
 	OVER_WHINE_DRY: run_board_sound_codec_cue_over_whine_dry.OVER_DRY_CHIP,
 	WHINE: run_board_sound_codec_cue_whine.OPENING_WHINE_CHIP,
@@ -46,6 +62,14 @@ const CHIPS = {
 	CLOSE_TOP: run_board_sound_codec_cue_close_top.CLOSE_CLEAR_CHIP,
 	SELECT: run_board_sound_codec_cue_select.SELECT_RIP_CHIP,
 	ALERT: run_board_sound_codec_cue_alert.ALERT_GRIT_CHIP,
+	BLACKOUT: run_board_sound_codec_cue_blackout.BLACKOUT_CHIP,
+	ALERT_WHINE: run_board_sound_codec_cue_alert_whine.ALERT_WHINE_CHIP,
+	JOSH: run_board_sound_codec_cue_josh.JOSH_CHIP,
+	PO: run_board_sound_codec_cue_po.PO_CHIP,
+	JOSH_1: run_board_sound_codec_cue_josh_1.JOSH_1_CHIP,
+	JOSH_2: run_board_sound_codec_cue_josh_2.JOSH_2_CHIP,
+	QB3: run_board_sound_codec_cue_qb3.QB3_CHIP,
+	DROP: run_board_sound_codec_cue_drop.DROP_CHIP,
 } satisfies Readonly<Record<string, ReadonlyArray<ChipNote>>>
 
 // A cue played on the SPU, by name.

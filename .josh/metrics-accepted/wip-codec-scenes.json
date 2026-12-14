@@ -1,0 +1,9 @@
+{
+	"reason": "codec scenes branch: NOTICE/OPENING/ENDING rebuild, Josh's cries (formant voice), PO/DROP/ALERT_WHINE cues, IDLE box skit, three-shape mouth, board:ear pitch, plus their tests; the finish changes no look or sound, so none of it can go",
+	"date": "2026-12-13",
+	"growth": {
+		"scripts.code_lines": 2034,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 169
+	}
+}

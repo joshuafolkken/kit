@@ -25,6 +25,8 @@ interface LayoutView {
 	row_key?: string | undefined
 	// The header's three clocks always dated (`run-board-clocks.ts` dated_of); none off a live board.
 	dated_clocks?: ReadonlyArray<string> | undefined
+	// Whether no new lane can start; none where no limit was read.
+	lanes_full?: boolean | undefined
 }
 
 // The header's words end two columns short of the pins column; the level spot is the rule's last 18
@@ -320,6 +322,7 @@ function layout_of(view: LayoutView, board: Grid, size: TerminalSize): ThemeLayo
 		screen_cy: Math.floor(size.rows / HALF),
 		lanes_rule: lanes_rule_of(view, board, lanes.lane_rows),
 		dated_clocks: view.dated_clocks === undefined ? undefined : [...view.dated_clocks],
+		lanes_full: view.lanes_full,
 	}
 }
 

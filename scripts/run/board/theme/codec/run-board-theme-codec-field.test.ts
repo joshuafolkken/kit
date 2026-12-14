@@ -50,3 +50,40 @@ describe('run_board_theme_codec_field.contact_screen', () => {
 		expect(screen_at(14)[10]).toContain(' IN USE ')
 	})
 })
+
+// The item-pickup label on the free row over the boxes: the line at column 1, the name centred over
+// the PICKED UP box (columns 15–34), the line gone at 63 ticks and the name at 73.
+const LABEL_Y = HOST.layout.area_top + 1
+const NAME = `#${HOST.layout.new_lane}`
+const LINE = `LANES X ${String(HOST.layout.lane_rows.length)}`
+const LINE_X = 1
+const NAME_X = 22
+const LINE_TICKS = 63
+const NAME_TICKS = 73
+
+describe('run_board_theme_codec_field item-pickup label', () => {
+	it('shows the lane count at the left edge and the new lane over PICKED UP', () => {
+		const row = screen_at(0)[LABEL_Y] ?? ''
+
+		expect(row.slice(LINE_X, NAME_X + NAME.length)).toBe(`${LINE.padEnd(NAME_X - LINE_X)}${NAME}`)
+		expect(row.slice(0, LINE_X).trim()).toBe('')
+	})
+
+	it('drops the line before the name, then the name', () => {
+		const name_shown = screen_at(LINE_TICKS)[LABEL_Y] ?? ''
+		const gone = screen_at(NAME_TICKS)[LABEL_Y] ?? ''
+
+		expect(name_shown.slice(LINE_X, NAME_X).trim()).toBe('')
+		expect(name_shown.slice(NAME_X, NAME_X + NAME.length)).toBe(NAME)
+		expect(gone.slice(LINE_X, NAME_X + NAME.length).trim()).toBe('')
+	})
+
+	it('names the label cells from the line to the name', () => {
+		const codec = run_board_theme_codec_context.codec_of(HOST.api)
+		const cells = run_board_theme_codec_field.pickup_cells(codec)
+
+		expect(cells[0]).toStrictEqual({ y: LABEL_Y, x: LINE_X })
+		expect(cells.at(-1)).toStrictEqual({ y: LABEL_Y, x: NAME_X + NAME.length - 1 })
+		expect(cells).toHaveLength(NAME_X + NAME.length - LINE_X)
+	})
+})
