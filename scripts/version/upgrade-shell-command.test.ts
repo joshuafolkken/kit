@@ -72,6 +72,7 @@ describe('a project before migration upgrading to the latest tag', () => {
 		const command = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
 
 		expect(command.steps[0]?.at(-1)).toBe(LATEST_DIST_TAG)
+		expect(command.steps[1]).toEqual(['pnpm', 'add', '-D', `${KIT}@${LATEST_DIST_TAG}`])
 	})
 
 	it('asks the registry nothing for an exact version or a migrated project', () => {
