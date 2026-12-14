@@ -384,7 +384,7 @@ pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned 
 
 - `--body-file <path>` — the plan, from a file or stdin (`-`): a blank body takes it, else a comment.
 - `--title <title>` — replace the issue title first.
-- `--planned` — apply `run:planned` once the plan is posted, so the next entry skips planning; send the `planning` Telegram (change items, `Next:`).
+- `--planned` — apply `run:planned` once the plan is posted, so the next entry skips planning; print the `Next:` line and send the `planning` Telegram (change items, `Next:`). `Next: none — backlogrun picks it up (auto-ok)` when `backlogrun` will take the issue, else the commands with the `auto-ok: not applied — <reason>` that keeps it out.
 - `--no-notify` — with `--planned`, skip the `planning` Telegram.
 - `--repo <owner/name>` — write to that repository's issue; with `--planned` from another repository's checkout, apply `plan:unverified` instead of `run:planned`.
 
