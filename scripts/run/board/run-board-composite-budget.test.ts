@@ -9,6 +9,8 @@ import { run_board_panel_fixture } from './run-board-panel-fixture'
 import type { LocalRead } from './run-board-read'
 import { run_board_screen } from './run-board-screen'
 import type { BoardPorts, BoardState, DrawKind } from './run-board-state'
+import { run_board_theme_codec_prelude } from './theme/codec/run-board-theme-codec-prelude'
+import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
 import { run_board_theme, type Theme } from './theme/run-board-theme'
 import { run_board_theme_defs } from './theme/run-board-theme-defs'
 import { run_board_theme_registry } from './theme/run-board-theme-registry'
@@ -24,6 +26,7 @@ import { run_board_tick } from './tick/run-board-tick'
 const { IDLE_ROW, LOCAL, START, drawn_from, harness, plan_titled } = run_board_fixture
 const { FRESH_STATE, layout_for } = run_board_tick
 const SECOND_MS = 1000
+const { TICK_MS } = run_board_theme_host_state
 const PANE = { rows: 50, columns: 160 }
 // The fewest milliseconds of a few seconds counts, so one slow second on a loaded runner fails none.
 const RUNS = 3
@@ -131,6 +134,37 @@ function no_draws(): Record<DrawKind, number> {
 	return { tick: 0, turn: 0, receive: 0, view: 0, reveal: 0, sound: 0, base: 0 }
 }
 
+// The seconds a theme's notice holds a still screen from the lane's failing (the codec's NOTICE
+// prelude, its blackout and big "!"), whole seconds rounded up; none for the rest.
+function held_seconds(theme: Theme): number {
+	if (theme !== 'codec') return 0
+
+	return Math.ceil((run_board_theme_codec_prelude.PRELUDE * TICK_MS) / SECOND_MS)
+}
+
+// A second after `lanes` are drawn, the lane's failure drawn and its notice's still seconds spun
+// through, so the measured second draws the notice past them; `lanes` as it is where the notice holds
+// none.
+async function held_through(
+	theme: Theme,
+	lanes: BoardState,
+	ports: LivePorts,
+	recorder: Recorder,
+): Promise<BoardState> {
+	const seconds = held_seconds(theme)
+
+	recorder.clock = START + SECOND_MS
+	if (seconds === 0) return lanes
+	const failed = redraw_at(lanes, ports, stress.layout(true))
+
+	for (let second = 0; second < seconds; second += 1) {
+		// eslint-disable-next-line no-await-in-loop -- the seconds run one after another, as live ones do
+		await run_board_frame_fixture.spin_to_second(failed, ports, base_of(theme, recorder))
+	}
+
+	return failed
+}
+
 // One live second: the stress board's lanes drawn, then a second later its waits typing in under them
 // as its first lane fails — that redraw timed as the tick, then the turns up to the next second.
 async function second_of(theme: Theme): Promise<{ state: BoardState; recorder: Recorder }> {
@@ -145,8 +179,10 @@ async function second_of(theme: Theme): Promise<{ state: BoardState; recorder: R
 	}
 	const lanes = redraw_at(planned, ports, { ...stress.layout(), queued: [] })
 
-	Object.assign(recorder, { draws: no_draws(), writes: 0, clock: START + SECOND_MS })
-	const state = ports.time_draw('tick', () => redraw_at(lanes, ports, stress.layout(true)))
+	const held = await held_through(theme, lanes, ports, recorder)
+
+	Object.assign(recorder, { draws: no_draws(), writes: 0 })
+	const state = ports.time_draw('tick', () => redraw_at(held, ports, stress.layout(true)))
 
 	await run_board_frame_fixture.spin_to_second(state, ports, base_of(theme, recorder))
 

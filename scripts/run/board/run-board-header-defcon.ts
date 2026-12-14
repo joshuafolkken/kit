@@ -44,6 +44,19 @@ function spare_lanes(read: DefconRead): number {
 	return (read.lane_limit ?? occupied) - occupied
 }
 
+// Lanes a new start could take: the lane answer's free seats where there is one, else the limit's spare.
+function free_lanes(read: DefconRead): number {
+	return read.lane_capacity?.free ?? spare_lanes(read)
+}
+
+// Whether no new lane can start — the limit reached, or no seat free below it — for a theme's
+// full-lanes readout; none where no limit was read.
+function lanes_full_of(read: DefconRead): boolean | undefined {
+	if (read.lane_limit === undefined) return undefined
+
+	return free_lanes(read) <= 0
+}
+
 // 1: the whole run is held — stopped, out of its usage, or blind to its own reads.
 function is_halted(read: DefconRead): boolean {
 	const is_held = read.quota_hold !== undefined || read.read_failed_ms !== undefined
@@ -68,10 +81,7 @@ function is_ready_critical(row: BoardRow): boolean {
 function is_critical_idle(read: DefconRead): boolean {
 	const queued = run_board_layout_rows.queued_rows(layout_of(read))
 
-	return (
-		(read.lane_capacity?.free ?? spare_lanes(read)) > 0 &&
-		queued.some((row) => is_ready_critical(row))
-	)
+	return free_lanes(read) > 0 && queued.some((row) => is_ready_critical(row))
 }
 
 // 4: more lanes run than the limit allows.
@@ -109,7 +119,7 @@ function field_of(level: number): string {
 	return [LABEL, ...steps].join(' ')
 }
 
-const run_board_header_defcon = { field_of, level_of }
+const run_board_header_defcon = { field_of, lanes_full_of, level_of }
 
 export { run_board_header_defcon }
 export type { DefconRead }

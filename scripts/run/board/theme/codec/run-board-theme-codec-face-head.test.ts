@@ -5,8 +5,8 @@ import { run_board_theme_codec_face_shapes } from './run-board-theme-codec-face-
 // joshuafolkken/kit#8917: the codec portraits' head parts — eyes, mouth, brows and the lit skin.
 
 const { BROW, brow_line, eye_level, mouth_level, within } = run_board_theme_codec_face_head
-const { FACES, NONE } = run_board_theme_codec_face_shapes
-const SHUT = { is_open: false, is_blink: false }
+const { FACES, MOUTH_SHAPE, NONE } = run_board_theme_codec_face_shapes
+const SHUT = { mouth: MOUTH_SHAPE.closed, is_blink: false }
 const FACE = FACES.commander
 // A point inside the near eye, and one inside the open mouth.
 const EYE = { ax: 0.24, y: -0.075 }
@@ -35,7 +35,7 @@ describe('run_board_theme_codec_face_head parts', () => {
 
 	it('opens the mouth dark only while it is open', () => {
 		const shut = mouth_level(MOUTH.ax, MOUTH.y, SHUT)
-		const open = mouth_level(MOUTH.ax, MOUTH.y, { ...SHUT, is_open: true })
+		const open = mouth_level(MOUTH.ax, MOUTH.y, { ...SHUT, mouth: MOUTH_SHAPE.open })
 
 		expect(open).toBeGreaterThanOrEqual(0)
 		expect(open).not.toBe(shut)

@@ -12,7 +12,7 @@ import type { Look } from './run-board-theme-codec-face-shapes'
 // `▂` `▆` glyph and the two greens that come closest. The image is sampled at the sub-pixels'
 // own size, so it is used as it is, with no resampling.
 
-const { BUST, RAMP, RAMP_DIM, cached_image, hash, quantized } = run_board_theme_codec_face_cells
+const { BUST, RAMP, RAMP_DIM, cached_image, quantized } = run_board_theme_codec_face_cells
 const { bg, fg, set_cell } = run_board_theme_host_grid
 
 const SUB = { columns: 2, rows: 4 }
@@ -98,29 +98,76 @@ function fitted(values: ReadonlyArray<number>): Fit {
 	return best
 }
 
-// How a portrait looks this tick: talking or not, its mouth and eyes.
+// How a portrait looks this tick: talking or not, its mouth and eyes, and how far it has opened
+// (the share of its height shown, 1 when open).
 interface FaceLook extends Look {
 	is_talking: boolean
 	tick: number
+	open: number
 }
 
-const LIVELY = { band_speed: 1.5, band_w: 2, scan: 0.07, floor: 0.1, salt: 900, share: 0.03 }
-const GLINT = 0.14
+// The screen's noise over both portraits alike, talking or not (uTocTDcE0PY 14.9-17.2 s, measured
+// frame by frame at 30 fps): one bright scan line two video lines thick, about a tenth brighter,
+// coming down the whole portrait at 60 px/s — its 145 px height in 2.4 s, here 48 ticks over the
+// image's rows — and, slower, a soft band about an eighth of the height tall, a twentieth brighter,
+// coming down in 6.6 s. One line and one band at a time; each starts again at the top as it leaves
+// the bottom (the video shows no second one in its 2.7 s).
+interface Scan {
+	ticks: number
+	rows: number
+	lift: number
+}
 
-// A talking portrait shimmers, a pixel here and there a step brighter for a tick, and a scan band
-// rolls down it.
+const SCAN: { line: Scan; band: Scan } = {
+	line: { ticks: 48, rows: 1, lift: 0.12 },
+	band: { ticks: 132, rows: 3, lift: 0.06 },
+}
+
+// The lift a scan, `ticks` to come down the image, gives row `y` this tick.
+function scan_lift(scan: Scan, y: number, height: number, tick: number): number {
+	const top = Math.floor(((tick % scan.ticks) / scan.ticks) * height)
+
+	return y >= top && y < top + scan.rows ? scan.lift : 0
+}
+
+// The scan line and the soft band coming down a portrait.
 function lively(image: Image, look: FaceLook): Image {
-	if (!look.is_talking) return image
-	const band = (look.tick * LIVELY.band_speed) % (image.length * BINARY)
+	return image.map((row, y) => {
+		const lift =
+			scan_lift(SCAN.line, y, image.length, look.tick) +
+			scan_lift(SCAN.band, y, image.length, look.tick)
 
-	return image.map((row, y) =>
-		row.map((value, x) => {
-			const scan = Math.abs(y - band) < LIVELY.band_w ? LIVELY.scan : 0
-			const is_glint = value > LIVELY.floor && hash(look.tick, x, y + LIVELY.salt) < LIVELY.share
+		return lift > 0 ? row.map((value) => value + lift) : row
+	})
+}
 
-			return (is_glint ? value + GLINT : value) + scan
-		}),
-	)
+// The rows shown as a portrait opens: a strip of `share` of its height about its middle.
+function open_window(height: number, share: number): { top: number; bottom: number } {
+	const shown = Math.max(1, Math.round(height * share))
+	const top = Math.floor((height - shown) / BINARY)
+
+	return { top, bottom: top + shown }
+}
+
+// The portrait squashed into its opening strip, as the codec's portraits open (uTocTDcE0PY
+// 14.63-14.83 s): the whole picture, frame and all, pressed into the strip, dark beyond it.
+function squashed(image: Image, share: number): Image {
+	if (share >= 1) return image
+	const { top, bottom } = open_window(image.length, share)
+	const scale = image.length / (bottom - top)
+
+	return image.map((row, y) => {
+		if (y < top || y >= bottom) return row.map(() => 0)
+
+		return image[Math.floor((y - top) * scale)] ?? row
+	})
+}
+
+// Whether cell row `cy` lies wholly outside the opening strip, so it stays blank.
+function is_shut_row(cy: number, share: number): boolean {
+	const { top, bottom } = open_window(BUST.rows * SUB.rows, share)
+
+	return (cy + 1) * SUB.rows <= top || cy * SUB.rows >= bottom
 }
 
 function cell_values(image: Image, cx: number, cy: number): Array<number> {
@@ -142,14 +189,17 @@ function face_cell(values: ReadonlyArray<number>, colors: ReadonlyArray<string>)
 
 // A bust portrait of `face` with its top left at `at`.
 function bust_portrait(grid: Grid, at: Point, face: FaceName, look: FaceLook): void {
-	const image = lively(cached_image(face, look, BUST), look)
+	const image = squashed(lively(cached_image(face, look, BUST), look), look.open)
 	const colors = look.is_talking ? RAMP : RAMP_DIM
 
 	for (let cell = 0; cell < BUST.columns * BUST.rows; cell++) {
 		const cx = cell % BUST.columns
 		const cy = Math.floor(cell / BUST.columns)
+		const at_cell = { y: at.y + cy, x: at.x + cx }
 
-		set_cell(grid, { y: at.y + cy, x: at.x + cx }, face_cell(cell_values(image, cx, cy), colors))
+		if (!is_shut_row(cy, look.open)) {
+			set_cell(grid, at_cell, face_cell(cell_values(image, cx, cy), colors))
+		}
 	}
 }
 

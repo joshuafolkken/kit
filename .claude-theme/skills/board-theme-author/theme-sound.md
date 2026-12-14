@@ -116,6 +116,8 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - A layer under another sound whose scene ratio would break PROGRESS < ROW < NOTICE, or make the
   layer the event's loudest → set it by ear with the user, as one named constant whose comment keeps
   the measured ratio as the record (the user's rule, 2026-12-07).
+- A loud cue over a voice masks the voice's end: to keep a word heard whole → land the cue on the word's consonant
+  tail, not its vowel (the user's rule, 2026-12-13).
 - A reverb over measured sounds → none: the codec's was built and measured unnecessary (the fitted
   envelopes carry the room; RT60 within 0.1 s dry); a by-ear sound that needs one → commit 442c28521.
 
@@ -164,7 +166,8 @@ OPENING's and ENDING's sounds.
 - The user reports a requested sound unheard → check in order: the wiring (which event plays it), its
   time against the event's length, its margin over what plays around it (window RMS, dB); the cache is
   content-addressed and the last suspect (the user's rule, 2026-12-07).
-- A picture and a sound out of step in some themes is intended (the user's decision); do not align them.
+- A picture and a sound out of step in some themes is intended (the user's decision); do not align them;
+  a scene-reproducing event follows [motion](theme-motion.md) → "Changing a look or a pace".
 - Asking the user to check or judge a sound or a look → the original's time link (URL with its
   second) beside each item, every time ([from video](theme-video.md) → "Catalogue"; the user's rule,
   2026-12-06).

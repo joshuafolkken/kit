@@ -89,17 +89,31 @@ function sight_cell(view: RadarView, y: number, sx: number): void {
 	put(view.grid, { y, x: view.box.x + 1 + sx }, '░', fg('255;210;60'))
 }
 
+// Where a guard stands: the grid row, its column inside the radar and the way it faces (1 right, -1
+// left).
+interface GuardSpot {
+	y: number
+	ix: number
+	direction: number
+}
+
+// A guard's mark with a trail of its sight ahead of it.
+function guard_at(view: RadarView, spot: GuardSpot, trail: number): void {
+	const { y, ix, direction } = spot
+
+	for (let step = 1; step <= trail; step++) sight_cell(view, y, ix + direction * step)
+	put(view.grid, { y, x: view.box.x + 1 + ix }, '●', `${fg('255;60;50')}${BOLD}`)
+}
+
 // A guard walks back and forth along its row, a trail of its sight ahead of it, a cell at a time
 // between ticks.
 function radar_guard(view: RadarView, guard: Guard, trail: number): void {
-	const { grid, box, time, iw } = view
+	const { box, time, iw } = view
 	const angle = time * guard.speed + guard.phase
 	const ix = Math.round(iw * (guard.a + (guard.b * (Math.sin(angle) + 1)) / HALF))
 	const direction = Math.cos(angle) > 0 ? 1 : -1
-	const y = box.y + 1 + guard.iy
 
-	for (let step = 1; step <= trail; step++) sight_cell(view, y, ix + direction * step)
-	put(grid, { y, x: box.x + 1 + ix }, '●', `${fg('255;60;50')}${BOLD}`)
+	guard_at(view, { y: box.y + 1 + guard.iy, ix, direction }, trail)
 }
 
 function radar_guards(view: RadarView): void {
@@ -237,6 +251,8 @@ function radar_idle(grid: Grid, box: Box, tick: number): void {
 }
 
 const run_board_theme_codec_radar = {
+	TRAIL,
+	guard_at,
 	guards_of,
 	is_on_ring,
 	radar,
@@ -246,4 +262,4 @@ const run_board_theme_codec_radar = {
 }
 
 export { run_board_theme_codec_radar }
-export type { RadarLook, RadarView }
+export type { GuardSpot, RadarLook, RadarView }

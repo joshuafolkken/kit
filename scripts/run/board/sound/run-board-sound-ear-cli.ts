@@ -10,6 +10,7 @@ import { run_board_sound_ear_fft } from './run-board-sound-ear-fft'
 import { run_board_sound_ear_frames } from './run-board-sound-ear-frames'
 import { run_board_sound_ear_io } from './run-board-sound-ear-io'
 import { run_board_sound_ear_lines, type TrackPoint } from './run-board-sound-ear-lines'
+import { run_board_sound_ear_pitch } from './run-board-sound-ear-pitch'
 import { run_board_sound_ear_shape } from './run-board-sound-ear-shape'
 import type { Samples } from './run-board-sound-shape'
 
@@ -17,7 +18,7 @@ import type { Samples } from './run-board-sound-shape'
 // by, so a fit needs no scratch script ([fit](theme-sound-fit.md)): `clip` cuts a reference to a
 // clip, `render` writes a cue as a sound slot plays it, `map` compares the two band by band, `check`
 // cuts, renders and classes every item audible / borderline / inaudible (joshuafolkken/kit#9624), and
-// `spectrum`, `track`, `frames`, `top` and `shape` read one WAV. `--from` / `--to` slice the WAV an
+// `spectrum`, `track`, `pitch`, `frames`, `top` and `shape` read one WAV. `--from` / `--to` slice the WAV an
 // analysis reads, in ms.
 
 interface Values {
@@ -48,7 +49,7 @@ const USAGE = [
 	'       josh board:ear map <clip.wav> <render.wav>',
 	'       josh board:ear check <cue> <slot> <source> --from <ms> --to <ms>',
 	'       josh board:ear spectrum|top <wav> [--range <dB>]',
-	'       josh board:ear track <wav> [--every <ms>]',
+	'       josh board:ear track|pitch <wav> [--every <ms>]',
 	'       josh board:ear frames|shape <wav>',
 	'  analyses of one WAV take --from <ms> --to <ms> to read a slice of it',
 ].join('\n')
@@ -224,6 +225,21 @@ function track_lines(paths: ReadonlyArray<string>, values: Values): Array<string
 	return [summary, ...point_lines(samples, points, every)]
 }
 
+// The voice's pitch every `--every` ms: Hz and clarity, or `silent`.
+function pitch_lines(paths: ReadonlyArray<string>, values: Values): Array<string> | undefined {
+	const every = number_of(values.every)
+
+	if (every === undefined || every <= 0) return undefined
+
+	const points = run_board_sound_ear_pitch.pitch(read(paths[0] ?? '', values), every)
+
+	return points.map((point) => {
+		const reading = point.hz > 0 ? `${fixed(point.hz)} Hz` : 'silent'
+
+		return `${String(point.at_ms)} ms: ${reading}, clarity ${fixed(point.clarity, SHARE_DIGITS - 1)}`
+	})
+}
+
 function frames_lines(paths: ReadonlyArray<string>, values: Values): Array<string> {
 	const frames = run_board_sound_ear_frames.frames(read(paths[0] ?? '', values))
 	const bands = frames.kurtosis.map(
@@ -261,6 +277,7 @@ const ANALYSES: ReadonlyMap<string, Analysis> = new Map([
 	['check', { arity: 3, lines: check_lines }],
 	['spectrum', { arity: 1, lines: spectrum_lines }],
 	['track', { arity: 1, lines: track_lines }],
+	['pitch', { arity: 1, lines: pitch_lines }],
 	['frames', { arity: 1, lines: frames_lines }],
 	['top', { arity: 1, lines: top_lines }],
 	['shape', { arity: 1, lines: shape_lines }],
