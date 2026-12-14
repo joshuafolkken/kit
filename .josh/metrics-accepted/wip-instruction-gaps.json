@@ -1,0 +1,7 @@
+{
+	"reason": "Three owner-ordered rules added to on-demand skill docs: kickoff --wip env carry, reference-video proposal format, voice size reduction checklist item",
+	"date": "2026-12-14",
+	"growth": {
+		"ai_cost.on_demand_bytes": 127
+	}
+}
