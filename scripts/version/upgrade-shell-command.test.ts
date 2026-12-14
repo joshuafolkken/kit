@@ -89,44 +89,34 @@ describe('a project before migration upgrading to the latest tag', () => {
 })
 
 // An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
-// that floor with the version it installs rather than leaving it behind. The floor is its own
-// `pnpm pkg set` step, because `pnpm add --save-peer` saves `^<resolved>` whatever range it is given.
+// that floor to the version the install actually left, read back by `peer-floor-raise.ts` after it.
 describe('an add-on that declares the toolkit as a peer', () => {
 	const APP_KIT_NAME = '@joshuafolkken/app-kit'
 	const APP_KIT = create_version_command_config({ package_name: APP_KIT_NAME })
-	const INSTALL = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${VERSION}`]
-	const PEER_STEP = ['pnpm', 'pkg', 'set', `peerDependencies["${APP_KIT_NAME}"]=>=${VERSION}`]
+	const PEER_STEP = [
+		'node_modules/.bin/tsx',
+		path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise.ts'),
+		APP_KIT_NAME,
+	]
 
-	it('raises the peer floor to the exact version it installs, right after the install', () => {
-		const command = build_upgrade_command(VERSION, true, APP_KIT, { is_peer: true })
+	it.each([VERSION, LATEST_DIST_TAG])(
+		'raises the peer floor right after installing %s',
+		(target) => {
+			const reader = vi.spyOn(npm_registry, 'read_latest')
+			const command = build_upgrade_command(target, true, APP_KIT, { is_peer: true })
+			const install = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${target}`]
 
-		expect(command.steps.slice(0, 2)).toEqual([INSTALL, PEER_STEP])
-		expect(command.text).toContain(`'${PEER_STEP.at(-1) ?? ''}'`)
-	})
-
-	it('names the release npm tags latest as the floor, and installs by the tag as before', () => {
-		const reader = vi.spyOn(npm_registry, 'read_latest').mockReturnValue(VERSION)
-		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: true })
-		const install_by_tag = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${LATEST_DIST_TAG}`]
-
-		expect(reader).toHaveBeenCalledWith(APP_KIT_NAME)
-		expect(command.steps.slice(0, 2)).toEqual([install_by_tag, PEER_STEP])
-	})
-
-	it('leaves the peer as it was when the registry cannot answer', () => {
-		vi.spyOn(npm_registry, 'read_latest').mockReturnValue(undefined)
-		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: true })
-
-		expect(command.steps[0]).toEqual(['pnpm', 'add', '-D', `${APP_KIT_NAME}@${LATEST_DIST_TAG}`])
-		expect(command.text).not.toContain('peerDependencies')
-	})
+			expect(reader).not.toHaveBeenCalled()
+			expect(command.steps).toEqual([install, PEER_STEP, command.steps.at(-1)])
+			expect(command.steps.at(-1)?.at(-1)).toBe(APP_KIT.fix_gh_packages_path)
+		},
+	)
 
 	it('leaves a consumer without the peer at its plain dev install', () => {
-		const reader = vi.spyOn(npm_registry, 'read_latest')
 		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: false })
 
-		expect(reader).not.toHaveBeenCalled()
-		expect(command.text).not.toContain('peerDependencies')
+		expect(command.text).not.toContain('peer-floor-raise')
+		expect(command.steps).toHaveLength(2)
 	})
 })
 

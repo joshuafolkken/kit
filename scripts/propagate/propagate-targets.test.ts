@@ -141,6 +141,12 @@ describe('propagate_targets.has_peer', () => {
 		expect(propagate_targets.has_peer(consumer, KIT)).toBe(false)
 	})
 
+	it('finds none when the peer entry is not a range it could raise', () => {
+		const consumer = write_manifest({ peerDependencies: { [KIT]: 1 } })
+
+		expect(propagate_targets.has_peer(consumer, KIT)).toBe(false)
+	})
+
 	it('finds none when the consumer has no manifest', () => {
 		expect(propagate_targets.has_peer(path.join(state.workspace, 'absent'), KIT)).toBe(false)
 	})

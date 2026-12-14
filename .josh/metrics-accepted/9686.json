@@ -2,7 +2,7 @@
 	"reason": "#9686 adds the add-on peer-floor step and its tests; the josh adopt Steps paragraph names the peer step",
 	"date": "2026-12-14",
 	"growth": {
-		"scripts.code_lines": 35,
+		"scripts.code_lines": 60,
 		"prose.long_paragraphs": 1
 	}
 }

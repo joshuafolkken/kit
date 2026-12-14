@@ -25,23 +25,19 @@ interface UpgradeTarget {
 const STEP_SEPARATOR = ' && '
 // The dist-tag `josh adopt` names when it pulls whatever is newest inward.
 const LATEST_DIST_TAG = 'latest'
-const PEER_FLOOR_PREFIX = '>='
+const LOCAL_TSX = 'node_modules/.bin/tsx'
+const PEER_FLOOR_SCRIPT = path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise.ts')
 
 function update_scope_flag(is_local: boolean): string {
 	return is_local ? '-D' : '-g'
 }
 
-// An add-on keeps its toolkit under `peerDependencies` at the open `>=` floor the add-on convention
-// names (`docs/board-theme-authoring.md`), raised to the version it was just verified with. Written by
-// `pnpm pkg set` rather than `pnpm add --save-peer`, which saves the save prefix (`^`) on the resolved
-// version whatever range it was given — a cap that pins a 0.x toolkit to one minor. A tag the registry
-// could not resolve names no floor (`>=latest` is not a range), so the peer is left as it was.
-function peer_steps(is_peer: boolean, package_name: string, version: string): Array<Array<string>> {
-	if (!is_peer || version === LATEST_DIST_TAG) return []
+// An add-on keeps its toolkit under `peerDependencies` at an open `>=` floor; after the install,
+// `peer-floor-raise.ts` raises it to the version the install actually left (see that script).
+function peer_steps(is_peer: boolean, package_name: string): Array<Array<string>> {
+	if (!is_peer) return []
 
-	return [
-		['pnpm', 'pkg', 'set', `peerDependencies["${package_name}"]=${PEER_FLOOR_PREFIX}${version}`],
-	]
+	return [[LOCAL_TSX, PEER_FLOOR_SCRIPT, package_name]]
 }
 
 function update_argv(
@@ -77,27 +73,19 @@ function needs_migration(is_local: boolean, package_name: string, root: string):
 	return is_local && package_name === KIT_PACKAGE_NAME && !npm_acquisition.is_project_npm(root)
 }
 
-// The migration entry verifies one exact release, and a peer floor needs one to name, so the `latest`
-// tag is read from public npm here. Left as the tag only when the registry cannot answer; the
-// migration entry then refuses it in its own words.
-function resolved_version(version: string, package_name: string): string {
+// The migration entry verifies one exact release, so the `latest` tag is read from public npm here,
+// and the install that follows takes the same version the entry verified. Left as the tag only when
+// the registry cannot answer; the entry then refuses it in its own words.
+function migration_version(version: string): string {
 	if (version !== LATEST_DIST_TAG) return version
 
-	return npm_registry.read_latest(package_name) ?? version
+	return npm_registry.read_latest(KIT_PACKAGE_NAME) ?? version
 }
 
-// A kit project before migration first verifies the whole scope through the transactional entry,
-// and its install then takes the same version the entry verified.
-function migration_steps(is_migrating: boolean, version: string): Array<Array<string>> {
-	if (!is_migrating) return []
-
-	return [['node', path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'), version]]
-}
-
-// The upgrade for one target. A project-scope install is followed by kit's lockfile repair
-// (`fix-gh-packages`), which a global install does not need. A peer floor alone does not change the
-// install: it keeps the tag, so its dev range is saved as before. The printed text is derived from
-// the steps, so the hint and what actually runs cannot drift apart.
+// The upgrade for one target. A kit project before migration first verifies the whole scope through
+// the transactional entry. A project-scope install is followed by kit's lockfile repair
+// (`fix-gh-packages`), which a global install does not need. The printed text is derived from the
+// steps, so the hint and what actually runs cannot drift apart.
 function upgrade_steps(
 	latest: string,
 	is_local: boolean,
@@ -105,15 +93,17 @@ function upgrade_steps(
 	target: Required<UpgradeTarget>,
 ): Array<Array<string>> {
 	const is_migrating = needs_migration(is_local, config.package_name, target.root)
-	const should_resolve = is_migrating || target.is_peer
-	const version = should_resolve ? resolved_version(latest, config.package_name) : latest
+	const version = is_migrating ? migration_version(latest) : latest
 	const steps = [
-		...migration_steps(is_migrating, version),
-		update_argv(is_migrating ? version : latest, is_local, config),
-		...peer_steps(target.is_peer, config.package_name, version),
+		update_argv(version, is_local, config),
+		...peer_steps(target.is_peer, config.package_name),
 	]
 
-	if (is_local) steps.push(['node_modules/.bin/tsx', config.fix_gh_packages_path])
+	if (is_migrating) {
+		steps.unshift(['node', path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'), version])
+	}
+
+	if (is_local) steps.push([LOCAL_TSX, config.fix_gh_packages_path])
 
 	return steps
 }

@@ -25,6 +25,7 @@ const KIT = '@joshuafolkken/kit'
 const APP_KIT = '@joshuafolkken/app-kit'
 const VERSION = '1.111.0'
 const LATEST = 'latest'
+const LOCAL_TSX = 'node_modules/.bin/tsx'
 const PLAN_ORIGIN = 'Opened by `josh adopt` in this repository.'
 const TARGET: PropagateTarget = {
 	repo: 'joshuafolkken/app-kit',
@@ -257,7 +258,7 @@ describe('propagate_steps.upgrade_command', () => {
 	it('runs every step as an argument vector, never through sh -c', () => {
 		const executables = propagate_steps.upgrade_command(KIT, VERSION).map(([file]) => file)
 
-		expect(executables).toStrictEqual(['pnpm', 'node_modules/.bin/tsx'])
+		expect(executables).toStrictEqual(['pnpm', LOCAL_TSX])
 	})
 
 	it('raises the peer floor of a consumer that declares the toolkit as a peer', () => {
@@ -267,10 +268,9 @@ describe('propagate_steps.upgrade_command', () => {
 		expect(reader).toHaveBeenCalledWith(TARGET.path, APP_KIT)
 		expect(install).toStrictEqual(['pnpm', 'add', '-D', `${APP_KIT}@${VERSION}`])
 		expect(peer).toStrictEqual([
-			'pnpm',
-			'pkg',
-			'set',
-			`peerDependencies["${APP_KIT}"]=>=${VERSION}`,
+			LOCAL_TSX,
+			expect.stringMatching(/scripts\/version\/peer-floor-raise\.ts$/u),
+			APP_KIT,
 		])
 	})
 })
