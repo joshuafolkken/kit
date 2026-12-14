@@ -10,8 +10,9 @@ const { prose_context: context } = stop_rules_fixture
 const { reading_for, session, stop_line } = rule_value_fixture
 
 const OPEN_REPLY = 'The gate passed and the pull request is open.'
-const NOTHING_LEFT_REPLY = `${OPEN_REPLY}\n\nNothing left in this session.`
-const NEXT_REPLY = `${OPEN_REPLY}\n\nNext: wait for the review`
+const AGENT_LINE = 'Agent instructions: none'
+const NOTHING_LEFT_REPLY = `${OPEN_REPLY}\n\nNext: none\n${AGENT_LINE}`
+const NEXT_REPLY = `${OPEN_REPLY}\n\nNext: wait for the review\n${AGENT_LINE}`
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
 // A turn a notice opened while a delegated subagent is still out.
 const WAITING = { notice_turn: true, agent_pending: true }
@@ -78,13 +79,13 @@ describe('stop_rules.stop_outcome — numbered rows left off the close', () => {
 	const ROWS = `${OPEN_REPLY}\n\n1. File it (recommended)\n2. Skip it (recommended)`
 
 	it('sends back a close that leaves out a recommended row', () => {
-		const partial = context({ message: `${ROWS}\n\nNext: file 1` })
+		const partial = context({ message: `${ROWS}\n\nNext: file 1\n${AGENT_LINE}` })
 
 		expect(stop_rules.stop_outcome(partial).reason).toContain(reply_close.OMITTED_OPENING)
 	})
 
 	it('passes a close citing every recommended row', () => {
-		const full = context({ message: `${ROWS}\n\nNext: file 1, skip 2` })
+		const full = context({ message: `${ROWS}\n\nNext: file 1, skip 2\n${AGENT_LINE}` })
 
 		expect(stop_rules.stop_outcome(full).reason).toBeUndefined()
 	})
@@ -137,7 +138,7 @@ describe('stop_rules.stop_outcome — a one-line nothing-left reply to an automa
 	it.each(PENDING_WORK)('sends it back while %s is pending', (_name, pending) => {
 		const { reason } = stop_rules.stop_outcome(context({ ...CLAIM, ...pending }))
 
-		expect(reason).toBe(reply_close.build_pending_reason('en'))
+		expect(reason).toBe(reply_close.build_reason('en', undefined, false, true))
 	})
 
 	it.each([
@@ -260,7 +261,7 @@ describe('stop_rules.stop_outcome — the wait refusal carries the close and lan
 		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
 
 		expect(reason).toContain('`Next: <what to do next>`')
-		expect(reason).not.toContain('Nothing left in this session')
+		expect(reason).not.toContain('`Next: none`')
 	})
 
 	it('adds no close note to a wait refusal whose reply already closes', () => {
