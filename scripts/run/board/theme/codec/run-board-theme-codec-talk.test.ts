@@ -9,7 +9,7 @@ import { run_board_theme_codec_talk } from './run-board-theme-codec-talk'
 // joshuafolkken/kit#8917: the codec theme's PROGRESS call, drawn inside the panel only (the confirmed
 // specification §4, the demo's v22).
 
-const { bar_color, display_w, face_look, panel_bars } = run_board_theme_codec_talk
+const { bar_color, display_w, face_look, open_share, panel_bars } = run_board_theme_codec_talk
 const { BUST } = run_board_theme_codec_face_cells
 const { MOUTH_SHAPE } = run_board_theme_codec_face_shapes
 const { HOST } = run_board_theme_host_fixture
@@ -17,6 +17,8 @@ const { frame_at, theme_of } = run_board_theme_host_snap_fixture
 const { area_end, area_top, px } = HOST.layout
 const CALL_TICKS = [12, 30, 45]
 const MOUTH_TICKS = Array.from({ length: 40 }, (_, tick) => tick)
+// Long enough a talk for the mouth's quarter-time closed blocks to show.
+const TALK_TICKS = Array.from({ length: 400 }, (_, tick) => tick)
 
 // The characters of the area left of the panel (an event may tint the idle drawing there).
 function area_left(frame: ReturnType<typeof frame_at>): string {
@@ -66,6 +68,28 @@ describe('run_board_theme_codec_talk parts', () => {
 		expect(talking).toContain(MOUTH_SHAPE.half)
 		expect(face_look(false, 0).is_blink).toBe(true)
 		expect(face_look(false, 10).is_blink).toBe(false)
+	})
+})
+
+describe('run_board_theme_codec_talk mouth and opening', () => {
+	it('talks in three mouth shapes, closed now and then', () => {
+		const talking = new Set(TALK_TICKS.map((tick) => face_look(true, tick).mouth))
+
+		expect([...talking].toSorted((left, right) => left - right)).toStrictEqual([
+			MOUTH_SHAPE.closed,
+			MOUTH_SHAPE.half,
+			MOUTH_SHAPE.open,
+		])
+	})
+
+	it('opens the portraits from a strip a sixth of their height to the whole in 4 ticks', () => {
+		const shares = [0, 2, 4, 9].map((age) => open_share({ is_typing: true, age }))
+
+		expect(shares[0]).toBeCloseTo(0.17)
+		expect(shares[1]).toBeGreaterThan(0.17)
+		expect(shares[1]).toBeLessThan(1)
+		expect(shares.slice(2)).toStrictEqual([1, 1])
+		expect(open_share({ is_typing: false, age: 0 })).toBe(1)
 	})
 })
 

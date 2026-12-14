@@ -129,7 +129,7 @@ function face_look(is_talking: boolean, tick: number, open = 1): FaceLook {
 const OPEN = { ticks: 4, from: 0.17 }
 
 // The share of the portraits' height shown `talk.age` ticks into a line; 1 once open.
-function open_share(talk: Channel): number {
+function open_share(talk: Pick<Channel, 'age' | 'is_typing'>): number {
 	if (!talk.is_typing) return 1
 
 	return OPEN.from + (1 - OPEN.from) * Math.min(1, talk.age / OPEN.ticks)
@@ -241,6 +241,7 @@ const run_board_theme_codec_talk = {
 	codec_screen,
 	display_w,
 	face_look,
+	open_share,
 	panel_bars,
 }
 
