@@ -311,7 +311,9 @@ describe('artifact download', () => {
 		const events: Array<string> = []
 		const signal = 'verifying 3 npm artifacts…'
 
-		vi.spyOn(console, 'info').mockImplementation((line: string) => events.push(line))
+		vi.spyOn(console, 'info').mockImplementation((line: string) => {
+			events.push(line)
+		})
 		const deps = dependencies()
 		const download_spy = vi.fn(async (url: string) => {
 			events.push('download')
