@@ -1,10 +1,11 @@
 #!/usr/bin/env tsx
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { PORCELAIN_FLAG } from '#scripts/git/constants'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_worktree } from '#scripts/git/git-worktree'
+import { bounded_pool } from '#scripts/lib/bounded-pool'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { tree_sweep, type Registration, type TreeFacts, type Verdict } from './tree-sweep'
@@ -23,6 +24,8 @@ const WIP_REFS = 'refs/heads/wip/'
 const ORIGIN_PREFIX = 'refs/remotes/origin/'
 // Keeps git status from writing its refreshed stat cache back to the index of a tree it only reads.
 const NO_OPTIONAL_LOCKS_FLAG = '--no-optional-locks'
+// Trees read at once: each runs four git reads, and hundreds at once outlast git_spawn's timeout.
+const READ_CONCURRENCY = 4
 
 interface Entry {
 	registration: Registration
@@ -81,21 +84,36 @@ async function is_dirty(directory: string): Promise<boolean> {
 	}
 }
 
-async function read_facts(
-	registration: Registration,
-	root: string,
-	default_branch: string,
-): Promise<TreeFacts> {
-	const is_agent = tree_sweep.is_agent(registration.path, root)
+// What every tree is read against: the agent root, the default branch and this process's working
+// directory, as a real path.
+interface Context {
+	root: string
+	default_branch: string
+	cwd: string
+}
+
+// A directory removed by another process mid-sweep holds nothing.
+function holds_cwd(directory: string, cwd: string): boolean {
+	try {
+		return tree_sweep.contains(realpathSync(directory), cwd)
+	} catch {
+		return false
+	}
+}
+
+async function read_facts(registration: Registration, context: Context): Promise<TreeFacts> {
+	const is_agent = tree_sweep.is_agent(registration.path, context.root)
 	const has_directory = existsSync(registration.path)
-	const base = { registration, is_agent, exists: has_directory, is_dirty: false, is_in_main: false }
+	const is_current = holds_cwd(registration.path, context.cwd)
+	const flags = { is_current, is_dirty: false, is_in_main: false }
+	const base = { registration, is_agent, exists: has_directory, ...flags }
 	const { head } = registration
 
 	if (!is_agent || !has_directory || head === undefined) return { ...base, wip_branches: [] }
 
 	const [is_tree_dirty, is_head_in_main, wip] = await Promise.all([
 		is_dirty(registration.path),
-		is_in_main(head, default_branch),
+		is_in_main(head, context.default_branch),
 		wip_branches(head),
 	])
 
@@ -108,9 +126,11 @@ async function read_entries(): Promise<Array<Entry>> {
 		agent_root(),
 		git_command.get_default_branch(),
 	])
-	const registrations = tree_sweep.parse(porcelain)
-	const facts = await Promise.all(
-		registrations.map(async (entry) => await read_facts(entry, root, default_branch)),
+	const context = { root, default_branch, cwd: realpathSync(process.cwd()) }
+	const facts = await bounded_pool.bounded_map(
+		tree_sweep.parse(porcelain),
+		READ_CONCURRENCY,
+		async (entry) => await read_facts(entry, context),
 	)
 
 	return facts.map((fact) => ({

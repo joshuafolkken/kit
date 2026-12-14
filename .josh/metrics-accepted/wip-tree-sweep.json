@@ -1,0 +1,8 @@
+{
+	"reason": "tree-sweep: holds_cwd try/catch and its test, plus the current-directory keep clause in the tree:sweep doc paragraph",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 25,
+		"prose.long_paragraphs": 1
+	}
+}
