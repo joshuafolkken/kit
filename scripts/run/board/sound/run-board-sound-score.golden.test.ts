@@ -73,6 +73,8 @@ async function themes(): Promise<typeof run_board_theme_defs.row_of> {
 
 // One test per theme, so each theme's render gets its own timeout budget as themes are added.
 const THEMES = Object.keys(GOLDEN) as Array<Theme>
+// codec alone renders in about 10 s on a CI runner, the default test timeout.
+const RENDER_TIMEOUT_MS = 30_000
 
 describe('every theme’s sounds byte for byte', () => {
 	let row_of: typeof run_board_theme_defs.row_of
@@ -85,9 +87,13 @@ describe('every theme’s sounds byte for byte', () => {
 		vi.restoreAllMocks()
 	})
 
-	it.each(THEMES)('renders %s as the recorded golden', (theme) => {
-		expect(heard(row_of(theme))).toStrictEqual(GOLDEN[theme])
-	})
+	it.each(THEMES)(
+		'renders %s as the recorded golden',
+		(theme) => {
+			expect(heard(row_of(theme))).toStrictEqual(GOLDEN[theme])
+		},
+		RENDER_TIMEOUT_MS,
+	)
 })
 
 describe('every theme’s sounds after the materials pass', () => {
@@ -101,8 +107,12 @@ describe('every theme’s sounds after the materials pass', () => {
 		vi.restoreAllMocks()
 	})
 
-	it.each(THEMES)('renders %s alike after its materials pass', (theme) => {
-		row_of(theme).score.prime()
-		expect(heard(row_of(theme))).toStrictEqual(GOLDEN[theme])
-	})
+	it.each(THEMES)(
+		'renders %s alike after its materials pass',
+		(theme) => {
+			row_of(theme).score.prime()
+			expect(heard(row_of(theme))).toStrictEqual(GOLDEN[theme])
+		},
+		RENDER_TIMEOUT_MS,
+	)
 })
