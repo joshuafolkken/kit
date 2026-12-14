@@ -5,6 +5,6 @@
 		"scripts.code_lines": 53,
 		"rules.lines": 1,
 		"ai_cost.resident_bytes": 17,
-		"ai_cost.on_demand_bytes": 928
+		"ai_cost.on_demand_bytes": 935
 	}
 }
