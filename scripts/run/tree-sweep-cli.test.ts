@@ -172,6 +172,23 @@ describe('tree:sweep --apply removes and prunes', () => {
 		SLOW_MS,
 	)
 
+	// Run from inside a removable tree, the sweep keeps that tree and the rest still apply.
+	it(
+		'keeps the tree it runs in and removes the others',
+		async () => {
+			process.chdir(tree('merged'))
+
+			expect(await tree_sweep_cli.run(['--apply'])).toBe(SUCCESS)
+
+			const listed = await registrations()
+
+			expect(existsSync(tree('merged'))).toBe(true)
+			expect(are_listed(listed, ['merged'])).toStrictEqual([true])
+			expect(are_listed(listed, ['wip', 'gone'])).not.toContain(true)
+		},
+		SLOW_MS,
+	)
+
 	// ac-274daf5a: uncommitted work survives the flag.
 	it(
 		'keeps the tree with uncommitted changes and its file',

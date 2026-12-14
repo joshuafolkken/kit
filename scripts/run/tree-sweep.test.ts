@@ -12,6 +12,7 @@ function facts(overrides: Partial<TreeFacts> = {}, lock?: string): TreeFacts {
 	return {
 		registration: { path: AGENT, head: HEAD, branch: AGENT_BRANCH, lock },
 		is_agent: true,
+		is_current: false,
 		exists: true,
 		is_dirty: false,
 		is_in_main: false,
@@ -61,6 +62,30 @@ describe('tree_sweep.classify — locks and missing directories', () => {
 
 	it('keeps a tree locked without a reason', () => {
 		expect(tree_sweep.classify(facts({ is_in_main: true }, '')).action).toBe('keep')
+	})
+})
+
+// A sweep run from inside an agent tree removed that tree, and every later git spawn lost its cwd.
+describe('tree_sweep.classify — the tree holding the current directory', () => {
+	it('keeps it whatever its commits', () => {
+		const verdict = tree_sweep.classify(facts({ is_current: true, is_in_main: true }))
+
+		expect(verdict).toEqual({ action: 'keep', reason: 'contains the current directory' })
+	})
+
+	it('keeps a gone-but-current registration out of the prune', () => {
+		expect(tree_sweep.classify(facts({ is_current: true, exists: false })).action).toBe('keep')
+	})
+})
+
+describe('tree_sweep.contains', () => {
+	it.each([
+		['the tree itself', AGENT, true],
+		['a subdirectory', `${AGENT}/scripts/run`, true],
+		['a sibling sharing a prefix', `${ROOT}/agent-a10`, false],
+		['the parent', ROOT, false],
+	])('%s → %s', (_name, directory, expected) => {
+		expect(tree_sweep.contains(AGENT, directory)).toBe(expected)
 	})
 })
 
