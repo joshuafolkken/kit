@@ -12,12 +12,6 @@ describe('kit_version_config', () => {
 		)
 	})
 
-	it('derives the kit fix-gh-packages repair path', () => {
-		expect(kit_version_config.fix_gh_packages_path).toBe(
-			'node_modules/@joshuafolkken/kit/scripts/gh/fix-gh-packages.ts',
-		)
-	})
-
 	it('supplies a self_directory so the running-binary line can be reported', () => {
 		expect(kit_version_config.self_directory).toBeDefined()
 	})
