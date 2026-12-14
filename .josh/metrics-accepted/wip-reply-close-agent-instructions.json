@@ -1,8 +1,8 @@
 {
-	"reason": "The no-news reply now carries both close lines (is_quiet_form checks each line, agent_label names the second label), and the close order with its reason is stated in principles.md concise-reply",
+	"reason": "Round-1 review fixes: the pending none next-step check on the notice exemption (joshuafolkken/kit#9004) and the reply-close row's former reason opening, so pre-merge refusals stay credited",
 	"date": "2026-12-14",
 	"growth": {
-		"scripts.code_lines": 57,
+		"scripts.code_lines": 62,
 		"rules.lines": 1,
 		"ai_cost.resident_bytes": 17,
 		"ai_cost.on_demand_bytes": 1114
