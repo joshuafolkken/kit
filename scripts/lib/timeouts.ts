@@ -14,9 +14,6 @@ const MS_PER_MINUTE = MS_PER_SECOND * SECONDS_PER_MINUTE
 const PROBE_TIMEOUT_MS = 2000
 // One HTTP request to a registry, an API or a webhook.
 const FETCH_TIMEOUT_MS = 10_000
-// One package tarball download. The limit covers the body read, and a kit tarball on a slow link
-// outlives `FETCH_TIMEOUT_MS`; it matches `INSTALL_TIMEOUT_MS`, which fetches the same tarballs.
-const DOWNLOAD_TIMEOUT_MS = 600_000
 // One local `git` command. Generous for a `rev-parse`; a call that talks to a remote needs its own.
 const GIT_TIMEOUT_MS = 10_000
 // A hook's spawned formatter or spell check, which holds the edit's turn open while it runs. Read it
@@ -38,6 +35,9 @@ const LINT_TIMEOUT_MS = 180_000
 // that fetch and still ends the command when a registry never answers. It is well under
 // `SUITE_TIMEOUT_MS` because it blocks a command a person is waiting on.
 const INSTALL_TIMEOUT_MS = 600_000
+// One package tarball download. The limit covers the body read, and a kit tarball on a slow link
+// outlives `FETCH_TIMEOUT_MS`; it is `INSTALL_TIMEOUT_MS`, which fetches the same tarballs.
+const DOWNLOAD_TIMEOUT_MS = INSTALL_TIMEOUT_MS
 // A full `pnpm build` (`scripts/build/build.ts`): a cold one is under a minute, so ten minutes ends a
 // hung bundler long before anyone gives up on the command waiting for it.
 const BUILD_TIMEOUT_MS = 600_000
