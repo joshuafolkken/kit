@@ -15,7 +15,7 @@
      Before writing the plan, run `pnpm josh plan:consumers <identifier...>` on what it adds or changes
      and finish the `### 影響を受ける既存の利用者` draft it prints. Refused for naming more files than the
      estimate → `docs/josh-commands-backlog.md` → "`josh issue:plan`".
-  5. Report the plan and the `Next:` line `issue:plan --planned` printed, as is, then **stop** (do not implement) — `Next: none` asks the user for nothing (`scripts/issue/issue-plan-notify.ts` → `next_of`).
+  5. Report the plan and the `Next:` line `issue:plan --planned` printed, as is (normally `Next: halfrun #<N> | prrun #<N> | fullrun #<N>`), then **stop** (do not implement) — `Next: none` asks the user for nothing (`scripts/issue/issue-plan-notify.ts` → `next_of`).
 
   **Two or more separately-mergeable deliverables** take "Split path" below instead of a plan, with one
   more choice: **promote `#N`** to the epic with `pnpm josh epic --promote <N> <N1> <N2> ... --title "<title>"`
