@@ -1,9 +1,9 @@
 {
-	"reason": "codec scenes branch: NOTICE/OPENING/ENDING rebuild, Josh's cries (formant voice), PO/DROP/ALERT_WHINE cues, IDLE box skit, three-shape mouth, board:ear pitch, plus their tests; the finish changes no look or sound, so none of it can go",
-	"date": "2026-12-13",
+	"reason": "codec-scenes finish: the composite budget test spins the codec NOTICE prelude's still seconds before its measured second (ac-8b2bf9e8 keeps MIN_WRITES), and the branch re-measured against the new main merge-base 6caf07bca",
+	"date": "2026-12-14",
 	"growth": {
-		"scripts.code_lines": 2034,
+		"scripts.code_lines": 2089,
 		"rules.lines": 1,
-		"ai_cost.on_demand_bytes": 169
+		"ai_cost.on_demand_bytes": 441
 	}
 }
