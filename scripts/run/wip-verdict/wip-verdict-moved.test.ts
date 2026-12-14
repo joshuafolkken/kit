@@ -1,4 +1,5 @@
 import { check_inputs } from '#scripts/gate/check-inputs'
+import { moved_paths } from '#scripts/gate/moved-paths'
 import { change_base } from '#scripts/git/change-base'
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_command } from '#scripts/git/git-command'
@@ -31,6 +32,10 @@ interface Diffs {
 	branch: ReadonlyArray<string>
 }
 
+const OUTSIDE_MISS = "src/b.ts moved outside main's changes"
+const BOTH_MISS = 'main and the branch both changed src/b.ts'
+const READER_MISS = "main changed docs/m.md, a reader of the branch's change"
+const NO_BASE_MISS = 'no merge base to measure from'
 const UNRELATED: Diffs = { moved: ['docs/m.md'], main: ['docs/m.md'], branch: ['src/b.ts'] }
 
 function spy_diffs(diffs: Diffs): void {
@@ -91,7 +96,7 @@ describe('wip_verdict_moved.cross — more than a merge of main', () => {
 		spy_diffs({ ...UNRELATED, moved: ['src/b.ts'] })
 
 		await expect(wip_verdict_moved.cross(RECORD, TREE)).resolves.toEqual({
-			miss: "src/b.ts moved outside main's changes",
+			miss: OUTSIDE_MISS,
 		})
 	})
 
@@ -99,7 +104,7 @@ describe('wip_verdict_moved.cross — more than a merge of main', () => {
 		spy_diffs({ ...UNRELATED, main: ['docs/m.md', 'src/b.ts'] })
 
 		await expect(wip_verdict_moved.cross(RECORD, TREE)).resolves.toEqual({
-			miss: 'main and the branch both changed src/b.ts',
+			miss: BOTH_MISS,
 		})
 	})
 
@@ -107,7 +112,7 @@ describe('wip_verdict_moved.cross — more than a merge of main', () => {
 		spy_readers(['docs/m.md'])
 
 		await expect(wip_verdict_moved.cross(RECORD, TREE)).resolves.toEqual({
-			miss: "main changed docs/m.md, a reader of the branch's change",
+			miss: READER_MISS,
 		})
 	})
 
@@ -120,10 +125,69 @@ describe('wip_verdict_moved.cross — more than a merge of main', () => {
 	})
 })
 
+// joshuafolkken/kit#9695: the record measures the same way from its last attested brief's tree.
+const STAMP = { taken_at: TAKEN_AT, files: { 'src/b.ts': 'reviewed' }, base: RECORD_BASE }
+const GATE_TREE = { files: { 'src/b.ts': 'now' }, base: BASE }
+
+function spy_parts(parts: { synced: Array<string>; changed: Array<string> } | undefined): void {
+	vi.spyOn(moved_paths, 'moved_parts').mockResolvedValue(parts)
+}
+
+describe('wip_verdict_moved.since_stamp — a merge of main alone', () => {
+	it('answers the moved paths when main moved only files unrelated to the change', async () => {
+		spy_parts({ synced: ['docs/m.md'], changed: [] })
+
+		await expect(wip_verdict_moved.since_stamp(STAMP, GATE_TREE)).resolves.toEqual({
+			moved: ['docs/m.md'],
+		})
+		expect(moved_paths.moved_parts).toHaveBeenCalledExactlyOnceWith(STAMP, GATE_TREE)
+		expect(review_untouched_readers.read).toHaveBeenCalledExactlyOnceWith({
+			root: '/repo',
+			base: BASE,
+			paths: ['src/b.ts'],
+		})
+	})
+
+	it("misses when main moved a reader of the branch's change", async () => {
+		spy_parts({ synced: ['docs/m.md'], changed: [] })
+		spy_readers(['docs/m.md'])
+
+		await expect(wip_verdict_moved.since_stamp(STAMP, GATE_TREE)).resolves.toEqual({
+			miss: READER_MISS,
+		})
+	})
+})
+
+describe('wip_verdict_moved.since_stamp — the branch moved too', () => {
+	it('misses when a merge resolution edited a file main changed', async () => {
+		spy_parts({ synced: ['docs/m.md', 'src/b.ts'], changed: ['src/b.ts'] })
+
+		await expect(wip_verdict_moved.since_stamp(STAMP, GATE_TREE)).resolves.toEqual({
+			miss: BOTH_MISS,
+		})
+	})
+
+	it("misses when the branch's file was edited after the merge", async () => {
+		spy_parts({ synced: ['docs/m.md'], changed: ['src/b.ts'] })
+
+		await expect(wip_verdict_moved.since_stamp(STAMP, GATE_TREE)).resolves.toEqual({
+			miss: OUTSIDE_MISS,
+		})
+	})
+
+	it('misses when the moved parts cannot be read', async () => {
+		spy_parts(undefined)
+
+		await expect(wip_verdict_moved.since_stamp(STAMP, GATE_TREE)).resolves.toEqual({
+			miss: NO_BASE_MISS,
+		})
+	})
+})
+
 describe('wip_verdict_moved.cross — no base to measure from', () => {
 	it('misses for a record without a base', async () => {
 		await expect(wip_verdict_moved.cross({ ...RECORD, base: undefined }, TREE)).resolves.toEqual({
-			miss: 'no merge base to measure from',
+			miss: NO_BASE_MISS,
 		})
 	})
 

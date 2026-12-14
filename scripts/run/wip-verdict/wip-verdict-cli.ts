@@ -10,7 +10,7 @@ import { verification_inputs } from '#scripts/gate/verification-inputs'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_command } from '#scripts/git/git-command'
-import { file_map_stamp } from '#scripts/josh/file-map-stamp'
+import { file_map_stamp, type FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
@@ -23,6 +23,7 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { run_handoff_args } from '#scripts/run/handoff/run-handoff-args'
 import { run_handoff_wip } from '#scripts/run/handoff/run-handoff-wip'
 import { wip_verdict_here } from './wip-verdict-here'
+import { wip_verdict_moved } from './wip-verdict-moved'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
 
 const USAGE =
@@ -37,6 +38,8 @@ const REVIEW_DUE =
 	'no attested review of this branch read this exact tree: brief, review and attest it'
 const INTERACTION_DUE =
 	'this change needs the interaction review and none was attested after the last code brief: run `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
+const INTERACTION_AGAIN =
+	'run the interaction review again: `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
 const INTERACTION_FLAG = '--interaction'
 const SUCCESS = 0
 const FAILURE = 1
@@ -88,26 +91,46 @@ async function gate_verdict(tree: GateTree): Promise<VerdictRecord['gate']> {
 	return { taken_at, checks: [...green.keys()] }
 }
 
-// The last code brief is of this exact tree, and its review was attested on this branch.
-function is_review_standing(tree: GateTree, checkout: ReviewCheckout): boolean {
+// The last code brief, its review attested on this branch.
+function attested_brief(checkout: ReviewCheckout): FileMapStamp {
 	const briefed = review_stamps.briefed_stamp.read()
+	const is_attested =
+		briefed !== undefined &&
+		review_attest.is_attested_on(checkout, checkout.root) &&
+		review_attest.is_briefed_since(briefed.taken_at, checkout.root)
 
-	if (briefed === undefined || !review_attest.is_attested_on(checkout, checkout.root)) return false
+	if (!is_attested) throw new Error(REVIEW_DUE)
 
-	return (
-		review_attest.is_briefed_since(briefed.taken_at, checkout.root) &&
-		file_map_stamp.describes_base(briefed, tree.base) &&
-		file_map_stamp.changed_since(briefed, tree.files).length === 0
-	)
+	return briefed
+}
+
+async function merged_moves(briefed: FileMapStamp, tree: GateTree): Promise<ReadonlyArray<string>> {
+	const read = await wip_verdict_moved.since_stamp(briefed, tree)
+
+	if ('miss' in read) throw new Error(`${REVIEW_DUE} (${read.miss})`)
+
+	return read.moved
+}
+
+// What moved since the attested brief's tree: nothing on the same base, or across a moved base a `main`
+// merge alone that touched no reader of the branch's change (joshuafolkken/kit#9695).
+async function reviewed_moves(
+	tree: GateTree,
+	checkout: ReviewCheckout,
+): Promise<ReadonlyArray<string>> {
+	const briefed = attested_brief(checkout)
+
+	if (!file_map_stamp.describes_base(briefed, tree.base)) return await merged_moves(briefed, tree)
+
+	if (file_map_stamp.changed_since(briefed, tree.files).length > 0) throw new Error(REVIEW_DUE)
+
+	return []
 }
 
 function review_verdict(
 	request: VerdictRequest,
-	tree: GateTree,
 	checkout: ReviewCheckout,
 ): VerdictRecord['review'] {
-	if (!is_review_standing(tree, checkout)) throw new Error(REVIEW_DUE)
-
 	const round = review_round.current(checkout.root)
 
 	if (request.rounds !== round) throw new Error(`the last review here is round ${round}`)
@@ -139,11 +162,17 @@ function attested_findings(request: VerdictRequest, checkout: ReviewCheckout): A
 }
 
 // The interaction review's findings where the change needs the pass (joshuafolkken/kit#9327), else none.
+// A `main` merge after it that moved the run tooling needs it again, as the take-in does.
 async function interaction_verdict(
 	request: VerdictRequest,
 	checkout: ReviewCheckout,
+	moved: ReadonlyArray<string>,
 ): Promise<VerdictRecord['interaction']> {
 	if ((await review_interaction.pending()) !== 'missing') return undefined
+
+	const due = review_interaction.due_paths(moved)
+
+	if (due.length > 0) throw new Error(`main moved ${due.join(', ')} — ${INTERACTION_AGAIN}`)
 
 	const findings = attested_findings(request, checkout)
 	const open = wip_verdict_here.open_finding(findings)
@@ -158,8 +187,9 @@ async function verdicts_of(
 	tree: GateTree,
 	checkout: ReviewCheckout,
 ): Promise<Verdicts> {
-	const review = review_verdict(request, tree, checkout)
-	const interaction = await interaction_verdict(request, checkout)
+	const moved = await reviewed_moves(tree, checkout)
+	const review = review_verdict(request, checkout)
+	const interaction = await interaction_verdict(request, checkout, moved)
 	const gate = await gate_verdict(tree)
 
 	return { gate, review, interaction }
@@ -182,6 +212,7 @@ async function fetch_default(default_branch: string): Promise<void> {
 }
 
 // joshuafolkken/kit#9670: a verdict taken on an old main leaves the drift to the lane that takes it in.
+// After the merge the review stands unless the merge touched the branch's change (joshuafolkken/kit#9695).
 async function assert_has_main(head: string): Promise<void> {
 	const default_branch = await git_command.get_default_branch()
 
@@ -190,7 +221,7 @@ async function assert_has_main(head: string): Promise<void> {
 	if (await git_ancestor.is_ancestor(`origin/${default_branch}`, head)) return
 
 	throw new Error(
-		`this branch does not contain the latest origin/${default_branch} — merge it in, rerun the related checks, the gate and the review, then record`,
+		`this branch does not contain the latest origin/${default_branch} — merge it in, rerun the related checks and the gate, then record; the review is asked again only where the merge touched the branch's change`,
 	)
 }
 

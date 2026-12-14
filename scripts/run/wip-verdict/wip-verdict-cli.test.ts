@@ -14,6 +14,7 @@ import { run_handoff_wip } from '#scripts/run/handoff/run-handoff-wip'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wip_verdict_cli } from './wip-verdict-cli'
 import { wip_verdict_here } from './wip-verdict-here'
+import { wip_verdict_moved } from './wip-verdict-moved'
 import { wip_verdict_record } from './wip-verdict-record'
 
 const TAKEN_AT = '2026-11-30T00:00:00.000Z'
@@ -102,7 +103,7 @@ describe('wip_verdict_cli.run — the latest main', () => {
 		vi.mocked(git_ancestor.is_ancestor).mockResolvedValue(false)
 
 		await expect_refused(
-			'merge it in, rerun the related checks, the gate and the review, then record',
+			"merge it in, rerun the related checks and the gate, then record; the review is asked again only where the merge touched the branch's change",
 		)
 		expect(gate_tree.read_gate_tree).not.toHaveBeenCalled()
 	})
@@ -145,7 +146,6 @@ describe('wip_verdict_cli.run — the review', () => {
 	it.each([
 		{ name: 'no brief', stamp: undefined },
 		{ name: 'a brief of other content', stamp: { ...STAMP, files: { 'a.ts': 'older' } } },
-		{ name: 'a brief on another base', stamp: { ...STAMP, base: 'older' } },
 	])('refuses $name', async ({ stamp }) => {
 		vi.mocked(review_stamps.briefed_stamp.read).mockReturnValue(stamp)
 
@@ -240,6 +240,85 @@ describe('wip_verdict_cli.run — the interaction slot refused', () => {
 		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal: 'no slot' })
 
 		await expect_refused('no slot')
+	})
+})
+
+// joshuafolkken/kit#9695: a review taken before a `main` merge stands when the merge left the change alone.
+const MERGED_STAMP = { ...STAMP, base: 'older' }
+const TOOLING = 'scripts/run/x.ts'
+const MERGE_MISSES = [
+	{
+		name: "main moved a reader of the branch's change",
+		miss: "main changed docs/m.md, a reader of the branch's change",
+	},
+	{
+		name: 'a merge resolution edited a file main changed',
+		miss: 'main and the branch both changed a.ts',
+	},
+	{
+		name: "the branch's file was edited after the merge",
+		miss: "a.ts moved outside main's changes",
+	},
+]
+
+function stub_merge(read: { moved: Array<string> } | { miss: string }): void {
+	vi.mocked(review_stamps.briefed_stamp.read).mockReturnValue(MERGED_STAMP)
+	vi.spyOn(wip_verdict_moved, 'since_stamp').mockResolvedValue(read)
+}
+
+describe('wip_verdict_cli.run — the review across a main merge', () => {
+	it('records without a new review when main moved only unrelated files', async () => {
+		stub_merge({ moved: ['docs/m.md'] })
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(0)
+
+		expect(wip_verdict_moved.since_stamp).toHaveBeenCalledExactlyOnceWith(MERGED_STAMP, GATE_TREE)
+		expect(wip_verdict_record.write).toHaveBeenCalledOnce()
+	})
+
+	it.each(MERGE_MISSES)('asks for the review again when $name', async ({ miss }) => {
+		stub_merge({ miss })
+
+		await expect_refused(
+			`${NO_REVIEW} of this branch read this exact tree: brief, review and attest it (${miss})`,
+		)
+	})
+
+	it('does not measure a merge when the base has not moved', async () => {
+		vi.spyOn(wip_verdict_moved, 'since_stamp')
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(0)
+
+		expect(wip_verdict_moved.since_stamp).not.toHaveBeenCalled()
+	})
+})
+
+describe('wip_verdict_cli.run — the interaction review across a main merge', () => {
+	it('records the interaction review when main moved only unrelated files', async () => {
+		stub_interaction_slot(true, [INTERACTION_FINDING])
+		stub_merge({ moved: ['docs/m.md'] })
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(0)
+
+		expect(wip_verdict_record.write).toHaveBeenCalledWith(
+			expect.objectContaining({ interaction: { findings: [INTERACTION_FINDING] } }),
+		)
+	})
+
+	it.each(MERGE_MISSES)('records nothing when $name', async ({ miss }) => {
+		stub_interaction_slot(true, [INTERACTION_FINDING])
+		stub_merge({ miss })
+
+		await expect_refused(miss)
+	})
+
+	it('asks for the interaction review again when main moved the run tooling', async () => {
+		stub_interaction_slot(true, [INTERACTION_FINDING])
+		stub_merge({ moved: [TOOLING] })
+		vi.spyOn(review_interaction, 'due_paths').mockReturnValue([TOOLING])
+
+		await expect_refused(`main moved ${TOOLING} — run the interaction review again`)
+		expect(review_interaction.due_paths).toHaveBeenCalledExactlyOnceWith([TOOLING])
 	})
 })
 
