@@ -328,18 +328,34 @@ function check(now: number = Date.now(), root?: string): AttestVerdict {
 // Whether the brief the pointer names was attested, on this branch — the half of a finished review
 // that does not depend on where its verdict was written down. `slot` names the interaction review's
 // pointer for a finished wip branch's verdict (joshuafolkken/kit#9327).
+// The checkout the brief the pointer names was taken on, once a review attested it.
+function attested_checkout(root: string | undefined, slot: ReviewSlot): ReviewCheckout | undefined {
+	const pointer = read_pointer(root, slot)
+
+	if (pointer === undefined) return undefined
+
+	const verdict = verdict_for(pointer.nonce)
+
+	return verdict.status === 'ok' ? verdict.expected : undefined
+}
+
+// The head the attested brief read; `undefined` when `is_attested_on` is false (joshuafolkken/kit#9695).
+function attested_head(
+	checkout: Pick<ReviewCheckout, 'branch'>,
+	root?: string,
+	slot: ReviewSlot = REVIEW_SLOT.CODE,
+): string | undefined {
+	const expected = attested_checkout(root, slot)
+
+	return expected?.branch === checkout.branch ? expected.head : undefined
+}
+
 function is_attested_on(
 	checkout: Pick<ReviewCheckout, 'branch'>,
 	root?: string,
 	slot: ReviewSlot = REVIEW_SLOT.CODE,
 ): boolean {
-	const pointer = read_pointer(root, slot)
-
-	if (pointer === undefined) return false
-
-	const verdict = verdict_for(pointer.nonce)
-
-	return verdict.status === 'ok' && verdict.expected?.branch === checkout.branch
+	return attested_head(checkout, root, slot) !== undefined
 }
 
 // **The mark of a review carried in on a content-identical tree** (joshuafolkken/kit#9236). No
@@ -496,6 +512,7 @@ const review_attest = {
 	clear_here,
 	drop_code,
 	expect_path,
+	attested_head,
 	is_attested_on,
 	is_briefed_since,
 	is_carried_on,
