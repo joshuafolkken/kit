@@ -1,6 +1,7 @@
 import { expect } from 'vitest'
 import { run_board_theme_codec_context } from './codec/run-board-theme-codec-context'
 import { run_board_theme_codec_face_cells } from './codec/run-board-theme-codec-face-cells'
+import { run_board_theme_codec_field } from './codec/run-board-theme-codec-field'
 import { run_board_theme_flux_fixture } from './flux/run-board-theme-flux-fixture'
 import { run_board_theme_host_fixture } from './host/run-board-theme-host-fixture'
 import { run_board_theme_host_grid } from './host/run-board-theme-host-grid'
@@ -150,6 +151,14 @@ const CODEC_PORTRAIT_CELLS = Array.from({ length: area_end - area_top }, (_row, 
 // The PROGRESS call snaps whose portraits differ from the demo's: opening from a strip, the
 // three-shape mouth.
 const CODEC_PORTRAIT_SNAPS = ['4p12', '4p30', '4p130']
+// The ROW item-pickup label on the free row over the boxes (`run-board-theme-codec-field.ts`,
+// `pickup_label`): the lane count at the left edge and the new lane's number over PICKED UP, from
+// the line's first column to the name's last. The demo left the row clear.
+const CODEC_PICKUP_CELLS = run_board_theme_codec_field.pickup_cells(
+	run_board_theme_codec_context.codec_of(HOST.api),
+)
+// The ROW snaps that show the label, before its name leaves.
+const CODEC_PICKUP_SNAPS = ['4r12', '4r30', '4r60']
 // The header rows under the first, where trace's NOTICE rain falls (the demo left them clear).
 const TRACE_HEADER_ROWS = [HEADER_FIRST, HEADER_BELOW]
 
@@ -237,13 +246,16 @@ const ALLOWANCES = {
 	// them (the user's look, 「C1 OK」 2026-12-14), held by `run-board-theme-codec-talk.test.ts`
 	// ("opens the portraits from a strip …", "talks in three mouth shapes …") and
 	// `run-board-theme-codec-face-fit.test.ts` ("draws only the strip's rows …", "draws each mouth
-	// shape apart").
+	// shape apart"). The ROW item-pickup label, a "LANES X n" line and the new lane's number (the
+	// user's request 2026-12-13, Q7 and Q8 plan A: keep the PICKED UP box and add the label; approved on
+	// sight the same day, "everything up to here is OK"), held by `run-board-theme-codec-field.test.ts` ("shows the item-pickup label …").
 	codec: masks_of(
 		level_moved(LEVELS.codec),
 		snaps_redrawn('nox'),
 		snaps_named(['4p150']),
 		cells_changed('ipr', CODEC_RADAR_CELLS),
 		cells_named(CODEC_PORTRAIT_SNAPS, CODEC_PORTRAIT_CELLS),
+		cells_named(CODEC_PICKUP_SNAPS, CODEC_PICKUP_CELLS),
 	),
 	// The level's own text, which the opening's digit noise may half cover.
 	nixie: level_moved(/ATTRACTOR FIELD|WORLD LINE/u),

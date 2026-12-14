@@ -94,12 +94,34 @@ function pickup_line(codec: Codec): string {
 	return `LANES X ${String(layout.lane_rows.length)}`
 }
 
-function pickup_label(codec: Codec, paint: Paint, age: number): void {
+interface PickupPlace {
+	y: number
+	line: string
+	name: string
+	name_x: number
+}
+
+// Where the pickup label goes: its row, the line at the left edge and the name over PICKED UP.
+function pickup_place(codec: Codec): PickupPlace {
 	const { new_lane, area_top } = codec.layout
-	const y = area_top + PICKUP.y
 	const name = issue_cite.plain_for('terminal', new_lane)
 	const name_x = PICKED_BOX.x + Math.floor((PICKED_BOX.w - name.length) / PICKUP.half)
-	const line = pickup_line(codec)
+
+	return { y: area_top + PICKUP.y, line: pickup_line(codec), name, name_x }
+}
+
+// The label's cells, from the line's first column to the name's last.
+function pickup_cells(codec: Codec): Array<{ y: number; x: number }> {
+	const { y, name, name_x } = pickup_place(codec)
+
+	return Array.from({ length: name_x + name.length - PICKUP.line_x }, (_, index) => ({
+		y,
+		x: PICKUP.line_x + index,
+	}))
+}
+
+function pickup_label(codec: Codec, paint: Paint, age: number): void {
+	const { y, line, name, name_x } = pickup_place(codec)
 
 	if (age < PICKUP.line_ticks) put(paint.grid, { y, x: PICKUP.line_x }, line, PICKUP_STYLE.line)
 	if (age < PICKUP.name_ticks) put(paint.grid, { y, x: name_x }, name, PICKUP_STYLE.name)
@@ -204,6 +226,6 @@ function contact_screen(codec: Codec, paint: Paint): void {
 	put(grid, { y: box.y + QUERY_ROW, x: cx - 1 }, ' ? ', style)
 }
 
-const run_board_theme_codec_field = { contact_screen }
+const run_board_theme_codec_field = { contact_screen, pickup_cells }
 
 export { run_board_theme_codec_field }
