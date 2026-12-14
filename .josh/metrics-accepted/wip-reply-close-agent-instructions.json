@@ -1,10 +1,10 @@
 {
-	"reason": "Reply close requires the agent-instructions line and reads the prompt past the transcript tail; issue:plan prints a label-derived Next: line; their docs and rule text carry the new contract",
+	"reason": "The no-news reply now carries both close lines (is_quiet_form checks each line, agent_label names the second label), and the close order with its reason is stated in principles.md concise-reply",
 	"date": "2026-12-14",
 	"growth": {
-		"scripts.code_lines": 53,
+		"scripts.code_lines": 57,
 		"rules.lines": 1,
 		"ai_cost.resident_bytes": 17,
-		"ai_cost.on_demand_bytes": 935
+		"ai_cost.on_demand_bytes": 1114
 	}
 }
