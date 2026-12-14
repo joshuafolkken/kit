@@ -1,7 +1,8 @@
 {
-	"reason": "The board-theme pitfalls skill gains the symptom line for the tarball-download timeout (aborted due to timeout), so an add-on owner can match the failure to its fix",
+	"reason": "One-line wait signal before each tarball verification pass (No silent waits) under the 600s download timeout",
 	"date": "2026-12-14",
 	"growth": {
-		"ai_cost.on_demand_bytes": 114
+		"ai_cost.on_demand_bytes": 114,
+		"scripts.code_lines": 1
 	}
 }
