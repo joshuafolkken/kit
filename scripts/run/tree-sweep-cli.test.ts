@@ -157,6 +157,21 @@ describe('tree:sweep without --apply (ac-7549c95e)', () => {
 	})
 })
 
+describe('tree:sweep reading a tree removed by another process', () => {
+	it(
+		'lists a registered tree whose directory is gone as prune without rejecting',
+		async () => {
+			await expect(tree_sweep_cli.run([])).resolves.toBe(SUCCESS)
+
+			const rows = String(vi.mocked(console.info).mock.calls[0]?.[0]).split('\n')
+			const row = rows.find((line) => line.includes('agent-gone')) ?? ''
+
+			expect(row).toContain('prune')
+		},
+		SLOW_MS,
+	)
+})
+
 describe('tree:sweep --apply removes and prunes', () => {
 	it(
 		'removes the trees kept in main or on wip/, prunes the gone one, keeps the rest',

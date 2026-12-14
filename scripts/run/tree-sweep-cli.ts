@@ -92,8 +92,13 @@ interface Context {
 	cwd: string
 }
 
+// A directory removed by another process mid-sweep holds nothing.
 function holds_cwd(directory: string, cwd: string): boolean {
-	return existsSync(directory) && tree_sweep.contains(realpathSync(directory), cwd)
+	try {
+		return tree_sweep.contains(realpathSync(directory), cwd)
+	} catch {
+		return false
+	}
 }
 
 async function read_facts(registration: Registration, context: Context): Promise<TreeFacts> {
