@@ -4,16 +4,16 @@ import type { MeasuredRule } from './delivered-rules'
 import { reply_prose } from './reply-prose'
 import { stop_decision } from './stop-decision'
 
-// A chat reply ends saying what comes next, or that nothing is left in the session, so a person
-// closing the session need not ask: `prompts/collaboration-workflow/principles.md` → "concise-reply";
-// the close lines are this file's.
+// A chat reply ends saying what comes next — "none" when nothing is left in the session — and which
+// agent-instruction gaps the session found, so a person closing the session need not ask:
+// `prompts/collaboration-workflow/principles.md` → "concise-reply"; the close lines are this file's.
+// Only the labels are checked: what the agent-instructions line says per mode is the prompt rule's.
 
 // Either language's close is accepted, whatever the session language; the refusal names the session's.
 const NEXT_LABEL = /^(?:次の一手|next)[*_]*\s*[:：]/iu
-const NOTHING_LEFT: ReadonlyArray<string> = [
-	'このセッションのやり残しはない',
-	'nothing left in this session',
-]
+const AGENT_LABEL = /^(?:エージェント指示|agent instructions)[*_]*\s*[:：]/iu
+// A next-step value saying nothing is left: "none" in either language, as a word of its own.
+const NONE_VALUE = /^(?:なし|無し|none)(?![\p{L}\p{N}])/iu
 // The claim itself, worded as the close or not: what a one-line reply to an automated notice may not
 // say while work is pending (`is_quiet_notice`). A simple check that catches the obvious wordings, not
 // a parse of the sentence: another wording slipping through is an accepted limit, and the final call
@@ -22,10 +22,18 @@ const NOTHING_LEFT_CLAIM =
 	/やり残し(?:は(?:ない|無い|ありません)|なし|がありません)|nothing (?:is )?left/iu
 const JA_NEXT_LABEL = '次の一手:'
 const EN_NEXT_LABEL = 'Next:'
+const JA_AGENT_LABEL = 'エージェント指示:'
+const EN_AGENT_LABEL = 'Agent instructions:'
+const JA_NONE = 'なし'
+const EN_NONE = 'none'
 const JA_NEXT = `\`${JA_NEXT_LABEL} <次にすべきこと>\``
 const EN_NEXT = `\`${EN_NEXT_LABEL} <what to do next>\``
-const JA_CLOSE = `${JA_NEXT} か \`このセッションのやり残しはない\``
-const EN_CLOSE = `${EN_NEXT} or \`Nothing left in this session\``
+const JA_AGENT = `\`${JA_AGENT_LABEL} <指示の記載漏れ>\``
+const EN_AGENT = `\`${EN_AGENT_LABEL} <instruction gaps>\``
+const JA_CLOSE = `${JA_NEXT}（やり残しがなければ \`${JA_NEXT_LABEL} ${JA_NONE}\`）と ${JA_AGENT}`
+const EN_CLOSE = `${EN_NEXT} (\`${EN_NEXT_LABEL} ${EN_NONE}\` when nothing is left) and ${EN_AGENT}`
+const JA_PENDING_CLOSE = `${JA_NEXT} と ${JA_AGENT}`
+const EN_PENDING_CLOSE = `${EN_NEXT} and ${EN_AGENT}`
 // A line with no letter or digit — blank, or left blank by the code, links and paths `reply_prose`
 // takes out — separates paragraphs, so a close followed by bare URLs still ends the reply.
 const CONTENT_PATTERN = /[\p{L}\p{N}]/u
@@ -41,7 +49,7 @@ const QUIET_NOTICE_EXEMPTION =
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
-const REASON_OPENING = `⛔ reply close: your reply's last paragraph has no close line of \`prompts/collaboration-workflow/principles.md\` → "${SECTION}"`
+const REASON_OPENING = `⛔ reply close: your reply's last paragraph lacks a close line of \`prompts/collaboration-workflow/principles.md\` → "${SECTION}"`
 const BURIED_NOTE =
 	' A table or list follows your close line: tables, command blocks and lists go before the close paragraph.'
 // joshuafolkken/kit#9004: the nothing-left close is false while work this session launched still runs.
@@ -68,14 +76,21 @@ function is_next(line: string): boolean {
 	return NEXT_LABEL.test(stop_decision.bare_line(line))
 }
 
-function is_nothing_left(line: string): boolean {
-	const lower = stop_decision.bare_line(line).toLowerCase()
-
-	return NOTHING_LEFT.some((close) => lower.startsWith(close))
+function is_agent(line: string): boolean {
+	return AGENT_LABEL.test(stop_decision.bare_line(line))
 }
 
-function is_close(line: string): boolean {
-	return is_next(line) || is_nothing_left(line)
+// A next-step line whose value says nothing is left in the session.
+function is_nothing_left(line: string): boolean {
+	if (!is_next(line)) return false
+	const value = stop_decision.bare_line(stop_decision.bare_line(line).replace(NEXT_LABEL, ''))
+
+	return NONE_VALUE.test(value) || NOTHING_LEFT_CLAIM.test(value)
+}
+
+// The close paragraph holds both close lines; a reply missing either is open.
+function has_close(paragraph: ReadonlyArray<string>): boolean {
+	return paragraph.some((line) => is_next(line)) && paragraph.some((line) => is_agent(line))
 }
 
 function paragraphs_of(message: string): ReadonlyArray<ReadonlyArray<string>> {
@@ -99,7 +114,7 @@ function is_buried(message: string): boolean {
 	const tail = paragraphs.at(-1) ?? []
 	if (CONTENT_PATTERN.test(reply_prose.narrative_of(tail.join('\n')))) return false
 
-	return paragraphs.slice(0, -1).some((paragraph) => paragraph.some((line) => is_close(line)))
+	return paragraphs.slice(0, -1).some((paragraph) => paragraph.some((line) => is_next(line)))
 }
 
 function is_short_line(text: string): boolean {
@@ -147,22 +162,23 @@ function is_open(message: string, prompt: string | undefined): boolean {
 	if (!is_checked(message, prompt)) return false
 	const paragraph = last_paragraph(message)
 
-	return paragraph.length > 0 && paragraph.every((line) => !is_close(line))
+	return paragraph.length > 0 && !has_close(paragraph)
 }
 
 // `is_pending` — a background task this session launched has not finished, or its completion notice
-// is undelivered. A next-step line beside the nothing-left close names what remains.
+// is undelivered, so a next-step line saying nothing is left is false.
 function is_premature(message: string, prompt: string | undefined, is_pending: boolean): boolean {
 	if (!is_pending || !is_checked(message, prompt)) return false
-	const paragraph = last_paragraph(message)
 
-	return (
-		paragraph.some((line) => is_nothing_left(line)) && paragraph.every((line) => !is_next(line))
-	)
+	return last_paragraph(message).some((line) => is_nothing_left(line))
 }
 
 function next_label(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NEXT_LABEL : EN_NEXT_LABEL
+}
+
+function none_word(lang: string): string {
+	return session_language.is_japanese(lang) ? JA_NONE : EN_NONE
 }
 
 // `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
@@ -184,11 +200,12 @@ function next_form(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NEXT : EN_NEXT
 }
 
-// joshuafolkken/kit#9004: while work is pending the nothing-left close is false, so only the next-step form is offered.
+// joshuafolkken/kit#9004: while work is pending the nothing-left value is false, so it is not offered.
 function close_form(lang: string, is_pending = false): string {
-	if (is_pending) return next_form(lang)
+	const is_japanese = session_language.is_japanese(lang)
+	if (is_pending) return is_japanese ? JA_PENDING_CLOSE : EN_PENDING_CLOSE
 
-	return session_language.is_japanese(lang) ? JA_CLOSE : EN_CLOSE
+	return is_japanese ? JA_CLOSE : EN_CLOSE
 }
 
 function close_note(lang: string, is_pending = false): string {
@@ -210,7 +227,7 @@ function pending_row_number(line: string): ReadonlyArray<string> {
 // Where the close starts in its paragraph: the close line, or the paragraph's top when it has none.
 function close_start(paragraph: ReadonlyArray<string>): number {
 	return Math.max(
-		paragraph.findIndex((line) => is_close(line)),
+		paragraph.findIndex((line) => is_next(line)),
 		0,
 	)
 }
@@ -271,7 +288,7 @@ function build_reason(
 }
 
 function build_pending_reason(lang: string): string {
-	return `${PENDING_OPENING}.${pending_note(lang)} The close is written only when no promise, ${next_form(lang)} or deferral is left: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${PENDING_OPENING}.${pending_note(lang)} The next step is \`${next_label(lang)} ${none_word(lang)}\` only when no promise, task or deferral is left: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function reason_of(
@@ -296,14 +313,16 @@ const ROW: MeasuredRule = {
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply longer than one line of at most `QUIET_NOTICE_LIMIT` letters (a `次の一手:` / `Next:` line with a list under it counts as one) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
+			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply longer than one line of at most `QUIET_NOTICE_LIMIT` letters (a `次の一手:` / `Next:` line with a list under it counts as one) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters, or one such `次の一手:` / `Next:` line with the pending decisions listed under it, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters, or one such `次の一手:` / `Next:` line with the pending decisions listed under it, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending) — neither form owes the `エージェント指示:` / `Agent instructions:` line —, no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
 const reply_close = {
 	BURIED_NOTE,
+	JA_AGENT_LABEL,
+	JA_NEXT_LABEL,
 	OMITTED_OPENING,
 	PENDING_OPENING,
 	QUIET_NOTICE_EXEMPTION,
