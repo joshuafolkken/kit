@@ -99,9 +99,9 @@ function is_held(facts: TreeFacts): boolean {
 function contains(tree: string, directory: string): boolean {
 	const relative = path.relative(tree, directory)
 
-	const isOutside = relative === '..' || relative.startsWith(`..${path.sep}`)
+	const is_outside = relative === '..' || relative.startsWith(`..${path.sep}`)
 
-	return !isOutside && !path.isAbsolute(relative)
+	return !is_outside && !path.isAbsolute(relative)
 }
 
 function lock_reason(registration: Registration): string {
