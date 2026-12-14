@@ -82,6 +82,7 @@ describe('tree_sweep.contains', () => {
 	it.each([
 		['the tree itself', AGENT, true],
 		['a subdirectory', `${AGENT}/scripts/run`, true],
+		['a child whose name starts with two dots', `${AGENT}/..cache`, true],
 		['a sibling sharing a prefix', `${ROOT}/agent-a10`, false],
 		['the parent', ROOT, false],
 	])('%s → %s', (_name, directory, expected) => {
