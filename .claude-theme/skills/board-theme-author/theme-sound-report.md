@@ -43,7 +43,8 @@ with what it measured. A failing item goes back to fitting, never to the user.
    A flagged region → refit it, or list it as a numbered difference in the table (scratch
    `c48/bark.ts` map, `c48/glide.ts` pitch, on `c48/lib.ts`, the 8 ALERT check 「8-7」; set the
    clip path and segment). Why: features not extracted are never compared (13 TRILL's glide).
-10. Voice size → a synthesised voice: its voice-only data size stated.
+10. Voice size → a synthesised voice: its voice-only data size stated; it can shrink with no audible
+    loss → the reduction proposed, with the size before and after.
 
 ## Table rules
 
