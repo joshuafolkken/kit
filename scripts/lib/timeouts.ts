@@ -14,6 +14,9 @@ const MS_PER_MINUTE = MS_PER_SECOND * SECONDS_PER_MINUTE
 const PROBE_TIMEOUT_MS = 2000
 // One HTTP request to a registry, an API or a webhook.
 const FETCH_TIMEOUT_MS = 10_000
+// One package tarball download. The limit covers the body read, and a kit tarball on a slow link
+// outlives `FETCH_TIMEOUT_MS`; it matches `INSTALL_TIMEOUT_MS`, which fetches the same tarballs.
+const DOWNLOAD_TIMEOUT_MS = 600_000
 // One local `git` command. Generous for a `rev-parse`; a call that talks to a remote needs its own.
 const GIT_TIMEOUT_MS = 10_000
 // A hook's spawned formatter or spell check, which holds the edit's turn open while it runs. Read it
@@ -51,6 +54,7 @@ const SUITE_TIMEOUT_MS = 1_800_000
 export {
 	BUILD_TIMEOUT_MS,
 	COMMAND_TIMEOUT_MS,
+	DOWNLOAD_TIMEOUT_MS,
 	FETCH_TIMEOUT_MS,
 	GH_API_TIMEOUT_MS,
 	GIT_TIMEOUT_MS,

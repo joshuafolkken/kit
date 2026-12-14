@@ -2,11 +2,12 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { atomic_write } from '#scripts/lib/atomic-write'
+import { DOWNLOAD_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { write_file } from '#tools/test/write-file'
 import { dump } from 'js-yaml'
-import { describe, expect, it, vi } from 'vitest'
-import { migrate, sha512, type MigrationDependencies } from './migrate'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { download, migrate, sha512, type MigrationDependencies } from './migrate'
 import { migrate_files } from './migrate-files'
 import { migrate_lock } from './migrate-lock'
 
@@ -288,5 +289,21 @@ describe('migration workspace isolation', () => {
 			'Resolution input changed',
 		)
 		expect(contents(root)).toEqual([NPMRC, lockfile(FOREIGN)])
+	})
+})
+
+describe('artifact download', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals()
+		vi.restoreAllMocks()
+	})
+
+	it('gives a tarball download its own time limit, not the shared fetch limit', async () => {
+		const timeout_spy = vi.spyOn(AbortSignal, 'timeout')
+
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(BYTES)))
+		await expect(download(`${migrate_lock.REGISTRY}package.tgz`)).resolves.toEqual(BYTES)
+
+		expect(timeout_spy).toHaveBeenCalledWith(DOWNLOAD_TIMEOUT_MS)
 	})
 })
