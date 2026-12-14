@@ -1,8 +1,8 @@
 {
-	"reason": "Post-merge cleanup of merged wip branches and producer trees, plus the adopt-branch no-op when another lane already merged the commit into main and its cleanup deleted the branch; the tree sweep's git side moves out of the tree:sweep CLI entry into tree-sweep-repo.ts so the cleanup imports no main-guarded module (kit#4186), with the entry's own argument test",
+	"reason": "run:handoff --held drops a held wip branch no local or origin ref carries (post-merge cleanup deleted it) with a stderr note instead of refusing the hand-off: origin fallback, note port and note text; unit duration 1.1s to 1.3s is run-to-run noise",
 	"date": "2026-12-14",
 	"growth": {
-		"scripts.code_lines": 115,
+		"scripts.code_lines": 131,
 		"ai_cost.on_demand_bytes": 312
 	}
 }
