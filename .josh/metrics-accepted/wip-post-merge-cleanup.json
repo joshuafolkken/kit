@@ -1,8 +1,8 @@
 {
-	"reason": "run:handoff --held drops a held wip branch no local or origin ref carries (post-merge cleanup deleted it) with a stderr note instead of refusing the hand-off: origin fallback, note port and note text; unit duration 1.1s to 1.3s is run-to-run noise",
+	"reason": "a held wip branch no ref carries is dropped only when a closed Issue's adopt row names it, else refused: the closed taker lookup and its refusal",
 	"date": "2026-12-14",
 	"growth": {
-		"scripts.code_lines": 131,
+		"scripts.code_lines": 151,
 		"ai_cost.on_demand_bytes": 312
 	}
 }
