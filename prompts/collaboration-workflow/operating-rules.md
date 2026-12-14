@@ -15,7 +15,7 @@
 
 `CLAUDE.md` → "Git Rules" の本文。フックが拒否・書き換えする（`pnpm josh rule:list` の `josh-git-bare`・`direct-pr-create`・`pr-merge` 行と `.claude/settings.json` の deny）。
 
-- **コミットは指示されたときだけ。** マージ・ブランチ削除・force push などの共有状態の変更は、そのターンで指示されたときだけ。例外は `fullrun` / `backlogrun` の起動で、`pnpm josh followup` 経由のマージを認める（`prrun` は認めない）。起票なしの `producer` が自分の作業ブランチへ打つチェックポイントも例外 → `no-filing.md` → "work-branches"。deny は規則より狭い — ツールが通したことを許可と読まない
+- **コミットは指示されたときだけ。** マージ・ブランチ削除・force push などの共有状態の変更は、そのターンで指示されたときだけ。例外は `fullrun` / `backlogrun` の起動で、`pnpm josh followup` 経由のマージを認める（`prrun` は認めない）。起票なしの `producer` が自分の作業ブランチへ打つチェックポイントも例外 → `no-filing.md` → "work-branches"。ランが PR のマージ後に、取り込んだ `wip` ブランチ（先端が `main` に入ったもの）と producer の worktree を消すのも例外（`run-merge-cleanup.ts`）。deny は規則より狭い — ツールが通したことを許可と読まない
 - **git index は自分の判断で変えない** — 明示の指示か `pnpm josh git` 経由だけ（下記 "no-self-staging"）
 - **コミットは `pnpm josh git`、PR は `pnpm josh pr`** — `gh pr create` の直接実行は `direct-pr-create` 行が拒否する。GitHub 操作は `gh api` — [`gh-rest.md`](./gh-rest.md)
 - **作業ツリーの前提で動く前に `pnpm josh tree:status` をその場で実行する** — branch・status・stash list・hold を 1 回で読む
@@ -72,7 +72,7 @@
 - **判定規則のある Issue**: 子ランは背景の `- 判定規則:` が参照する計測 Issue の本文・コメントを読み、条件を適用し、選択・計測値・理由を Issue コメントに記録する。自然言語の条件はこの自律判断で評価する。参照を読めない、または必要な値が無い場合は未判定として停止理由を記録する
 - 起票した Issue の所属先は、候補が複数の epic に散っていても Tier A（`.claude/skills/epic-commands/epic-bundle.md`）
 - 自己修正（自分が公開した成果物の事実誤りの訂正、同じセッションで自分が特定した自分の作業の抜けの穴埋め）は Tier A。承認済みの作業の完了・修復に限り、目標の表明や問いで動いてよい意味ではない（→ `principles.md` → "consult-vs-execute"）
-- **Tier C との境界**: マージ・ブランチ削除・force push・スコープ外の変更は、自分が招いた問題でも Tier C。確認を外しても監査証跡は外さない
+- **Tier C との境界**: マージ・ブランチ削除・force push・スコープ外の変更は、自分が招いた問題でも Tier C（例外は "git-rules" に挙げたもの）。確認を外しても監査証跡は外さない
 - 既に merge 済みの Issue の close → コマンドが決める（`issue-comments.md` → "When the work turns out to be already merged"、`followup.md`）
 - blocked-by 関係の削除 → `pnpm josh backlog:triage --apply <N> --unblock <M> --reason <text>`。`--blocked-by` で戻せるので取り消し可能。生の `gh api -X DELETE …/dependencies/blocked_by/…` は `destructive-command` 行が拒否する（`scripts/rules/destructive-command.ts`）
 - **major のバージョン bump は Tier C**: `pnpm josh bump major` は自分の判断で実行も提案もしない。既定は minor / patch で、major はユーザーがそのターンで明示したときだけ（0.x の major は 1.0.0 になり戻せない）。`josh bump` が版を変えたら、変わった挙動の `docs/` をコミット前に更新する

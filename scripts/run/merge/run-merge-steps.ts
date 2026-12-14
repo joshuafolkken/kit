@@ -20,6 +20,7 @@ import { run_label } from '#scripts/run/label/run-label'
 import type { StallCause } from '#scripts/run/park/run-stalled'
 import { run_merge, type EndingSignals } from './run-merge'
 import { run_merge_cap } from './run-merge-cap'
+import { run_merge_cleanup } from './run-merge-cleanup'
 import { run_merge_close } from './run-merge-close'
 import { run_merge_cut_release } from './run-merge-cut-release'
 import { run_merge_decision } from './run-merge-decision'
@@ -172,6 +173,13 @@ async function close_preserved_lane(child: string): Promise<void> {
 	if (await lane_preserve.preserve_lane(child, 'lane close', CLOSE_CAUSE)) await close_lane(child)
 }
 
+// The lane closes before the post-merge cleanup, so the sweep's prune sees its tree gone
+// (`run-merge-cleanup.ts`).
+async function close_and_clean(child: string): Promise<void> {
+	await close_preserved_lane(child)
+	await run_merge_cleanup.clean(child)
+}
+
 // A child that ended without a merge closes its lane only when the lane holds nothing — no commit, no
 // change, no live process (`lane_vacant`); any other lane is kept for whoever resumes the issue.
 // Returns the kept lane, `undefined` where there was none or it was closed. joshuafolkken/kit#4028:
@@ -248,7 +256,7 @@ async function do_merged(
 
 	const carry = result.kind === 'applied' ? result.carry : undefined
 
-	await Promise.all([close_preserved_lane(ctx.child), post_counters(ctx, carry)])
+	await Promise.all([close_and_clean(ctx.child), post_counters(ctx, carry)])
 
 	return undefined
 }
