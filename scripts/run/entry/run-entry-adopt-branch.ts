@@ -115,8 +115,9 @@ async function from_branch(row: AdoptBranch, issue_number: string): Promise<Entr
 }
 
 // Whether `origin/<default>` already holds the commit, read after a fresh fetch where one succeeds. Another
-// lane that adopted the same commit may have merged it, and its post-merge cleanup deleted the branch,
-// after this lane synchronized; the take-in is then done, with nothing left to merge.
+// lane that adopted the same commit may have merged it after this lane synchronized, and its post-merge
+// cleanup may delete the branch at any moment; the commit is then merged from `origin/<default>`, read
+// before the branch so a deletion mid-adopt cannot strand the lane.
 async function is_in_default(sha: string): Promise<boolean> {
 	const default_branch = await git_command.get_default_branch()
 
@@ -131,8 +132,8 @@ async function is_in_default(sha: string): Promise<boolean> {
 
 async function adopted(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
 	if (await is_ancestor(row.sha, HEAD)) return undefined
+	if (await is_in_default(row.sha)) return await merged(row, issue_number)
 	if (await has_branch(row.branch)) return await from_branch(row, issue_number)
-	if (await is_in_default(row.sha)) return undefined
 
 	return stop_of(`no branch ${row.branch} here or on origin to take ${row.sha} from`)
 }

@@ -222,20 +222,40 @@ describe('run_entry_adopt_branch.adopt — refusals', () => {
 	)
 })
 
-// Another lane merged the same commit and its post-merge cleanup deleted the branch.
-describe('run_entry_adopt_branch.adopt — a branch gone after its commit reached main', () => {
+// Another lane merged the same commit after this one synchronized; its post-merge cleanup may delete the
+// branch before or during this adopt.
+async function land_on_origin_main(sha: string): Promise<void> {
+	await git(fixture.root, ['update-ref', 'refs/remotes/origin/main', sha])
+}
+
+describe('run_entry_adopt_branch.adopt — a commit origin/main already holds', () => {
 	it(
-		'takes nothing in when origin/main already holds the commit',
+		'merges the commit from origin/main when the branch is gone',
 		async () => {
 			const { adopted } = await make_wip()
-			const before = await head()
 
-			await git(fixture.root, ['update-ref', 'refs/remotes/origin/main', adopted])
+			await land_on_origin_main(adopted)
 			await git(fixture.root, ['branch', '-D', WIP_BRANCH])
 			give_body(row_of(adopted))
 
 			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toBeUndefined()
-			expect(await head()).toBe(before)
+			expect(await contains(adopted)).toBe(true)
+		},
+		TIMEOUT_MS,
+	)
+
+	it(
+		'merges the commit from origin/main while the branch still exists and HEAD lacks it',
+		async () => {
+			const { adopted, later } = await make_wip()
+
+			await land_on_origin_main(adopted)
+			give_body(row_of(adopted))
+
+			expect(await contains(adopted)).toBe(false)
+			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toBeUndefined()
+			expect(await contains(adopted)).toBe(true)
+			expect(await contains(later)).toBe(false)
 		},
 		TIMEOUT_MS,
 	)
