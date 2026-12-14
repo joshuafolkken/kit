@@ -53,7 +53,8 @@ interface PackageManifest {
 // Runtime entries a consumer reaches by file path rather than by a static import
 // (joshuafolkken/kit#2899): `init` writes `fix-gh-packages.ts` into the consumer's `prepare`, and the lane
 // supervisor spawns its CLI, the lane broker its request reread, `run:board` its gathering worker,
-// `lane:open` its eslint warm-up and `scratch:run` its resolve hook by URL. The hook sources (the Codex adapter's fallback included) are
+// `lane:open` its eslint warm-up, `scratch:run` its resolve hook by URL and the upgrade command its
+// peer-floor raise. The hook sources (the Codex adapter's fallback included) are
 // seeded from `HOOK_BUNDLES`.
 const CONSUMER_TESTS = [
 	'scripts/gate/change-scope-action.integration.test.ts',
@@ -92,6 +93,9 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/run/handoff/run-handoff-collect-main.ts',
 	'scripts/run/label/run-label-main.ts',
 	'scripts/scratch/scratch-resolve-hook.mjs',
+	// The upgrade's peer-floor raise, which the shell command `upgrade-shell-command.ts` builds runs by path
+	// after the install (joshuafolkken/kit#9686).
+	'scripts/version/peer-floor-raise.ts',
 ]
 
 // Shipped although no consumer entry reaches them: kit's own build and release entries, which run
