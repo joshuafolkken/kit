@@ -16,6 +16,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Sound: search `<work> sound effects` first — effect-only uploads surface that way (the user's rule,
   2026-12-06).
 - A fan-made re-design of the work's sounds or UI is not the original: skip it.
+- Proposing reference scenes or videos to the user → the work's own footage; about 3 YouTube links
+  per item, ranked by recommendation, each with `&t=`; prefer scenes viewers see or hear often (a
+  rarely seen one leaves no impression).
 - The user's link carries one time and their words another → measure both stretches, use the one
   that holds the sound, and report the mismatch (the user's rule, 2026-12-07).
 - `yt-dlp`: an SDR stream (HDR gives wrong colors); 480p to survey; 720p or more only for a section
