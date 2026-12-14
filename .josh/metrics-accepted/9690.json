@@ -1,0 +1,7 @@
+{
+	"reason": "real_emit_stranded needs one destructure line to pass STRANDED and CHILD_LAUNCH to emit_once_since (+1 code line)",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 1
+	}
+}
