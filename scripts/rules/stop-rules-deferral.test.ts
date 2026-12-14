@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { deferral_owner } from './deferral-owner'
+import { reply_close } from './reply-close'
 import { stop_rules, type StopContext } from './stop-rules'
 import { stop_rules_fixture } from './stop-rules-fixture'
 
@@ -29,5 +30,12 @@ describe('stop_rules.stop_outcome — unowned deferral', () => {
 
 	it('is silent past the loop-breaker', () => {
 		expect(stop_rules.stop_outcome(japanese({ stop_hook_active: true })).reason).toBeUndefined()
+	})
+
+	// The loop-breaker lets the rewrite stop unchecked, so the refusal asks for the close too.
+	it('asks for the missing close in the same refusal when the prompt was read', () => {
+		const expected = `${deferral_owner.REASON}${reply_close.close_note('ja')}`
+
+		expect(stop_rules.stop_outcome(japanese({ prompt: '' })).reason).toBe(expected)
 	})
 })

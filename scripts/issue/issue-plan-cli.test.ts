@@ -43,9 +43,15 @@ vi.mock('#scripts/issue/issue-plan-target', () => ({
 	issue_plan_target: { foreign_of, mark_unverified, clear_unverified },
 }))
 
-const { send_notice } = vi.hoisted(() => ({ send_notice: vi.fn<() => Promise<void>>() }))
+const NEXT = 'Next: none — backlogrun picks it up (auto-ok)'
+const { send_notice, next_of } = vi.hoisted(() => ({
+	send_notice: vi.fn<() => Promise<void>>(),
+	next_of: vi.fn<() => Promise<string>>(),
+}))
 
-vi.mock('#scripts/issue/issue-plan-notify', () => ({ issue_plan_notify: { send: send_notice } }))
+vi.mock('#scripts/issue/issue-plan-notify', () => ({
+	issue_plan_notify: { send: send_notice, next_of },
+}))
 
 const { is_child_of, marked_issue, run_from_plan } = vi.hoisted(() => ({
 	is_child_of: vi.fn<() => boolean>(),
@@ -120,6 +126,7 @@ beforeEach(() => {
 	errors.length = 0
 
 	default_session()
+	next_of.mockResolvedValue(NEXT)
 	vi.spyOn(console, 'info').mockImplementation((line: unknown) => {
 		printed.push(String(line))
 	})
@@ -261,15 +268,28 @@ describe('issue_plan_cli.run — --planned sends the planning notification', () 
 
 		expect(send_notice).toHaveBeenCalledWith(
 			expect.objectContaining({ issue_number: '7', plan: PLAN, title: TITLE, repo: OTHER_REPO }),
+			NEXT,
 		)
 	})
 
-	it.each([
-		{ name: NO_NOTIFY_FLAG, argv: ['7', BODY_FILE_FLAG, PLAN_FILE, PLANNED_FLAG, NO_NOTIFY_FLAG] },
-		{ name: 'no --planned', argv: ['7', BODY_FILE_FLAG, PLAN_FILE] },
-	])('does not notify under $name', async ({ argv }) => {
-		expect(await issue_plan_cli.run(argv)).toBe(0)
+	it('prints the Next line it notifies with', async () => {
+		await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAN_FILE, PLANNED_FLAG])
 
+		expect(next_of).toHaveBeenCalledWith('7')
+		expect(console.info).toHaveBeenCalledWith(NEXT)
+	})
+
+	it('prints the Next line under --no-notify without notifying', async () => {
+		await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAN_FILE, PLANNED_FLAG, NO_NOTIFY_FLAG])
+
+		expect(console.info).toHaveBeenCalledWith(NEXT)
+		expect(send_notice).not.toHaveBeenCalled()
+	})
+
+	it('neither prints a Next line nor notifies without --planned', async () => {
+		expect(await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAN_FILE])).toBe(0)
+
+		expect(next_of).not.toHaveBeenCalled()
 		expect(send_notice).not.toHaveBeenCalled()
 	})
 
