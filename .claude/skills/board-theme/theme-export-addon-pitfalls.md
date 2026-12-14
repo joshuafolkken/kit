@@ -99,7 +99,20 @@ step that now prevents it. A new failure → add an entry here and fix that step
   last 30 commits that touched package.json." → the version came with the root commit, which has no
   parent to compare with → update kit; its release takes the root as the base when the log ends
   early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`. The fix ships in kit
-  ≥ 1.4027.0; an add-on on an older kit updates first (`josh adopt`).
+  ≥ 1.4027.0; an add-on on an older kit bootstraps first (next entry).
+- An add-on on an older kit cannot update itself: `josh adopt` stops at the registry migration
+  ("Supply an exact target kit version"), or at the peer-floor or lockfile step with `exit timed
+  out` → adopt runs from the installed kit: before 1.4030.0 it passes the tag `latest` to the
+  migration and has no peer-floor raise; before the tsx fix its tsx steps spawn
+  `node_modules/.bin/tsx`, which an add-on lacks (ENOENT) → from the add-on root, `pnpm add -D
+  --config.@joshuafolkken:registry=https://registry.npmjs.org/ @joshuafolkken/kit@latest && git
+  stash -u && pnpm josh adopt` (the new kit migrates at the exact version, installs, raises the peer
+  floor, syncs, gates and opens the PR), then `pnpm josh followup "<title> #<N>"`, `git stash
+  drop`, `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)).
+  `pnpm josh version --upgrade` fails there at the same tsx step and upgrades the global kit too.
+  Prevented by: `scripts/version/upgrade-shell-command.ts` → the steps after the install run as
+  `pnpm josh version:peer-floor <package>` / `pnpm josh version:gh-packages`, resolved in the tree the install
+  left, `scripts/version/peer-floor-raise.ts`.
 - After a CI-only merge, the first `josh release` planned 0.2.0 and went through → `pending` counts
   every merge since the version base, `ignore-for-release` included (the label only keeps a PR out
   of the notes) → intended: on a fresh add-on repository the first release plans the next minor;

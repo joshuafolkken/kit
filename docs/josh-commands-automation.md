@@ -1087,6 +1087,30 @@ pnpm josh release:tag 1.2.0 1.1.0   # → latest
 
 <!-- /usage -->
 
+### `josh version:gh-packages`
+
+<!-- usage: version:gh-packages -->
+
+Rewrite GitHub Packages tarball URLs in pnpm-lock.yaml for the scopes .npmrc routes there.
+
+```bash
+pnpm josh version:gh-packages   # run by version --upgrade after the install
+```
+
+<!-- /usage -->
+
+### `josh version:peer-floor`
+
+<!-- usage: version:peer-floor -->
+
+Raise the package's peerDependencies floor to the version the install left in node_modules.
+
+```bash
+pnpm josh version:peer-floor @joshuafolkken/kit   # run by version --upgrade in an add-on
+```
+
+<!-- /usage -->
+
 ## Maintenance
 
 ### `josh ruleset:check`

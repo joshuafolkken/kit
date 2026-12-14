@@ -165,10 +165,26 @@ function captured(text: string | undefined = ''): string {
 	return text
 }
 
-function step_result(step: string, exit_code: number | undefined): StepResult {
-	if (exit_code === SUCCESS_EXIT_CODE) return { step, is_ok: true }
+// What execa reports about a finished step. A process that never spawned — an executable that is
+// not there — has no exit code and did not time out either; its own first line (`ENOENT` and the
+// command) is the cause, where `exit timed out` would send the reader after a hang that never was.
+interface StepSpawn {
+	exitCode?: number | undefined
+	timedOut?: boolean
+	shortMessage?: string | undefined
+}
 
-	return { step, is_ok: false, detail: `exit ${String(exit_code ?? 'timed out')}` }
+function failure_detail(spawned: StepSpawn): string {
+	if (spawned.exitCode !== undefined) return `exit ${String(spawned.exitCode)}`
+	if (spawned.timedOut === true) return 'exit timed out'
+
+	return (spawned.shortMessage ?? 'spawn failed').split('\n', 1)[0] ?? ''
+}
+
+function step_result(step: string, spawned: StepSpawn): StepResult {
+	if (spawned.exitCode === SUCCESS_EXIT_CODE) return { step, is_ok: true }
+
+	return { step, is_ok: false, detail: failure_detail(spawned) }
 }
 
 // Run a command in the consumer's directory with its output inherited, so a failing step shows why
@@ -187,7 +203,7 @@ function spawn_step(
 		timeout: SUITE_TIMEOUT_MS,
 	})
 
-	return step_result(step, spawned.exitCode)
+	return step_result(step, spawned)
 }
 
 // The same, keeping what the command printed. Only the pull-request step uses it: a consumer's
@@ -222,7 +238,7 @@ function spawn_captured(
 	})
 
 	return {
-		result: step_result(step, spawned.exitCode),
+		result: step_result(step, spawned),
 		streams: [captured(spawned.stdout), captured(spawned.stderr)],
 	}
 }

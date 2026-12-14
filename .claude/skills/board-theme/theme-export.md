@@ -100,7 +100,8 @@ Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and r
   every fix that entry names, else it updates kit first.
 - After that release → in the add-on, `pnpm josh main:sync` (adopt refuses a dirty tree, another
   branch or a behind `main`), `pnpm josh adopt`, `pnpm josh followup "<title> #<N>"` with the title
-  it prints, then `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)).
+  it prints, then `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt));
+  an add-on on an older kit bootstraps first ([add-on pitfalls](theme-export-addon-pitfalls.md) → D).
   Never `josh latest` + `josh release` by hand: that skips sync, gate, PR and merge, and `release`
   reads only `origin/<default>`. Every add-on at once: from kit, `pnpm josh propagate --dry-run`, then
   `pnpm josh propagate` (whether its targets include `josh-theme-*` is unverified).
