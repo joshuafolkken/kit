@@ -34,7 +34,7 @@ describe('kit npm upgrade acquisition', () => {
 	it('reads the consumer root passed by propagation rather than the supplier cwd', () => {
 		const root = '/consumer project'
 		const reader = vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
-		const command = build_upgrade_command(VERSION, true, CONFIG, root)
+		const command = build_upgrade_command(VERSION, true, CONFIG, { root })
 
 		expect(reader).toHaveBeenCalledWith(root)
 		expect(command.steps[0]).toEqual(['pnpm', 'add', '-D', `${KIT}@${VERSION}`])
@@ -85,6 +85,38 @@ describe('a project before migration upgrading to the latest tag', () => {
 
 		expect(reader).not.toHaveBeenCalled()
 		expect(migrated.steps[0]).toEqual(['pnpm', 'add', '-D', `${KIT}@${LATEST_DIST_TAG}`])
+	})
+})
+
+// An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
+// that floor to the version the install actually left, read back by `peer-floor-raise.ts` after it.
+describe('an add-on that declares the toolkit as a peer', () => {
+	const APP_KIT_NAME = '@joshuafolkken/app-kit'
+	const APP_KIT = create_version_command_config({ package_name: APP_KIT_NAME })
+	const PEER_STEP = [
+		'node_modules/.bin/tsx',
+		path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise.ts'),
+		APP_KIT_NAME,
+	]
+
+	it.each([VERSION, LATEST_DIST_TAG])(
+		'raises the peer floor right after installing %s',
+		(target) => {
+			const reader = vi.spyOn(npm_registry, 'read_latest')
+			const command = build_upgrade_command(target, true, APP_KIT, { is_peer: true })
+			const install = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${target}`]
+
+			expect(reader).not.toHaveBeenCalled()
+			expect(command.steps).toEqual([install, PEER_STEP, command.steps.at(-1)])
+			expect(command.steps.at(-1)?.at(-1)).toBe(APP_KIT.fix_gh_packages_path)
+		},
+	)
+
+	it('leaves a consumer without the peer at its plain dev install', () => {
+		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: false })
+
+		expect(command.text).not.toContain('peer-floor-raise')
+		expect(command.steps).toHaveLength(2)
 	})
 })
 

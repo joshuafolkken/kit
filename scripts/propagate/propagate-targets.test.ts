@@ -112,6 +112,46 @@ describe('propagate_targets.classify_target — installed, not declared', () => 
 	})
 })
 
+// An add-on declares its toolkit under `peerDependencies` too; the upgrade raises that floor.
+function write_manifest(manifest: Record<string, unknown>): string {
+	const repository_path = path.join(state.workspace, APP_KIT_DIR)
+
+	mkdirSync(repository_path, { recursive: true })
+	writeFileSync(path.join(repository_path, MANIFEST), JSON.stringify(manifest))
+
+	return repository_path
+}
+
+describe('propagate_targets.has_peer', () => {
+	it('finds a toolkit the consumer declares as a peer', () => {
+		const consumer = write_manifest({
+			devDependencies: { [KIT]: `>=${OLD_VERSION}` },
+			peerDependencies: { [KIT]: `>=${OLD_VERSION}` },
+		})
+
+		expect(propagate_targets.has_peer(consumer, KIT)).toBe(true)
+	})
+
+	it('finds none when the consumer declares the toolkit only as a dev dependency', () => {
+		const consumer = write_manifest({
+			devDependencies: { [KIT]: APP_KIT_RANGE },
+			peerDependencies: { other: '1.0.0' },
+		})
+
+		expect(propagate_targets.has_peer(consumer, KIT)).toBe(false)
+	})
+
+	it('finds none when the peer entry is not a range it could raise', () => {
+		const consumer = write_manifest({ peerDependencies: { [KIT]: 1 } })
+
+		expect(propagate_targets.has_peer(consumer, KIT)).toBe(false)
+	})
+
+	it('finds none when the consumer has no manifest', () => {
+		expect(propagate_targets.has_peer(path.join(state.workspace, 'absent'), KIT)).toBe(false)
+	})
+})
+
 describe('propagate_targets.classify_target — what is not a target', () => {
 	it('excludes a repository that does not depend on the package', () => {
 		expect(classify(make_consumer('unrelated', { name: 'unrelated' }))).toBe('not_downstream')

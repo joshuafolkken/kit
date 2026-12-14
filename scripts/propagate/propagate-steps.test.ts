@@ -10,7 +10,7 @@ import { propagate_git } from './propagate-git'
 import { propagate_git_failure } from './propagate-git-failure'
 import { propagate_run, type StepResult } from './propagate-run'
 import { propagate_steps } from './propagate-steps'
-import type { PropagateTarget } from './propagate-targets'
+import { propagate_targets, type PropagateTarget } from './propagate-targets'
 
 // The spawns are replaced, the module's own constants are not: `GH_REQUEST_TIMEOUT_MESSAGE` is
 // asserted below and a test-local copy of it would assert nothing (`CLAUDE.md` → "No clones").
@@ -25,6 +25,7 @@ const KIT = '@joshuafolkken/kit'
 const APP_KIT = '@joshuafolkken/app-kit'
 const VERSION = '1.111.0'
 const LATEST = 'latest'
+const LOCAL_TSX = 'node_modules/.bin/tsx'
 const PLAN_ORIGIN = 'Opened by `josh adopt` in this repository.'
 const TARGET: PropagateTarget = {
 	repo: 'joshuafolkken/app-kit',
@@ -42,6 +43,7 @@ const REFUSAL =
 beforeEach(() => {
 	mocked_api_sync.mockReturnValue(ISSUE_URL)
 	vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
+	vi.spyOn(propagate_targets, 'has_peer').mockReturnValue(false)
 })
 
 // What a refused write throws: `to_gh_error` puts gh's one-line stderr summary ahead of the JSON
@@ -256,7 +258,20 @@ describe('propagate_steps.upgrade_command', () => {
 	it('runs every step as an argument vector, never through sh -c', () => {
 		const executables = propagate_steps.upgrade_command(KIT, VERSION).map(([file]) => file)
 
-		expect(executables).toStrictEqual(['pnpm', 'node_modules/.bin/tsx'])
+		expect(executables).toStrictEqual(['pnpm', LOCAL_TSX])
+	})
+
+	it('raises the peer floor of a consumer that declares the toolkit as a peer', () => {
+		const reader = vi.spyOn(propagate_targets, 'has_peer').mockReturnValue(true)
+		const [install, peer] = propagate_steps.upgrade_command(APP_KIT, VERSION, TARGET.path)
+
+		expect(reader).toHaveBeenCalledWith(TARGET.path, APP_KIT)
+		expect(install).toStrictEqual(['pnpm', 'add', '-D', `${APP_KIT}@${VERSION}`])
+		expect(peer).toStrictEqual([
+			LOCAL_TSX,
+			expect.stringMatching(/scripts\/version\/peer-floor-raise\.ts$/u),
+			APP_KIT,
+		])
 	})
 })
 
