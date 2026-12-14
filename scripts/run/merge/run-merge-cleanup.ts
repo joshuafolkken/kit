@@ -1,9 +1,13 @@
 // After a merged child is closed and counted, the run removes what the no-filing session left behind, so
-// that session can close right after `run:handoff kickoff new --wip <name>`: the producer work trees
-// `tree:sweep --apply` judges removable, then the `wip/<name>` branch the Issue's adopt-branch row names,
-// local and on `origin`, once its tip is in the default branch. The user pre-authorized both as the run's
-// Tier C exception (`operating-rules.md` → "git-rules"). Each delete names the tip it checked, so a commit
-// landed after the read stays reachable. A failure is one line on stderr and never fails the merge.
+// that session can close right after `run:handoff kickoff new --wip <name>`: the producer work trees of
+// the `wip/<name>` branch the Issue's adopt-branch row names — those whose HEAD is a commit its merge
+// brought into the default branch, judged by `tree:sweep` — then the branch itself, local and on
+// `origin`, once its tip is in the default branch. A tree on a main commit or another branch is never
+// touched. The user pre-authorized both as the run's Tier C exception (`operating-rules.md` →
+// "git-rules"). Each delete names the tip it checked, so a commit landed after the read stays reachable.
+// A failure is one line on stderr and never fails the merge.
+// Accepted residual risk: a live, unlocked tree of this same wip's own agents can be removed once its PR
+// merges. The removal passes no `--force`, so a tree holding uncommitted work stays and none is lost.
 
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_command } from '#scripts/git/git-command'
@@ -18,11 +22,10 @@ import { run_merge_close } from './run-merge-close'
 
 const HEADS_PREFIX = 'refs/heads/'
 const ORIGIN_PREFIX = 'refs/remotes/origin/'
-const APPLY_FLAG = '--apply'
 const FIELD_SEPARATOR = '\t'
 
-// Whether a registered work tree has `reference` checked out; git refuses to delete such a branch, and
-// the tree may hold work.
+// Whether a registered work tree has `reference` checked out: `update-ref -d` would delete it anyway and
+// leave that tree on a branch that no longer exists, and the tree may hold work.
 async function is_checked_out(reference: string): Promise<boolean> {
 	const registrations = tree_sweep.parse(await git_worktree.worktree_list())
 
@@ -53,9 +56,7 @@ async function merged_tip(tip: string | undefined, main: string): Promise<string
 	return (await git_ancestor.is_ancestor(tip, main)) ? tip : undefined
 }
 
-async function delete_local(reference: string, main: string): Promise<void> {
-	const tip = await merged_tip(await local_tip(reference), main)
-
+async function delete_local(reference: string, tip: string | undefined): Promise<void> {
 	if (tip === undefined || (await is_checked_out(reference))) return
 	await git_worktree.reference_delete_at(reference, tip)
 }
@@ -68,38 +69,42 @@ async function delete_remote(branch: string, main: string): Promise<void> {
 
 	const reference = `${HEADS_PREFIX}${branch}`
 
+	// A ref deletion pushes no code: the pre-push hook (install, audit, unit tests) has nothing to verify.
 	await git_spawn.read_remote([
 		'push',
+		'--no-verify',
 		`--force-with-lease=${reference}:${tip}`,
 		'origin',
 		`:${reference}`,
 	])
 }
 
-async function delete_wip(child: string): Promise<void> {
+// The sweep's report goes to stderr: `run:merge`'s stdout carries only the next child or a verdict.
+async function sweep_trees(tip: string, main: string): Promise<void> {
+	await run_merge_close.with_notes_on_stderr(async () => {
+		await tree_sweep_cli.apply_merged(tip, main)
+	})
+}
+
+// The trees go first: a producer tree is the one place the wip branch may still be checked out.
+async function clean_branch(child: string): Promise<void> {
 	const present = await issue_body_adopt_branch.read_issue(child)
 
 	if (present.kind !== 'row') return
 
 	const { branch } = present.row
 	const main = `${ORIGIN_PREFIX}${await git_command.get_default_branch()}`
+	const reference = `${HEADS_PREFIX}${branch}`
+	const tip = await merged_tip(await local_tip(reference), main)
 
-	await delete_local(`${HEADS_PREFIX}${branch}`, main)
+	if (tip !== undefined) await sweep_trees(tip, main)
+	await delete_local(reference, tip)
 	await delete_remote(branch, main)
 }
 
-// The sweep's report goes to stderr: `run:merge`'s stdout carries only the next child or a verdict.
-async function sweep_trees(): Promise<void> {
-	await run_merge_close.with_notes_on_stderr(async () => {
-		await tree_sweep_cli.run([APPLY_FLAG])
-	})
-}
-
-// The trees go first: a producer tree is the one place the wip branch may still be checked out.
 async function clean(child: string): Promise<void> {
 	try {
-		await sweep_trees()
-		await delete_wip(child)
+		await clean_branch(child)
 	} catch (error: unknown) {
 		console.error(
 			`${session_cite.issue(child)}: post-merge cleanup skipped — ${error_text.message_of(error)}`,
