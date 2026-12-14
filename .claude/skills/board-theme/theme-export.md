@@ -95,6 +95,9 @@ Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and r
 - The removal PR's title or body tells users `<name>` now needs `pnpm add -D
   @joshuafolkken/josh-theme-<name>` and links [install](../../../docs/board-theme-install.md).
 - After it merges → `pnpm josh release` in kit: C's release still has the built-in.
+- Before handing an add-on (`josh-theme-*`) command → read its entry in
+  [add-on pitfalls](theme-export-addon-pitfalls.md); the add-on's installed kit version must contain
+  every fix that entry names, else it updates kit first.
 - After that release → in the add-on, `pnpm josh main:sync` (adopt refuses a dirty tree, another
   branch or a behind `main`), `pnpm josh adopt`, `pnpm josh followup "<title> #<N>"` with the title
   it prints, then `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)).
