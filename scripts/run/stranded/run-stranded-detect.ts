@@ -71,7 +71,9 @@ async function real_resolve_targets(): Promise<RecordTargets | undefined> {
 }
 
 async function real_emit_stranded(text: string): Promise<boolean> {
-	return await run_event_stream_emit.emit_once(run_event_stream.EVENT_KIND.STRANDED, text)
+	const { STRANDED, CHILD_LAUNCH } = run_event_stream.EVENT_KIND
+
+	return await run_event_stream_emit.emit_once_since(STRANDED, text, CHILD_LAUNCH)
 }
 
 async function real_notify_stranded(body: string): Promise<boolean> {
@@ -110,9 +112,9 @@ async function gather(ports: DetectPorts): Promise<StrandedInput | undefined> {
 	return targets === undefined ? undefined : input_at(ports, targets)
 }
 
-// The marker and the notification, both once per strand episode. `emit_stranded` refuses a second while
-// the strand event is still the newest, and its `false` is what holds the notification back too — so a
-// strand polled every stop reaches the person once, not once a turn.
+// The marker and the notification, both once per strand episode. `emit_stranded` refuses a second until a
+// `child-launch` or a new carry resets the stream, whatever events came between, and its `false` is what
+// holds the notification back too — so a strand polled every stop reaches the person once, not once a turn.
 async function report(ports: DetectPorts, input: StrandedInput): Promise<void> {
 	if (input.read.kind !== 'carried') return
 
