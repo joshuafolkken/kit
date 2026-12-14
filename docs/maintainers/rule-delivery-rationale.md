@@ -408,9 +408,16 @@ test file pins:
   a consultation one included, since the deferred point otherwise belongs to nobody once the reply ends.
   A fence, a quote, a third-party repository or an unknown owner is silent, as for `filing-offer`
 - `scripts/rules/reply-close.test.ts` and `scripts/rules/stop-rules-reply-close.test.ts` — pin the
-  `reply-close` stop row (joshuafolkken/kit#8299). A reply whose last paragraph has no `次の一手:` / `Next:`
-  line and no nothing-left line blocks once, so a person closing the session need not ask what is left. Only
-  the close is checked: whether the interim output was minimal has no line a hook can read. A code-block-only
-  reply, a `Recommended:` decision, a held stop (its decision refusal asks the same), a lane child, a headless
-  session or an unread prompt is silent; a reply also over the length limit gets both asks in one refusal,
+  `reply-close` stop row (joshuafolkken/kit#8299). A reply whose last paragraph lacks the `次の一手:` / `Next:`
+  line or the `エージェント指示:` / `Agent instructions:` line blocks once, so a person closing the session need
+  not ask what is left or which instruction gaps the session found; nothing left is `次の一手: なし`, so the
+  next-step line is always there. Only the labels are checked: what the instruction line says per filing mode
+  is the prompt rule's, and whether the interim output was minimal has no line a hook can read. The person's
+  prompt is read past the transcript tail (`last_prompt.prompt_reach`): a session's first turn writes large
+  harness lines after the prompt, and a prompt read as missing had let that reply through with no close. A
+  no-news reply to an automated notice owes the two lines too: an exempt one-liner had left the session's
+  last reply without the instruction gaps. The agent line comes before the next-step line, since a line
+  right after a list item joins that item and the pending decisions are listed under the next-step line. A
+  code-block-only reply, a `Recommended:` decision, a held stop (its decision refusal asks the same), a lane
+  child, a headless session or a transcript with no prompt of the person's within that reach is silent; a reply also over the length limit gets both asks in one refusal,
   since the loop-breaker lets the rewrite stop unchecked

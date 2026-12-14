@@ -6,12 +6,19 @@ vi.mock('#scripts/gh/git-gh-repo', () => ({
 vi.mock('#scripts/notify/telegram-test', () => ({
 	telegram_test: { send_values: vi.fn() },
 }))
+vi.mock('./issue-priority-raise', () => ({
+	issue_priority_raise: { read_issue: vi.fn() },
+}))
 
 const { git_gh_repo } = await import('#scripts/gh/git-gh-repo')
 const { telegram_test } = await import('#scripts/notify/telegram-test')
+const { issue_priority_raise } = await import('./issue-priority-raise')
 const { issue_plan_notify } = await import('./issue-plan-notify')
 
 const NEXT_LINE = 'Next: halfrun #42 | prrun #42 | fullrun #42'
+const PICKED_UP = 'Next: none — backlogrun picks it up (auto-ok)'
+const NOT_NEEDED_BODY = '## 背景\n\n- 人の判断: 不要\n'
+const NEEDED_BODY = '## 背景\n\n- 人の判断: 要（デザインの確認）\n'
 const PLAN = [
 	'### 変更',
 	'- first',
@@ -72,9 +79,58 @@ describe('issue_plan_notify.summary_of — the plan summary the notification car
 	})
 })
 
+function read_as(labels: ReadonlyArray<string>, body = NOT_NEEDED_BODY): void {
+	vi.mocked(issue_priority_raise.read_issue).mockResolvedValue({ labels, body })
+}
+
+describe('issue_plan_notify.next_of — the Next line after a plan', () => {
+	it('asks for nothing when backlogrun picks the auto-ok issue up', async () => {
+		read_as(['auto-ok', 'run:planned'])
+
+		expect(await issue_plan_notify.next_of('42')).toBe(PICKED_UP)
+	})
+
+	it.each(['run:manual', 'handoff:implementing'])(
+		'names the commands and the %s exclusion beside auto-ok',
+		async (label) => {
+			read_as(['auto-ok', label])
+
+			const next = await issue_plan_notify.next_of('42')
+
+			expect(next.startsWith(`${NEXT_LINE} — auto-ok: not applied — a \`${label}\` Issue`)).toBe(
+				true,
+			)
+		},
+	)
+
+	it('names the declared judgement as the reason an issue without auto-ok is not picked up', async () => {
+		read_as([], NEEDED_BODY)
+
+		expect(await issue_plan_notify.next_of('42')).toBe(
+			`${NEXT_LINE} — auto-ok: not applied — the body declares \`- 人の判断: 要\``,
+		)
+	})
+
+	it('names the missing label when the body would allow auto-ok', async () => {
+		read_as([])
+
+		expect(await issue_plan_notify.next_of('42')).toBe(
+			`${NEXT_LINE} — auto-ok: not applied — the Issue carries no \`auto-ok\` label`,
+		)
+	})
+
+	it('names the commands when the labels cannot be read', async () => {
+		vi.mocked(issue_priority_raise.read_issue).mockResolvedValue(undefined)
+
+		expect(await issue_plan_notify.next_of('42')).toBe(
+			`${NEXT_LINE} — auto-ok: not applied — its labels could not be read`,
+		)
+	})
+})
+
 describe('issue_plan_notify.send — the planning notification', () => {
 	it('sends the summary and the kickoff Next line as a planning message on the issue', async () => {
-		await issue_plan_notify.send(notice())
+		await issue_plan_notify.send(notice(), NEXT_LINE)
 
 		expect(telegram_test.send_values).toHaveBeenCalledWith({
 			'task-type': 'planning',
@@ -84,7 +140,10 @@ describe('issue_plan_notify.send — the planning notification', () => {
 	})
 
 	it('addresses the --repo repository and passes a known title through', async () => {
-		await issue_plan_notify.send(notice({ repo: 'joshuafolkken/other', title: 'A title' }))
+		await issue_plan_notify.send(
+			notice({ repo: 'joshuafolkken/other', title: 'A title' }),
+			NEXT_LINE,
+		)
 
 		expect(telegram_test.send_values).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -98,7 +157,7 @@ describe('issue_plan_notify.send — the planning notification', () => {
 	it('warns rather than throwing when the send fails', async () => {
 		vi.mocked(telegram_test.send_values).mockRejectedValue(new Error('offline'))
 
-		await expect(issue_plan_notify.send(notice())).resolves.toBeUndefined()
+		await expect(issue_plan_notify.send(notice(), NEXT_LINE)).resolves.toBeUndefined()
 		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('offline'))
 	})
 })

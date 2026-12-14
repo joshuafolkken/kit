@@ -187,7 +187,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--planned'],
 					description:
-						'apply `run:planned` once the plan is posted, so the next entry skips planning; send the `planning` Telegram (change items, `Next:`).',
+						'apply `run:planned` once the plan is posted, so the next entry skips planning; print the `Next:` line and send the `planning` Telegram (change items, `Next:`). `Next: none — backlogrun picks it up (auto-ok)` when `backlogrun` will take the issue, else the commands with the `auto-ok: not applied — <reason>` that keeps it out.',
 				},
 				{
 					names: ['--no-notify'],

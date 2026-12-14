@@ -131,14 +131,19 @@ async function session_role_facts(): Promise<
 }
 
 // What the tail says about the turn's prompt: the person's last one, whether a notice opened the turn,
-// and whether the person opened it with a question.
+// and whether the person opened it with a question. **Read past the tail when the prompt is off it**: a
+// session's first turn writes large harness lines (skill listing, request blobs) after the prompt, and
+// a prompt read as missing exempted that reply from every prompt-keyed rule — the reply close included.
 function prompt_facts(
 	tail: string,
+	transcript_path: string,
 ): Pick<StopContext, 'answers_question' | 'notice_turn' | 'prompt'> {
+	const text = last_prompt.prompt_reach(tail, transcript_path)
+
 	return {
-		prompt: last_prompt.person_prompt(tail),
-		notice_turn: last_prompt.is_notice_turn(tail),
-		answers_question: stop_decision.is_question(last_prompt.turn_prompt(tail)),
+		prompt: last_prompt.person_prompt(text),
+		notice_turn: last_prompt.is_notice_turn(text),
+		answers_question: stop_decision.is_question(last_prompt.turn_prompt(text)),
 	}
 }
 
@@ -154,7 +159,7 @@ async function build_context(
 		...(await hold_facts(tail)),
 		tree_clean: !(await run_hold.is_tree_dirty()),
 		message: payload_tail.message,
-		...prompt_facts(tail),
+		...prompt_facts(tail, transcript_path),
 		stop_hook_active: payload_tail.stop_hook_active,
 		cut_pending: is_cut_stop(tail),
 		filed: was_filed(tail),
