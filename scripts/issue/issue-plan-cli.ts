@@ -129,15 +129,23 @@ async function is_oversize(request: PlanRequest): Promise<boolean> {
 	return true
 }
 
+// The `Next:` line prints, and the notification carries it, so `kickoff` reports it as printed.
+async function announce(request: PlanRequest): Promise<void> {
+	const next = await issue_plan_notify.next_of(request.issue_number)
+
+	console.info(next)
+	if (request.is_notified) await issue_plan_notify.send(request, next)
+}
+
 // A plan from the target's checkout drops an earlier `plan:unverified`, then takes `run:planned` and
-// the notification.
+// the `Next:` line.
 async function mark_runnable(request: PlanRequest): Promise<boolean> {
 	const { issue_number, repo } = request
 
 	if (!(await issue_plan_target.clear_unverified(issue_number, repo))) return false
 	const is_applied = await apply_planned_label(issue_number, repo)
 
-	if (is_applied && request.is_notified) await issue_plan_notify.send(request)
+	if (is_applied) await announce(request)
 
 	return is_applied
 }

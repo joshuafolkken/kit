@@ -15,7 +15,7 @@
      Before writing the plan, run `pnpm josh plan:consumers <identifier...>` on what it adds or changes
      and finish the `### 影響を受ける既存の利用者` draft it prints. Refused for naming more files than the
      estimate → `docs/josh-commands-backlog.md` → "`josh issue:plan`".
-  5. Report the plan, the Telegram's last line `Next: halfrun #<N> | prrun #<N> | fullrun #<N>`, then **stop** (do not implement).
+  5. Report the plan and the `Next:` line `issue:plan --planned` printed as is — `Next: halfrun #<N> | prrun #<N> | fullrun #<N>`, or `Next: none` asking nothing (`issue-plan-notify.ts` → `next_of`) — then **stop** (do not implement).
 
   **Two or more separately-mergeable deliverables** take "Split path" below instead of a plan, with one
   more choice: **promote `#N`** to the epic with `pnpm josh epic --promote <N> <N1> <N2> ... --title "<title>"`
@@ -44,7 +44,7 @@ checked out here. A third-party owner is Tier C: stop rather than file.
     its duplicate scan runs first, and a candidate covering the same work stops the run (`SKILL.md` →
     `issue-scout.md`). Capture `<N>`. (3) Post the plan as `kickoff #<N>` does (`pnpm josh issue:plan <N>
     --body-file <path> --title "<title>" --planned`) — its `--planned` sends the Telegram. (4)
-    **Stop**.
+    Report its printed `Next:` line as `kickoff #<N>` step 5 does, then **stop**.
   - Brief with `- 調査済み: はい` (`- Investigated: yes`): no code search, no investigator (`kickoff #<N>`
     too). Copy its `## 背景` lines into the body as they stand and its consumers section into the plan; no size line in
     the plan (`issue:plan` reads the body's). `Write` both new files in one response. Rules embedded in the prompt → read no document they come from (`scripts/run/handoff/run-handoff-rules.ts`).
