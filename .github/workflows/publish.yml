@@ -215,6 +215,6 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_START_TAG: v1.887.0
           RELEASE_WORKFLOW: publish.yml
-          RELEASE_JOBS: pack,publish-npm,update-production
+          RELEASE_JOBS: pack,publish-npm
           # This run creates its tag's release, so a lower tag whose run finished without one is lost.
           RELEASE_RUN_WORKFLOW: publish.yml
