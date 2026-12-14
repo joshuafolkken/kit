@@ -10,7 +10,6 @@ import { create_version_command_config } from './version-command-config'
 const MAIN_PACKAGE = '@joshuafolkken/game-kit'
 const MAIN_LATEST = '2.0.0'
 const UPSTREAM_PACKAGE = '@joshuafolkken/app-kit'
-const KIT_PACKAGE = '@joshuafolkken/kit'
 const UPSTREAM_LATEST = '1.5.0'
 const UPSTREAM_STALE = '1.4.0'
 const EFFECTIVE_STALE = '1.3.0'
@@ -73,8 +72,8 @@ describe('version_check_logic.build_upstream_upgrade_commands', () => {
 
 		expect(result).toHaveLength(1)
 		expect(result[0]?.text).toContain(`${ADD_LOCAL} ${UPSTREAM_PACKAGE}@${UPSTREAM_LATEST}`)
-		// The repair always runs kit's single fix-gh-packages.ts, not the upstream's own copy.
-		expect(result[0]?.text).toContain(`node_modules/${KIT_PACKAGE}/scripts/gh/fix-gh-packages.ts`)
+		// The repair always runs kit's single fix-gh-packages.ts, through kit's josh command.
+		expect(result[0]?.text).toContain('pnpm josh version:gh-packages')
 	})
 
 	it('never builds a global command for upstreams', () => {

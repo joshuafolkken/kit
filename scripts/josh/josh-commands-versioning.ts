@@ -30,6 +30,29 @@ const VERSIONING_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	// The two steps `version --upgrade` and `josh adopt` run after `pnpm add -D <kit>`. Named as
+	// `pnpm josh <command>` rather than a path resolved up front, so each resolves kit from the tree
+	// that install left — the install may prune the store the running kit and its tsx came from.
+	'version:gh-packages': {
+		script: 'scripts/gh/fix-gh-packages.ts',
+		description:
+			'Rewrite GitHub Packages tarball URLs in pnpm-lock.yaml for the scopes .npmrc routes there',
+		category: 'Versioning',
+		reference: ['', 'automation', ['files', 'network']],
+		usage: { examples: [{ arguments: '', note: 'run by version --upgrade after the install' }] },
+	},
+	'version:peer-floor': {
+		script: 'scripts/version/peer-floor-raise-cli.ts',
+		description:
+			"Raise the package's peerDependencies floor to the version the install left in node_modules",
+		category: 'Versioning',
+		reference: ['<package>', 'automation', ['files']],
+		usage: {
+			examples: [
+				{ arguments: '@joshuafolkken/kit', note: 'run by version --upgrade in an add-on' },
+			],
+		},
+	},
 	// A `script` entry, not a shell one: script paths resolve against the kit package root, so this
 	// keeps working from a consumer repo where the file lives under node_modules. The registry
 	// probes need NODE_AUTH_TOKEN for any `@joshuafolkken/*` dependency; `josh latest` exports it

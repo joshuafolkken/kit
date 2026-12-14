@@ -110,8 +110,9 @@ step that now prevents it. A new failure → add an entry here and fix that step
   floor, syncs, gates and opens the PR), then `pnpm josh followup "<title> #<N>"`, `git stash
   drop`, `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)).
   `pnpm josh version --upgrade` fails there at the same tsx step and upgrades the global kit too.
-  Prevented by: `scripts/version/upgrade-shell-command.ts` → `tsx_argv` (kit's own tsx),
-  `scripts/version/peer-floor-raise.ts`.
+  Prevented by: `scripts/version/upgrade-shell-command.ts` → the steps after the install run as
+  `pnpm josh version:peer-floor` / `pnpm josh version:gh-packages`, resolved in the tree the install
+  left, `scripts/version/peer-floor-raise.ts`.
 - After a CI-only merge, the first `josh release` planned 0.2.0 and went through → `pending` counts
   every merge since the version base, `ignore-for-release` included (the label only keeps a PR out
   of the notes) → intended: on a fresh add-on repository the first release plans the next minor;

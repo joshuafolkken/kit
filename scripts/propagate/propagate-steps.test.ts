@@ -4,7 +4,6 @@ import { GH_REQUEST_TIMEOUT_MESSAGE, git_gh_exec, type GhApiRequest } from '#scr
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { OTHER_CHANGE_LABEL } from '#scripts/issue/issue-labels'
 import { GATE_COMMAND } from '#scripts/josh/josh-command-types'
-import { resolve_tsx_runner } from '#scripts/josh/josh-logic'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { propagate_git } from './propagate-git'
@@ -26,7 +25,6 @@ const KIT = '@joshuafolkken/kit'
 const APP_KIT = '@joshuafolkken/app-kit'
 const VERSION = '1.111.0'
 const LATEST = 'latest'
-const TSX = resolve_tsx_runner()
 const PLAN_ORIGIN = 'Opened by `josh adopt` in this repository.'
 const TARGET: PropagateTarget = {
 	repo: 'joshuafolkken/app-kit',
@@ -253,13 +251,13 @@ describe('propagate_steps.upgrade_command', () => {
 	})
 
 	it('repairs the lockfile the way kit own upgrade does', () => {
-		expect(upgrade_text()).toContain('fix-gh-packages')
+		expect(upgrade_text()).toContain('pnpm josh version:gh-packages')
 	})
 
 	it('runs every step as an argument vector, never through sh -c', () => {
 		const executables = propagate_steps.upgrade_command(KIT, VERSION).map(([file]) => file)
 
-		expect(executables).toStrictEqual(['pnpm', TSX.executable])
+		expect(executables).toStrictEqual(['pnpm', 'pnpm'])
 	})
 
 	it('raises the peer floor of a consumer that declares the toolkit as a peer', () => {
@@ -268,12 +266,7 @@ describe('propagate_steps.upgrade_command', () => {
 
 		expect(reader).toHaveBeenCalledWith(TARGET.path, APP_KIT)
 		expect(install).toStrictEqual(['pnpm', 'add', '-D', `${APP_KIT}@${VERSION}`])
-		expect(peer).toStrictEqual([
-			TSX.executable,
-			...TSX.leading_arguments,
-			expect.stringMatching(/scripts\/version\/peer-floor-raise-cli\.ts$/u),
-			APP_KIT,
-		])
+		expect(peer).toStrictEqual(['pnpm', 'josh', 'version:peer-floor', APP_KIT])
 	})
 })
 

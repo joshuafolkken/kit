@@ -1,9 +1,6 @@
 import path from 'node:path'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
-import { resolve_tsx_runner } from '#scripts/josh/josh-logic'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
-import { temporary_directory } from '#tools/test/temporary-directory'
-import { execaSync } from 'execa'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { npm_registry } from './npm-registry'
 import { build_upgrade_command, LATEST_DIST_TAG } from './upgrade-shell-command'
@@ -13,8 +10,10 @@ const KIT = '@joshuafolkken/kit'
 const VERSION = '1.2.3'
 const CONFIG = create_version_command_config({ package_name: KIT })
 const REGISTRY = '--config.@joshuafolkken:registry=https://registry.npmjs.org/'
-const TSX = resolve_tsx_runner()
-const create_root = temporary_directory()
+const APP_KIT_NAME = '@joshuafolkken/app-kit'
+const APP_KIT_CONFIG = create_version_command_config({ package_name: APP_KIT_NAME })
+const JOSH_ARGV = ['pnpm', 'josh']
+const GH_PACKAGES_STEP = [...JOSH_ARGV, 'version:gh-packages']
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -96,14 +95,9 @@ describe('a project before migration upgrading to the latest tag', () => {
 // An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
 // that floor to the version the install actually left, read back by `peer-floor-raise.ts` after it.
 describe('an add-on that declares the toolkit as a peer', () => {
-	const APP_KIT_NAME = '@joshuafolkken/app-kit'
-	const APP_KIT = create_version_command_config({ package_name: APP_KIT_NAME })
-	const PEER_STEP = [
-		TSX.executable,
-		...TSX.leading_arguments,
-		path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise-cli.ts'),
-		APP_KIT_NAME,
-	]
+	const APP_KIT = APP_KIT_CONFIG
+	const PEER_FLOOR_COMMAND = 'version:peer-floor'
+	const PEER_STEP = [...JOSH_ARGV, PEER_FLOOR_COMMAND, APP_KIT_NAME]
 
 	it.each([VERSION, LATEST_DIST_TAG])(
 		'raises the peer floor right after installing %s',
@@ -113,34 +107,42 @@ describe('an add-on that declares the toolkit as a peer', () => {
 			const install = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${target}`]
 
 			expect(reader).not.toHaveBeenCalled()
-			expect(command.steps).toEqual([install, PEER_STEP, command.steps.at(-1)])
-			expect(command.steps.at(-1)?.at(-1)).toBe(APP_KIT.fix_gh_packages_path)
+			expect(command.steps).toEqual([install, PEER_STEP, GH_PACKAGES_STEP])
 		},
 	)
 
 	it('leaves a consumer without the peer at its plain dev install', () => {
 		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: false })
 
-		expect(command.text).not.toContain('peer-floor-raise')
+		expect(command.text).not.toContain(PEER_FLOOR_COMMAND)
 		expect(command.steps).toHaveLength(2)
 	})
 })
 
-// A theme add-on installs kit as its only toolkit: tsx is kit's dependency, so the add-on root has
-// no `node_modules/.bin/tsx`, and a step spawning that path never started (ENOENT).
-describe('a consumer root without a tsx of its own', () => {
-	it.each([true, false])('runs every tsx step there (peer=%s)', (is_peer) => {
-		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
-		const root = create_root('upgrade-no-tsx-')
-		const command = build_upgrade_command(VERSION, true, CONFIG, { root, is_peer })
-		const tsx_steps = command.steps.filter(([executable]) => executable !== 'pnpm')
-		const exit_codes = tsx_steps.map((step) => {
-			const [executable = '', ...rest] = step.slice(0, TSX.leading_arguments.length + 1)
+// The install can prune the store the running kit and its tsx came from, so a step after it that
+// named a path resolved beforehand pointed at nothing. Each one is a josh command instead, resolved
+// in the tree the install left.
+describe('the steps after the install', () => {
+	it.each([true, false])(
+		'name josh commands, never a path into the running kit (peer=%s)',
+		(is_peer) => {
+			const command = build_upgrade_command(VERSION, true, APP_KIT_CONFIG, { is_peer })
+			const after_install = command.steps.slice(1)
 
-			return execaSync(executable, [...rest, '--version'], { cwd: root, reject: false }).exitCode
-		})
+			expect(after_install.length).toBeGreaterThan(0)
+			expect(after_install.map((step) => step.slice(0, JOSH_ARGV.length))).toStrictEqual(
+				after_install.map(() => JOSH_ARGV),
+			)
+			expect(after_install.flat().some((argument) => argument.startsWith(PACKAGE_DIR))).toBe(false)
+		},
+	)
 
-		expect(exit_codes).toStrictEqual(tsx_steps.map(() => 0))
+	it('ends the hint with the lockfile repair command', () => {
+		const command = build_upgrade_command(VERSION, true, APP_KIT_CONFIG)
+
+		expect(command.text).toBe(
+			`pnpm add -D ${APP_KIT_NAME}@${VERSION} && pnpm josh version:gh-packages`,
+		)
 	})
 })
 

@@ -10,7 +10,7 @@ const ADD_LOCAL = 'pnpm add -D'
 const ADD_GLOBAL = 'pnpm add -g'
 const is_local = true
 const is_global = false
-const FIX_GH_PACKAGES_MARKER = 'fix-gh-packages'
+const FIX_GH_PACKAGES_MARKER = 'pnpm josh version:gh-packages'
 const GLOBAL = '0.243.0'
 const PROJECT = '0.241.0'
 
@@ -103,15 +103,15 @@ describe('version_check_logic parameterization by package name', () => {
 
 	// Regression: a non-kit package (game-kit/app-kit) must repair with kit's single published
 	// fix-gh-packages.ts, since those packages never ship their own — pointing at the target
-	// package's path caused ERR_MODULE_NOT_FOUND during `jgame vu`.
-	it('points the fix-gh-packages repair at kit for a non-kit package', () => {
+	// package's path caused ERR_MODULE_NOT_FOUND during `jgame vu`. kit's josh command runs it.
+	it('runs the repair through kit josh for a non-kit package', () => {
 		const result = version_check_logic.build_upgrade_shell_command(
 			LATEST_VERSION,
 			is_local,
 			OTHER_CONFIG,
 		)
 
-		expect(result).toContain(`node_modules/${PACKAGE_NAME}/scripts/gh/fix-gh-packages.ts`)
+		expect(result).toContain(FIX_GH_PACKAGES_MARKER)
 		expect(result).not.toContain(`node_modules/${OTHER_PACKAGE}/scripts/gh/fix-gh-packages.ts`)
 	})
 })

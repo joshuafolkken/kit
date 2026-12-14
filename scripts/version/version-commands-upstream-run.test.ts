@@ -1,6 +1,5 @@
 import path from 'node:path'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
-import { resolve_tsx_runner } from '#scripts/josh/josh-logic'
 import { shell_quote } from '#scripts/lib/shell-quote'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -38,7 +37,6 @@ vi.mock('./version-targets', () => ({
 const { arrange_chain_versions, config_with_context_hooks, fake_sync_result } =
 	version_chain_fixture
 const MIGRATION = path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs')
-const TSX = resolve_tsx_runner()
 
 describe('version_commands.run_check threads the fetched latest without re-fetching', () => {
 	it('feeds read_snapshot latest into the hook and fetches latest only once per package', () => {
@@ -85,13 +83,7 @@ describe('version_commands.run_upgrade with upstreams', () => {
 		expect(mocked_execa_sync.mock.calls.map(([file, argv]) => [file, argv])).toStrictEqual([
 			['node', [MIGRATION, UPSTREAM_LATEST]],
 			['pnpm', UPSTREAM_UPGRADE_COMMAND.split(' ').slice(1)],
-			[
-				TSX.executable,
-				[
-					...TSX.leading_arguments,
-					`node_modules/${UPSTREAM_PACKAGE}/scripts/gh/fix-gh-packages.ts`,
-				],
-			],
+			['pnpm', ['josh', 'version:gh-packages']],
 		])
 	})
 
