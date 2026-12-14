@@ -10,6 +10,10 @@ const KIT = '@joshuafolkken/kit'
 const VERSION = '1.2.3'
 const CONFIG = create_version_command_config({ package_name: KIT })
 const REGISTRY = '--config.@joshuafolkken:registry=https://registry.npmjs.org/'
+const APP_KIT_NAME = '@joshuafolkken/app-kit'
+const APP_KIT_CONFIG = create_version_command_config({ package_name: APP_KIT_NAME })
+const JOSH_ARGV = ['pnpm', 'josh']
+const GH_PACKAGES_STEP = [...JOSH_ARGV, 'version:gh-packages']
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -91,13 +95,9 @@ describe('a project before migration upgrading to the latest tag', () => {
 // An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
 // that floor to the version the install actually left, read back by `peer-floor-raise.ts` after it.
 describe('an add-on that declares the toolkit as a peer', () => {
-	const APP_KIT_NAME = '@joshuafolkken/app-kit'
-	const APP_KIT = create_version_command_config({ package_name: APP_KIT_NAME })
-	const PEER_STEP = [
-		'node_modules/.bin/tsx',
-		path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise-cli.ts'),
-		APP_KIT_NAME,
-	]
+	const APP_KIT = APP_KIT_CONFIG
+	const PEER_FLOOR_COMMAND = 'version:peer-floor'
+	const PEER_STEP = [...JOSH_ARGV, PEER_FLOOR_COMMAND, APP_KIT_NAME]
 
 	it.each([VERSION, LATEST_DIST_TAG])(
 		'raises the peer floor right after installing %s',
@@ -107,16 +107,42 @@ describe('an add-on that declares the toolkit as a peer', () => {
 			const install = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${target}`]
 
 			expect(reader).not.toHaveBeenCalled()
-			expect(command.steps).toEqual([install, PEER_STEP, command.steps.at(-1)])
-			expect(command.steps.at(-1)?.at(-1)).toBe(APP_KIT.fix_gh_packages_path)
+			expect(command.steps).toEqual([install, PEER_STEP, GH_PACKAGES_STEP])
 		},
 	)
 
 	it('leaves a consumer without the peer at its plain dev install', () => {
 		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: false })
 
-		expect(command.text).not.toContain('peer-floor-raise')
+		expect(command.text).not.toContain(PEER_FLOOR_COMMAND)
 		expect(command.steps).toHaveLength(2)
+	})
+})
+
+// The install can prune the store the running kit and its tsx came from, so a step after it that
+// named a path resolved beforehand pointed at nothing. Each one is a josh command instead, resolved
+// in the tree the install left.
+describe('the steps after the install', () => {
+	it.each([true, false])(
+		'name josh commands, never a path into the running kit (peer=%s)',
+		(is_peer) => {
+			const command = build_upgrade_command(VERSION, true, APP_KIT_CONFIG, { is_peer })
+			const after_install = command.steps.slice(1)
+
+			expect(after_install.length).toBeGreaterThan(0)
+			expect(after_install.map((step) => step.slice(0, JOSH_ARGV.length))).toStrictEqual(
+				after_install.map(() => JOSH_ARGV),
+			)
+			expect(after_install.flat().some((argument) => argument.startsWith(PACKAGE_DIR))).toBe(false)
+		},
+	)
+
+	it('ends the hint with the lockfile repair command', () => {
+		const command = build_upgrade_command(VERSION, true, APP_KIT_CONFIG)
+
+		expect(command.text).toBe(
+			`pnpm add -D ${APP_KIT_NAME}@${VERSION} && pnpm josh version:gh-packages`,
+		)
 	})
 })
 

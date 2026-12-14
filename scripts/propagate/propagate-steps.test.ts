@@ -25,7 +25,6 @@ const KIT = '@joshuafolkken/kit'
 const APP_KIT = '@joshuafolkken/app-kit'
 const VERSION = '1.111.0'
 const LATEST = 'latest'
-const LOCAL_TSX = 'node_modules/.bin/tsx'
 const PLAN_ORIGIN = 'Opened by `josh adopt` in this repository.'
 const TARGET: PropagateTarget = {
 	repo: 'joshuafolkken/app-kit',
@@ -252,13 +251,13 @@ describe('propagate_steps.upgrade_command', () => {
 	})
 
 	it('repairs the lockfile the way kit own upgrade does', () => {
-		expect(upgrade_text()).toContain('fix-gh-packages')
+		expect(upgrade_text()).toContain('pnpm josh version:gh-packages')
 	})
 
 	it('runs every step as an argument vector, never through sh -c', () => {
 		const executables = propagate_steps.upgrade_command(KIT, VERSION).map(([file]) => file)
 
-		expect(executables).toStrictEqual(['pnpm', LOCAL_TSX])
+		expect(executables).toStrictEqual(['pnpm', 'pnpm'])
 	})
 
 	it('raises the peer floor of a consumer that declares the toolkit as a peer', () => {
@@ -267,11 +266,7 @@ describe('propagate_steps.upgrade_command', () => {
 
 		expect(reader).toHaveBeenCalledWith(TARGET.path, APP_KIT)
 		expect(install).toStrictEqual(['pnpm', 'add', '-D', `${APP_KIT}@${VERSION}`])
-		expect(peer).toStrictEqual([
-			LOCAL_TSX,
-			expect.stringMatching(/scripts\/version\/peer-floor-raise-cli\.ts$/u),
-			APP_KIT,
-		])
+		expect(peer).toStrictEqual(['pnpm', 'josh', 'version:peer-floor', APP_KIT])
 	})
 })
 
@@ -308,6 +303,13 @@ describe('propagate_steps.create_step_runner — a pull-request step that could 
 
 	it('still names the step as failed', () => {
 		expect(run_pull_request_step().is_ok).toBe(false)
+	})
+
+	it('names the spawn error, not a timeout that never happened', () => {
+		const { detail } = run_pull_request_step()
+
+		expect(detail).toContain('ENOENT')
+		expect(detail).not.toContain('timed out')
 	})
 })
 
