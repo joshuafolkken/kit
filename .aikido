@@ -1,5 +1,4 @@
 safe-chain:
   npm:
-    minimumPackageAgeExclusions:
-      - vite
+    minimumPackageAgeExclusions: []
   minimumPackageAgeHours: 72

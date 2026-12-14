@@ -21,15 +21,14 @@ engineStrict: true
 # time, so age protection is preserved — only the per-install re-check of a trusted lockfile is skipped.
 trustLockfile: true
 
-# Security fixes often require same-day vite releases; minimumReleaseAge would block them.
-# Nothing else is excluded: `tsx` runs every `josh` command, so it waits out the window like any
-# other dependency (kit #3602).
+# Nothing is excluded: `vite` and `tsx` wait out the window like any other dependency (kit #3602).
+# An excluded package is adopted hours after release while its dependencies still wait out the
+# window, so `josh latest` can fail to resolve a floor the window hides (kit #9714).
 #
 # `josh init` / `josh sync` mirror this list to Safe Chain's .aikido project config (kit #2618).
 # Older Safe Chain shims ignore .aikido and can still hide an excluded release. `josh ranges`
 # checks published dependency ranges through that filtered view before a release (kit #742).
-minimumReleaseAgeExclude:
-  - vite
+minimumReleaseAgeExclude: []
 
 overrides:
   svelte: ^5.55.7
