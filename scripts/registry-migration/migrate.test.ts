@@ -306,4 +306,22 @@ describe('artifact download', () => {
 
 		expect(timeout_spy).toHaveBeenCalledWith(DOWNLOAD_TIMEOUT_MS)
 	})
+
+	it('prints a wait signal with the artifact count before each verification pass downloads', async () => {
+		const events: Array<string> = []
+		const signal = 'verifying 3 npm artifacts…'
+
+		vi.spyOn(console, 'info').mockImplementation((line: string) => events.push(line))
+		const deps = dependencies()
+		const download_spy = vi.fn(async (url: string) => {
+			events.push('download')
+
+			return await deps.download(url)
+		})
+
+		await migrate(project(), TARGET, true, { ...deps, download: download_spy })
+		const downloads = ['download', 'download', 'download']
+
+		expect(events).toEqual([signal, ...downloads, signal, ...downloads])
+	})
 })

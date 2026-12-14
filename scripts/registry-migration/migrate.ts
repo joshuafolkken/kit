@@ -152,6 +152,7 @@ async function verify_all(
 	}
 
 	artifacts.push({ name: migrate_lock.KIT, version, integrity: undefined })
+	console.info(`verifying ${String(artifacts.length)} npm artifacts…`)
 	const results = await Promise.all(
 		artifacts.map(async (artifact) => await verification_error(artifact, dependencies)),
 	)
