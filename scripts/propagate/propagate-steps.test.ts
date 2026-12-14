@@ -349,6 +349,25 @@ describe('propagate_steps.create_step_runner — a leftover the failed step meas
 	})
 })
 
+// A return to the default branch that failed leaves the checkout on the pull request branch, even
+// with a clean tree — "nothing was left behind" would contradict it.
+describe('propagate_steps.create_step_runner — a failed return to the default branch', () => {
+	afterEach(() => {
+		vi.mocked(propagate_git.is_clean).mockRestore()
+		vi.mocked(propagate_git.return_to_default_branch).mockRestore()
+	})
+
+	it('names the branch as what it left behind when the tree is clean', () => {
+		vi.spyOn(propagate_git, 'is_clean').mockReturnValue(true)
+		vi.spyOn(propagate_git, 'return_to_default_branch').mockReturnValue(false)
+		const runner = propagate_steps.create_step_runner(PLAN_OF_KIT)
+
+		const result = runner({ ...TARGET, path: MISSING_CHECKOUT }, propagate_run.STEP_RETURN)
+
+		expect(result.leftover).toBe(propagate_steps.RETURN_LEFTOVER)
+	})
+})
+
 // `josh adopt` carries every toolkit a consumer has installed, so the upgrade and the sync repeat
 // per release while everything else happens once (joshuafolkken/kit#1085). The step order itself is
 // unchanged, which is what keeps the two commands on one sequence.

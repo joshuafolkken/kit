@@ -325,11 +325,19 @@ function issue_step(
 
 // Put the consumer back on its default branch. `josh git` leaves it on the feature branch, and the
 // next run's pre-check would refuse it for that — the consumer would silently stop receiving
-// releases.
+// releases. A failure names the branch as its own leftover, so a clean tree is not reported as
+// "nothing was left behind" while the checkout still sits on that branch.
+const RETURN_LEFTOVER = 'left behind: the checkout on the pull request branch'
+
 function return_step(target: PropagateTarget, step: string): StepResult {
 	if (propagate_git.return_to_default_branch(target.path)) return { step, is_ok: true }
 
-	return { step, is_ok: false, detail: 'left on the pull request branch' }
+	return {
+		step,
+		is_ok: false,
+		detail: 'left on the pull request branch',
+		leftover: RETURN_LEFTOVER,
+	}
 }
 
 // The pull-request step, named after the issue the step before it opened.
@@ -458,6 +466,7 @@ function describe_step(target: PropagateTarget, step: string): StepResult {
 const propagate_steps = {
 	JOSH_BIN,
 	PROPAGATE_ORIGIN,
+	RETURN_LEFTOVER,
 	sync_command,
 	upgrade_command,
 	upgrade_commands,
