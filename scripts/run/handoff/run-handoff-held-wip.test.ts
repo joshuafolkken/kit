@@ -13,11 +13,17 @@ const A_HELD = 'wip/a#9216'
 const ALL_HELD = 'wip/a#9216 wip/b wip/c'
 const SHAS: Readonly<Record<string, string>> = { 'wip/a': 'a1', 'wip/b': 'b1', 'wip/c': 'c1' }
 
+// `wip/a` is taken in by the open #9216; `wip/gone` was taken in by the closed #9100.
+const TAKERS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+	open: { 'wip/a': '9216' },
+	closed: { 'wip/gone': '9100' },
+}
+
 function ports(landed: ReadonlyArray<string> = []): HeldPorts {
 	return {
 		resolve: async (reference) => SHAS[reference],
 		is_landed: async (sha) => landed.includes(sha),
-		taker_of: async (branch) => (branch === 'wip/a' ? '9216' : undefined),
+		taker_of: async (branch, state) => TAKERS[state]?.[branch],
 		note: vi.fn(),
 	}
 }
@@ -61,7 +67,7 @@ describe('run_handoff_held_wip.environment_of', () => {
 })
 
 describe('run_handoff_held_wip.environment_of deleted branches', () => {
-	it('drops a named branch no local or origin ref carries, with a note, and keeps the rest', async () => {
+	it('drops a branch no ref carries that a closed Issue took in, with a note', async () => {
 		const fake = { ...ports(), resolve: vi.fn(ports().resolve), note: vi.fn() }
 		const handoff = { line: NEW_LINE, held: ['wip/a', 'wip/gone'] }
 		const result = await run_handoff_held_wip.environment_of(handoff, fake)
@@ -69,9 +75,7 @@ describe('run_handoff_held_wip.environment_of deleted branches', () => {
 		expect(result).toStrictEqual({ environment: { [KEY]: A_HELD } })
 		expect(fake.resolve).toHaveBeenCalledWith('origin/wip/gone')
 		expect(fake.note.mock.calls).toStrictEqual([
-			[
-				'--held: dropped wip/gone: no branch carries it (landed and cleaned up after merge, or misspelled)',
-			],
+			['--held: dropped wip/gone: it landed with #9100 and was cleaned up after merge'],
 		])
 	})
 
@@ -86,6 +90,51 @@ describe('run_handoff_held_wip.environment_of deleted branches', () => {
 
 		expect(result).toStrictEqual({ environment: { [KEY]: ALL_HELD } })
 		expect(fake.note).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_handoff_held_wip.environment_of missing branches', () => {
+	it('refuses a branch no ref carries and no closed Issue took in', async () => {
+		const fake = { ...ports(), note: vi.fn() }
+		const handoff = { line: NEW_LINE, held: ['wip/a', 'wip/typo'] }
+		const result = await run_handoff_held_wip.environment_of(handoff, fake)
+
+		expect(result).toStrictEqual({
+			problem:
+				'--held: wip/typo: no branch carries it and no closed Issue took it in (likely misspelled)',
+		})
+		expect(fake.note).not.toHaveBeenCalled()
+	})
+
+	it('refuses a branch no ref carries whose only taker is still open', async () => {
+		const fake = { ...ports(), resolve: async (): Promise<string | undefined> => undefined }
+		const result = await run_handoff_held_wip.environment_of(
+			{ line: NEW_LINE, held: ['wip/a'] },
+			fake,
+		)
+
+		expect(result).toStrictEqual({
+			problem:
+				'--held: wip/a: no branch carries it and no closed Issue took it in (likely misspelled)',
+		})
+	})
+})
+
+describe('run_handoff_held_wip.environment_of live closed taker', () => {
+	it('reads the closed Issues most recently updated first for a deleted branch', async () => {
+		vi.spyOn(git_spawn, 'read').mockRejectedValue(new Error('unknown revision'))
+		const list = vi.spyOn(git_gh_issue_list, 'issue_list').mockResolvedValue({
+			json: JSON.stringify([
+				{ number: 9100, body: `- 取り込むブランチ: wip/gone @ ${'c'.repeat(40)}` },
+			]),
+			is_capped: false,
+		})
+		const result = await run_handoff_held_wip.environment_of({ line: NEW_LINE, held: ['wip/gone'] })
+
+		expect(result).toStrictEqual({ environment: {} })
+		expect(list).toHaveBeenCalledWith(
+			expect.objectContaining({ body_term: 'wip/gone', state: 'closed', sort: 'updated' }),
+		)
 	})
 })
 
