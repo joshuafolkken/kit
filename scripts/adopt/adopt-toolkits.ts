@@ -3,6 +3,7 @@ import { find_local_bin_upwards } from '#scripts/build/local-bin'
 import type { Release } from '#scripts/propagate/propagate-steps'
 import { propagate_targets, type Manifest } from '#scripts/propagate/propagate-targets'
 import { KIT_PACKAGE_NAME } from '#scripts/version/kit-descriptor'
+import { LATEST_DIST_TAG } from '#scripts/version/upgrade-shell-command'
 import { z } from 'zod'
 
 // Which `@joshuafolkken/*` toolkits `josh adopt` can upgrade in the repository it is run from.
@@ -14,7 +15,8 @@ import { z } from 'zod'
 const TOOLKIT_SCOPE = '@joshuafolkken/'
 // `josh adopt` pulls whatever is newest inward. The exact-version pin is `josh propagate`'s, and it
 // exists there only because that command waits for a specific publish before carrying it outward.
-const LATEST_VERSION = 'latest'
+// The upgrade builder resolves the tag to the exact release where kit's registry migration needs one.
+const LATEST_VERSION = LATEST_DIST_TAG
 const NODE_MODULES = 'node_modules'
 const BASE_RANK = 0
 const DERIVED_RANK = 1

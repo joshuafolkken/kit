@@ -325,11 +325,19 @@ function issue_step(
 
 // Put the consumer back on its default branch. `josh git` leaves it on the feature branch, and the
 // next run's pre-check would refuse it for that — the consumer would silently stop receiving
-// releases.
+// releases. A failure names the branch as its own leftover, so a clean tree is not reported as
+// "nothing was left behind" while the checkout still sits on that branch.
+const RETURN_LEFTOVER = 'left behind: the checkout on the pull request branch'
+
 function return_step(target: PropagateTarget, step: string): StepResult {
 	if (propagate_git.return_to_default_branch(target.path)) return { step, is_ok: true }
 
-	return { step, is_ok: false, detail: 'left on the pull request branch' }
+	return {
+		step,
+		is_ok: false,
+		detail: 'left on the pull request branch',
+		leftover: RETURN_LEFTOVER,
+	}
 }
 
 // The pull-request step, named after the issue the step before it opened.
@@ -412,6 +420,16 @@ function sync_commands(plan: ReleasePlan): ReadonlyArray<ToolkitCommand> {
 	}))
 }
 
+// A failure that left the consumer's tree clean says so, rather than inheriting the run's standing
+// "changes left uncommitted" note: an upgrade refused before it wrote anything left nothing behind.
+// A step that measured its own leftover keeps it, and an unreadable tree keeps the standing note.
+function with_measured_leftover(target: PropagateTarget, result: StepResult): StepResult {
+	const is_clean_failure =
+		!result.is_ok && result.leftover === undefined && propagate_git.is_clean(target.path)
+
+	return is_clean_failure ? { ...result, leftover: propagate_git_failure.NOTHING_LEFT } : result
+}
+
 // A step runner bound to one run. The issue number created for a target is kept here so the
 // pull-request step can name it, without any module-level state to leak between runs.
 function create_step_runner(plan: ReleasePlan): RunStep {
@@ -429,10 +447,12 @@ function create_step_runner(plan: ReleasePlan): RunStep {
 	return (target: PropagateTarget, step: string): StepResult => {
 		console.info(`  ${target.repo}: ${step}`)
 		const handler = handlers[step]
+		const result =
+			handler === undefined
+				? spawn_step(target, step, STEP_COMMANDS[step] ?? [])
+				: handler(target, step)
 
-		if (handler !== undefined) return handler(target, step)
-
-		return spawn_step(target, step, STEP_COMMANDS[step] ?? [])
+		return with_measured_leftover(target, result)
 	}
 }
 
@@ -446,6 +466,7 @@ function describe_step(target: PropagateTarget, step: string): StepResult {
 const propagate_steps = {
 	JOSH_BIN,
 	PROPAGATE_ORIGIN,
+	RETURN_LEFTOVER,
 	sync_command,
 	upgrade_command,
 	upgrade_commands,

@@ -1,0 +1,10 @@
+{
+	"reason": "Records handed-command rules (principles concise-reply, theme-export add-on route, output-bounds) and fixes josh adopt resolving latest to the exact kit version before registry migration, with tests",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 18,
+		"rules.lines": 2,
+		"ai_cost.on_demand_bytes": 1990,
+		"prose.long_paragraphs": 2
+	}
+}
