@@ -117,7 +117,7 @@ describe('version_commands.run_upgrade install order', () => {
 
 		expect(version_commands.run_upgrade(CHAINED_CONFIG)).toBe(0)
 		const calls = mocked_execa_sync.mock.calls.map(([file, argv]) =>
-			[file, ...(argv ?? [])].join(' '),
+			[file, Array.isArray(argv) ? argv.join(' ') : ''].join(' '),
 		)
 		const kit_install = calls.indexOf(UPSTREAM_UPGRADE_COMMAND)
 		const first_josh = calls.indexOf('pnpm josh version:gh-packages')
