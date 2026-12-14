@@ -60,7 +60,7 @@ describe('is_no_op_upgrade_command with several pins', () => {
 	})
 
 	it('ignores unscoped path segments that are not version pins', () => {
-		const command = `pnpm add -D ${KIT}@${INSTALLED_KIT} && node_modules/.bin/tsx node_modules/${KIT}/scripts/gh/fix-gh-packages.ts`
+		const command = `pnpm add -D ${KIT}@${INSTALLED_KIT} && /usr/bin/node /kit/node_modules/.pnpm/tsx@4.20.0/node_modules/tsx/dist/cli.mjs node_modules/${KIT}/scripts/gh/fix-gh-packages.ts`
 
 		expect(is_no_op_upgrade_command(command, CURRENT)).toBe(true)
 	})

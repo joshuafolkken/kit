@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
+import { resolve_tsx_runner } from '#scripts/josh/josh-logic'
 import { shell_quote } from '#scripts/lib/shell-quote'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
 import { KIT_PACKAGE_NAME } from './kit-descriptor'
@@ -25,8 +26,16 @@ interface UpgradeTarget {
 const STEP_SEPARATOR = ' && '
 // The dist-tag `josh adopt` names when it pulls whatever is newest inward.
 const LATEST_DIST_TAG = 'latest'
-const LOCAL_TSX = 'node_modules/.bin/tsx'
 const PEER_FLOOR_SCRIPT = path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise-cli.ts')
+
+// The tsx kit itself runs on, not one at the consumer's root: an add-on that installs kit as its
+// only toolkit has no `node_modules/.bin/tsx` of its own (tsx is kit's dependency), and a step
+// spawning that path never starts.
+function tsx_argv(): Array<string> {
+	const runner = resolve_tsx_runner()
+
+	return [runner.executable, ...runner.leading_arguments]
+}
 
 function update_scope_flag(is_local: boolean): string {
 	return is_local ? '-D' : '-g'
@@ -37,7 +46,7 @@ function update_scope_flag(is_local: boolean): string {
 function peer_steps(is_peer: boolean, package_name: string): Array<Array<string>> {
 	if (!is_peer) return []
 
-	return [[LOCAL_TSX, PEER_FLOOR_SCRIPT, package_name]]
+	return [[...tsx_argv(), PEER_FLOOR_SCRIPT, package_name]]
 }
 
 function update_argv(
@@ -103,7 +112,7 @@ function upgrade_steps(
 		steps.unshift(['node', path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'), version])
 	}
 
-	if (is_local) steps.push([LOCAL_TSX, config.fix_gh_packages_path])
+	if (is_local) steps.push([...tsx_argv(), config.fix_gh_packages_path])
 
 	return steps
 }

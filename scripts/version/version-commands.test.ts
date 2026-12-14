@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
+import { resolve_tsx_runner } from '#scripts/josh/josh-logic'
 import { shell_quote } from '#scripts/lib/shell-quote'
 import { execaSync } from 'execa'
 import { describe, expect, it, vi } from 'vitest'
@@ -131,6 +132,10 @@ const KIT_LATEST = '1.1.0'
 // `format_target_status` pads the version to a fixed column before the staleness marker.
 const STATUS_PAD_WIDTH = 12
 const STATUS_GAP = ' '.repeat(STATUS_PAD_WIDTH - KIT_STALE.length)
+const TSX_RUNNER = resolve_tsx_runner()
+const TSX_TEXT = [TSX_RUNNER.executable, ...TSX_RUNNER.leading_arguments]
+	.map((argument) => shell_quote.word(argument))
+	.join(' ')
 
 // kit declares no upstreams, so neither the no-op guard nor the post-upgrade outcome report may
 // touch its output — this pins the whole rendered report, not just a fragment of it.
@@ -151,7 +156,7 @@ describe('version_commands.run_check for a package with no upstreams', () => {
 				`  Latest:  ${KIT_LATEST}`,
 				'',
 				`Run: pnpm add -g --config.@joshuafolkken:registry=https://registry.npmjs.org/ ${KIT_PACKAGE}@${KIT_LATEST}`,
-				`Run: node ${shell_quote.word(path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'))} ${KIT_LATEST} && pnpm add -D ${KIT_PACKAGE}@${KIT_LATEST} && node_modules/.bin/tsx node_modules/${KIT_PACKAGE}/scripts/gh/fix-gh-packages.ts`,
+				`Run: node ${shell_quote.word(path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'))} ${KIT_LATEST} && pnpm add -D ${KIT_PACKAGE}@${KIT_LATEST} && ${TSX_TEXT} node_modules/${KIT_PACKAGE}/scripts/gh/fix-gh-packages.ts`,
 			].join('\n'),
 		)
 		info_spy.mockRestore()

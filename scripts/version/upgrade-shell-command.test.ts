@@ -1,6 +1,9 @@
 import path from 'node:path'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
+import { resolve_tsx_runner } from '#scripts/josh/josh-logic'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
+import { temporary_directory } from '#tools/test/temporary-directory'
+import { execaSync } from 'execa'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { npm_registry } from './npm-registry'
 import { build_upgrade_command, LATEST_DIST_TAG } from './upgrade-shell-command'
@@ -10,6 +13,8 @@ const KIT = '@joshuafolkken/kit'
 const VERSION = '1.2.3'
 const CONFIG = create_version_command_config({ package_name: KIT })
 const REGISTRY = '--config.@joshuafolkken:registry=https://registry.npmjs.org/'
+const TSX = resolve_tsx_runner()
+const create_root = temporary_directory()
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -94,7 +99,8 @@ describe('an add-on that declares the toolkit as a peer', () => {
 	const APP_KIT_NAME = '@joshuafolkken/app-kit'
 	const APP_KIT = create_version_command_config({ package_name: APP_KIT_NAME })
 	const PEER_STEP = [
-		'node_modules/.bin/tsx',
+		TSX.executable,
+		...TSX.leading_arguments,
 		path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise-cli.ts'),
 		APP_KIT_NAME,
 	]
@@ -117,6 +123,24 @@ describe('an add-on that declares the toolkit as a peer', () => {
 
 		expect(command.text).not.toContain('peer-floor-raise')
 		expect(command.steps).toHaveLength(2)
+	})
+})
+
+// A theme add-on installs kit as its only toolkit: tsx is kit's dependency, so the add-on root has
+// no `node_modules/.bin/tsx`, and a step spawning that path never started (ENOENT).
+describe('a consumer root without a tsx of its own', () => {
+	it.each([true, false])('runs every tsx step there (peer=%s)', (is_peer) => {
+		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
+		const root = create_root('upgrade-no-tsx-')
+		const command = build_upgrade_command(VERSION, true, CONFIG, { root, is_peer })
+		const tsx_steps = command.steps.filter(([executable]) => executable !== 'pnpm')
+		const exit_codes = tsx_steps.map((step) => {
+			const [executable = '', ...rest] = step.slice(0, TSX.leading_arguments.length + 1)
+
+			return execaSync(executable, [...rest, '--version'], { cwd: root, reject: false }).exitCode
+		})
+
+		expect(exit_codes).toStrictEqual(tsx_steps.map(() => 0))
 	})
 })
 
