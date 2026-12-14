@@ -222,6 +222,25 @@ describe('run_entry_adopt_branch.adopt — refusals', () => {
 	)
 })
 
+// Another lane merged the same commit and its post-merge cleanup deleted the branch.
+describe('run_entry_adopt_branch.adopt — a branch gone after its commit reached main', () => {
+	it(
+		'takes nothing in when origin/main already holds the commit',
+		async () => {
+			const { adopted } = await make_wip()
+			const before = await head()
+
+			await git(fixture.root, ['update-ref', 'refs/remotes/origin/main', adopted])
+			await git(fixture.root, ['branch', '-D', WIP_BRANCH])
+			give_body(row_of(adopted))
+
+			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toBeUndefined()
+			expect(await head()).toBe(before)
+		},
+		TIMEOUT_MS,
+	)
+})
+
 describe('run_entry_adopt_branch.adopt — merging', () => {
 	it(
 		'merges the named commit, not the branch tip that moved past it',

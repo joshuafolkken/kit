@@ -173,8 +173,8 @@ async function close_preserved_lane(child: string): Promise<void> {
 	if (await lane_preserve.preserve_lane(child, 'lane close', CLOSE_CAUSE)) await close_lane(child)
 }
 
-// The lane closes before the post-merge cleanup, so the sweep's prune sees its tree gone
-// (`run-merge-cleanup.ts`).
+// The lane closes first, then the post-merge cleanup removes the merged wip's producer trees and deletes
+// its branch (`run-merge-cleanup.ts`).
 async function close_and_clean(child: string): Promise<void> {
 	await close_preserved_lane(child)
 	await run_merge_cleanup.clean(child)

@@ -5,6 +5,7 @@
 // never a silent rebuild. The `wip/` branch itself is never deleted here.
 
 import { git_ancestor } from '#scripts/git/git-ancestor'
+import { git_command } from '#scripts/git/git-command'
 import { get_exit_code, has_timed_out } from '#scripts/git/git-execa-error'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_stash } from '#scripts/git/stash/git-stash'
@@ -105,18 +106,35 @@ async function merged(row: AdoptBranch, issue_number: string): Promise<EntryStop
 	}
 }
 
-async function adopted(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
-	if (await is_ancestor(row.sha, HEAD)) return undefined
-
-	if (!(await has_branch(row.branch))) {
-		return stop_of(`no branch ${row.branch} here or on origin to take ${row.sha} from`)
-	}
-
+async function from_branch(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
 	if (!(await is_ancestor(row.sha, row.branch))) {
 		return stop_of(`${row.sha} is not on ${row.branch}`)
 	}
 
 	return await merged(row, issue_number)
+}
+
+// Whether `origin/<default>` already holds the commit, read after a fresh fetch where one succeeds. Another
+// lane that adopted the same commit may have merged it, and its post-merge cleanup deleted the branch,
+// after this lane synchronized; the take-in is then done, with nothing left to merge.
+async function is_in_default(sha: string): Promise<boolean> {
+	const default_branch = await git_command.get_default_branch()
+
+	try {
+		await git_command.fetch_branch(default_branch)
+	} catch {
+		// The last fetched `origin/<default>` answers; a commit it lacks still stops the entry.
+	}
+
+	return await is_ancestor(sha, `origin/${default_branch}`)
+}
+
+async function adopted(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
+	if (await is_ancestor(row.sha, HEAD)) return undefined
+	if (await has_branch(row.branch)) return await from_branch(row, issue_number)
+	if (await is_in_default(row.sha)) return undefined
+
+	return stop_of(`no branch ${row.branch} here or on origin to take ${row.sha} from`)
 }
 
 // joshuafolkken/kit#9236: the verdicts of the branch `adopt` took in. Called once the issue baseline is
