@@ -1,13 +1,4 @@
-import { KIT_PACKAGE_NAME } from './kit-descriptor'
-
-const NODE_MODULES = 'node_modules'
-const FIX_GH_PACKAGES_SCRIPT = 'scripts/gh/fix-gh-packages.ts'
 const SCOPED_PACKAGE_PATTERN = /^@(?<owner>[^/]+)\/(?<name>.+)$/u
-
-// fix-gh-packages.ts is published only by kit, so every consumer (kit, app-kit, game-kit) repairs
-// its lockfile with kit's single copy — kit is always present as a (transitive) dependency. Using
-// a per-package path here would point at a script app-kit/game-kit never ship (ERR_MODULE_NOT_FOUND).
-const FIX_GH_PACKAGES_PATH = `${NODE_MODULES}/${KIT_PACKAGE_NAME}/${FIX_GH_PACKAGES_SCRIPT}`
 
 // A scoped npm package name split into its scope (the GitHub owner) and unscoped remainder.
 interface ScopedPackageName {
@@ -16,11 +7,10 @@ interface ScopedPackageName {
 }
 
 // The inputs shared by every package the version command can report on and upgrade: the main
-// package itself and each of its upstreams. All three fields are derivable from the package name.
+// package itself and each of its upstreams. Both fields are derivable from the package name.
 interface PackageVersionConfig {
 	package_name: string
 	versions_endpoint: string
-	fix_gh_packages_path: string
 }
 
 // The context kit passes to a consumer's effective-install hooks, carrying both already-fetched
@@ -126,13 +116,11 @@ function pick_effective_hooks(descriptor: UpstreamDescriptor): UpstreamEffective
 }
 
 // Resolve an upstream descriptor into a full per-package config, carrying through the optional
-// effective-install hooks. Every package in the chain repairs its lockfile with kit's single
-// `fix-gh-packages.ts` (see FIX_GH_PACKAGES_PATH).
+// effective-install hooks.
 function resolve_upstream(descriptor: UpstreamDescriptor): UpstreamVersionConfig {
 	return {
 		package_name: descriptor.package_name,
 		versions_endpoint: derive_versions_endpoint(descriptor.package_name),
-		fix_gh_packages_path: FIX_GH_PACKAGES_PATH,
 		...pick_effective_hooks(descriptor),
 	}
 }
@@ -157,7 +145,6 @@ function create_version_command_config(options: VersionCommandConfigOptions): Ve
 	const config: VersionCommandConfig = {
 		package_name: options.package_name,
 		versions_endpoint: resolve_versions_endpoint(options),
-		fix_gh_packages_path: FIX_GH_PACKAGES_PATH,
 		upstreams: (options.upstreams ?? []).map((descriptor) => resolve_upstream(descriptor)),
 	}
 	if (options.self_directory !== undefined) config.self_directory = options.self_directory

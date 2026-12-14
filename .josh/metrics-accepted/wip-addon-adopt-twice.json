@@ -1,9 +1,0 @@
-{
-	"reason": "build_all_upgrade_commands (base-first install order, shared by the Run hints and version --upgrade) and its three regression tests; the fix for the round-1 finding that game-kit's post-install josh step ran the consumer's old kit",
-	"date": "2026-12-14",
-	"growth": {
-		"scripts.code_lines": 41,
-		"ai_cost.on_demand_bytes": 1305,
-		"prose.long_paragraphs": 1
-	}
-}
