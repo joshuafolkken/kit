@@ -100,6 +100,8 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh release:scope` | `[--json]` | automation | none | Say whether a release is owed, from the unreleased merges on main |
 | `josh release:tag` | `<version> <latest>` | automation | none | Print the npm dist-tag a version publishes under, given the current latest |
 | `josh version` · `josh v` | `[--upgrade]` | developer | files, network, processes | Show kit versions; --upgrade updates the global and project install |
+| `josh version:gh-packages` | — | automation | files, network | Rewrite GitHub Packages tarball URLs in pnpm-lock.yaml for the scopes .npmrc routes there |
+| `josh version:peer-floor` | `<package>` | automation | files | Raise the package's peerDependencies floor to the version the install left in node_modules |
 
 ## Maintenance
 

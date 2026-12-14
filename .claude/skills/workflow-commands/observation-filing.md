@@ -28,6 +28,9 @@ report. Drop an observation nobody would act on.
 
 **The filing ceilings still apply.** It counts toward the per-origin cap of ten (`prerequisite.md`); above the target
 repository's WIP cap, close one first or do not file (`prompts/collaboration-workflow/wip-cap.md`).
+A reproduced d0 defect files over the WIP cap with `--over-cap` (`wip-cap.md`). A cap keeps a d1-or-deeper
+observation from filing → record it with
+`pnpm josh observation:record <slug> d<n> '<where>' '<what>'` (`observation-ledger.md`), not as a board note alone.
 File with `pnpm josh issue:file` (`issue-scout.md`): it lints the body, applies the classification
 labels, scans for duplicates and runs `epic:bundle` (an `auto-ok` epic adds it to the backlog pool —
 `backlogrun-steps.md` → "What one invocation approves"). On the second filing of the run it asks the fold
@@ -60,7 +63,7 @@ command line.
   it stopped or delayed** — an Issue number or a run, never "this would slow runs down". **Cannot cite
   one, it is not filed**: it goes to the ledger (`observation-ledger.md`); the blockage arriving or a
   second sighting files it later.
-- **A depth-0 observation does not take this test**; the two ceilings are its only limits.
+- **A depth-0 observation does not take this test**; the two ceilings are its only limits (a reproduced defect passes the WIP cap, above).
 - **`route:tier-a` and `route:interrupt` do not take it either**, at any depth.
 - **A depth-2 filing also states, on top of the depth-0 citation:**
   - **The decision the number would change, named** — the Issue holding the choice, or a decision a

@@ -34,6 +34,15 @@ function fake_sync_result(exit_code: number | undefined): ExecaSyncResult {
 	return result as unknown as ExecaSyncResult
 }
 
+function fake_failed_result(fields: {
+	isTerminated: boolean
+	shortMessage?: string
+}): ExecaSyncResult {
+	const result = { exitCode: undefined, ...fields }
+
+	return result as unknown as ExecaSyncResult
+}
+
 const SHADOW_WARNING = '⚠ PATH shadowing'
 const KIT_PACKAGE = '@joshuafolkken/kit'
 
@@ -86,11 +95,26 @@ describe('version_commands.run_upgrade_command', () => {
 		expect(version_commands.run_upgrade_command(command)).toBe(2)
 		expect(mocked_execa_sync).toHaveBeenCalledTimes(1)
 	})
+})
 
-	it('falls back to the failure code when exitCode is undefined', () => {
-		mocked_execa_sync.mockReturnValue(fake_sync_result(undefined))
+describe('version_commands.run_upgrade_command when a step yields no exit code', () => {
+	it('yields the failure code 1 for a timed-out step', () => {
+		mocked_execa_sync.mockReturnValue(fake_failed_result({ isTerminated: true }))
 
 		expect(version_commands.run_upgrade_command(shell_upgrade_command('cmd'))).toBe(1)
+	})
+
+	it('names the cause when a step cannot be spawned', () => {
+		const error_spy = vi.spyOn(console, 'error').mockImplementation(vi.fn())
+		const cause = 'spawnSync tsx ENOENT'
+
+		mocked_execa_sync.mockReturnValue(
+			fake_failed_result({ isTerminated: false, shortMessage: cause }),
+		)
+
+		expect(version_commands.run_upgrade_command(shell_upgrade_command('cmd'))).toBe(2)
+		expect(error_spy).toHaveBeenCalledWith(`Failed to execute sh: ${cause}`)
+		error_spy.mockRestore()
 	})
 })
 
@@ -151,7 +175,7 @@ describe('version_commands.run_check for a package with no upstreams', () => {
 				`  Latest:  ${KIT_LATEST}`,
 				'',
 				`Run: pnpm add -g --config.@joshuafolkken:registry=https://registry.npmjs.org/ ${KIT_PACKAGE}@${KIT_LATEST}`,
-				`Run: node ${shell_quote.word(path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'))} ${KIT_LATEST} && pnpm add -D ${KIT_PACKAGE}@${KIT_LATEST} && node_modules/.bin/tsx node_modules/${KIT_PACKAGE}/scripts/gh/fix-gh-packages.ts`,
+				`Run: node ${shell_quote.word(path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'))} ${KIT_LATEST} && pnpm add -D ${KIT_PACKAGE}@${KIT_LATEST} && pnpm josh version:gh-packages`,
 			].join('\n'),
 		)
 		info_spy.mockRestore()

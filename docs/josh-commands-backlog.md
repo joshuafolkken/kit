@@ -161,7 +161,7 @@ pnpm josh issue:file --batch <path> --route tier-a
 - `--repo <owner/repo>` — the target repository. Defaults to this repository.
 - `--distinct <N,…>` — duplicate candidates you read and judged distinct.
 - `--found-during <N>` — the Issue whose work the filing came from, when it is not the lane or branch Issue. The filing cap counts per origin (step 2); step 7 never holds it as a candidate here. #N gets a deferral comment.
-- `--over-cap` — the run is blocked by this filing, or a user typed `new` (`kickoff` / `fullrun` / `halfrun` / `prrun new`, whose filing commands carry it); the WIP cap lets it through.
+- `--over-cap` — the run is blocked by this filing, a user typed `new` (`kickoff` / `fullrun` / `halfrun` / `prrun new`, whose filing commands carry it), or it is a reproduced d0 defect (`wip-cap.md`); the WIP cap lets it through.
 - `--no-auto-ok` — needs human judgement or a verified user prohibition; no `auto-ok`.
 - `--prepare` — create an unpublished child; `--route split` implies this.
 - `--publish <E>` — validate/publish epic E's prepared children; retry the same epic on failure.
@@ -364,6 +364,9 @@ pnpm josh wip:verdict --record review-fix --rounds 1
 - `<finding>` — each finding, as `review:record` takes it.
 
 <!-- /usage -->
+
+A review attested before a merge of `main` still counts when the merge touched only files unrelated to the branch's change. It is asked again when main changed a file that reads the branch's change or one the branch also changed, or the branch was edited after the merge.
+The interaction review is asked again only when the merge moved run tooling and its brief predates the merge.
 
 The steps and what the run reuses: [`land-a-wip-branch.md`](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
 
@@ -786,7 +789,9 @@ pnpm josh tree:sweep --apply
 
 <!-- /usage -->
 
-Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree whose HEAD is in the default branch or on a `wip/` branch, with its `worktree-agent-*` branch. Pruned: a gone directory, unlocked or under an `initializing` lock. No `--force`; a refusal exits 1. `--apply` also runs `git worktree prune` (any unlocked gone tree).
+Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree whose HEAD is in the default branch or on a `wip/` branch, with its `worktree-agent-*` branch. Pruned: a gone directory, unlocked or under an `initializing` lock.
+
+The tree containing the current directory is always kept (`contains the current directory`). No `--force`; a refusal exits 1. `--apply` also runs `git worktree prune` (any unlocked gone tree).
 
 ## Epics and backlog
 

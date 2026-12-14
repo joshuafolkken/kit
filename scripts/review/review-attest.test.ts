@@ -120,6 +120,33 @@ describe('review_attest.is_attested_on', () => {
 	})
 })
 
+// joshuafolkken/kit#9695: a wip verdict dates the interaction review against a `main` merge by its head.
+describe('review_attest.attested_head', () => {
+	it('answers the head the attested brief was taken on', () => {
+		const root = fresh_root()
+
+		review_attest.attest(review_attest.record_target(LANE, root), LANE)
+
+		expect(review_attest.attested_head(LANE, root)).toBe(LANE.head)
+	})
+
+	it('answers nothing for a brief no review attested', () => {
+		const root = fresh_root()
+
+		review_attest.record_target(LANE, root)
+
+		expect(review_attest.attested_head(LANE, root)).toBeUndefined()
+	})
+
+	it('answers nothing for a brief attested on another branch', () => {
+		const root = fresh_root()
+
+		review_attest.attest(review_attest.record_target(LANE, root), LANE)
+
+		expect(review_attest.attested_head(SESSION, root)).toBeUndefined()
+	})
+})
+
 // joshuafolkken/kit#9236: a carried review vouches for its branch and the one reviewed-tree record it
 // came with, and never answers as an attestation.
 const REVIEWED_AT = '2026-11-30T00:00:00.000Z'

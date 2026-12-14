@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { start_exec } from '#scripts/init/start-exec'
+import { propagate_targets } from '#scripts/propagate/propagate-targets'
 import { execaSync } from 'execa'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LaunchState } from './theme-launch-plan'
@@ -51,6 +52,7 @@ beforeEach(() => {
 	vi.spyOn(start_exec, 'git_run').mockImplementation(vi.fn())
 	vi.spyOn(start_exec, 'git_read').mockReturnValue('abc123')
 	vi.spyOn(start_exec, 'run_local').mockImplementation(vi.fn())
+	vi.spyOn(propagate_targets, 'installed_version').mockReturnValue('1.3.0')
 	vi.spyOn(git_gh_exec, 'exec_gh_api_sync').mockReturnValue('')
 })
 
@@ -90,6 +92,18 @@ describe('theme_launch_steps.run_steps', () => {
 			'repos/{owner}/{repo}/automated-security-fixes',
 			'repos/{owner}/{repo}',
 		])
+	})
+})
+
+describe('theme_launch_steps.run_steps — the kit peer floor', () => {
+	it('installs kit without --save-peer and writes an open >= peer floor', () => {
+		theme_launch_steps.run_steps(['kit_release'], CONTEXT)
+		const sent = vi.mocked(execaSync).mock.calls.map((call) => JSON.stringify(call[1]))
+		const floor = ['pkg', 'set', 'peerDependencies["@joshuafolkken/kit"]=>=1.3.0']
+
+		expect(vi.mocked(start_exec.run_local).mock.calls[0]?.[1]).not.toContain('--save-peer')
+		expect(sent).toEqual([JSON.stringify(floor)])
+		expect(sent.join(',')).not.toContain('^')
 	})
 })
 

@@ -43,7 +43,8 @@ interface FileArguments {
 	// long lane the parent investigated, the Issue a prerequisite or an observation came out of. The
 	// filing cap counts per origin (`issue-file-cap.ts`); absent, the finder is read (`issue-file-fold.ts`).
 	found_during: string | undefined
-	// `--over-cap`: the run is blocked by this filing, or a user typed `new`, so the WIP cap does not
+	// `--over-cap`: the run is blocked by this filing, a user typed `new`, or it is a reproduced d0
+	// defect, so the WIP cap does not
 	// hold it (`issue-wip.ts`, `wip-cap.md`).
 	is_over_cap: boolean
 	// `--no-auto-ok`: an exclusion or verified user prohibition withholds `auto-ok` (`issue-auto-ok.ts`).

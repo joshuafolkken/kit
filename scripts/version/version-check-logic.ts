@@ -247,9 +247,9 @@ function build_project_upgrade_commands(report: UpstreamReport): Array<UpgradeCo
 	return [build_upgrade_command(report.latest, true, report.config)]
 }
 
-// Build the upgrade commands for every upstream: the consumer's global command for a stale effective
-// install first, then the project-scope command, mirroring the main report's global-before-project
-// order. Upstreams without either stale target contribute nothing.
+// Build the upgrade commands for every upstream, in the order given: the consumer's global command
+// for a stale effective install first, then the project-scope command, mirroring the main report's
+// global-before-project order. Upstreams without either stale target contribute nothing.
 function build_upstream_upgrade_commands(
 	reports: ReadonlyArray<UpstreamReport>,
 ): Array<UpgradeCommand> {
@@ -279,6 +279,21 @@ function build_dual_upgrade_commands(
 	return commands
 }
 
+// Every upgrade command, base-first: upstreams farthest-first (kit before app-kit), then the primary
+// package. Later `pnpm josh` steps (a post-install `version:gh-packages`) resolve the project's kit,
+// so kit must already be upgraded when they run. Only a copy of `reports` is reversed: the report
+// sections stay primary → nearest-first. Shared by the `Run:` hints and `version:upgrade`.
+function build_all_upgrade_commands(
+	snapshot: VersionSnapshot,
+	config: PackageVersionConfig,
+	reports: ReadonlyArray<UpstreamReport>,
+): Array<UpgradeCommand> {
+	return unique_upgrade_commands([
+		...build_upstream_upgrade_commands(reports.toReversed()),
+		...build_dual_upgrade_commands(snapshot, config),
+	])
+}
+
 function format_target_lines(snapshot: VersionSnapshot): Array<string> {
 	const { global_version, project_version, latest } = snapshot
 
@@ -290,7 +305,8 @@ function format_target_lines(snapshot: VersionSnapshot): Array<string> {
 }
 
 // The full report: the main package's section, one section per upstream (nearest-first, in the
-// configured order), then the merged upgrade hints and the optional PATH warning.
+// configured order), then the merged upgrade hints (base-first, as `version:upgrade` runs them) and
+// the optional PATH warning.
 function format_dual_version_output(
 	snapshot: VersionSnapshot,
 	config: PackageVersionConfig,
@@ -303,10 +319,9 @@ function format_dual_version_output(
 		...format_running_line(extras.running),
 		...upstreams.flatMap((report) => format_upstream_lines(report)),
 	]
-	const hints = unique_upgrade_commands([
-		...build_dual_upgrade_commands(snapshot, config),
-		...build_upstream_upgrade_commands(upstreams),
-	]).map((command) => `Run: ${command.text}`)
+	const hints = build_all_upgrade_commands(snapshot, config, upstreams).map(
+		(command) => `Run: ${command.text}`,
+	)
 	if (hints.length > 0) lines.push('', ...hints)
 	if (extras.warning !== undefined) lines.push('', extras.warning)
 
@@ -317,6 +332,7 @@ const version_check_logic = {
 	format_dual_version_output,
 	format_running_line,
 	format_upstream_lines,
+	build_all_upgrade_commands,
 	build_dual_upgrade_commands,
 	build_upstream_upgrade_commands,
 	build_upstream_upgrade_notes,

@@ -124,20 +124,19 @@ describe('version_check_logic.unique_upgrade_commands', () => {
 	})
 })
 
-describe('version_check_logic.format_dual_version_output hint de-duplication', () => {
-	it('prints an identical global command once even when several upstreams return it', () => {
+describe('version_check_logic.build_all_upgrade_commands de-duplication', () => {
+	it('keeps an identical global command once even when several upstreams return it', () => {
 		const second: UpstreamReport = {
 			...stale_effective_report(PINNED_COMMAND),
 			config: SECOND_UPSTREAM_CONFIG,
 		}
-		const result = version_check_logic.format_dual_version_output(
+		const result = version_check_logic.build_all_upgrade_commands(
 			up_to_date_snapshot(),
 			MAIN_CONFIG,
-			{},
 			[stale_effective_report(PINNED_COMMAND), second],
 		)
 
-		expect(result.split(`Run: ${PINNED_COMMAND}`)).toHaveLength(2)
+		expect(result.map(({ text }) => text)).toStrictEqual([PINNED_COMMAND])
 	})
 })
 

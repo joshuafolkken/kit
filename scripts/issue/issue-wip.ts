@@ -18,7 +18,8 @@ const HELD = 'held' as const
 type WipVerdict = typeof WITHIN | typeof EXEMPT | typeof HELD
 
 // Each route is an exempt category by definition: a prerequisite or upstream defect (`tier-a`) and a
-// split child block the run, and an interrupt is one of the three tests. `review-cap` is the review
+// split child block the run, and an interrupt is one of the three tests. A reproduced d0 defect has no
+// route and passes with `--over-cap` (`wip-cap.md`). `review-cap` is the review
 // round cap's branch 2, which `wip-cap.md` counts as discretionary, so it is held like no route at all.
 const EXEMPT_ROUTES: ReadonlySet<string> = new Set([
 	TIER_A_ROUTE_LABEL,
@@ -30,7 +31,8 @@ const HELD_MESSAGE =
 	'✖ over the WIP cap: close one first; nothing honestly closable means do not file — a discretionary ' +
 	'filing waits. An interrupt meeting one of three tests (a verification answers wrongly, a documented ' +
 	'workflow cannot complete, or data is lost or written outside the repository) files with ' +
-	'`--route interrupt`; a filing the run is blocked by reissues with `--over-cap`. Either way, state ' +
+	'`--route interrupt`; a filing the run is blocked by, or a reproduced d0 defect, reissues with ' +
+	'`--over-cap`. Either way, state ' +
 	'the overage (`prompts/collaboration-workflow/wip-cap.md`).'
 
 const UNREAD_MESSAGE =
