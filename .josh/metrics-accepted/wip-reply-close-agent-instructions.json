@@ -1,0 +1,10 @@
+{
+	"reason": "Reply close requires the agent-instructions line and reads the prompt past the transcript tail; issue:plan prints a label-derived Next: line; their docs and rule text carry the new contract",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 53,
+		"rules.lines": 1,
+		"ai_cost.resident_bytes": 17,
+		"ai_cost.on_demand_bytes": 928
+	}
+}
