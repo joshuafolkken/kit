@@ -34,7 +34,7 @@ describe('kit npm upgrade acquisition', () => {
 	it('reads the consumer root passed by propagation rather than the supplier cwd', () => {
 		const root = '/consumer project'
 		const reader = vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
-		const command = build_upgrade_command(VERSION, true, CONFIG, root)
+		const command = build_upgrade_command(VERSION, true, CONFIG, { root })
 
 		expect(reader).toHaveBeenCalledWith(root)
 		expect(command.steps[0]).toEqual(['pnpm', 'add', '-D', `${KIT}@${VERSION}`])
@@ -85,6 +85,48 @@ describe('a project before migration upgrading to the latest tag', () => {
 
 		expect(reader).not.toHaveBeenCalled()
 		expect(migrated.steps[0]).toEqual(['pnpm', 'add', '-D', `${KIT}@${LATEST_DIST_TAG}`])
+	})
+})
+
+// An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
+// that floor with the version it installs rather than leaving it behind. The floor is its own
+// `pnpm pkg set` step, because `pnpm add --save-peer` saves `^<resolved>` whatever range it is given.
+describe('an add-on that declares the toolkit as a peer', () => {
+	const APP_KIT_NAME = '@joshuafolkken/app-kit'
+	const APP_KIT = create_version_command_config({ package_name: APP_KIT_NAME })
+	const INSTALL = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${VERSION}`]
+	const PEER_STEP = ['pnpm', 'pkg', 'set', `peerDependencies["${APP_KIT_NAME}"]=>=${VERSION}`]
+
+	it('raises the peer floor to the exact version it installs, right after the install', () => {
+		const command = build_upgrade_command(VERSION, true, APP_KIT, { is_peer: true })
+
+		expect(command.steps.slice(0, 2)).toEqual([INSTALL, PEER_STEP])
+		expect(command.text).toContain(`'${PEER_STEP.at(-1) ?? ''}'`)
+	})
+
+	it('names the release npm tags latest as the floor, and installs by the tag as before', () => {
+		const reader = vi.spyOn(npm_registry, 'read_latest').mockReturnValue(VERSION)
+		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: true })
+		const install_by_tag = ['pnpm', 'add', '-D', `${APP_KIT_NAME}@${LATEST_DIST_TAG}`]
+
+		expect(reader).toHaveBeenCalledWith(APP_KIT_NAME)
+		expect(command.steps.slice(0, 2)).toEqual([install_by_tag, PEER_STEP])
+	})
+
+	it('leaves the peer as it was when the registry cannot answer', () => {
+		vi.spyOn(npm_registry, 'read_latest').mockReturnValue(undefined)
+		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: true })
+
+		expect(command.steps[0]).toEqual(['pnpm', 'add', '-D', `${APP_KIT_NAME}@${LATEST_DIST_TAG}`])
+		expect(command.text).not.toContain('peerDependencies')
+	})
+
+	it('leaves a consumer without the peer at its plain dev install', () => {
+		const reader = vi.spyOn(npm_registry, 'read_latest')
+		const command = build_upgrade_command(LATEST_DIST_TAG, true, APP_KIT, { is_peer: false })
+
+		expect(reader).not.toHaveBeenCalled()
+		expect(command.text).not.toContain('peerDependencies')
 	})
 })
 

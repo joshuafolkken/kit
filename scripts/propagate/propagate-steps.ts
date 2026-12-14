@@ -12,7 +12,7 @@ import { execaSync } from 'execa'
 import { propagate_git } from './propagate-git'
 import { propagate_git_failure } from './propagate-git-failure'
 import { propagate_run, type RunStep, type StepResult } from './propagate-run'
-import type { PropagateTarget } from './propagate-targets'
+import { propagate_targets, type PropagateTarget } from './propagate-targets'
 
 // Executing one consumer's steps for real.
 //
@@ -60,15 +60,17 @@ function sync_command(bin_name: string): ReadonlyArray<string> {
 // be the one every consumer received. `josh adopt` names `latest` deliberately, because it is pulling
 // whatever is newest inward rather than carrying one known release outward. Built through kit's own
 // upgrade-command builder either way, so the lockfile repair it chains stays single-sourced — and
-// its steps are argument vectors, so the version never passes through a shell.
+// its steps are argument vectors, so the version never passes through a shell. A consumer that also
+// declares the toolkit under `peerDependencies` (an add-on) has that floor raised in the same install.
 function upgrade_command(
 	package_name: string,
 	version: string,
 	root: string = process.cwd(),
 ): ReadonlyArray<ReadonlyArray<string>> {
 	const config = create_version_command_config({ package_name })
+	const is_peer = propagate_targets.has_peer(root, package_name)
 
-	return build_upgrade_command(version, true, config, root).steps
+	return build_upgrade_command(version, true, config, { root, is_peer }).steps
 }
 
 const PROPAGATE_ORIGIN =

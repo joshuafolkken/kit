@@ -51,6 +51,7 @@ const manifest_schema = z
 		version: z.string().optional(),
 		dependencies: z.record(z.string(), z.string()).optional(),
 		devDependencies: z.record(z.string(), z.string()).optional(),
+		peerDependencies: z.record(z.string(), z.string()).optional(),
 	})
 	.loose()
 
@@ -70,6 +71,12 @@ function read_manifest(repository_path: string): Manifest | undefined {
 // manifest does not depend on it at all.
 function declared_range(manifest: Manifest, package_name: string): string | undefined {
 	return manifest.dependencies?.[package_name] ?? manifest.devDependencies?.[package_name]
+}
+
+// Whether the consumer requires `package_name` of whoever installs it — an add-on such as a board
+// theme — so its upgrade raises that peer floor too. A missing or unreadable manifest is no peer.
+function has_peer(repository_path: string, package_name: string): boolean {
+	return read_manifest(repository_path)?.peerDependencies?.[package_name] !== undefined
 }
 
 // The version of `package_name` actually installed in a consumer's `node_modules`. This — not the
@@ -148,6 +155,7 @@ function resolve_targets(
 
 const propagate_targets = {
 	read_manifest,
+	has_peer,
 	installed_version,
 	classify_target,
 	resolve_targets,

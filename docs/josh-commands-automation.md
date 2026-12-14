@@ -629,6 +629,8 @@ Staged delivery: kit → app-kit → joshuafolkken-com / game-kit → waneccha. 
 
 Per consumer, in order: working-tree check, `pnpm add -D <package>@<version>` per carried package, `pnpm <bin> sync` per carried package (base first), verification gate, open upgrade issue, `pnpm josh git`, return to default branch. One consumer's failure never stops another; each is reported `propagated`, `failed` (step, reason, what it left behind) or `skipped`.
 
+A consumer that also declares the package under `peerDependencies` (an add-on) has its peer floor raised by `pnpm pkg set 'peerDependencies["<package>"]=>=<version>'` after the install, so both rise to the release.
+
 The opposite direction — one consumer catching itself up from its own checkout — is [`josh adopt`](josh-commands.md#josh-adopt).
 
 ## Workflow
