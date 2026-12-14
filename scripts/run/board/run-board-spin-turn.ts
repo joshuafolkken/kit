@@ -21,6 +21,7 @@ interface Turning {
 	keyed?: ReadonlyArray<KeyedLine> | undefined
 	alert_level?: number | undefined
 	dated_clocks?: ReadonlyArray<string> | undefined
+	lanes_full?: boolean | undefined
 }
 
 type SpinPorts = Pick<

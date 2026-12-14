@@ -17,6 +17,7 @@ import { run_board_theme_codec_field } from './run-board-theme-codec-field'
 import { run_board_theme_codec_opening } from './run-board-theme-codec-opening'
 import { run_board_theme_codec_over } from './run-board-theme-codec-over'
 import { run_board_theme_codec_panel } from './run-board-theme-codec-panel'
+import { run_board_theme_codec_prelude } from './run-board-theme-codec-prelude'
 import { run_board_theme_codec_talk } from './run-board-theme-codec-talk'
 
 // The METAL GEAR theme (joshuafolkken/kit#8917), ported from the confirmed theme demo
@@ -25,7 +26,7 @@ import { run_board_theme_codec_talk } from './run-board-theme-codec-talk'
 // PROGRESS: a codec call inside the panel — a bust portrait either end, the frequency and voice
 // bars between them; THROUGHPUT and USAGE stay.
 // ROW: the radar takes the area and a new contact pings on it; "?" beside the lane.
-// NOTICE: ALERT — the jammed radar and the countdown take the area, the header shouts, the screen
+// NOTICE: a prelude — the TV blacks out, then a "!" alone — then ALERT — the jammed radar and the countdown take the area, the header shouts, the screen
 // flashes; then EVASION in the area, then CAUTION back in the panel.
 
 const { BOLD, bg, fg } = run_board_theme_host_grid
@@ -39,6 +40,7 @@ const { contact_screen } = run_board_theme_codec_field
 const { idle_panel, idle_sweep, is_idle_sweeping, mark } = run_board_theme_codec_panel
 const { opening_of } = run_board_theme_codec_opening
 const { over_of } = run_board_theme_codec_over
+const { LASTS, PEAK, TYPED_FROM, alert_state, is_prelude, prelude } = run_board_theme_codec_prelude
 
 const ROW_TAIL = 20
 const PROGRESS_TAIL = 12
@@ -70,9 +72,11 @@ function metal_gear_area(codec: Codec, paint: Paint, now: Phase | undefined): vo
 	else idle_panel(codec, paint, now)
 }
 
-// Whether an event plays: an alert phase, CAUTION too, or either screen up.
+// Whether an event plays: the prelude, an alert phase, CAUTION too, or either screen up.
 function is_playing(state: ThemeState): boolean {
-	return phase_of(state) !== undefined || is_contact(state) || is_talking(state)
+	const is_alert = phase_of(alert_state(state)) !== undefined
+
+	return is_prelude(state) || is_alert || is_contact(state) || is_talking(state)
 }
 
 // The alert overflows: every section below the area pulses red and the header shouts.
@@ -82,16 +86,21 @@ function alert_overflow(codec: Codec, paint: Paint, now: Phase | undefined): voi
 	alert_header(codec, paint.grid, paint.s.notice.age)
 }
 
-// The whole screen flashes as a notice starts and peaks; "!" and "?" blink beside their rows.
+// The whole screen flashes as the ALERT starts and the notice peaks; "!" and "?" blink beside
+// their rows, the notice's from the ALERT's start (the prelude's "!" before it).
 function flashes(codec: Codec, paint: Paint): void {
 	const { grid, s } = paint
 
-	start_flash(grid, s, START_FLASH)
+	if (s.notice.age >= 0) {
+		start_flash(grid, s, START_FLASH)
+		mark(grid, s.notice, codec.alert_mark)
+	}
+
 	peak_flash(grid, s, PEAK_FLASH)
-	mark(grid, s.notice, codec.alert_mark)
 	mark(grid, s.row, codec.query_mark)
 }
 
+// The board at `paint`, its notice counted from the ALERT's start (`alert_state`).
 function metal_gear(codec: Codec, paint: Paint): void {
 	const { grid, s, tick } = paint
 	const now = phase_of(s)
@@ -108,8 +117,9 @@ function metal_gear(codec: Codec, paint: Paint): void {
 // it), the link's bar while the new lane's row types, the idle sweep.
 function is_moving(codec: Codec, state: ThemeState): boolean {
 	const is_linking = is_contact(state) && state.row.is_typing
+	const is_alert = phase_of(alert_state(state)) !== undefined
 
-	return phase_of(state) !== undefined || is_linking || is_idle_sweeping(codec, state)
+	return is_alert || is_linking || is_idle_sweeping(codec, state)
 }
 
 // The codec's subtitles and the game's own text are written in mixed case; only its HUD labels
@@ -126,10 +136,14 @@ function theme(api: ThemeApi): ThemeModule {
 		opening: opening_of(codec),
 		ending: over_of(codec),
 		draw: (grid, state, tick) => {
-			metal_gear(codec, { grid, s: state, tick })
+			metal_gear(codec, { grid, s: alert_state(state), tick })
+			prelude(grid, state)
 		},
 		playing: is_playing,
 		moving: (state) => is_moving(codec, state),
+		peak_ticks: PEAK,
+		notice_typed_from: TYPED_FROM,
+		lasts: { n: LASTS },
 	}
 }
 

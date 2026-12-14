@@ -19,8 +19,8 @@ const codec = run_board_theme_codec_context.codec_of(HOST.api)
 
 describe('run_board_theme_codec_opening.mg_call_look', () => {
 	it('blinks CALL as the meter rises, then holds PTT on 140.85', () => {
-		expect(mg_call_look(0)).toMatchObject({ label: 'CALL', is_lit: true, level: 0 })
-		expect(mg_call_look(4)).toMatchObject({ label: 'CALL', is_lit: false, level: 1 })
+		expect(mg_call_look(MG_OPEN.call)).toMatchObject({ label: 'CALL', is_lit: true, level: 0 })
+		expect(mg_call_look(MG_OPEN.call + 4)).toMatchObject({ label: 'CALL', is_lit: false, level: 1 })
 		expect(mg_call_look(MG_OPEN.ptt - 1).level).toBe(10)
 		expect(mg_call_look(MG_OPEN.ptt)).toMatchObject({ label: 'PTT', is_lit: true, freq: '140.85' })
 	})
@@ -67,13 +67,13 @@ describe('run_board_theme_codec_opening.frame_corners', () => {
 })
 
 describe('run_board_theme_codec_opening.opening_of', () => {
-	it('plays for the call scene’s 8.2 seconds and leaves the board alone at its end', () => {
+	it('plays the card, then the call scene’s 8.2 seconds, and leaves the board alone at its end', () => {
 		const opening = opening_of(codec)
 		const grid = HOST.api.board.map((row) => [...row])
 
 		opening.draw(grid, MG_OPEN.fade + 2, state_of(HOST.layout, IDLE, 0))
 
-		expect(opening.ticks).toBe(164)
+		expect(opening.ticks).toBe(MG_OPEN.call + 164)
 		expect(grid).toStrictEqual(HOST.api.board)
 	})
 

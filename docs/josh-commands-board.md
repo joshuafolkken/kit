@@ -436,7 +436,7 @@ The yardsticks of `run-board-sound-loop-repeat.ts` on a clip, for fitting a loop
 
 <!-- usage: board:ear -->
 
-Ear-review yardsticks for fitting a codec cue: cut a reference clip, render a cue, compare them band by band, class a cue against its clip, or read one WAV’s lines, frames, top band or shape.
+Ear-review yardsticks for fitting a codec cue: cut a reference clip, render a cue, compare them band by band, class a cue against its clip, or read one WAV’s lines, pitch, frames, top band or shape.
 
 ```bash
 pnpm josh board:ear clip <source> clip.wav --from 1500 --to 2700    # cut a reference to a clip with ffmpeg
@@ -444,12 +444,13 @@ pnpm josh board:ear render TICK 3 render.wav                        # the cue as
 pnpm josh board:ear map clip.wav render.wav                         # band-by-band difference past the JND
 pnpm josh board:ear check SELECT 2 <source> --from 1500 --to 2700   # every item audible / borderline / inaudible
 pnpm josh board:ear track clip.wav --every 50                       # the held line, its steps and FM depth
+pnpm josh board:ear pitch clip.wav --every 50                       # the voice’s pitch and its clarity
 pnpm josh board:ear frames clip.wav --from 100 --to 600             # AM, pulse, kurtosis, crackle
 ```
 
 <!-- /usage -->
 
-The ear review's yardsticks, so a fit needs no scratch script (`theme-sound-fit.md`). `spectrum`, `top` (`--range`, 40 dB), `track` (`--every`, 50 ms), `frames` and `shape` read one WAV; `--from` / `--to` slice it. The WAVs are what `clip` and `render` write.
+The ear review's yardsticks, so a fit needs no scratch script (`theme-sound-fit.md`). `spectrum`, `top` (`--range`, 40 dB), `track` and `pitch` (`--every`, 50 ms), `frames` and `shape` read one WAV; `--from` / `--to` slice it. The WAVs are what `clip` and `render` write.
 
 `check` cuts and renders itself and classes by `theme-sound-check.md`. A call that is not whole prints each analysis's arguments and exits 1.
 

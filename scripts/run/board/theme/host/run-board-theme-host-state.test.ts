@@ -220,3 +220,32 @@ describe('run_board_theme_host_state counts', () => {
 		expect(finished(state.progress)).toBe(0)
 	})
 })
+
+describe('run_board_theme_host_state a NOTICE typed from a delay of its own', () => {
+	const { next_letter } = run_board_theme_host_state
+	const START = 10
+	const DELAY = 6
+	const TYPED_AT = START + DELAY
+	const DELAYED = {
+		notice: [{ start: START, text: 'CALL RECEIVED' }],
+		progress: [],
+		row: [],
+	}
+
+	function notice_at(time: number): ThemeState {
+		return state_of(HOST.layout, DELAYED, time, { notice_typed_from: DELAY })
+	}
+
+	it('shows no letter and no typing before the delay, its first letter landing at it', () => {
+		const waiting = notice_at(TYPED_AT - 1)
+
+		expect(notice_at(START).notice_text).toMatchObject({ length: 0, is_typing: false })
+		expect(waiting.notice_text).toMatchObject({ length: 0, is_typing: false })
+		expect(next_letter(waiting)).toBe(TYPED_AT)
+	})
+
+	it('types from the delay on', () => {
+		expect(notice_at(TYPED_AT).notice_text).toMatchObject({ length: 1, is_typing: true })
+		expect(notice_at(TYPED_AT + 1).notice_text).toMatchObject({ length: 2, is_typing: true })
+	})
+})
