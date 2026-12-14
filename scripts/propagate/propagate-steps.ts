@@ -412,6 +412,16 @@ function sync_commands(plan: ReleasePlan): ReadonlyArray<ToolkitCommand> {
 	}))
 }
 
+// A failure that left the consumer's tree clean says so, rather than inheriting the run's standing
+// "changes left uncommitted" note: an upgrade refused before it wrote anything left nothing behind.
+// A step that measured its own leftover keeps it, and an unreadable tree keeps the standing note.
+function with_measured_leftover(target: PropagateTarget, result: StepResult): StepResult {
+	const is_clean_failure =
+		!result.is_ok && result.leftover === undefined && propagate_git.is_clean(target.path)
+
+	return is_clean_failure ? { ...result, leftover: propagate_git_failure.NOTHING_LEFT } : result
+}
+
 // A step runner bound to one run. The issue number created for a target is kept here so the
 // pull-request step can name it, without any module-level state to leak between runs.
 function create_step_runner(plan: ReleasePlan): RunStep {
@@ -429,10 +439,12 @@ function create_step_runner(plan: ReleasePlan): RunStep {
 	return (target: PropagateTarget, step: string): StepResult => {
 		console.info(`  ${target.repo}: ${step}`)
 		const handler = handlers[step]
+		const result =
+			handler === undefined
+				? spawn_step(target, step, STEP_COMMANDS[step] ?? [])
+				: handler(target, step)
 
-		if (handler !== undefined) return handler(target, step)
-
-		return spawn_step(target, step, STEP_COMMANDS[step] ?? [])
+		return with_measured_leftover(target, result)
 	}
 }
 
