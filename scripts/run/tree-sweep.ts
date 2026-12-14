@@ -21,6 +21,9 @@ interface Registration {
 interface TreeFacts {
 	registration: Registration
 	is_agent: boolean
+	// The tree holds the sweep's own working directory: removing it leaves every later git spawn
+	// without a directory to start in.
+	is_current: boolean
 	exists: boolean
 	is_dirty: boolean
 	is_in_main: boolean
@@ -91,9 +94,24 @@ function is_held(facts: TreeFacts): boolean {
 	return facts.exists || lock !== INITIALIZING_LOCK
 }
 
+// Whether `directory` is `tree` or inside it; both are real paths. A sibling sharing a prefix
+// (`agent-1` and `agent-10`) is not inside.
+function contains(tree: string, directory: string): boolean {
+	const relative = path.relative(tree, directory)
+
+	const is_outside = relative === '..' || relative.startsWith(`..${path.sep}`)
+
+	return !is_outside && !path.isAbsolute(relative)
+}
+
+function lock_reason(registration: Registration): string {
+	return `locked (${registration.lock ?? ''})`
+}
+
 function guard_verdict(facts: TreeFacts): Verdict | undefined {
 	if (!facts.is_agent) return { action: 'keep', reason: 'outside .claude/worktrees/agent-*' }
-	if (is_held(facts)) return { action: 'keep', reason: `locked (${facts.registration.lock ?? ''})` }
+	if (facts.is_current) return { action: 'keep', reason: 'contains the current directory' }
+	if (is_held(facts)) return { action: 'keep', reason: lock_reason(facts.registration) }
 	if (!facts.exists) return { action: 'prune', reason: 'directory gone' }
 
 	return undefined
@@ -143,6 +161,7 @@ function format_row(tree: string, verdict: Verdict): string {
 const tree_sweep = {
 	agent_reference,
 	classify,
+	contains,
 	format_row,
 	is_agent,
 	parse,
