@@ -1,6 +1,7 @@
 import { existsSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
+import { git_spawn } from '#scripts/git/git-spawn'
 import { git_worktree } from '#scripts/git/git-worktree'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,8 @@ const { git, open_workspace, close_workspace, MAIN_BRANCH } = git_fixture_worksp
 const SUCCESS = 0
 const FAILURE = 1
 const SLOW_MS = 60_000
+// tree-sweep-cli.ts's READ_CONCURRENCY; the fixture's five live agent trees exceed it.
+const READ_WIDTH = 4
 const WORKTREE = 'worktree'
 const ORPHAN_BRANCH = 'worktree-agent-orphan'
 const AGENTS = ['merged', 'wip', 'dirty', 'orphan', 'locked', 'gone'] as const
@@ -76,6 +79,27 @@ async function registrations(): Promise<string> {
 	return await git(root(), [WORKTREE, 'list', '--porcelain'])
 }
 
+// Calls through to git and records how many `git status` reads — one per tree — ran at once.
+function count_status_peak(): { value: number } {
+	const original = git_spawn.read.bind(git_spawn)
+	const peak = { value: 0 }
+	let in_flight = 0
+
+	vi.spyOn(git_spawn, 'read').mockImplementation(async (...parameters) => {
+		if (!parameters[0].includes('status')) return await original(...parameters)
+		in_flight += 1
+		peak.value = Math.max(peak.value, in_flight)
+
+		try {
+			return await original(...parameters)
+		} finally {
+			in_flight -= 1
+		}
+	})
+
+	return peak
+}
+
 function are_listed(listed: string, names: ReadonlyArray<Agent>): ReadonlyArray<boolean> {
 	return names.map((name) => listed.includes(`agent-${name}`))
 }
@@ -110,6 +134,19 @@ describe('tree:sweep without --apply (ac-7549c95e)', () => {
 			expect(String(vi.mocked(console.info).mock.calls[0]?.[0])).toContain(
 				'remove: 2 · prune: 1 · keep: 3 · outside: 2 · dry run',
 			)
+		},
+		SLOW_MS,
+	)
+
+	// Hundreds of trees read at once outlast git_spawn's timeout: the reads go through a bounded pool.
+	it(
+		'reads no more than the pool width of trees at once',
+		async () => {
+			const peak = count_status_peak()
+
+			expect(await tree_sweep_cli.run([])).toBe(SUCCESS)
+			expect(peak.value).toBeGreaterThan(0)
+			expect(peak.value).toBeLessThanOrEqual(READ_WIDTH)
 		},
 		SLOW_MS,
 	)

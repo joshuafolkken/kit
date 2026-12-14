@@ -5,6 +5,7 @@ import { PORCELAIN_FLAG } from '#scripts/git/constants'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_worktree } from '#scripts/git/git-worktree'
+import { bounded_pool } from '#scripts/lib/bounded-pool'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { tree_sweep, type Registration, type TreeFacts, type Verdict } from './tree-sweep'
@@ -23,6 +24,8 @@ const WIP_REFS = 'refs/heads/wip/'
 const ORIGIN_PREFIX = 'refs/remotes/origin/'
 // Keeps git status from writing its refreshed stat cache back to the index of a tree it only reads.
 const NO_OPTIONAL_LOCKS_FLAG = '--no-optional-locks'
+// Trees read at once: each runs four git reads, and hundreds at once outlast git_spawn's timeout.
+const READ_CONCURRENCY = 4
 
 interface Entry {
 	registration: Registration
@@ -109,8 +112,10 @@ async function read_entries(): Promise<Array<Entry>> {
 		git_command.get_default_branch(),
 	])
 	const registrations = tree_sweep.parse(porcelain)
-	const facts = await Promise.all(
-		registrations.map(async (entry) => await read_facts(entry, root, default_branch)),
+	const facts = await bounded_pool.bounded_map(
+		registrations,
+		READ_CONCURRENCY,
+		async (entry) => await read_facts(entry, root, default_branch),
 	)
 
 	return facts.map((fact) => ({
