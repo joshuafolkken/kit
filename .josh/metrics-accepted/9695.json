@@ -1,7 +1,0 @@
-{
-	"reason": "wip:verdict --record now measures a main merge since the attested brief (since_stamp, merged/reviewed moves) instead of refusing every moved base (#9695)",
-	"date": "2026-12-14",
-	"growth": {
-		"scripts.code_lines": 61
-	}
-}
