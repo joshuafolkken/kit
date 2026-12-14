@@ -142,7 +142,27 @@ function review_verdict(
 	return { rounds: Number(round), findings: request.findings }
 }
 
-// A code brief drops the interaction pointer, so an attested one read the tree the code review read.
+// A `main` merge after the code brief that moved the run tooling needs the interaction review again, as
+// the take-in does, unless its brief was taken on a head that holds the merged base.
+async function assert_interaction_read_merge(
+	checkout: ReviewCheckout,
+	moved: ReadonlyArray<string>,
+	base: string | undefined,
+): Promise<void> {
+	const due = review_interaction.due_paths(moved)
+
+	if (due.length === 0) return
+
+	const { INTERACTION } = review_attest.REVIEW_SLOT
+	const head = review_attest.attested_head(checkout, checkout.root, INTERACTION)
+	const has_read = head !== undefined && base !== undefined
+
+	if (has_read && (await git_ancestor.is_ancestor(base, head))) return
+
+	throw new Error(`main moved ${due.join(', ')} — ${INTERACTION_AGAIN}`)
+}
+
+// A code brief drops the interaction pointer, so an attested one read at least the code review's tree.
 function attested_findings(request: VerdictRequest, checkout: ReviewCheckout): Array<string> {
 	const { INTERACTION } = review_attest.REVIEW_SLOT
 
@@ -162,17 +182,15 @@ function attested_findings(request: VerdictRequest, checkout: ReviewCheckout): A
 }
 
 // The interaction review's findings where the change needs the pass (joshuafolkken/kit#9327), else none.
-// A `main` merge after it that moved the run tooling needs it again, as the take-in does.
 async function interaction_verdict(
 	request: VerdictRequest,
 	checkout: ReviewCheckout,
 	moved: ReadonlyArray<string>,
+	base: string | undefined,
 ): Promise<VerdictRecord['interaction']> {
 	if ((await review_interaction.pending()) !== 'missing') return undefined
 
-	const due = review_interaction.due_paths(moved)
-
-	if (due.length > 0) throw new Error(`main moved ${due.join(', ')} — ${INTERACTION_AGAIN}`)
+	await assert_interaction_read_merge(checkout, moved, base)
 
 	const findings = attested_findings(request, checkout)
 	const open = wip_verdict_here.open_finding(findings)
@@ -189,7 +207,7 @@ async function verdicts_of(
 ): Promise<Verdicts> {
 	const moved = await reviewed_moves(tree, checkout)
 	const review = review_verdict(request, checkout)
-	const interaction = await interaction_verdict(request, checkout, moved)
+	const interaction = await interaction_verdict(request, checkout, moved, tree.base)
 	const gate = await gate_verdict(tree)
 
 	return { gate, review, interaction }

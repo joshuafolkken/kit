@@ -293,6 +293,17 @@ describe('wip_verdict_cli.run — the review across a main merge', () => {
 	})
 })
 
+const BEFORE_MERGE = 'd'.repeat(40)
+
+// The interaction brief taken on `head`, after a merge that moved the run tooling; only HEAD holds it.
+function stub_tooling_merge(head: string): void {
+	stub_interaction_slot(true, [INTERACTION_FINDING])
+	stub_merge({ moved: [TOOLING] })
+	vi.spyOn(review_interaction, 'due_paths').mockReturnValue([TOOLING])
+	vi.spyOn(review_attest, 'attested_head').mockReturnValue(head)
+	vi.mocked(git_ancestor.is_ancestor).mockImplementation(async (_sha, of) => of !== BEFORE_MERGE)
+}
+
 describe('wip_verdict_cli.run — the interaction review across a main merge', () => {
 	it('records the interaction review when main moved only unrelated files', async () => {
 		stub_interaction_slot(true, [INTERACTION_FINDING])
@@ -313,12 +324,24 @@ describe('wip_verdict_cli.run — the interaction review across a main merge', (
 	})
 
 	it('asks for the interaction review again when main moved the run tooling', async () => {
-		stub_interaction_slot(true, [INTERACTION_FINDING])
-		stub_merge({ moved: [TOOLING] })
-		vi.spyOn(review_interaction, 'due_paths').mockReturnValue([TOOLING])
+		stub_tooling_merge(BEFORE_MERGE)
 
 		await expect_refused(`main moved ${TOOLING} — run the interaction review again`)
 		expect(review_interaction.due_paths).toHaveBeenCalledExactlyOnceWith([TOOLING])
+		expect(git_ancestor.is_ancestor).toHaveBeenCalledWith(GATE_TREE.base, BEFORE_MERGE)
+	})
+
+	it('records the interaction review briefed again on the merged head', async () => {
+		stub_tooling_merge(HEAD)
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(0)
+
+		expect(review_attest.attested_head).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ branch: 'wip/x' }),
+			'/producer',
+			review_attest.REVIEW_SLOT.INTERACTION,
+		)
+		expect(wip_verdict_record.write).toHaveBeenCalledOnce()
 	})
 })
 
