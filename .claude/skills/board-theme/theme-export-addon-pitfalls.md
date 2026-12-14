@@ -100,6 +100,11 @@ step that now prevents it. A new failure → add an entry here and fix that step
   parent to compare with → update kit; its release takes the root as the base when the log ends
   early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`. The fix ships in kit
   ≥ 1.4027.0; an add-on on an older kit updates first (`josh adopt`).
+- After `josh adopt` from kit < 1.4030.0 the peerDependencies kit floor stays behind → adopt runs
+  from the kit installed before the run, which has no peer raise → once its `josh followup` merges
+  and `pnpm josh version` is ≥ 1.4030.0, adopt and followup again, then `josh release`
+  ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)). Prevented by:
+  `scripts/version/peer-floor-raise.ts`.
 - After a CI-only merge, the first `josh release` planned 0.2.0 and went through → `pending` counts
   every merge since the version base, `ignore-for-release` included (the label only keeps a PR out
   of the notes) → intended: on a fresh add-on repository the first release plans the next minor;
