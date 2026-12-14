@@ -28,6 +28,8 @@ report. Drop an observation nobody would act on.
 
 **The filing ceilings still apply.** It counts toward the per-origin cap of ten (`prerequisite.md`); above the target
 repository's WIP cap, close one first or do not file (`prompts/collaboration-workflow/wip-cap.md`).
+A cap keeps an observation from filing → record it with
+`pnpm josh observation:record <slug> d<n> '<where>' '<what>'` (`observation-ledger.md`), not as a board note alone: a later sighting files it from there.
 File with `pnpm josh issue:file` (`issue-scout.md`): it lints the body, applies the classification
 labels, scans for duplicates and runs `epic:bundle` (an `auto-ok` epic adds it to the backlog pool —
 `backlogrun-steps.md` → "What one invocation approves"). On the second filing of the run it asks the fold

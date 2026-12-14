@@ -1,0 +1,8 @@
+{
+	"reason": "Owner-approved rule: deferred work is filed as an Issue or observation-ledger record, never left only in MEMORY or a board note (principles.md durable-rules bullet, observation-filing/ledger/wip-cap pointers); observation:record cited in its synopsis form",
+	"date": "2026-12-14",
+	"growth": {
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 786
+	}
+}
