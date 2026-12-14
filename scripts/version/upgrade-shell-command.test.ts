@@ -2,7 +2,8 @@ import path from 'node:path'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { build_upgrade_command } from './upgrade-shell-command'
+import { npm_registry } from './npm-registry'
+import { build_upgrade_command, LATEST_DIST_TAG } from './upgrade-shell-command'
 import { create_version_command_config } from './version-command-config'
 
 const KIT = '@joshuafolkken/kit'
@@ -50,6 +51,40 @@ describe('kit npm upgrade acquisition', () => {
 		])
 		expect(command.steps[1]).toEqual(['pnpm', 'add', '-D', `${KIT}@${VERSION}`])
 		expect(command.text).toBe(command.steps.map((step) => step.join(' ')).join(' && '))
+	})
+})
+
+// `josh adopt` names the `latest` tag, which the migration entry refuses as not an exact version.
+describe('a project before migration upgrading to the latest tag', () => {
+	it('verifies and installs the exact release public npm tags latest', () => {
+		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(false)
+		const reader = vi.spyOn(npm_registry, 'read_latest').mockReturnValue(VERSION)
+		const command = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
+
+		expect(reader).toHaveBeenCalledWith(KIT)
+		expect(command.steps[0]?.at(-1)).toBe(VERSION)
+		expect(command.steps[1]).toEqual(['pnpm', 'add', '-D', `${KIT}@${VERSION}`])
+	})
+
+	it('keeps the tag when the registry cannot answer', () => {
+		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(false)
+		vi.spyOn(npm_registry, 'read_latest').mockReturnValue(undefined)
+		const command = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
+
+		expect(command.steps[0]?.at(-1)).toBe(LATEST_DIST_TAG)
+		expect(command.steps[1]).toEqual(['pnpm', 'add', '-D', `${KIT}@${LATEST_DIST_TAG}`])
+	})
+
+	it('asks the registry nothing for an exact version or a migrated project', () => {
+		const reader = vi.spyOn(npm_registry, 'read_latest')
+
+		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(false)
+		build_upgrade_command(VERSION, true, CONFIG)
+		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
+		const migrated = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
+
+		expect(reader).not.toHaveBeenCalled()
+		expect(migrated.steps[0]).toEqual(['pnpm', 'add', '-D', `${KIT}@${LATEST_DIST_TAG}`])
 	})
 })
 

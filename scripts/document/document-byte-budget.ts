@@ -226,7 +226,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// answer; raised one block (residency.md → "at-ceiling").
 	// consult-vs-execute took the rule that a question about running work changes nothing until
 	// ordered; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 24_576 },
+	// concise-reply's command line took the check of a command's usage and documented procedure
+	// before handing it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 28_672 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
