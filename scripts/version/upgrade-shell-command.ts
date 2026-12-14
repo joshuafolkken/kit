@@ -26,7 +26,7 @@ const STEP_SEPARATOR = ' && '
 // The dist-tag `josh adopt` names when it pulls whatever is newest inward.
 const LATEST_DIST_TAG = 'latest'
 const LOCAL_TSX = 'node_modules/.bin/tsx'
-const PEER_FLOOR_SCRIPT = path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise.ts')
+const PEER_FLOOR_SCRIPT = path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise-cli.ts')
 
 function update_scope_flag(is_local: boolean): string {
 	return is_local ? '-D' : '-g'

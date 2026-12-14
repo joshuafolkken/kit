@@ -1,0 +1,7 @@
+{
+	"reason": "theme:launch now calls peer-floor-raise (import + call) instead of --save-peer",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}

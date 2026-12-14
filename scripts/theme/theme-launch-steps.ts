@@ -7,6 +7,7 @@ import { start_exec } from '#scripts/init/start-exec'
 import { auto_merge_setting_logic } from '#scripts/repo/auto-merge-setting-logic'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { security_updates_logic } from '#scripts/security/security-updates-logic'
+import { peer_floor_raise } from '#scripts/version/peer-floor-raise'
 import { execaSync } from 'execa'
 import { theme_launch_plan, type LaunchState, type LaunchStep } from './theme-launch-plan'
 
@@ -60,11 +61,13 @@ function merge_wip({ root, state }: LaunchContext): void {
 }
 
 // The `.kit/` pack the export was rehearsed on gives way to kit's release, in devDependencies and as
-// the peer minimum, so the published package carries no `file:` spec.
+// the peer minimum, so the published package carries no `file:` spec. The peer floor is written by
+// `peer-floor-raise.ts`: `pnpm add --save-peer` would save `^<resolved>`, a cap on one minor.
 function kit_release({ root, state }: LaunchContext): void {
 	const range = theme_launch_plan.kit_target(String(state.kit_latest))
 
-	pnpm(['add', '-D', '--save-peer', `${KIT_PACKAGE}@${range}`], root)
+	pnpm(['add', '-D', `${KIT_PACKAGE}@${range}`], root)
+	peer_floor_raise.raise(root, KIT_PACKAGE)
 	pnpm(['build'], root)
 	pnpm(['test'], root)
 	commit_to_main(root, `Point kit at release ${range}`)

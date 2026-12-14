@@ -41,25 +41,3 @@ describe('peer_floor_raise.raise', () => {
 		expect(mocked_execa_sync).not.toHaveBeenCalled()
 	})
 })
-
-describe('peer_floor_raise.main', () => {
-	it('raises the named peer in the working directory and reports the floor', () => {
-		vi.spyOn(propagate_targets, 'installed_version').mockReturnValue(INSTALLED)
-		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
-
-		peer_floor_raise.main([APP_KIT])
-
-		expect(mocked_execa_sync).toHaveBeenCalledWith('pnpm', FLOOR_ARGV, {
-			cwd: process.cwd(),
-			stdio: 'inherit',
-		})
-		expect(info).toHaveBeenCalledWith(`peer floor: ${APP_KIT} >=${INSTALLED}`)
-	})
-
-	it('refuses without a package name', () => {
-		expect(() => {
-			peer_floor_raise.main([])
-		}).toThrow(/Usage/u)
-		expect(mocked_execa_sync).not.toHaveBeenCalled()
-	})
-})
