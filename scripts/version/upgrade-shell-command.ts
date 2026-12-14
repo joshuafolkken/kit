@@ -25,19 +25,23 @@ interface UpgradeTarget {
 const STEP_SEPARATOR = ' && '
 // The dist-tag `josh adopt` names when it pulls whatever is newest inward.
 const LATEST_DIST_TAG = 'latest'
-const LOCAL_TSX = 'node_modules/.bin/tsx'
-const PEER_FLOOR_SCRIPT = path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise-cli.ts')
+// The steps after the install name josh commands, not paths: resolved when each runs, they find kit
+// in the tree the install left, while a path resolved before it — the running kit's own tsx or
+// script — may have been pruned from the store by that same install.
+const JOSH_ARGV = ['pnpm', 'josh']
+const GH_PACKAGES_COMMAND = 'version:gh-packages'
+const PEER_FLOOR_COMMAND = 'version:peer-floor'
 
 function update_scope_flag(is_local: boolean): string {
 	return is_local ? '-D' : '-g'
 }
 
 // An add-on keeps its toolkit under `peerDependencies` at an open `>=` floor; after the install,
-// `peer-floor-raise.ts` raises it to the version the install actually left (see that script).
+// `version:peer-floor` (`peer-floor-raise.ts`) raises it to the version the install actually left (see that script).
 function peer_steps(is_peer: boolean, package_name: string): Array<Array<string>> {
 	if (!is_peer) return []
 
-	return [[LOCAL_TSX, PEER_FLOOR_SCRIPT, package_name]]
+	return [[...JOSH_ARGV, PEER_FLOOR_COMMAND, package_name]]
 }
 
 function update_argv(
@@ -84,7 +88,7 @@ function migration_version(version: string): string {
 
 // The upgrade for one target. A kit project before migration first verifies the whole scope through
 // the transactional entry. A project-scope install is followed by kit's lockfile repair
-// (`fix-gh-packages`), which a global install does not need. The printed text is derived from the
+// (`version:gh-packages`), which a global install does not need. The printed text is derived from the
 // steps, so the hint and what actually runs cannot drift apart.
 function upgrade_steps(
 	latest: string,
@@ -103,7 +107,7 @@ function upgrade_steps(
 		steps.unshift(['node', path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs'), version])
 	}
 
-	if (is_local) steps.push([LOCAL_TSX, config.fix_gh_packages_path])
+	if (is_local) steps.push([...JOSH_ARGV, GH_PACKAGES_COMMAND])
 
 	return steps
 }

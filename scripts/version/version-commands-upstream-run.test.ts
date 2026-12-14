@@ -83,7 +83,7 @@ describe('version_commands.run_upgrade with upstreams', () => {
 		expect(mocked_execa_sync.mock.calls.map(([file, argv]) => [file, argv])).toStrictEqual([
 			['node', [MIGRATION, UPSTREAM_LATEST]],
 			['pnpm', UPSTREAM_UPGRADE_COMMAND.split(' ').slice(1)],
-			['node_modules/.bin/tsx', [`node_modules/${UPSTREAM_PACKAGE}/scripts/gh/fix-gh-packages.ts`]],
+			['pnpm', ['josh', 'version:gh-packages']],
 		])
 	})
 

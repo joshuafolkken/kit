@@ -1,3 +1,4 @@
+import { resolve_spawn_exit } from '#scripts/lib/spawn-exit'
 import { INSTALL_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { execaSync } from 'execa'
 import { release_age } from './release-age'
@@ -23,7 +24,6 @@ import type {
 import { fetch_latest_version, fetch_release_times } from './version-remote'
 import { version_targets } from './version-targets'
 
-const FAILURE_EXIT_CODE = 1
 const ALREADY_UP_TO_DATE = 'Already up to date'
 const NO_QUARANTINE_MINUTES = 0
 
@@ -201,8 +201,8 @@ function run_check(config: VersionCommandConfig): void {
 
 // One step as an argument vector — no shell unless the step itself is the consumer's `sh -c`
 // (`shell_upgrade_command`). The bound keeps a registry that never answers from holding `josh
-// version` open forever; a timed-out run has no exit code, so it falls through to the failure code
-// like any other failed step.
+// version` open forever; a timed-out run is terminated without an exit code and yields 1, while an
+// executable that cannot be spawned (a missing tsx) names its cause and yields 2.
 function run_upgrade_step(step: ReadonlyArray<string>): number {
 	const [executable = '', ...rest] = step
 	const result = execaSync(executable, rest, {
@@ -211,7 +211,7 @@ function run_upgrade_step(step: ReadonlyArray<string>): number {
 		timeout: INSTALL_TIMEOUT_MS,
 	})
 
-	return result.exitCode ?? FAILURE_EXIT_CODE
+	return resolve_spawn_exit(executable, result)
 }
 
 // Run one command's steps in order, stopping at the first failure — what the `&&` in its printed
