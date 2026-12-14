@@ -3,7 +3,7 @@
 	"date": "2026-12-14",
 	"growth": {
 		"scripts.code_lines": 34,
-		"ai_cost.on_demand_bytes": 1295,
+		"ai_cost.on_demand_bytes": 1305,
 		"prose.long_paragraphs": 1
 	}
 }
