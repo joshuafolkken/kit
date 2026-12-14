@@ -1,7 +1,7 @@
 # The observation ledger — grammar, commit path and promotion
 
-**Read only when the depth test in `observation-filing.md` turns an observation away, or a user
-reports a bug** (its kind of miss, below), in the turn that appends the line.
+**Read only when the depth test or a filing cap in `observation-filing.md` turns an observation away,
+or a user reports a bug** (its kind of miss, below), in the turn that appends the line.
 
 ## The ledger — where an observation that cannot cite a blockage goes
 

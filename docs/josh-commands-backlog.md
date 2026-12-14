@@ -161,7 +161,7 @@ pnpm josh issue:file --batch <path> --route tier-a
 - `--repo <owner/repo>` — the target repository. Defaults to this repository.
 - `--distinct <N,…>` — duplicate candidates you read and judged distinct.
 - `--found-during <N>` — the Issue whose work the filing came from, when it is not the lane or branch Issue. The filing cap counts per origin (step 2); step 7 never holds it as a candidate here. #N gets a deferral comment.
-- `--over-cap` — the run is blocked by this filing, or a user typed `new` (`kickoff` / `fullrun` / `halfrun` / `prrun new`, whose filing commands carry it); the WIP cap lets it through.
+- `--over-cap` — the run is blocked by this filing, a user typed `new` (`kickoff` / `fullrun` / `halfrun` / `prrun new`, whose filing commands carry it), or it is a reproduced d0 defect (`wip-cap.md`); the WIP cap lets it through.
 - `--no-auto-ok` — needs human judgement or a verified user prohibition; no `auto-ok`.
 - `--prepare` — create an unpublished child; `--route split` implies this.
 - `--publish <E>` — validate/publish epic E's prepared children; retry the same epic on failure.
