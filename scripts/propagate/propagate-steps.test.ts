@@ -327,6 +327,28 @@ describe('propagate_steps.create_step_runner — what a failed step left behind'
 	})
 })
 
+// The pull-request step reads its own leftover from the consumer (`propagate_git_failure.attribute`);
+// a clean tree there can still hold the branch `josh git` created, which the blanket note would drop.
+describe('propagate_steps.create_step_runner — a leftover the failed step measured itself', () => {
+	afterEach(() => {
+		vi.mocked(propagate_git.is_clean).mockRestore()
+		vi.mocked(propagate_git_failure.attribute).mockRestore()
+	})
+
+	it('keeps it when the tree is clean', () => {
+		const measured = 'left behind: the branch 42-upgrade'
+
+		// Dirty for the issue step, so it opens the issue the pull-request step needs; clean after.
+		vi.spyOn(propagate_git, 'is_clean').mockReturnValueOnce(false).mockReturnValue(true)
+		vi.spyOn(propagate_git_failure, 'attribute').mockImplementation((_path, result) => ({
+			...result,
+			leftover: measured,
+		}))
+
+		expect(run_pull_request_step().leftover).toBe(measured)
+	})
+})
+
 // `josh adopt` carries every toolkit a consumer has installed, so the upgrade and the sync repeat
 // per release while everything else happens once (joshuafolkken/kit#1085). The step order itself is
 // unchanged, which is what keeps the two commands on one sequence.
