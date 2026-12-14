@@ -13,7 +13,7 @@ import { poll, type PollOptions } from '#scripts/lib/poll'
 // So this waits for the tag and **reports its absence as a failure**.
 
 const HTTP_OK = 200
-const TAG_POLL_INTERVAL_MS = 15_000
+const TAG_POLL_INTERVAL_MS = 5000
 const MILLISECONDS_PER_SECOND = 1000
 
 // Long enough for main's full CI run plus the dispatch hop that follows it. A release that has not

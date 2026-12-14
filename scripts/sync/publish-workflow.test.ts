@@ -41,7 +41,7 @@ const PRODUCTION_JOB_SCHEMA = z.object({
 	with: z.object({ tag: z.string() }),
 })
 const RELEASE_JOB_SCHEMA = z.object({
-	needs: z.array(z.string()),
+	needs: z.string(),
 	permissions: PERMISSIONS_SCHEMA,
 	concurrency: z.unknown().optional(),
 	steps: z.array(STEP_SCHEMA),
@@ -134,11 +134,11 @@ describe('npm-only publishing', () => {
 })
 
 describe('GitHub Release job ordering', () => {
-	it('waits for npm before updating production and waits for both before publishing', () => {
+	it('waits for npm before updating production and before the release, which run in parallel', () => {
 		const workflow = RELEASE_WORKFLOW_SCHEMA.parse(load(readFileSync(WORKFLOW_PATH, 'utf8')))
 
 		expect(workflow.jobs['update-production'].needs).toBe(PUBLISH_JOB)
-		expect(workflow.jobs['create-release'].needs).toEqual([PUBLISH_JOB, 'update-production'])
+		expect(workflow.jobs['create-release'].needs).toBe(PUBLISH_JOB)
 	})
 
 	it('passes the dispatch tag to production and checks out the same tag for the release', () => {

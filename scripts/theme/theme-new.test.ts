@@ -137,8 +137,8 @@ describe('theme_new.generate — kit conventions', () => {
 })
 
 // The kit release a theme export publishes is younger than the window `josh init` adds, and the merge
-// keeps an existing key whole, so the template carries kit's own `vite` exclusion too.
-const AGE_EXCLUSIONS = ['vite', KIT_PACKAGE]
+// keeps an existing key whole, so the template carries the kit exclusion itself.
+const AGE_EXCLUSIONS = [KIT_PACKAGE]
 
 function merged_workspace(): string {
 	const written = readFileSync(path.join(GENERATED, WORKSPACE_YAML), 'utf8')
@@ -150,7 +150,7 @@ function merged_workspace(): string {
 }
 
 describe('theme_new.generate — josh init workspace merge', () => {
-	it('keeps kit and vite out of the release-age window josh init adds', () => {
+	it('keeps kit out of the release-age window josh init adds', () => {
 		const merged = merged_workspace()
 
 		expect(release_window.parse_release_window(merged)).toStrictEqual({
@@ -161,7 +161,7 @@ describe('theme_new.generate — josh init workspace merge', () => {
 
 	// Safe Chain reads `.aikido`, not the workspace file, so the mirror `josh init` / `josh sync` write
 	// must carry the kit exclusion too, or the kit release is suppressed by its age.
-	it('mirrors kit and vite into the .aikido exclusions josh init writes', () => {
+	it('mirrors kit into the .aikido exclusions josh init writes', () => {
 		const aikido = project_config.merge_project_config('', merged_workspace())
 
 		expect(yaml_document.parse_yaml(aikido)).toMatchObject({

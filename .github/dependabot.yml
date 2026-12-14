@@ -52,5 +52,3 @@ updates:
     open-pull-requests-limit: 0
     cooldown:
       default-days: 3
-      exclude:
-        - 'vite'

@@ -34,6 +34,14 @@ describe('release_tag.attempts_for', () => {
 		expect(attempts * release_tag.TAG_POLL_INTERVAL_MS).toBeGreaterThanOrEqual(60_000)
 	})
 
+	it('polls every 5 seconds while the 1800-second budget stays whole', () => {
+		const budget_ms = release_tag.DEFAULT_TIMEOUT_SECONDS * 1000
+
+		expect(release_tag.TAG_POLL_INTERVAL_MS).toBe(5000)
+		expect(release_tag.DEFAULT_TIMEOUT_SECONDS).toBe(1800)
+		expect(release_tag.attempts_for(release_tag.DEFAULT_TIMEOUT_SECONDS)).toBe(budget_ms / 5000)
+	})
+
 	it('always makes at least one attempt', () => {
 		expect(release_tag.attempts_for(1)).toBeGreaterThanOrEqual(1)
 	})
