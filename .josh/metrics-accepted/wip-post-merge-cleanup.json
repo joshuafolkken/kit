@@ -1,8 +1,8 @@
 {
-	"reason": "New post-merge cleanup module (run-merge-cleanup.ts) and its Tier C exception text in operating-rules.md; the feature itself, nothing duplicated to remove",
+	"reason": "Post-merge cleanup scoped to the merged wip's own commits (first-parent merge bound in tree-sweep-cli) plus its tests, and the git-rules exception wording for the scoped tree removal and the no-verify delete push",
 	"date": "2026-12-14",
 	"growth": {
-		"scripts.code_lines": 80,
-		"ai_cost.on_demand_bytes": 241
+		"scripts.code_lines": 100,
+		"ai_cost.on_demand_bytes": 312
 	}
 }
