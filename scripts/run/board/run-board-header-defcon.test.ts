@@ -132,6 +132,28 @@ describe('run_board_header_defcon.level_of on held seats and blocked P1s', () =>
 	})
 })
 
+describe('run_board_header_defcon.lanes_full_of', () => {
+	const { lanes_full_of } = run_board_header_defcon
+
+	function full(extra: Partial<BoardHeader>, active: Array<BoardRow> = ONE): boolean | undefined {
+		return lanes_full_of(board({ active }, extra))
+	}
+
+	it('reads nothing where no lane limit was read', () => {
+		expect(full({ lane_limit: undefined })).toBeUndefined()
+	})
+
+	it('reads full on no free seat, and not on one', () => {
+		expect(full({ lane_capacity: { free: 0, bound: 'seats', seated: 9 } })).toBe(true)
+		expect(full({ lane_capacity: { free: 1, bound: 'seats', seated: 9 } })).toBe(false)
+	})
+
+	it('reads the limit’s spare lanes where no seat answer was read', () => {
+		expect(full({}, FULL)).toBe(true)
+		expect(full({})).toBe(false)
+	})
+})
+
 describe('run_board_header_defcon.field_of', () => {
 	it('brackets the current level alone, from 5 down', () => {
 		expect(stripVTControlCharacters(field_of(CRITICAL_IDLE))).toBe('DEFCON 5 4 [3] 2 1')

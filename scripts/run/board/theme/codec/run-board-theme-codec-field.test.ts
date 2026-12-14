@@ -1,7 +1,11 @@
 import { run_board_theme_host_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-fixture'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import type { Grid, ThemeTimeline } from '#scripts/run/board/theme/host/run-board-theme-host-types'
+import type {
+	Grid,
+	ThemeLayout,
+	ThemeTimeline,
+} from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_codec_context } from './run-board-theme-codec-context'
 import { run_board_theme_codec_field } from './run-board-theme-codec-field'
@@ -18,8 +22,9 @@ const ROW: ThemeTimeline = {
 	row: [{ start: 0, text: HOST.layout.row_text }],
 }
 
-function screen_at(tick: number): Array<string> {
-	const codec = run_board_theme_codec_context.codec_of(HOST.api)
+function screen_at(tick: number, extra: Partial<ThemeLayout> = {}): Array<string> {
+	const read = run_board_theme_codec_context.codec_of(HOST.api)
+	const codec = { ...read, layout: { ...read.layout, ...extra } }
 	const grid: Grid = Array.from({ length: HOST.layout.h }, () => row_of('', 'body', HOST.layout.w))
 
 	contact_screen(codec, { grid, s: state_of(HOST.layout, ROW, tick), tick })
@@ -67,6 +72,14 @@ describe('run_board_theme_codec_field item-pickup label', () => {
 
 		expect(row.slice(LINE_X, NAME_X + NAME.length)).toBe(`${LINE.padEnd(NAME_X - LINE_X)}${NAME}`)
 		expect(row.slice(0, LINE_X).trim()).toBe('')
+	})
+
+	it('reads LANES FULL in place of the count once no new lane can start', () => {
+		const full = screen_at(0, { lanes_full: true })[LABEL_Y] ?? ''
+		const free = screen_at(0, { lanes_full: false })[LABEL_Y] ?? ''
+
+		expect(full.slice(LINE_X, NAME_X).trimEnd()).toBe('LANES FULL')
+		expect(free.slice(LINE_X, NAME_X).trimEnd()).toBe(LINE)
 	})
 
 	it('drops the line before the name, then the name', () => {
