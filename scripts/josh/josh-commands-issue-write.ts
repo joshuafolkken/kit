@@ -338,7 +338,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--over-cap'],
 					description:
-						'the run is blocked by this filing, or a user typed `new` (`kickoff` / `fullrun` / `halfrun` / `prrun new`, whose filing commands carry it); the WIP cap lets it through.',
+						'the run is blocked by this filing, a user typed `new` (`kickoff` / `fullrun` / `halfrun` / `prrun new`, whose filing commands carry it), or it is a reproduced d0 defect (`wip-cap.md`); the WIP cap lets it through.',
 				},
 				{
 					names: ['--no-auto-ok'],
