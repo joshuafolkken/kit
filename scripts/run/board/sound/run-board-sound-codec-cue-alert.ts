@@ -615,8 +615,8 @@ function alert_partials(pitch: number): Array<Line> {
 
 // The rough alert's lines (the user's ear, 2026-12-10: S3's grit unheard, masked under the lines; scratch
 // c48 `width.ts`): from ALERT_ROUGH_FROM Hz the clip's lines are smeared, 70-94 Hz wide at -20 dB
-// against the plain partials' 23-56 Hz, their peaks lower. Each partial there keeps ALERT_ROUGH_LINE of its
-// level and gains a skirt, ALERT_ROUGH_SKIRT (Hz off it and level re its own) on either side: lines
+// against the plain partials' 23-56 Hz, their peaks lower. Each partial there keeps ALERT_ROUGH.keep of its
+// level and gains a skirt, ALERT_ROUGH.skirt (Hz off it and level re its own) on either side: lines
 // one loop cycle apart (150 blocks at 44.1 kHz, 10.5 Hz), whose beats at 10-84 Hz roughen it.
 const ALERT_ROUGH_FROM = 2000
 const ALERT_ROUGH = {
