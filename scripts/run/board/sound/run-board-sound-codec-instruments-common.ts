@@ -1,6 +1,6 @@
 import type { Note } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
-import type { Line as MeasuredLine } from './run-board-sound-codec-measured'
+import type { Measured, Line as MeasuredLine } from './run-board-sound-codec-measured'
 import type { ChipNote } from './run-board-sound-codec-spu'
 import type { Spectrum } from './run-board-sound-flux-body'
 import type { Knot } from './run-board-sound-trace'
@@ -10,7 +10,7 @@ import type { Knot } from './run-board-sound-trace'
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- an instrument is its numbers */
 
-const { line_note } = run_board_sound_codec_console_map
+const { line_note, measured_notes } = run_board_sound_codec_console_map
 // The clip's value the fitted cues still read: the static's noise seed (uTocTDcE0PY).
 const HISS_SEED = 7
 type Line = readonly [multiple: number, level: number]
@@ -122,6 +122,20 @@ function lines_of(lines: ReadonlyArray<MeasuredLine>): Array<Note> {
 	return lines.map((line) => line_note(line))
 }
 
+// A measured line's looped sine sample, in blocks: one second at the SPU's 44.1 kHz (28 values a
+// block), so every whole-Hz pitch the clips' lines are read at makes whole cycles of the loop.
+const MEASURED_LOOP = 1575
+
+// A measured sound (`run-board-sound-codec-measured.ts`) on the SPU as the console map plays it
+// (`measured_notes`): each line a looped sine sample MEASURED_LOOP blocks long, its noise a one-shot
+// ADPCM grain sample.
+function measured_chips(measured: Measured): Array<ChipNote> {
+	return measured_notes(measured).map((note) => ({
+		note,
+		blocks: note.instrument.grain === undefined ? MEASURED_LOOP : 0,
+	}))
+}
+
 // A fitted noise group as a one-shot ADPCM grain sample: keyed on at `at` ms at its native `rate`, its
 // bands' shape on its envelope at `gain`.
 function one_shot_noise(
@@ -149,9 +163,30 @@ function one_shot_noise(
 	}
 }
 
+// A smeared line's skirt: lines `hz` off it on either side at `share` of its level.
+type Skirt = ReadonlyArray<readonly [hz: number, share: number]>
+
+// `line` (a multiple of `pitch` Hz and its level) smeared: it keeps `keep` of its level and gains
+// `skirt` on either side, lines whose beats against it roughen the tone (the alert's rough lines,
+// `run-board-sound-codec-cue-alert.ts`; the alert's whine, `run-board-sound-codec-cue-alert-whine.ts`).
+// Skirt lines on whole loop cycles keep a looped sample's loop whole.
+function skirted(
+	[multiple, level]: Line,
+	pitch: number,
+	smear: { keep: number; skirt: Skirt },
+): Array<Line> {
+	const sides = smear.skirt.flatMap(([off, share]): Array<Line> => [
+		[multiple - off / pitch, level * share],
+		[multiple + off / pitch, level * share],
+	])
+
+	return [[multiple, level * smear.keep], ...sides]
+}
+
 const run_board_sound_codec_instruments_common = {
 	HISS_SEED,
 	amplitude,
+	skirted,
 	HISS_ORDER,
 	hiss_note,
 	CONFIRM_PITCH,
@@ -163,6 +198,7 @@ const run_board_sound_codec_instruments_common = {
 	rip_imaged,
 	rip_coded,
 	lines_of,
+	measured_chips,
 	one_shot_noise,
 }
 

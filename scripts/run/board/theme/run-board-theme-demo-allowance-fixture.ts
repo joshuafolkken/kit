@@ -1,4 +1,7 @@
 import { expect } from 'vitest'
+import { run_board_theme_codec_context } from './codec/run-board-theme-codec-context'
+import { run_board_theme_codec_face_cells } from './codec/run-board-theme-codec-face-cells'
+import { run_board_theme_codec_field } from './codec/run-board-theme-codec-field'
 import { run_board_theme_flux_fixture } from './flux/run-board-theme-flux-fixture'
 import { run_board_theme_host_fixture } from './host/run-board-theme-host-fixture'
 import { run_board_theme_host_grid } from './host/run-board-theme-host-grid'
@@ -20,6 +23,7 @@ const { area_end, area_top, edge, level_spot } = HOST.layout
 const { code_points } = run_board_theme_host_grid
 const { WOPR } = run_board_theme_wopr_fixture
 const FLUX = run_board_theme_flux_fixture.CONTEXT
+const { BUST } = run_board_theme_codec_face_cells
 
 // §2: every work's level display ends at the rule's right end, the rule filling its left. The demo
 // left-aligned it in an 18-column spot, so the columns a level of up to this width moves across
@@ -77,18 +81,26 @@ function blank_cells(row: string, cells: ReadonlyArray<{ x: number }>): string {
 	return masked
 }
 
+function cells_blanked(text: string, cells: ReadonlyArray<{ y: number; x: number }>): string {
+	return rows_mapped(text, (row, y) =>
+		blank_cells(
+			row,
+			cells.filter((cell) => cell.y === y),
+		),
+	)
+}
+
 // The cells `cells` of the snaps of the events named in `events`.
 function cells_changed(events: string, cells: ReadonlyArray<{ y: number; x: number }>): SnapMask {
-	return (key, text) => {
-		if (!events.includes(event_of(key))) return text
+	return (key, text) => (events.includes(event_of(key)) ? cells_blanked(text, cells) : text)
+}
 
-		return rows_mapped(text, (row, y) =>
-			blank_cells(
-				row,
-				cells.filter((cell) => cell.y === y),
-			),
-		)
-	}
+// The cells `cells` of the snaps named in `keys`: frames of an event the user re-drew in part.
+function cells_named(
+	keys: ReadonlyArray<string>,
+	cells: ReadonlyArray<{ y: number; x: number }>,
+): SnapMask {
+	return (key, text) => (keys.includes(key) ? cells_blanked(text, cells) : text)
 }
 
 function masks_of(...masks: ReadonlyArray<SnapMask>): SnapMask {
@@ -114,6 +126,39 @@ const FLUX_READOUT_CELLS = FLUX_READOUT_ROWS.flatMap((y) =>
 		x: HOST.layout.px + index,
 	})),
 )
+// codec's small radar inside its frame, where the IDLE cardboard-box skit plays (the player ▣ under
+// the box, the guard walking in; the user's look, 2026-12-13). `run-board-theme-codec-box.test.ts`
+// and `run-board-theme-codec-radar.test.ts` hold what kit draws there.
+const CODEC_RADAR = run_board_theme_codec_context.codec_of(HOST.api).small_radar
+const FRAME_SIDES = 2
+const CODEC_RADAR_CELLS = Array.from({ length: CODEC_RADAR.h - FRAME_SIDES }, (_row, row) =>
+	Array.from({ length: CODEC_RADAR.w - FRAME_SIDES }, (_cell, index) => ({
+		y: CODEC_RADAR.y + 1 + row,
+		x: CODEC_RADAR.x + 1 + index,
+	})),
+).flat()
+// codec's two bust portraits at either end of the panel's rows (`run-board-theme-codec-talk.ts`,
+// `panel_faces`), each `BUST.columns` wide, from the area's second row to its last.
+const CODEC_PORTRAIT_XS = [HOST.layout.px, edge - BUST.columns]
+const CODEC_PORTRAIT_CELLS = Array.from({ length: area_end - area_top }, (_row, row) =>
+	CODEC_PORTRAIT_XS.flatMap((left) =>
+		Array.from({ length: BUST.columns }, (_cell, index) => ({
+			y: area_top + 1 + row,
+			x: left + index,
+		})),
+	),
+).flat()
+// The PROGRESS call snaps whose portraits differ from the demo's: opening from a strip, the
+// three-shape mouth.
+const CODEC_PORTRAIT_SNAPS = ['4p12', '4p30', '4p130']
+// The ROW item-pickup label on the free row over the boxes (`run-board-theme-codec-field.ts`,
+// `pickup_label`): the lane count at the left edge and the new lane's number over PICKED UP, from
+// the line's first column to the name's last. The demo left the row clear.
+const CODEC_PICKUP_CELLS = run_board_theme_codec_field.pickup_cells(
+	run_board_theme_codec_context.codec_of(HOST.api),
+)
+// The ROW snaps that show the label, before its name leaves.
+const CODEC_PICKUP_SNAPS = ['4r12', '4r30', '4r60']
 // The header rows under the first, where trace's NOTICE rain falls (the demo left them clear).
 const TRACE_HEADER_ROWS = [HEADER_FIRST, HEADER_BELOW]
 
@@ -195,8 +240,23 @@ const ALLOWANCES = {
 	flux: masks_of(cells_changed('ipr', FLUX_READOUT_CELLS), snaps_redrawn('nox')),
 	// codec: the NOTICE, OPENING and ENDING re-timed to the sounds rebuilt from the user's clips, and
 	// the PROGRESS call shutting to a line as it ends (4p150), each held by its own tests
-	// (`run-board-theme-codec-alert.test.ts`, `-opening.test.ts`, `-over.test.ts`, `-talk.test.ts`).
-	codec: masks_of(level_moved(LEVELS.codec), snaps_redrawn('nox'), snaps_named(['4p150'])),
+	// (`run-board-theme-codec-alert.test.ts`, `-opening.test.ts`, `-over.test.ts`, `-talk.test.ts`),
+	// and the IDLE box skit inside the small radar. The call's portraits opening from a strip in 0.2 s
+	// and the three-shape talking mouth, inside the two portrait boxes of the call snaps that show
+	// them (the user's look, 「C1 OK」 2026-12-14), held by `run-board-theme-codec-talk.test.ts`
+	// ("opens the portraits from a strip …", "talks in three mouth shapes …") and
+	// `run-board-theme-codec-face-fit.test.ts` ("draws only the strip's rows …", "draws each mouth
+	// shape apart"). The ROW item-pickup label, a "LANES X n" line and the new lane's number (the
+	// user's request 2026-12-13, Q7 and Q8 plan A: keep the PICKED UP box and add the label; approved on
+	// sight the same day, "everything up to here is OK"), held by `run-board-theme-codec-field.test.ts` ("shows the item-pickup label …").
+	codec: masks_of(
+		level_moved(LEVELS.codec),
+		snaps_redrawn('nox'),
+		snaps_named(['4p150']),
+		cells_changed('ipr', CODEC_RADAR_CELLS),
+		cells_named(CODEC_PORTRAIT_SNAPS, CODEC_PORTRAIT_CELLS),
+		cells_named(CODEC_PICKUP_SNAPS, CODEC_PICKUP_CELLS),
+	),
 	// The level's own text, which the opening's digit noise may half cover.
 	nixie: level_moved(/ATTRACTOR FIELD|WORLD LINE/u),
 	// The films' texts, reboot (opening) and shutdown (ending), each part held by its own tests

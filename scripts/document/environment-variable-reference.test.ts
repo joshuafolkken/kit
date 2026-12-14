@@ -7,12 +7,13 @@ import { read_document } from './ai-document-fixture'
 // ways: a new variable without a row fails, and so does a row for a variable nothing reads any more
 // (joshuafolkken/kit#2991). Every variable the code reads is named by one single-quoted string
 // literal — the `*_KEY = 'JOSH_…'` constant its reader passes to the environment — while a name in a
-// comment is backticked, so the literal is the read and nothing else is.
+// comment is backticked, so the literal is the read and nothing else is. A name opens with a letter
+// after `JOSH_`: a digits-only suffix (the codec sound cue `'JOSH_1'`) is not a variable name.
 const REFERENCE = 'docs/environment-variables.md'
 const SOURCE_ROOTS: ReadonlyArray<string> = ['scripts', 'tools', 'ports', 'env', 'eslint']
 const SOURCE_FILE = /\.(?:ts|js)$/u
 const TEST_SUFFIX = '.test.ts'
-const KEY_LITERAL = /'(JOSH_[A-Z0-9_]+)'/gu
+const KEY_LITERAL = /'(JOSH_[A-Z][A-Z0-9_]*)'/gu
 // A reference row opens with the variable's name in a code span.
 const REFERENCE_ROW = /^\| `(JOSH_[A-Z0-9_]+)`/gmu
 
@@ -57,6 +58,10 @@ describe('the environment variable reference', () => {
 		expect(key_literals("const KEY = 'JOSH_EXAMPLE' // see `JOSH_OTHER`")).toStrictEqual([
 			'JOSH_EXAMPLE',
 		])
+	})
+
+	it("does not collect 'JOSH_1', a name with a digits-only suffix", () => {
+		expect(key_literals("const CUE = 'JOSH_1'")).toStrictEqual([])
 	})
 
 	it('reads a row name and skips a name in prose', () => {

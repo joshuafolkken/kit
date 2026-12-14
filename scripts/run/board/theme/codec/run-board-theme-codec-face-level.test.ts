@@ -8,8 +8,8 @@ import { run_board_theme_codec_face_shapes } from './run-board-theme-codec-face-
 
 const { head_level, level_at, skin_level } = run_board_theme_codec_face_level
 const { BUST } = run_board_theme_codec_face_cells
-const { FACES, NONE } = run_board_theme_codec_face_shapes
-const SHUT = { is_open: false, is_blink: false }
+const { FACES, MOUTH_SHAPE, NONE } = run_board_theme_codec_face_shapes
+const SHUT = { mouth: MOUTH_SHAPE.closed, is_blink: false }
 const STEPS = [-1, -0.6, -0.2, 0.2, 0.6, 1]
 
 describe('run_board_theme_codec_face_level', () => {

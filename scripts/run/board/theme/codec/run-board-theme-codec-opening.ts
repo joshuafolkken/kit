@@ -13,15 +13,15 @@ import { run_board_theme_codec_context, type Codec } from './run-board-theme-cod
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 import { run_board_theme_codec_unit, type UnitLook } from './run-board-theme-codec-unit'
 
-// The codec theme's opening (joshuafolkken/kit#8917), ported from the confirmed theme demo: a codec
-// call comes in on an empty screen — CALL blinks, the frequency dials in and locks on 140.85, the
+// The codec theme's opening (joshuafolkken/kit#8917), ported from the confirmed theme demo: a credit
+// card fades in and out on an empty screen (`CARD`); then a codec call comes in on it — CALL blinks, the frequency dials in and locks on 140.85, the
 // stepped meter rises; PTT is pressed (a green flash, again as the call rings a second time) and the
 // voice jumps; the codec's frame opens
 // from the centre out to the screen's edges with the board dim behind it; the codec closes to a
 // line; then a radar sweep runs in from the radar's side and leaves the board at full brightness
 // behind it, and the frame goes out.
 
-const { BOLD, bg, dimmed, fg, pick, rect_frame, restyle } = run_board_theme_host_grid
+const { BOLD, bg, dimmed, fg, mixed, pick, put, rect_frame, restyle } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { eased } = run_board_theme_host_parts
 const { TICK_MS } = run_board_theme_host_state
@@ -31,6 +31,25 @@ const { codec_freq, talking_level } = run_board_theme_codec_call
 const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 	run_board_theme_codec_unit
 
+// The boot credit before the call: our own line in the place of Metal Gear Solid's director card
+// (fsmCn2A4D2s 18.3-22.0 s, read frame by frame; the publisher logo at 0 s is not taken). Plain
+// mixed-case letters, no bold, centred, a little above the middle (`row`, the line's middle as a share
+// of the frame's height); a light grey, measured on the held letters' cores, on near black (the
+// board's own blank here). A linear fade in, a hold and a linear fade out, each the frames' length
+// in ticks. `gap`, the black between the card and the call, is added, unconfirmed (the original holds
+// black longer before its next card).
+const CARD = {
+	text: 'A Joshua Folkken Studio',
+	fade_in: 13,
+	hold: 45,
+	fade_out: 17,
+	gap: 10,
+	row: 0.444,
+}
+const CARD_INK = { text: '210;208;214', black: '0;0;0' }
+const CALL_AT = CARD.fade_in + CARD.hold + CARD.fade_out + CARD.gap
+const CALL_MS = CALL_AT * TICK_MS
+
 // The opening keeps the tempo of the user's call scene (uTocTDcE0PY 10.48-15.75 s,
 // `run-board-sound-palettes-codec.ts`): the dial locks a digit group on each select, the last on the
 // confirm; PTT flashes as the calling rings, at `ptt` and again at `ring`, each ring the calling rung
@@ -38,8 +57,8 @@ const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 // `line`, eight ticks as it always has, over the static's end; the sweep starts on the codec's opening
 // whine as the static ends, as the clip has it. Each tick is the sound's start; `ring` is the tick the
 // call's second burst starts in, the ring (`run-board-sound-codec-cue-call.ts` → `RING_CHIP`) played from
-// `ptt`.
-const MG_OPEN = {
+// `ptt`. Each counts from the call's start; `MG_OPEN` places them after the card.
+const CALL_SCENE = {
 	ptt: 38,
 	ring: 60,
 	open: 97,
@@ -49,15 +68,31 @@ const MG_OPEN = {
 	fade: 152,
 	ticks: 164,
 }
-// The dial's selects and its confirm, in ms into the opening as the clip has them, each with the
-// frequency's dial age it reaches (`run-board-theme-codec-call.ts`), settled on the confirm.
-const MG_DIAL = {
+const MG_OPEN = {
+	call: CALL_AT,
+	ptt: CALL_AT + CALL_SCENE.ptt,
+	ring: CALL_AT + CALL_SCENE.ring,
+	open: CALL_AT + CALL_SCENE.open,
+	close: CALL_AT + CALL_SCENE.close,
+	line: CALL_AT + CALL_SCENE.line,
+	sweep: CALL_AT + CALL_SCENE.sweep,
+	fade: CALL_AT + CALL_SCENE.fade,
+	ticks: CALL_AT + CALL_SCENE.ticks,
+}
+// The dial's selects and its confirm, in ms after the call starts as the clip has them, each with the
+// frequency's dial age it reaches (`run-board-theme-codec-call.ts`), settled on the confirm;
+// `MG_DIAL` places them in ms into the opening, after the card.
+const CALL_DIAL = {
 	selects: [
 		{ at_ms: 760, age: 4 },
 		{ at_ms: 1030, age: 8 },
 		{ at_ms: 1230, age: 10 },
 	],
 	confirm: { at_ms: 1740, age: 14 },
+}
+const MG_DIAL = {
+	selects: CALL_DIAL.selects.map((step) => ({ ...step, at_ms: CALL_MS + step.at_ms })),
+	confirm: { ...CALL_DIAL.confirm, at_ms: CALL_MS + CALL_DIAL.confirm.at_ms },
 }
 const CALL = { blink: 8, lit: 4, rise: 3, full: 10 }
 const SWEEP = { tail: 2, w: 3 }
@@ -164,18 +199,20 @@ function dial_age(time: number): number {
 	return steps.findLast((step) => step.at_ms <= ms)?.age ?? 0
 }
 
+// The codec's look `time` ticks into the opening; its patterns count from the call's start.
 function mg_call_look(time: number): UnitLook {
 	const tick = Math.floor(time)
+	const call = tick - MG_OPEN.call
 
 	if (tick >= MG_OPEN.ptt) {
-		return { label: 'PTT', is_lit: true, level: talking_level(tick), freq: freq_at(0) }
+		return { label: 'PTT', is_lit: true, level: talking_level(call), freq: freq_at(0) }
 	}
 
 	return {
 		label: 'CALL',
-		is_lit: tick % CALL.blink < CALL.lit,
-		level: Math.min(CALL.full, Math.floor(tick / CALL.rise)),
-		freq: codec_freq({ index: 0, age: dial_age(time) }, tick),
+		is_lit: call % CALL.blink < CALL.lit,
+		level: Math.min(CALL.full, Math.floor(call / CALL.rise)),
+		freq: codec_freq({ index: 0, age: dial_age(time) }, call),
 	}
 }
 
@@ -205,7 +242,7 @@ function close_static(codec: Codec, grid: Grid, tick: number): void {
 	for (let y = mid - BURST.rows; y <= mid + BURST.rows; y++) {
 		const row = grid[y]
 
-		if (row) static_band(codec, row, y, tick)
+		if (row) static_band(codec, row, y, tick - MG_OPEN.call)
 	}
 }
 
@@ -221,8 +258,34 @@ function ptt_flash(grid: Grid, tick: number): void {
 	)
 }
 
-// The opening `time` ticks in: the motions run on between ticks, the patterns keep to the tick.
-function opening_draw(codec: Codec, grid: Grid, time: number): void {
+// The card's brightness `time` ticks in, 0 to 1: rising linearly, held, falling linearly.
+function card_share(time: number): number {
+	if (time < CARD.fade_in) return time / CARD.fade_in
+	const end = CARD.fade_in + CARD.hold + CARD.fade_out
+
+	return Math.max(0, Math.min(1, (end - time) / CARD.fade_out))
+}
+
+// The credit card on the empty screen, centred on its row.
+function mg_card(codec: Codec, grid: Grid, time: number): void {
+	const { w, h } = codec.layout
+	const at = { x: Math.floor((w - CARD.text.length) / HALF), y: Math.round(h * CARD.row) }
+	const share = card_share(time)
+
+	codec.api.blank_screen(grid)
+	if (share > 0) put(grid, at, CARD.text, fg(mixed(CARD_INK.black, CARD_INK.text, share)))
+}
+
+// Whether the card moves at `tick`: while it fades in or out.
+function is_card_moving(tick: number): boolean {
+	const out = CARD.fade_in + CARD.hold
+
+	return tick < CARD.fade_in || (tick >= out && tick < out + CARD.fade_out)
+}
+
+// The call `time` ticks into the opening: the motions run on between ticks, the patterns keep to the
+// tick.
+function call_draw(codec: Codec, grid: Grid, time: number): void {
 	const tick = Math.floor(time)
 
 	if (tick >= MG_OPEN.fade + SWEEP.tail) return
@@ -236,19 +299,29 @@ function opening_draw(codec: Codec, grid: Grid, time: number): void {
 	ptt_flash(grid, tick)
 }
 
+// The opening `time` ticks in: the card, then the call.
+function opening_draw(codec: Codec, grid: Grid, time: number): void {
+	if (Math.floor(time) < MG_OPEN.call) mg_card(codec, grid, time)
+	else call_draw(codec, grid, time)
+}
+
 // Whether the opening moves between ticks at `tick`: the dial, whose steps fall between ticks, the
 // frame opening, the codec closing, and the sweep while its line is on the screen.
-function is_opening_moving(codec: Codec, tick: number): boolean {
+function is_call_moving(codec: Codec, tick: number): boolean {
 	if (tick >= MG_OPEN.sweep) return tick < MG_OPEN.fade && sweep_x(codec, tick) + SWEEP.w > 0
 	if (tick * TICK_MS <= MG_DIAL.confirm.at_ms) return true
 
 	return tick >= MG_OPEN.open && tick < MG_OPEN.line - 1
 }
 
+function is_opening_moving(codec: Codec, tick: number): boolean {
+	return tick < MG_OPEN.call ? is_card_moving(tick) : is_call_moving(codec, tick)
+}
+
 function opening_of(codec: Codec): ThemePart {
 	return {
 		ticks: MG_OPEN.ticks,
-		note: 'a codec call: CALL blinks, 140.85 dials in, PTT — the frame opens on the board, the codec closes, a radar sweep brings the board up',
+		note: 'a credit card fades in and out, then a codec call: CALL blinks, 140.85 dials in, PTT — the frame opens on the board, the codec closes, a radar sweep brings the board up',
 		draw: (grid, tick, state) => {
 			opening_draw(codec, grid, tick + state.time - state.tick)
 		},

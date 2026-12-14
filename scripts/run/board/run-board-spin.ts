@@ -115,6 +115,7 @@ function view_of(turning: Turning, run: ThemeRun): LayoutView {
 		spots: turning.spots,
 		row_key: run_board_theme_events.row_key_of(run.events),
 		dated_clocks: turning.dated_clocks,
+		lanes_full: turning.lanes_full,
 	}
 }
 

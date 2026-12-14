@@ -5,10 +5,12 @@ import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { OTHER_CHANGE_LABEL } from '#scripts/issue/issue-labels'
 import { GATE_COMMAND } from '#scripts/josh/josh-command-types'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { propagate_git } from './propagate-git'
+import { propagate_git_failure } from './propagate-git-failure'
 import { propagate_run, type StepResult } from './propagate-run'
 import { propagate_steps } from './propagate-steps'
-import type { PropagateTarget } from './propagate-targets'
+import { propagate_targets, type PropagateTarget } from './propagate-targets'
 
 // The spawns are replaced, the module's own constants are not: `GH_REQUEST_TIMEOUT_MESSAGE` is
 // asserted below and a test-local copy of it would assert nothing (`CLAUDE.md` → "No clones").
@@ -23,6 +25,7 @@ const KIT = '@joshuafolkken/kit'
 const APP_KIT = '@joshuafolkken/app-kit'
 const VERSION = '1.111.0'
 const LATEST = 'latest'
+const LOCAL_TSX = 'node_modules/.bin/tsx'
 const PLAN_ORIGIN = 'Opened by `josh adopt` in this repository.'
 const TARGET: PropagateTarget = {
 	repo: 'joshuafolkken/app-kit',
@@ -40,6 +43,7 @@ const REFUSAL =
 beforeEach(() => {
 	mocked_api_sync.mockReturnValue(ISSUE_URL)
 	vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
+	vi.spyOn(propagate_targets, 'has_peer').mockReturnValue(false)
 })
 
 // What a refused write throws: `to_gh_error` puts gh's one-line stderr summary ahead of the JSON
@@ -254,7 +258,20 @@ describe('propagate_steps.upgrade_command', () => {
 	it('runs every step as an argument vector, never through sh -c', () => {
 		const executables = propagate_steps.upgrade_command(KIT, VERSION).map(([file]) => file)
 
-		expect(executables).toStrictEqual(['pnpm', 'node_modules/.bin/tsx'])
+		expect(executables).toStrictEqual(['pnpm', LOCAL_TSX])
+	})
+
+	it('raises the peer floor of a consumer that declares the toolkit as a peer', () => {
+		const reader = vi.spyOn(propagate_targets, 'has_peer').mockReturnValue(true)
+		const [install, peer] = propagate_steps.upgrade_command(APP_KIT, VERSION, TARGET.path)
+
+		expect(reader).toHaveBeenCalledWith(TARGET.path, APP_KIT)
+		expect(install).toStrictEqual(['pnpm', 'add', '-D', `${APP_KIT}@${VERSION}`])
+		expect(peer).toStrictEqual([
+			LOCAL_TSX,
+			expect.stringMatching(/scripts\/version\/peer-floor-raise\.ts$/u),
+			APP_KIT,
+		])
 	})
 })
 
@@ -291,6 +308,78 @@ describe('propagate_steps.create_step_runner — a pull-request step that could 
 
 	it('still names the step as failed', () => {
 		expect(run_pull_request_step().is_ok).toBe(false)
+	})
+})
+
+// A failed step whose tree is still clean wrote nothing, so the run must not report changes left
+// uncommitted there — `josh adopt`'s refused migration did exactly that.
+const PLAN_OF_KIT = {
+	releases: [{ package_name: KIT, version: VERSION, bin_name: 'josh' }],
+	origin: propagate_steps.PROPAGATE_ORIGIN,
+}
+
+function run_failing_verify(is_clean: boolean): StepResult {
+	vi.spyOn(propagate_git, 'is_clean').mockReturnValue(is_clean)
+	const runner = propagate_steps.create_step_runner(PLAN_OF_KIT)
+
+	return runner({ ...TARGET, path: MISSING_CHECKOUT }, propagate_run.STEP_VERIFY)
+}
+
+describe('propagate_steps.create_step_runner — what a failed step left behind', () => {
+	afterEach(() => {
+		vi.mocked(propagate_git.is_clean).mockRestore()
+	})
+
+	it('says nothing was left behind when the tree is clean', () => {
+		expect(run_failing_verify(true).leftover).toBe(propagate_git_failure.NOTHING_LEFT)
+	})
+
+	it('leaves the standing note to the run when the tree is dirty', () => {
+		const result = run_failing_verify(false)
+
+		expect(result.is_ok).toBe(false)
+		expect(result.leftover).toBeUndefined()
+	})
+})
+
+// The pull-request step reads its own leftover from the consumer (`propagate_git_failure.attribute`);
+// a clean tree there can still hold the branch `josh git` created, which the blanket note would drop.
+describe('propagate_steps.create_step_runner — a leftover the failed step measured itself', () => {
+	afterEach(() => {
+		vi.mocked(propagate_git.is_clean).mockRestore()
+		vi.mocked(propagate_git_failure.attribute).mockRestore()
+	})
+
+	it('keeps it when the tree is clean', () => {
+		const measured = 'left behind: the branch 42-upgrade'
+
+		// Dirty for the issue step, so it opens the issue the pull-request step needs; clean after.
+		vi.spyOn(propagate_git, 'is_clean').mockReturnValueOnce(false).mockReturnValue(true)
+		vi.spyOn(propagate_git_failure, 'attribute').mockImplementation((_path, result) => ({
+			...result,
+			leftover: measured,
+		}))
+
+		expect(run_pull_request_step().leftover).toBe(measured)
+	})
+})
+
+// A return to the default branch that failed leaves the checkout on the pull request branch, even
+// with a clean tree — "nothing was left behind" would contradict it.
+describe('propagate_steps.create_step_runner — a failed return to the default branch', () => {
+	afterEach(() => {
+		vi.mocked(propagate_git.is_clean).mockRestore()
+		vi.mocked(propagate_git.return_to_default_branch).mockRestore()
+	})
+
+	it('names the branch as what it left behind when the tree is clean', () => {
+		vi.spyOn(propagate_git, 'is_clean').mockReturnValue(true)
+		vi.spyOn(propagate_git, 'return_to_default_branch').mockReturnValue(false)
+		const runner = propagate_steps.create_step_runner(PLAN_OF_KIT)
+
+		const result = runner({ ...TARGET, path: MISSING_CHECKOUT }, propagate_run.STEP_RETURN)
+
+		expect(result.leftover).toBe(propagate_steps.RETURN_LEFTOVER)
 	})
 })
 

@@ -23,7 +23,8 @@ vi.mock('../sound/run-board-sound-store', async () => await import('./run-board-
 const book = run_board_sound_prepare_book
 const THEME = 'trace'
 const ROW = { kind: 'row', letters: 7, text: 'WORKING', key: '7' } as const
-// The bundle is built, then a theme's first showing rendered on a loaded machine.
+// The bundle is built, then run in a context of its own (seconds even to refuse a digest) and a
+// theme's first showing rendered, on a loaded machine.
 const WORKER_MS = 120_000
 const built = { code: '' }
 const OTHER_DIGEST = 'another digest'
@@ -107,21 +108,25 @@ describe('the worker bundle', () => {
 		expect(built.code).toContain(board_web_boundary.sources_digest())
 	})
 
-	it("refuses to run under a page's other digest", async () => {
-		const { port1, port2 } = new MessageChannel()
-		const answers: Array<unknown> = []
+	it(
+		"refuses to run under a page's other digest",
+		async () => {
+			const { port1, port2 } = new MessageChannel()
+			const answers: Array<unknown> = []
 
-		ran(port2)
-		port1.addEventListener('message', (event) => {
-			answers.push(event.data)
-		})
-		port1.start()
-		port1.postMessage({ digest: OTHER_DIGEST })
-		await vi.waitFor(() => {
-			expect(answers).toContainEqual({ mismatch: true })
-		})
-		port1.close()
-	})
+			ran(port2)
+			port1.addEventListener('message', (event) => {
+				answers.push(event.data)
+			})
+			port1.start()
+			port1.postMessage({ digest: OTHER_DIGEST })
+			await vi.waitFor(() => {
+				expect(answers).toContainEqual({ mismatch: true })
+			})
+			port1.close()
+		},
+		WORKER_MS,
+	)
 })
 
 // A worker scope the test reads: what it posted, and whether it closed.

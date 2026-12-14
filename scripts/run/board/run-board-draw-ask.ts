@@ -114,6 +114,7 @@ function view_of(state: DrawnView): DrawnView {
 		keyed,
 		alert_level,
 		dated_clocks,
+		lanes_full: state.lanes_full,
 		run_started_ms,
 		starting_ms,
 	}

@@ -56,8 +56,8 @@ interface StepResult {
 	// Set when the step succeeded *and* there is nothing left to do — an upgrade that changed no
 	// file, for instance. The sequence ends here as a skip rather than opening an empty pull request.
 	is_complete?: boolean
-	// What this failure actually left in the consumer, as the failing step measured it. Only the
-	// steps that can probe set it; for the rest the standing note below is what they always leave.
+	// What this failure actually left in the consumer, as the failing step measured it. The step
+	// runner sets it for any failure that left a clean tree; otherwise the standing note below stands.
 	leftover?: string
 }
 

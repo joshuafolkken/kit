@@ -1,4 +1,6 @@
 import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
+import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
+import { run_board_theme_codec_prelude } from '#scripts/run/board/theme/codec/run-board-theme-codec-prelude'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_codec_instruments, type SpuCue } from './run-board-sound-codec-instruments'
@@ -13,18 +15,21 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 // The codec board's palette: every sound rebuilt from the user's clips (`run-board-sound-codec-*.ts`),
 // each laid on the moment its picture draws, the times read from the theme's own time lines.
-// The OPENING, the user's call scene (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
+// The OPENING, the DROP as the card fades in, then the user's call scene
+// (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
 // flashes, the static as the frame opens and the codec closes to a line, and right after it the
 // codec's opening whine as the sweep brings the board up; no typed end.
-// A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s, on the
-// SPU) as ALERT flashes, then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
+// A NOTICE reproduces the alert scene, its own sounds only, SOUND 2's on every sound set: the
+// blackout's tone as the prelude's black comes in; the alert (DVmL_6XyVhE 1.04 s, on the SPU) as the
+// prelude's "!" turns pink (JjPpX1g1juo 76.23 s); its whine (JjPpX1g1juo 76.94 s) right after it, as
+// ALERT flashes; then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
-// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s). IDLE stays
-// silent.
+// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s), and the two
+// cries where the game's caller speaks (`over_cues`). IDLE stays silent.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
@@ -47,8 +52,11 @@ function spu(name: SpuCue, peak: number): Sound {
 	)
 }
 
-const { NOTICE_END, PEAK_TICKS, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
+const { NOTICE_END, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
+const { over_times_of } = run_board_theme_codec_over
+// The theme's NOTICE peak, its prelude before the ALERT counted in (`run-board-theme-codec-prelude.ts`).
+const { PEAK, STING_FROM, WHINE_FROM } = run_board_theme_codec_prelude
 
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
@@ -69,7 +77,7 @@ const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
-// SOUND 1's and SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large
+// The game over's whine, every sound set's: the dry chip through the SPU's reverb at the Studio Large
 // setting, at this depth and with this long a tail after the chip ends: the depth whose tail after the
 // whine meets the
 // game's where it plays it under a quiet stretch of its music (ZgMQYScXCRY, H-SoN3Xkbt4). The clean rip
@@ -87,18 +95,35 @@ const OVER_WHINE_PEAK = 0.14
 const OVER_REVERB_DEPTH = 0.16
 const OVER_REVERB_TAIL_MS = 1000
 const OVER_CALL_PEAK = 0.064
-// The call's and the shot's starts after the whine (77.06 and 78.58 s against 73.70 s).
+// The call's start after the whine (77.06 s against 73.70 s).
 const OVER_CALL_MS = 3360
-const OVER_BANG_MS = 4880
 // The NOTICE's countdown under the alert, at about half its peak, where the zoom it replaced sat.
 const COUNTDOWN_PEAK = 0.11
 // The countdown's beats a second apart, as the clip has them.
 const BEAT_MS = 1000
 // How long a NOTICE shows: to its peak, then its effect to one tick before its end
 // (`run-board-sound-score.ts` → `AFTER_PEAK_MS`).
-const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
+const NOTICE_MS = (PEAK + NOTICE_END - 1) * TICK_MS
+// SOUND 2's alert whine 8.5 dB under the alert as the clip has it (NnLBZFgFhZY), by each one's loudest
+// short window, its floor counted in.
+const ALERT_WHINE_PEAK = 0.079
+// The blackout at half the alert's peak, in the sound demo alone (the clip's own tail sits 27 dB under
+// its alert, too low to hear on a quiet board): the NOTICE's black holds the blackout's tone alone.
+const BLACKOUT_PEAK = 0.11
+// SOUND 2's blackout tone (the user, 2026-12-13: its "pō" as the black comes in, the one sound under the
+// name) 1.4 dB over the alert by each one's loudest short window, as its clip (EJoH7x13YZE) stands over
+// the mean of the alert's two gameplay uploads (JjPpX1g1juo 4.6 dB under the tone, NnLBZFgFhZY 1.8 dB
+// over it); the alert's loudest window sits 10.8 dB under its peak, the tone's 3 dB.
+const PO_PEAK = 0.11
+// The cry, every sound set's, 5 dB over the shot by each one's loudest short window, as the clip has it (4 to 6 dB
+// over the shot, 7.5 dB over the whine).
+const JOSH_PEAK = 0.27
 // The NOTICE's close, the radar clearing, at the parts' level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
+// The main menu's flutter under the parts' level and putting an item down at it, as the sign-off ending
+// played them before its removal (2026-12-10); the sound demo plays them, the OPENING the DROP.
+const QB3_PEAK = PART_PEAK * 0.8
+const DROP_PEAK = PART_PEAK
 
 // How long `sound` plays.
 function sound_ms(sound: Sound): number {
@@ -119,14 +144,16 @@ const RADAR_CLEAR_MS = 1040
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
-// right after the static.
+// right after the static. The DROP first, as the card fades in, on every sound set (the user,
+// 2026-12-13).
 function opening_cues(): Array<Cue> {
 	const select = spu('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
 
 	return [
-		{ at_ms: 0, sound: spu('CONFIRM_ON', CONFIRM_PEAK) },
+		{ at_ms: 0, sound: spu('DROP', DROP_PEAK) },
+		{ at_ms: MG_OPEN.call * TICK_MS, sound: spu('CONFIRM_ON', CONFIRM_PEAK) },
 		...selects,
 		{ at_ms: confirm.at_ms, sound: spu('CONFIRM', CONFIRM_PEAK) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: spu('CALL', CALL_PEAK) },
@@ -135,21 +162,13 @@ function opening_cues(): Array<Cue> {
 	]
 }
 
-// The game over's whine of sound variant `variant` (the user's slot plan, 2026-12-12): SOUND 2 the dry
-// whine, the approved chip with its lines' beat brought down to its clean rip's and its fall on two
-// voices a little apart, as the rip's loop repeats (OVER_WHINE_DRY); SOUND 3, and SOUND 1 too (set into
-// it on the user's order, 2026-12-12), that dry whine through the SPU's reverb
-// (`run-board-sound-codec-spu-reverb.ts`), in one layer at the whine's peak, the reverb giving the room
-// the game plays it in, during the whine and after it.
-function over_whine(variant: string): Sound {
-	const dry = spu('OVER_WHINE_DRY', OVER_WHINE_PEAK)
-
-	if (variant === SECOND_VARIANT) return dry
-
+// `dry` through the SPU's reverb in the game over's room (`run-board-sound-codec-spu-reverb.ts`), in
+// one layer at `peak`.
+function in_room(dry: Sound, peak: number): Sound {
 	const { STUDIO_LARGE, with_reverb } = run_board_sound_codec_spu_reverb
 
 	return {
-		peak: OVER_WHINE_PEAK,
+		peak,
 		layers: [
 			[
 				{
@@ -166,28 +185,59 @@ function over_whine(variant: string): Sound {
 	}
 }
 
-// The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine (of sound variant
-// `variant`) as the flare comes in, the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s).
-// Their levels keep the scene's, each measured above the music just before it: the whine 4.0 dB and the
-// call 10.8 dB under the shot.
+// The game over's whine, every sound set's (the user, 2026-12-13): the approved chip with its lines'
+// beat brought down to its clean rip's and its fall on two voices a little apart, as the rip's loop
+// repeats (OVER_WHINE_DRY), through the SPU's reverb (`run-board-sound-codec-spu-reverb.ts`), in one
+// layer at the whine's peak, the reverb giving the room the game plays it in, during the whine and
+// after it.
+function over_whine(): Sound {
+	return in_room(spu('OVER_WHINE_DRY', OVER_WHINE_PEAK), OVER_WHINE_PEAK)
+}
+
+// The cry `name` on the SPU, in the game over's room as the whine's, the clip's ringing tail after the
+// voice.
+function josh_cry(name: SpuCue): Sound {
+	return in_room(spu(name, JOSH_PEAK), JOSH_PEAK)
+}
+
+// The game over's two cries, every sound set's (the user, 2026-12-13): the short urgent first (JOSH_1)
+// and the long held second (JOSH_2), each from the whine where the original's caller speaks, its voice's
+// onset on the caller's first and second words (bagPyvhg21c, one take: the whine at 144.99 s, the first
+// word at 148.74 s, the second at 150.19 s), less the cry's /dʒ/ before its voice
+// (`run-board-sound-codec-cue-josh.ts` → `ONSET.voice`); JOSH_2 a little sooner than its word, so the
+// long cry is heard whole and the shot lands as it trails off (the user, 2026-12-13). JOSH_2 where
+// the variant's ENDING puts it.
+const OVER_JOSH_1_MS = 3690
+
+// The ENDING, the game over (l-IY1zkMbXM), of sound variant `variant`: the whine as the flare comes in
+// (73.70 s), the call coming in as CALLBACK lights (77.06 s), the shot, and the two cries around it,
+// each where the original's caller speaks (`OVER_JOSH_1_MS`); the shot and JOSH_2 where the variant's
+// ENDING puts them (`run-board-theme-codec-over.ts` → `OVER_SLOTS`, its picture's single source: on
+// SOUND 1 and 3 the shot on CALLBACK's flash, as pressing CONTINUE fires it, the user, 2026-12-13).
+// Their levels keep the scene's, each measured above the music just before it: the whine 4.0 dB and
+// the call 10.8 dB under the shot.
 function over_cues(variant: string): Array<Cue> {
+	const { shot_ms, josh_2_ms } = over_times_of(variant)
+
 	return [
-		{ at_ms: 0, sound: over_whine(variant) },
+		{ at_ms: 0, sound: over_whine() },
 		{ at_ms: OVER_CALL_MS, sound: spu('CALL', OVER_CALL_PEAK) },
-		{ at_ms: OVER_BANG_MS, sound: spu('BANG', OVER_BANG_PEAK) },
+		{ at_ms: shot_ms, sound: spu('BANG', OVER_BANG_PEAK) },
+		{ at_ms: OVER_JOSH_1_MS, sound: josh_cry('JOSH_1') },
+		{ at_ms: josh_2_ms, sound: josh_cry('JOSH_2') },
 	]
 }
 
 // The countdown's beats over the NOTICE, a second apart as the clip has them and on the trace bars'
 // second (`run-board-theme-host-flash.ts` → `trace_on`: the bars light from one tick before the peak,
-// a bar every TRACE_EVERY ticks, each lit for half of that): from the first beat after the alert, one
-// as each bar lights and one as it goes out, to the last bar's. Every beat plays whole, its own cut
-// short of the next.
-function countdown_cues(alert: Sound): Array<Cue> {
-	const first_bar_ms = (PEAK_TICKS - 1) * TICK_MS
+// a bar every TRACE_EVERY ticks, each lit for half of that): from the first beat after the alert's
+// sounds end (`after_ms`), one as each bar lights and one as it goes out, to the last bar's. Every
+// beat plays whole, its own cut short of the next.
+function countdown_cues(after_ms: number): Array<Cue> {
+	const first_bar_ms = (PEAK - 1) * TICK_MS
 	const last_bar_ms =
 		first_bar_ms + (Math.ceil(TRACE_END / TRACE_EVERY) - 1) * TRACE_EVERY * TICK_MS
-	const first_ms = first_bar_ms - Math.floor((first_bar_ms - sound_ms(alert)) / BEAT_MS) * BEAT_MS
+	const first_ms = first_bar_ms - Math.floor((first_bar_ms - after_ms) / BEAT_MS) * BEAT_MS
 	const beats = (last_bar_ms - first_ms) / BEAT_MS + 1
 	const beat = spu('COUNTDOWN', COUNTDOWN_PEAK)
 
@@ -197,22 +247,44 @@ function countdown_cues(alert: Sound): Array<Cue> {
 	}))
 }
 
-// The NOTICE's bed and close: the countdown from the alert's end to the last trace bar, then the radar
-// clearing, ending as the NOTICE ends, after the last beat has died away.
-function notice_cues(alert: Sound): Array<Cue> {
-	const close_ms = NOTICE_MS - RADAR_CLEAR_MS
-	const close = spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)
-
-	return [...countdown_cues(alert), { at_ms: close_ms, sound: close }]
+// The blackout's tone as the black comes in, the alert's sting as the small name goes and the big pink
+// "!" shows, and the alert's whine right after the sting, as the ALERT starts, on the theme's moments
+// (`run-board-theme-codec-prelude.ts` → `STING_FROM`, `WHINE_FROM`); every sound set SOUND 2's (the
+// user, 2026-12-13).
+function alert_cues(): Array<Cue> {
+	return [
+		{ at_ms: 0, sound: spu('PO', PO_PEAK) },
+		{ at_ms: STING_FROM * TICK_MS, sound: spu('ALERT', NOTICE_PEAK) },
+		{ at_ms: WHINE_FROM * TICK_MS, sound: spu('ALERT_WHINE', ALERT_WHINE_PEAK) },
+	]
 }
 
-// The NOTICE: the alert as ALERT flashes, on the SPU, then the countdown beating on; nothing of its
-// own on the blinks or the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather
-// than being cut by it.
-function notice_of(): Palette['notice'] {
-	const call = spu('ALERT', NOTICE_PEAK)
+// The NOTICE's cues: the alert's (`alert_cues`), the countdown from their end to the last trace bar,
+// then the radar clearing, ending as the NOTICE ends, after the last beat has died away.
+function notice_cues(): Array<Cue> {
+	const alerts = alert_cues()
+	const after_ms = Math.max(...alerts.map(({ at_ms, sound }) => at_ms + sound_ms(sound)))
+	const close = spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)
 
-	return { call, bed: QUIET, peak: SILENT, close: SILENT, cues: notice_cues(call) }
+	return [
+		...alerts,
+		...countdown_cues(after_ms),
+		{ at_ms: NOTICE_MS - RADAR_CLEAR_MS, sound: close },
+	]
+}
+
+// The NOTICE, every sound set's, on the theme's peak: the blackout's tone, the alert as the "!" turns
+// pink and its whine, on the SPU, then the countdown beating on; nothing of its own on the blinks or
+// the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather than being cut by it.
+function notice_of(): Palette['notice'] {
+	return {
+		peak_ticks: PEAK,
+		call: SILENT,
+		bed: QUIET,
+		peak: SILENT,
+		close: SILENT,
+		cues: notice_cues(),
+	}
 }
 
 // The MSX's TRILL at the ROW's level, on the PSG (`run-board-sound-codec-psg.ts` → `TRILL_CHIP`).
@@ -232,7 +304,7 @@ function row_of(): Palette['row'] {
 
 // The codec palette named `name`: the PROGRESS's end the codec closing with its top (`CLOSE_TOP`); the
 // board appearing on the codec's whine, an OPENING cue at the sweep rather than a last sound ending
-// with the OPENING; the ENDING silent after its cues, its whine of sound variant `variant`.
+// with the OPENING; the ENDING sound variant `variant`'s, silent after its cues.
 function codec_palette(name: string, variant: string): Palette {
 	return {
 		name,
@@ -249,15 +321,14 @@ function codec_palette(name: string, variant: string): Palette {
 }
 
 // The sound demo's sounds (`run-board-theme-sound-demo.ts`) of the parts' cues, each at the level its
-// first cue plays it: the OPENING's, the ENDING's (its whine of sound variant `variant`), the call's
-// ring named CALL as the user names it.
-function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
+// first cue plays it: the OPENING's, the ENDING's, the call's ring named CALL as the user names it.
+function part_sounds(): Array<readonly [string, () => Sound]> {
 	return [
 		['HISS', () => spu('HISS', HISS_PEAK)],
 		['BANG', () => spu('BANG', OVER_BANG_PEAK)],
 		['SELECT', () => spu('SELECT', CALL_PEAK)],
 		['WHINE', () => spu('WHINE', WHINE_PEAK)],
-		['OVER_WHINE', () => over_whine(variant)],
+		['OVER_WHINE', () => over_whine()],
 		['CALL', () => spu('CALL', CALL_PEAK)],
 		['CONFIRM_ON', () => spu('CONFIRM_ON', CONFIRM_PEAK)],
 		['CONFIRM', () => spu('CONFIRM', CONFIRM_PEAK)],
@@ -265,9 +336,15 @@ function part_sounds(variant: string): Array<readonly [string, () => Sound]> {
 }
 
 // The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
-// NOTICE's call named ALERT as the user names it, the typing's tick of sound variant `variant`.
+// NOTICE's alert named ALERT as the user names it, the typing's tick, SOUND 1's "Josh!" and the game
+// over's two cries and the blackout, every sound set's; the main menu's flutter, no event's, and
+// putting an item down, the OPENING's first (the user, 2026-12-13); the tick of sound variant `variant`.
 function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	return [
+		['BLACKOUT', () => spu('BLACKOUT', BLACKOUT_PEAK)],
+		['ALERT_WHINE', () => spu('ALERT_WHINE', ALERT_WHINE_PEAK)],
+		['JOSH', () => josh_cry('JOSH')],
+		['PO', () => spu('PO', PO_PEAK)],
 		['RADAR_CLEAR', () => spu('RADAR_CLEAR', NOTICE_CLOSE_PEAK)],
 		['ALERT', () => spu('ALERT', NOTICE_PEAK)],
 		['TICK', () => run_board_sound_codec.tick_sound(variant)],
@@ -275,6 +352,10 @@ function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 		['TRILL', () => trill()],
 		['QB5', () => spu('QB5', ROW_PEAK)],
 		['CLOSE_TOP', () => spu('CLOSE_TOP', PROGRESS_PEAK)],
+		['QB3', () => spu('QB3', QB3_PEAK)],
+		['DROP', () => spu('DROP', DROP_PEAK)],
+		['JOSH_1', () => josh_cry('JOSH_1')],
+		['JOSH_2', () => josh_cry('JOSH_2')],
 	]
 }
 
@@ -282,7 +363,7 @@ const { SOUND_ORDER } = run_board_sound_codec_order
 
 // The sounds of sound variant `variant`'s palette.
 function sounds_of(variant: string): ReadonlyMap<string, () => Sound> {
-	const sounds = new Map([...part_sounds(variant), ...event_sounds(variant)])
+	const sounds = new Map([...part_sounds(), ...event_sounds(variant)])
 
 	return new Map(SOUND_ORDER.map((name) => [name, sounds.get(name) ?? (() => SILENT)]))
 }
@@ -294,8 +375,7 @@ function demo_palette(name: string, variant: string): Palette {
 
 const CODEC = demo_palette('codec', FIRST_VARIANT)
 
-// The candidates, its tracks WAVs of their own by its name: every cue as SOUND 1 plays it, the game
-// over's whine its dry chip (OVER_WHINE_DRY).
+// The candidates, its tracks WAVs of their own by its name: every cue as SOUND 1 plays it.
 const CANDIDATE = demo_palette('codec-2', SECOND_VARIANT)
 
 // The experiments, its own tick; every other cue as SOUND 1 plays it.

@@ -383,20 +383,24 @@ function sound_wav(palette: Palette, name: string): string | undefined {
 	return track_wav(`${palette.name}-sound`, name, () => laid([placed(sound(), 0)], 0))
 }
 
-// A theme's score: its ROW's, PROGRESS's and parts' tracks the palette of the sound variant in force
-// where `variants` has it (`run-board-sound-codec-variant.ts`), each a WAV of its own by that palette's
-// name, else `palette`'s. Its NOTICE, the board appearing and the primed samples stay `palette`'s: they
-// are made ready with the theme's first showing (`run-board-sound-prepare.ts` → `first_showing`),
-// before any variant is stepped to, and a NOTICE never waits for its sound.
-function score_of(palette: Palette, variants: Readonly<Record<string, Palette>> = {}): Score {
-	const { name } = palette
+// A NOTICE's WAV, by its palette's name.
+function notice_wav(palette: Palette): string | undefined {
+	return track_wav(`${palette.name}-notice`, '', () => notice_track(palette))
+}
 
+// A theme's score: its NOTICE's, ROW's, PROGRESS's and parts' tracks the palette of the sound variant
+// in force where `variants` has it (`run-board-sound-codec-variant.ts`), each a WAV of its own by that
+// palette's name, else `palette`'s. The NOTICE is made ready with the showing it plays in
+// (`run-board-sound-prepare.ts` → `first_showing`), each variant a showing of its own
+// (`run-board-sound-showing.ts` → `showing_key`), so a NOTICE never waits for its sound. The board
+// appearing and the primed samples stay `palette`'s.
+function score_of(palette: Palette, variants: Readonly<Record<string, Palette>> = {}): Score {
 	function picked(): Palette {
 		return variants[run_board_sound_codec_variant.variant()] ?? palette
 	}
 
 	return {
-		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
+		notice: () => notice_wav(picked()),
 		row: (letters, text = '') => row_wav(picked(), letters, text),
 		progress: (letters) => progress_wav(picked(), letters),
 		key: (kind, letters, text) => key_of(picked(), kind, letters, text),

@@ -98,7 +98,8 @@ step that now prevents it. A new failure → add an entry here and fix that step
 - The first `josh release` fails "Could not find the commit that last changed the version within the
   last 30 commits that touched package.json." → the version came with the root commit, which has no
   parent to compare with → update kit; its release takes the root as the base when the log ends
-  early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`.
+  early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`. The fix ships in kit
+  ≥ 1.4027.0; an add-on on an older kit updates first (`josh adopt`).
 - After a CI-only merge, the first `josh release` planned 0.2.0 and went through → `pending` counts
   every merge since the version base, `ignore-for-release` included (the label only keeps a PR out
   of the notes) → intended: on a fresh add-on repository the first release plans the next minor;

@@ -3,13 +3,14 @@ import { run_board_draw_ask, type DrawSink } from './run-board-draw-ask'
 import type { SectionKey } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import type { HitMap } from './run-board-hit'
+import { run_board_tick } from './tick/run-board-tick'
 import { run_board_tick_draw, type DrawPorts } from './tick/run-board-tick-draw'
 
 // joshuafolkken/kit#9216: what a board's draw ports read crosses to the worker as data, and the ports
 // the worker builds from it read the same again, writing the base and the click spans into the answer;
 // they sound no cue, which the board sounds itself.
 
-const { is_ask, is_reply, key_of, rebuilt, setting_of } = run_board_draw_ask
+const { is_ask, is_reply, key_of, rebuilt, setting_of, view_of } = run_board_draw_ask
 const HITS: HitMap = { hits: [], columns: 1 }
 const FOLDED: ReadonlySet<SectionKey> = new Set(['lanes'])
 const DEMO = { value: 'wopr' as const, effect: 'q IDLE' }
@@ -106,6 +107,15 @@ describe('run_board_draw_ask.key_of', () => {
 		const resized = { ...PORTS, size: () => ({ rows: 50, columns: 159 }) }
 
 		expect(key_of(setting_of(resized))).not.toBe(key_of(setting_of(PORTS)))
+	})
+})
+
+// The codec ROW pickup reads `lanes_full` on the worker, so the view a state keeps carries it.
+describe('run_board_draw_ask.view_of', () => {
+	it('keeps whether the lanes are full', () => {
+		const full = { ...run_board_tick.FRESH_STATE, lanes_full: true }
+
+		expect(view_of(full).lanes_full).toBe(true)
 	})
 })
 
