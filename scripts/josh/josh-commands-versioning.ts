@@ -34,7 +34,7 @@ const VERSIONING_COMMANDS: Record<string, CommandEntry> = {
 	// `pnpm josh <command>` rather than a path resolved up front, so each resolves kit from the tree
 	// that install left — the install may prune the store the running kit and its tsx came from.
 	'version:gh-packages': {
-		script: 'scripts/gh/fix-gh-packages.ts',
+		script: 'scripts/gh/fix-gh-packages-cli.ts',
 		description:
 			'Rewrite GitHub Packages tarball URLs in pnpm-lock.yaml for the scopes .npmrc routes there',
 		category: 'Versioning',

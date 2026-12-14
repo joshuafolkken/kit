@@ -125,9 +125,11 @@ async function main(): Promise<void> {
 	}
 }
 
+// A consumer's `prepare` runs this file by its `node_modules` path, a pnpm symlink, so the guard
+// compares real paths. `version:gh-packages` routes through `fix-gh-packages-cli.ts` instead.
 const [, argv1] = process.argv
 if (argv1 !== undefined && realpathSync(argv1) === fileURLToPath(import.meta.url)) await main()
 
-const fix_gh_packages = { collect_fixes }
+const fix_gh_packages = { collect_fixes, main }
 
 export { fix_gh_packages }
