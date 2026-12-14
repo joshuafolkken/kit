@@ -1,0 +1,9 @@
+{
+	"reason": "new release-wait lint, its test and a template rule: small intended growth",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 18,
+		"rules.lines": 4,
+		"ai_cost.on_demand_bytes": 425
+	}
+}
