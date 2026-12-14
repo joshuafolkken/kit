@@ -1,0 +1,8 @@
+{
+	"reason": "Post-merge cleanup of merged wip branches and producer trees, plus the adopt-branch no-op when another lane already merged the commit into main and its cleanup deleted the branch",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 111,
+		"ai_cost.on_demand_bytes": 312
+	}
+}

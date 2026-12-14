@@ -120,7 +120,34 @@ async function read_facts(registration: Registration, context: Context): Promise
 	return { ...base, is_dirty: is_tree_dirty, is_in_main: is_head_in_main, wip_branches: wip }
 }
 
-async function read_entries(): Promise<Array<Entry>> {
+function lines_of(output: string): Array<string> {
+	return output.split(LINE_SEPARATOR).filter((line) => line !== '')
+}
+
+// The commits the merge of `tip` brought into `target`: those `tip` holds and the target commit that
+// merge left from does not. That merge is the oldest commit on target's first-parent chain holding
+// `tip`, so a later merge does not move it. A tree parked on any earlier target commit, or on a branch
+// merged before, is outside; a `tip` target lacks, or took in by fast-forward, brings in none.
+async function merged_commits(tip: string, target: string): Promise<Set<string>> {
+	const chain = ['rev-list', '--first-parent', '--ancestry-path', '--reverse', `${tip}..${target}`]
+	const [merge] = lines_of(await git_spawn.read(chain))
+
+	if (merge === undefined) return new Set()
+
+	return new Set(lines_of(await git_spawn.read(['rev-list', tip, `^${merge}^1`])))
+}
+
+// The registrations whose HEAD is in `scope`; `undefined` keeps them all.
+function within(
+	registrations: ReadonlyArray<Registration>,
+	scope: ReadonlySet<string> | undefined,
+): Array<Registration> {
+	if (scope === undefined) return [...registrations]
+
+	return registrations.filter((entry) => entry.head !== undefined && scope.has(entry.head))
+}
+
+async function read_entries(scope: ReadonlySet<string> | undefined): Promise<Array<Entry>> {
 	const [porcelain, root, default_branch] = await Promise.all([
 		git_worktree.worktree_list(),
 		agent_root(),
@@ -128,7 +155,7 @@ async function read_entries(): Promise<Array<Entry>> {
 	])
 	const context = { root, default_branch, cwd: realpathSync(process.cwd()) }
 	const facts = await bounded_pool.bounded_map(
-		tree_sweep.parse(porcelain),
+		within(tree_sweep.parse(porcelain), scope),
 		READ_CONCURRENCY,
 		async (entry) => await read_facts(entry, context),
 	)
@@ -199,8 +226,8 @@ function report(entries: ReadonlyArray<Entry>, is_applied: boolean): void {
 	console.info([tree_sweep.summary(verdicts, outside, is_applied), ...rows].join(LINE_SEPARATOR))
 }
 
-async function sweep(is_applied: boolean): Promise<number> {
-	const entries = await read_entries()
+async function sweep(is_applied: boolean, scope?: ReadonlySet<string>): Promise<number> {
+	const entries = await read_entries(scope)
 	const actionable = entries.filter((entry) => entry.verdict.action !== 'keep')
 	const failures = is_applied ? await apply_all(actionable) : 0
 
@@ -219,11 +246,17 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return FAILURE_EXIT_CODE
 }
 
+// `--apply` over only the trees whose HEAD is a commit the merge of `tip` brought into `target` — the
+// producer trees of one merged branch. A tree on main or on any other branch is never a candidate.
+async function apply_merged(tip: string, target: string): Promise<number> {
+	return await sweep(true, await merged_commits(tip, target))
+}
+
 async function main(argv: ReadonlyArray<string>): Promise<void> {
 	process.exitCode = await run(argv)
 }
 
-const tree_sweep_cli = { run }
+const tree_sweep_cli = { apply_merged, run }
 
 if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
