@@ -21,6 +21,7 @@ import {
 } from './version-chain-fixture'
 import type { UpstreamHookContext } from './version-command-config'
 import { version_commands } from './version-commands'
+import { version_targets } from './version-targets'
 
 vi.mock('execa', () => ({ execaSync: vi.fn() }))
 vi.mock('#scripts/registry-migration/npm-acquisition', () => ({
@@ -37,6 +38,7 @@ vi.mock('./version-targets', () => ({
 const { arrange_chain_versions, config_with_context_hooks, fake_sync_result } =
 	version_chain_fixture
 const MIGRATION = path.join(PACKAGE_DIR, 'dist/registry-migrate.mjs')
+const MAIN_STALE = '1.9.0'
 
 describe('version_commands.run_check threads the fetched latest without re-fetching', () => {
 	it('feeds read_snapshot latest into the hook and fetches latest only once per package', () => {
@@ -102,6 +104,27 @@ describe('version_commands.run_upgrade with upstreams', () => {
 
 		expect(version_commands.run_upgrade(CHAINED_CONFIG)).toBe(0)
 		expect(mocked_execa_sync).not.toHaveBeenCalled()
+	})
+})
+
+describe('version_commands.run_upgrade install order', () => {
+	it('upgrades kit before any josh step runs when the primary and kit are both stale', () => {
+		arrange_chain_versions(UPSTREAM_STALE)
+		vi.mocked(version_targets.read_project_version).mockImplementation((_cwd, package_name) =>
+			package_name === UPSTREAM_PACKAGE ? UPSTREAM_STALE : MAIN_STALE,
+		)
+		mocked_execa_sync.mockReturnValue(fake_sync_result(0))
+
+		expect(version_commands.run_upgrade(CHAINED_CONFIG)).toBe(0)
+		const calls = mocked_execa_sync.mock.calls.map(([file, argv]) =>
+			[file, ...(argv ?? [])].join(' '),
+		)
+		const kit_install = calls.indexOf(UPSTREAM_UPGRADE_COMMAND)
+		const first_josh = calls.indexOf('pnpm josh version:gh-packages')
+
+		expect(kit_install).toBeGreaterThanOrEqual(0)
+		expect(kit_install).toBeLessThan(first_josh)
+		expect(calls).toContain(`pnpm add -D ${MAIN_PACKAGE}@${MAIN_LATEST}`)
 	})
 })
 

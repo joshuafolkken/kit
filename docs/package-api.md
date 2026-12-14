@@ -87,7 +87,10 @@ pin-only via `is_global_upgrade_command_pinned: true` on the upstream descriptor
 command as a no-op once every version it pins is already installed. Leave the flag unset for a command
 that forces a fresh resolve (e.g. `pnpm remove -g <pkg> && pnpm add -g <pkg>@<latest>`) — such a
 command changes the resolved graph even when its pin matches what is installed, and must never be
-suppressed. Identical upgrade commands returned by several upstreams are emitted once, and after
+suppressed. The `Run:` hints and `version --upgrade` take the same order, base-first (the upstreams
+farthest-first, so kit first, then the main package), because the `pnpm josh` steps after an install
+resolve the project's kit; the report sections stay main package first. Identical upgrade commands
+returned by several upstreams are emitted once, and after
 `version --upgrade` runs, each stale effective install is re-read so an upgrade that advanced but still
 trails `latest` (a minimum-release-age hold, say) is reported as an advance rather than silence.
 

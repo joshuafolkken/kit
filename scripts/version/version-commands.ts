@@ -301,14 +301,12 @@ function report_effective_outcomes(
 
 // The `version:upgrade` command for any configured package: upgrade whichever of global/project
 // are stale, plus any stale upstream project dependencies (each respecting the fix-gh-packages
-// lockfile repair). Returns the process exit code.
+// lockfile repair). Installs run base-first (kit → app-kit → primary): later `pnpm josh` steps
+// resolve the project's kit, so kit goes first. Returns the process exit code.
 function run_upgrade(config: VersionCommandConfig): number {
 	const snapshot = read_snapshot(config)
 	const reports = read_upstream_reports(config, snapshot)
-	const commands = version_check_logic.unique_upgrade_commands([
-		...version_check_logic.build_dual_upgrade_commands(snapshot, config),
-		...version_check_logic.build_upstream_upgrade_commands(reports),
-	])
+	const commands = version_check_logic.build_all_upgrade_commands(snapshot, config, reports)
 
 	if (commands.length === 0) {
 		console.info(build_idle_message(reports))

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { version_check_logic, type VersionSnapshot } from './version-check-logic'
+import {
+	version_check_logic,
+	type UpstreamReport,
+	type VersionSnapshot,
+} from './version-check-logic'
 import { create_version_command_config } from './version-command-config'
 
 const LATEST_VERSION = '0.6.0'
 const PACKAGE_NAME = '@joshuafolkken/kit'
+const GAME_KIT_PACKAGE = '@joshuafolkken/game-kit'
 const KIT_ENDPOINT = '/users/joshuafolkken/packages/npm/kit/versions?per_page=1'
 const PINNED_LATEST = `${PACKAGE_NAME}@${LATEST_VERSION}`
 const ADD_LOCAL = 'pnpm add -D'
@@ -77,7 +82,7 @@ describe('version_check_logic.build_upgrade_shell_command', () => {
 })
 
 describe('version_check_logic parameterization by package name', () => {
-	const OTHER_PACKAGE = '@joshuafolkken/game-kit'
+	const OTHER_PACKAGE = GAME_KIT_PACKAGE
 	const OTHER_CONFIG = create_version_command_config({
 		package_name: OTHER_PACKAGE,
 		versions_endpoint: '/users/joshuafolkken/packages/npm/game-kit/versions?per_page=1',
@@ -300,5 +305,35 @@ describe('version_check_logic.build_dual_upgrade_commands', () => {
 
 		expect(result).toHaveLength(1)
 		expect(result[0]?.text).toContain(ADD_LOCAL)
+	})
+})
+
+const APP_KIT_PACKAGE = '@joshuafolkken/app-kit'
+const GAME_KIT_CONFIG = create_version_command_config({ package_name: GAME_KIT_PACKAGE })
+const APP_KIT_CONFIG = create_version_command_config({ package_name: APP_KIT_PACKAGE })
+
+function stale_upstream(config: typeof KIT_CONFIG): UpstreamReport {
+	return { config, project_version: PROJECT, latest: LATEST_VERSION }
+}
+
+describe('version_check_logic.format_dual_version_output hint order', () => {
+	it('lists sections primary → nearest-first but Run hints base-first', () => {
+		const result = version_check_logic.format_dual_version_output(
+			snapshot(LATEST_VERSION, PROJECT, LATEST_VERSION),
+			GAME_KIT_CONFIG,
+			{},
+			[stale_upstream(APP_KIT_CONFIG), stale_upstream(KIT_CONFIG)],
+		)
+		const run_lines = result.split('\n').filter((line) => line.startsWith('Run: '))
+
+		expect(result.indexOf(`${GAME_KIT_PACKAGE}\n`)).toBeLessThan(
+			result.indexOf(`${APP_KIT_PACKAGE}\n`),
+		)
+		expect(result.indexOf(`${APP_KIT_PACKAGE}\n`)).toBeLessThan(result.indexOf(`${PACKAGE_NAME}\n`))
+		expect(run_lines.map((line) => line.split('@', 2)[1])).toStrictEqual([
+			'joshuafolkken/kit',
+			'joshuafolkken/app-kit',
+			'joshuafolkken/game-kit',
+		])
 	})
 })

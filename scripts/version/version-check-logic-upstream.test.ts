@@ -20,8 +20,14 @@ const NOT_INSTALLED_TEXT = 'not installed'
 // game-kit), not a bare upstream global install — that is what actually bumps the bundled upstream.
 const GLOBAL_UPGRADE_COMMAND = `${ADD_GLOBAL} ${MAIN_PACKAGE}@${MAIN_LATEST}`
 
+const MAIN_STALE = '1.9.0'
+const KIT_PACKAGE = '@joshuafolkken/kit'
+const KIT_LATEST = '3.1.0'
+const KIT_STALE = '3.0.0'
+
 const MAIN_CONFIG = create_version_command_config({ package_name: MAIN_PACKAGE })
 const UPSTREAM_CONFIG = create_version_command_config({ package_name: UPSTREAM_PACKAGE })
+const KIT_CONFIG = create_version_command_config({ package_name: KIT_PACKAGE })
 
 function upstream_report(project_version: string | undefined): UpstreamReport {
 	return { config: UPSTREAM_CONFIG, project_version, latest: UPSTREAM_LATEST }
@@ -40,6 +46,14 @@ function report_with_effective(
 
 function up_to_date_snapshot(latest: string): VersionSnapshot {
 	return { global_version: latest, project_version: latest, latest }
+}
+
+function project_stale_snapshot(): VersionSnapshot {
+	return { global_version: MAIN_LATEST, project_version: MAIN_STALE, latest: MAIN_LATEST }
+}
+
+function kit_report(): UpstreamReport {
+	return { config: KIT_CONFIG, project_version: KIT_STALE, latest: KIT_LATEST }
 }
 
 describe('version_check_logic.format_upstream_lines', () => {
@@ -91,6 +105,21 @@ describe('version_check_logic.build_upstream_upgrade_commands', () => {
 		])
 
 		expect(result).toStrictEqual([])
+	})
+})
+
+describe('version_check_logic.build_all_upgrade_commands order', () => {
+	it('installs base-first: kit, then app-kit, then the primary package', () => {
+		const result = version_check_logic.build_all_upgrade_commands(
+			project_stale_snapshot(),
+			MAIN_CONFIG,
+			[upstream_report(UPSTREAM_STALE), kit_report()],
+		)
+
+		expect(result).toHaveLength(3)
+		expect(result[0]?.text.startsWith(`${ADD_LOCAL} ${KIT_PACKAGE}@${KIT_LATEST}`)).toBe(true)
+		expect(result[1]?.text.startsWith(`${ADD_LOCAL} ${UPSTREAM_PACKAGE}@`)).toBe(true)
+		expect(result[2]?.text.startsWith(`${ADD_LOCAL} ${MAIN_PACKAGE}@${MAIN_LATEST}`)).toBe(true)
 	})
 })
 
