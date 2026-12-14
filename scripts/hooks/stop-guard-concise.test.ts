@@ -63,20 +63,19 @@ describe('write_stop_decision — the concise-reply prompt is wired', () => {
 		expect(await decide_in(write_stop_decision, 'en', LONG_REPLY, SKILL_BODY)).toEqual([])
 	})
 
-	// A no-news one-liner to an automated notice owes no close; the same line to the person does.
-	describe('a one-line reply with no close', () => {
-		const QUIET = 'Nothing new since the last report.'
-		const PERSON = PERSON_LINE
+	// A no-news reply to an automated notice is its two close lines; a plain line is sent back.
+	describe('a no-news reply to a task notification', () => {
+		const QUIET = 'Agent instructions: none\nNext: wait for the review'
+		const PLAIN = 'Nothing new since the last report.'
 		const NOTICE = prompt_line('<task-notification>done', { origin: { kind: 'task-notification' } })
+		const NOTICE_TAIL = [PERSON_LINE, NOTICE].join('\n')
 
-		it('stops on a turn a task notification opened', async () => {
-			const tail = [PERSON, NOTICE].join('\n')
-
-			expect(await decide_in(write_stop_decision, 'en', QUIET, tail)).toEqual([])
+		it('stops with the two close lines on a turn a task notification opened', async () => {
+			expect(await decide_in(write_stop_decision, 'en', QUIET, NOTICE_TAIL)).toEqual([])
 		})
 
-		it('is sent back on a turn the person opened', async () => {
-			const written = await decide_in(write_stop_decision, 'en', QUIET, [NOTICE, PERSON].join('\n'))
+		it('sends back a plain line on a turn a task notification opened', async () => {
+			const written = await decide_in(write_stop_decision, 'en', PLAIN, NOTICE_TAIL)
 
 			expect(written.join('')).toContain(REPLY_CLOSE_REFUSAL)
 		})

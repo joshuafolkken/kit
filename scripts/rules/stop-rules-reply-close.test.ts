@@ -91,30 +91,33 @@ describe('stop_rules.stop_outcome — numbered rows left off the close', () => {
 	})
 })
 
-// A turn an automated notice opened, answered with one short no-news line, owes no close: the reply
-// before it closed. Every other reply on that turn, and the same line on the person's turn, still does.
+// A turn an automated notice opened, with nothing new, is answered with the two close lines alone.
+// A reply without them, on that turn or the person's, is sent back for the close.
 describe('stop_rules.stop_outcome — a no-news reply to an automated notice', () => {
-	const QUIET = 'Nothing new since the last report.'
+	const PLAIN = 'Nothing new since the last report.'
+	const QUIET = `${AGENT_LINE}\nNext: wait for the reports`
 
-	it('lets a one-line reply stop on a notice turn', () => {
+	it('lets the two close lines stop on a notice turn', () => {
 		const quiet = context({ message: QUIET, notice_turn: true })
 
 		expect(stop_rules.stop_outcome(quiet).reason).toBeUndefined()
 	})
 
-	it('lets it stop while work is still pending', () => {
+	it('lets them stop while work is still pending', () => {
 		const pending = context({ message: QUIET, notice_turn: true, agent_pending: true })
 
 		expect(stop_rules.stop_outcome(pending).reason).toBeUndefined()
 	})
 
-	it('sends the same line back on a turn the person opened', () => {
-		const { reason } = stop_rules.stop_outcome(context({ message: QUIET, notice_turn: false }))
+	it('sends a plain line back on a turn the person opened', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: PLAIN, notice_turn: false }))
 
 		expect(reason).toContain(reply_close.REASON_OPENING)
 	})
 
 	it.each([
+		['one plain line', PLAIN],
+		['the next-step line alone', 'Next: wait for the reports'],
 		['a recap on several lines', `${OPEN_REPLY}\n\n${OPEN_REPLY}`],
 		['a line over the limit', 'x'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)],
 	])('sends back %s on a notice turn', (_name, message) => {
@@ -131,25 +134,25 @@ describe('stop_rules.stop_outcome — a no-news reply to an automated notice', (
 	})
 })
 
-// The notice exempts only the missing close line, never a nothing-left claim over pending work.
-describe('stop_rules.stop_outcome — a one-line nothing-left reply to an automated notice', () => {
-	const CLAIM = { message: 'Nothing left in this session.', notice_turn: true }
+// The notice exempts the numbered-row check, never a nothing-left claim over pending work.
+describe('stop_rules.stop_outcome — a nothing-left no-news reply to an automated notice', () => {
+	const CLAIM = { message: `${AGENT_LINE}\nNext: Nothing left in this session.`, notice_turn: true }
 
 	it.each(PENDING_WORK)('sends it back while %s is pending', (_name, pending) => {
 		const { reason } = stop_rules.stop_outcome(context({ ...CLAIM, ...pending }))
 
-		expect(reason).toBe(reply_close.build_reason('en', undefined, false, true))
+		expect(reason).toBe(reply_close.build_pending_reason('en'))
 	})
 
 	it.each([
-		['later in the line', `Checked. ${CLAIM.message}`],
-		['worded apart from the close', 'やり残しはない。'],
+		['later in the line', `${AGENT_LINE}\nNext: Checked. Nothing left in this session.`],
+		['worded apart from the none value', `${AGENT_LINE}\n次の一手: やり残しはない。`],
 	])('sends back the claim %s while work is pending', (_name, message) => {
 		const { reason } = stop_rules.stop_outcome(
 			context({ ...CLAIM, message, background_pending: true }),
 		)
 
-		expect(reason).toContain(reply_close.REASON_OPENING)
+		expect(reason).toContain(reply_close.PENDING_OPENING)
 	})
 
 	it('lets it stop when no work is pending', () => {
@@ -194,7 +197,16 @@ describe('stop_rules.stop_outcome — nothing-left close while work is pending',
 	})
 })
 
-// joshuafolkken/kit#9638: a notice turn while a delegated subagent is out replies one line.
+// The wait reply carries the agent line too: a bare wait line is sent back.
+describe('stop_rules.stop_outcome — a wait reply with no close', () => {
+	it('sends back a one-line wait reply with no close', () => {
+		const plain = context({ message: 'Waiting for two reports.', ...WAITING })
+
+		expect(stop_rules.stop_outcome(plain).reason).toContain(reply_close.WAITING_OPENING)
+	})
+})
+
+// joshuafolkken/kit#9638: a notice turn while a delegated subagent is out replies its close alone.
 describe('stop_rules.stop_outcome — a reply while a delegated report is out', () => {
 	it('sends back a multi-line reply', () => {
 		const { reason } = stop_rules.stop_outcome(context({ message: NEXT_REPLY, ...WAITING }))
@@ -213,14 +225,14 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		expect(reason).not.toMatch(/resend/u)
 	})
 
-	it('passes a one-line wait reply with no close', () => {
-		const quiet = context({ message: 'Waiting for two reports.', ...WAITING })
+	it('passes the two close lines naming the wait', () => {
+		const message = `${AGENT_LINE}\nNext: wait for two reports`
 
-		expect(stop_rules.stop_outcome(quiet).reason).toBeUndefined()
+		expect(stop_rules.stop_outcome(context({ message, ...WAITING })).reason).toBeUndefined()
 	})
 
-	it('passes a next-step line listing the pending user decisions', () => {
-		const message = 'Next: decide F1 (recommended: A)\n- F2 adoption\n- F3 adoption'
+	it('passes the close lines listing the pending user decisions', () => {
+		const message = `${AGENT_LINE}\nNext: decide F1 (recommended: A)\n- F2 adoption\n- F3 adoption`
 
 		expect(stop_rules.stop_outcome(context({ message, ...WAITING })).reason).toBeUndefined()
 	})

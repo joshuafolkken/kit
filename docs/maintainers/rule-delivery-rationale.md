@@ -415,6 +415,9 @@ test file pins:
   is the prompt rule's, and whether the interim output was minimal has no line a hook can read. The person's
   prompt is read past the transcript tail (`last_prompt.prompt_reach`): a session's first turn writes large
   harness lines after the prompt, and a prompt read as missing had let that reply through with no close. A
+  no-news reply to an automated notice owes the two lines too: an exempt one-liner had left the session's
+  last reply without the instruction gaps. The agent line comes before the next-step line, since a line
+  right after a list item joins that item and the pending decisions are listed under the next-step line. A
   code-block-only reply, a `Recommended:` decision, a held stop (its decision refusal asks the same), a lane
   child, a headless session or a transcript with no prompt of the person's within that reach is silent; a reply also over the length limit gets both asks in one refusal,
   since the loop-breaker lets the rewrite stop unchecked
