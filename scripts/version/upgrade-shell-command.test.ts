@@ -95,7 +95,7 @@ describe('an add-on that declares the toolkit as a peer', () => {
 	const APP_KIT = create_version_command_config({ package_name: APP_KIT_NAME })
 	const PEER_STEP = [
 		'node_modules/.bin/tsx',
-		path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise.ts'),
+		path.join(PACKAGE_DIR, 'scripts/version/peer-floor-raise-cli.ts'),
 		APP_KIT_NAME,
 	]
 

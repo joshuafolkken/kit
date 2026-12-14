@@ -269,7 +269,7 @@ describe('propagate_steps.upgrade_command', () => {
 		expect(install).toStrictEqual(['pnpm', 'add', '-D', `${APP_KIT}@${VERSION}`])
 		expect(peer).toStrictEqual([
 			LOCAL_TSX,
-			expect.stringMatching(/scripts\/version\/peer-floor-raise\.ts$/u),
+			expect.stringMatching(/scripts\/version\/peer-floor-raise-cli\.ts$/u),
 			APP_KIT,
 		])
 	})

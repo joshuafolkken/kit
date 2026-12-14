@@ -95,7 +95,7 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/scratch/scratch-resolve-hook.mjs',
 	// The upgrade's peer-floor raise, which the shell command `upgrade-shell-command.ts` builds runs by path
 	// after the install (joshuafolkken/kit#9686).
-	'scripts/version/peer-floor-raise.ts',
+	'scripts/version/peer-floor-raise-cli.ts',
 ]
 
 // Shipped although no consumer entry reaches them: kit's own build and release entries, which run

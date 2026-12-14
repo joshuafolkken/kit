@@ -1,4 +1,3 @@
-import { cli_entry } from '#scripts/lib/cli-entry'
 import { propagate_targets } from '#scripts/propagate/propagate-targets'
 import { execaSync } from 'execa'
 
@@ -28,17 +27,6 @@ function raise(root: string, package_name: string): string {
 	return version
 }
 
-function main(argv: ReadonlyArray<string>): void {
-	const [package_name] = argv
-
-	if (package_name === undefined) throw new Error('Usage: peer-floor-raise <package>')
-	const version = raise(process.cwd(), package_name)
-
-	console.info(`peer floor: ${package_name} ${PEER_FLOOR_PREFIX}${version}`)
-}
-
-if (cli_entry.is_main(import.meta.url)) main(cli_entry.command_arguments())
-
-const peer_floor_raise = { floor_argv, raise, main }
+const peer_floor_raise = { PEER_FLOOR_PREFIX, floor_argv, raise }
 
 export { peer_floor_raise }
