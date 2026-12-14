@@ -17,7 +17,7 @@ describe('stop_rules.stop_outcome — concise reply', () => {
 	})
 
 	it('lets a closed reply over the limit stop when the prompt asked for the detail', () => {
-		const message = `${LONG_REPLY}\n\nNext: wait for the review`
+		const message = `${LONG_REPLY}\n\nNext: wait for the review\nAgent instructions: none`
 		const asked = context({ message, prompt: '具体的に教えて' })
 
 		expect(stop_rules.stop_outcome(asked).reason).toBeUndefined()
