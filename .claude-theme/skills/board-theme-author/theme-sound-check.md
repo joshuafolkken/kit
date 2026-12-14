@@ -67,6 +67,8 @@ user.
 
 - Handing a cue back, to the main line or the user → run the pre-hand-back checklist and write the
   lists by the table template ([report](theme-sound-report.md)).
+- A synthesised voice's data can shrink with no audible loss → propose that reduction, with the size
+  before and after.
 
 ## Lessons from ear reviews
 

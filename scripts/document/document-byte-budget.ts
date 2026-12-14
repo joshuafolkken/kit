@@ -84,8 +84,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude-theme/skills/board-theme-author/theme-rules.md', bytes: 12_288 },
 	// The sound-fitting rules split out of theme-video.md verbatim at the user's request (2026-12-10):
 	// judging, slots and reporting here, measuring and building in the fit file. The check file
-	// crossed the 8192 block with the lessons from ear reviews (2026-12-10).
-	{ path: '.claude-theme/skills/board-theme-author/theme-sound-check.md', bytes: 12_288 },
+	// crossed the 8192 block with the lessons from ear reviews (2026-12-10), and the 12288 block with
+	// the voice size-reduction proposal (2026-12-14).
+	{ path: '.claude-theme/skills/board-theme-author/theme-sound-check.md', bytes: 16_384 },
 	// The fit file crossed the 12288 block with the strong-room checks and the ratio pass criteria
 	// (2026-12-12, approved by the user).
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound-fit.md', bytes: 16_384 },
