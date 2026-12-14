@@ -42,6 +42,7 @@ const NOTIFY_JOB = 'notify-auto-tag'
 const REQUIRED_CONTEXT = 'Checks'
 const GUARDED_UNIT_COMMAND = 'pnpm josh test:unit'
 const ALWAYS = 'always()'
+const ONE_PERCENT_DIVISOR = 100
 
 function runtime_job(job_name: string): WorkflowJob | undefined {
 	return ci_yml_fixture.find_job(RUNTIME, job_name)
@@ -124,6 +125,22 @@ describe('the unit suite is sharded across runners', () => {
 		const split = duration_shard.assign(files, unit_durations.read(root), shards().length)
 
 		expect(split.flat().toSorted(by_path)).toStrictEqual(files)
+	})
+})
+
+describe('the recorded durations level the shards', () => {
+	// joshuafolkken/kit#9708: the record holds the times CI measured, so the shards' loads come out level
+	// and none of them outlasts the rest the way shards 1 and 3 did against a stale record.
+	it('levels the recorded load of the shards to within one percent', () => {
+		const root = package_path('.')
+		const durations = unit_durations.read(root)
+		const files = globSync([...VITEST_INCLUDE_GLOBS], { cwd: root })
+		const loads = duration_shard
+			.assign(files, durations, shards().length)
+			.map((shard) => shard.reduce((sum, file) => sum + (durations[file] ?? 0), 0))
+		const mean = loads.reduce((sum, load) => sum + load, 0) / loads.length
+
+		expect(Math.max(...loads) - Math.min(...loads)).toBeLessThan(mean / ONE_PERCENT_DIVISOR)
 	})
 })
 

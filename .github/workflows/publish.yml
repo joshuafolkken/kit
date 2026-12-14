@@ -162,8 +162,8 @@ jobs:
 
   # kit's production.yml skips auto-tag's dispatch, so this call is kit's only production update. A
   # consumer also gets that dispatch, so the tag is merged twice; the second merge is a no-op queued
-  # behind the first in `production-update`. Left without a condition because create-release needs this job,
-  # and a skipped need would skip the consumer's release too.
+  # behind the first in `production-update`. It runs beside create-release, not before it: both need
+  # only publish-npm, so the release no longer waits for the production merge (joshuafolkken/kit#9708).
   update-production:
     needs: publish-npm
     permissions:
@@ -173,7 +173,7 @@ jobs:
       tag: ${{ github.ref_name }}
 
   create-release:
-    needs: [publish-npm, update-production]
+    needs: publish-npm
     runs-on: ubuntu-latest
     # `josh release:github` waits up to 60 minutes (120 polls, 30 seconds apart) for lower tags'
     # releases, which can sit queued behind `package-publish`; the extra 5 minutes cover the setup
