@@ -65,7 +65,7 @@ describe('the `new` filing past the WIP cap', () => {
 
 	it('is named in the --over-cap description of josh issue:file', () => {
 		expect(read_unwrapped('docs/josh-commands-backlog.md')).toContain(
-			'- `--over-cap` — the run is blocked by this filing, or a user typed `new`',
+			'- `--over-cap` — the run is blocked by this filing, a user typed `new`',
 		)
 	})
 })
