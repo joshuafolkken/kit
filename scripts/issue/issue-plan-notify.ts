@@ -1,12 +1,16 @@
 import { git_gh_repo } from '#scripts/gh/git-gh-repo'
+import { issue_auto_ok } from '#scripts/issue/issue-auto-ok'
 import { issue_cite } from '#scripts/issue/issue-cite'
+import { AUTO_OK_LABEL, has_label_name } from '#scripts/issue/issue-labels'
+import { issue_priority_raise } from '#scripts/issue/issue-priority-raise'
 import { markdown_section } from '#scripts/issue/markdown-section'
 import { telegram_test } from '#scripts/notify/telegram-test'
 import type { CliValues } from '#scripts/notify/telegram-test-logic'
 import { run_stage } from '#scripts/run/stage/run-stage'
 
 // The `planning` Telegram `issue:plan --planned` sends once the plan is recorded: the first items of
-// the plan's change section and the `Next:` line `kickoff` stops on. **The command sends it** rather
+// the plan's change section and the `Next:` line `kickoff` stops on, which the command also prints
+// (`next_of`: nothing to type when `backlogrun` picks the issue up). **The command sends it** rather
 // than `kickoff` composing a `notify --body=$'…'` by hand from the plan it had just written.
 
 // The change section, at either level a plan writes it — the `##` or the plan's own `###` heading.
@@ -16,12 +20,20 @@ const ANY_HEADING = /^#{1,6}\s/u
 const TOP_LEVEL_ITEM = /^(?:[-*+]|\d+\.)\s+(?<text>\S.*)$/u
 const SUMMARY_ITEMS = 3
 const KICKOFF = 'kickoff'
+const PICKED_UP = 'Next: none — backlogrun picks it up (auto-ok)'
+const NO_LABEL = 'the Issue carries no `auto-ok` label'
+const UNREAD = 'its labels could not be read'
 
 interface PlanNotice {
 	issue_number: string
 	plan: string
 	title: string | undefined
 	repo: string | undefined
+}
+
+interface IssueRead {
+	labels: ReadonlyArray<string>
+	body: string
 }
 
 // The change section up to its first sub-heading.
@@ -45,10 +57,42 @@ function summary_of(plan: string): ReadonlyArray<string> {
 	return items.filter((item) => item !== undefined).slice(0, SUMMARY_ITEMS)
 }
 
-function body_of(notice: PlanNotice): string {
+// Why `backlogrun` does not pick the issue up, or `undefined` when it does: it lists `auto-ok`
+// issues, and an exclusion label keeps one out even beside `auto-ok`. Without the label, the filing's
+// own `auto-ok` decision names the reason (`issue-auto-ok.ts`); no second classification.
+function refusal_of(read: IssueRead): string | undefined {
+	const exclusion = issue_auto_ok.exclusion_of(read.labels)
+
+	if (exclusion !== undefined) return exclusion.reason
+	if (has_label_name(read.labels, AUTO_OK_LABEL)) return undefined
+	const decision = issue_auto_ok.decide({
+		...read,
+		is_opted_out: false,
+		is_cross_repository: false,
+	})
+
+	return decision.is_applied ? NO_LABEL : decision.reason
+}
+
+// The `Next:` line after a plan: nothing to type when `backlogrun` picks the issue up, else the
+// commands that go on from `kickoff` with the reason it does not.
+function next_line_of(issue_number: string, read: IssueRead | undefined): string {
+	const reason = read === undefined ? UNREAD : refusal_of(read)
+
+	if (reason === undefined) return PICKED_UP
+	const refusal = issue_auto_ok.line_of({ is_applied: false, reason })
+
+	return `${run_stage.next_line(KICKOFF, issue_number)} — ${refusal}`
+}
+
+async function next_of(issue_number: string): Promise<string> {
+	return next_line_of(issue_number, await issue_priority_raise.read_issue(issue_number))
+}
+
+function body_of(notice: PlanNotice, next: string): string {
 	const items = summary_of(notice.plan).map((item) => `- ${item}`)
 
-	return [...items, run_stage.next_line(KICKOFF, notice.issue_number)].join('\n')
+	return [...items, next].join('\n')
 }
 
 // A `planning` Telegram with its body already written. **One send for every planning announcement** —
@@ -90,11 +134,11 @@ async function send_planning(message: PlanningMessage): Promise<void> {
 }
 
 // `--repo` names the repository the URL points at; without it, the checkout's own.
-async function send(notice: PlanNotice): Promise<void> {
-	await send_planning({ ...notice, body: body_of(notice), command: 'issue:plan' })
+async function send(notice: PlanNotice, next: string): Promise<void> {
+	await send_planning({ ...notice, body: body_of(notice, next), command: 'issue:plan' })
 }
 
-const issue_plan_notify = { summary_of, send, send_planning, slug_of }
+const issue_plan_notify = { summary_of, next_of, send, send_planning, slug_of }
 
 export type { PlanNotice, PlanningMessage }
 export { issue_plan_notify }

@@ -262,7 +262,12 @@ describe('no-filing declaration — the closing note', () => {
 		const line = prompt_line(submitted(transcript_path, PLAIN))
 
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
-		expect(line).toContain('closing note')
+		expect(line).toContain('one close paragraph')
+		expect(line).toContain(`\`${reply_close.JA_AGENT_LABEL}\` — an agent-instruction gap`)
+		expect(line).toContain(
+			`then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions listed last`,
+		)
+		expect(line).toContain('「記載漏れはない」')
 		expect(line).toContain('leaves producer authority in place')
 		expect(line).toContain(reply_close.QUIET_NOTICE_EXEMPTION)
 	})

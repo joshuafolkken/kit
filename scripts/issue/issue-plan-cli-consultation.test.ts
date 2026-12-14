@@ -29,7 +29,9 @@ vi.mock('#scripts/issue/issue-plan-target', () => ({
 		clear_unverified: vi.fn(async () => true),
 	},
 }))
-vi.mock('#scripts/issue/issue-plan-notify', () => ({ issue_plan_notify: { send: vi.fn() } }))
+vi.mock('#scripts/issue/issue-plan-notify', () => ({
+	issue_plan_notify: { send: vi.fn(), next_of: vi.fn(async () => 'Next: none') },
+}))
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: vi.fn(() => false), marked_issue: vi.fn(() => '7') },
 }))

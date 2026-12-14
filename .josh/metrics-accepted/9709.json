@@ -1,0 +1,10 @@
+{
+	"reason": "kickoff.md step 5 keeps the literal ladder Next line that run-stage-document.test.ts pins beside the new Next: none case",
+	"date": "2026-12-14",
+	"growth": {
+		"scripts.code_lines": 62,
+		"rules.lines": 1,
+		"ai_cost.resident_bytes": 17,
+		"ai_cost.on_demand_bytes": 1144
+	}
+}

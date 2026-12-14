@@ -7,47 +7,79 @@ const SECTION_CITATION = '"concise-reply"'
 const SECTION_HEADING = '## concise-reply'
 const NEXT_REVIEW = 'Next: wait for the review'
 const NOTHING_LEFT_JA = 'このセッションのやり残しはない'
-// The no-news one-liner while user decisions are pending: the next-step line with the rest listed.
-const PENDING_DECISIONS = '次の一手: F1 を決める（推奨: A）\n- F2 の採否\n- F3 の採否'
-// joshuafolkken/kit#9638 review: a table under a short next-step line is not the one-liner.
-const NEXT_WITH_TABLE = '次の一手: レビュー待ち\n| a | b |\n| 1 | 2 |'
+const AGENT_JA = 'エージェント指示: 記載漏れはない'
+// The no-news reply while user decisions are pending: the two close lines with the rest listed.
+const PENDING_DECISIONS = `${AGENT_JA}\n次の一手: F1 を決める（推奨: A）\n- F2 の採否\n- F3 の採否`
+// joshuafolkken/kit#9638 review: a table under the short close lines is not the no-news reply.
+const NEXT_WITH_TABLE = `${AGENT_JA}\n次の一手: レビュー待ち\n| a | b |\n| 1 | 2 |`
 const NOTHING_LEFT_EN = 'Nothing left in this session.'
 const JA_NEXT_FORM = '`次の一手: <次にすべきこと>`'
 const EN_NEXT_FORM = '`Next: <what to do next>`'
+const JA_AGENT_FORM = '`エージェント指示: <指示の記載漏れ>`'
+const EN_AGENT_FORM = '`Agent instructions: <instruction gaps>`'
+const AGENT_EN = 'Agent instructions: none'
+const NEXT_NONE_JA = '次の一手: なし'
+const NEXT_NONE_EN = 'Next: none'
 
 function reply(...lines: ReadonlyArray<string>): string {
 	return [BODY, '', ...lines].join('\n')
 }
 
-// joshuafolkken/kit#8299: a reply ends with what comes next or that nothing is left.
+// joshuafolkken/kit#8299: a reply ends with what comes next and the agent-instruction gaps.
 describe('reply_close.is_open', () => {
 	it.each([
 		'次の一手: レビューを待つ',
 		'Next: halfrun #8299',
-		NOTHING_LEFT_JA,
-		NOTHING_LEFT_EN,
+		NEXT_NONE_JA,
+		NEXT_NONE_EN,
 		'- **次の一手:** マージを待つ',
+		'**次の一手**: マージを待つ',
 		'**Next**: wait for the review',
 	])('passes a last paragraph closed with %s', (close) => {
-		expect(reply_close.is_open(reply(close), '')).toBe(false)
+		expect(reply_close.is_open(reply(close, AGENT_JA), '')).toBe(false)
 	})
 
+	it.each([AGENT_JA, AGENT_EN, '**エージェント指示:** なし', '**Agent instructions**: none'])(
+		'passes the agent-instructions line %s',
+		(agent) => {
+			expect(reply_close.is_open(reply(NEXT_REVIEW, agent), '')).toBe(false)
+		},
+	)
+
 	it('passes a close followed by bare URL lines', () => {
-		const message = reply(NEXT_REVIEW, '', 'https://github.com/o/r/pull/1')
+		const message = reply(NEXT_REVIEW, AGENT_EN, '', 'https://github.com/o/r/pull/1')
 
 		expect(reply_close.is_open(message, '')).toBe(false)
 	})
+})
 
+// A close lacking either line is open: the next step is always there, "none" when nothing is left.
+describe('reply_close.is_open — a close lacking a line', () => {
 	it('sends back a reply with no close line', () => {
 		expect(reply_close.is_open(BODY, '')).toBe(true)
 	})
 
+	it.each([
+		['the next-step line alone', [NEXT_REVIEW]],
+		['the agent-instructions line alone', [AGENT_JA]],
+		['the label-free nothing-left line', [NOTHING_LEFT_JA, AGENT_JA]],
+		['the English label-free nothing-left line', [NOTHING_LEFT_EN, AGENT_EN]],
+	])('sends back a close with %s', (_name, lines) => {
+		expect(reply_close.is_open(reply(...lines), '')).toBe(true)
+	})
+
+	it('sends back a close whose two lines sit in different paragraphs', () => {
+		expect(reply_close.is_open(reply(NEXT_REVIEW, '', AGENT_EN), '')).toBe(true)
+	})
+
 	it('sends back a reply whose close sits only in an earlier paragraph', () => {
-		const message = [NEXT_REVIEW, '', BODY].join('\n')
+		const message = [NEXT_REVIEW, AGENT_EN, '', BODY].join('\n')
 
 		expect(reply_close.is_open(message, '')).toBe(true)
 	})
+})
 
+describe('reply_close.is_open — quiet cases', () => {
 	it('sends back a reply even when the prompt asked for the detail', () => {
 		expect(reply_close.is_open(BODY, '詳しく教えて')).toBe(true)
 	})
@@ -74,15 +106,15 @@ describe('reply_close next-step close listing every pending decision', () => {
 	const LONG_ITEMS = [LONG_ITEM, LONG_ITEM, LONG_ITEM, LONG_ITEM]
 
 	it('passes a next-step line followed by a list of the remaining decisions', () => {
-		expect(reply_close.is_open(reply(NEXT_APPROVE, ...PENDING), '')).toBe(false)
+		expect(reply_close.is_open(reply(NEXT_APPROVE, ...PENDING, AGENT_JA), '')).toBe(false)
 	})
 
 	it('passes a next-step line naming a single decision as before', () => {
-		expect(reply_close.is_open(reply(NEXT_APPROVE), '')).toBe(false)
+		expect(reply_close.is_open(reply(NEXT_APPROVE, AGENT_JA), '')).toBe(false)
 	})
 
 	it('passes a listed close whose list alone is over the prose limit', () => {
-		const message = reply(NEXT_APPROVE, ...LONG_ITEMS)
+		const message = reply(NEXT_APPROVE, ...LONG_ITEMS, AGENT_JA)
 
 		expect(reply_close.is_open(message, '')).toBe(false)
 		expect(concise_reply.is_over(message, '')).toBe(false)
@@ -98,9 +130,16 @@ describe('reply_close.build_reason', () => {
 		expect(reason).toContain(SECTION_HEADING)
 	})
 
-	it('names the close form of the session language', () => {
+	it('names both close lines of the session language', () => {
 		expect(reply_close.build_reason('ja')).toContain(JA_NEXT_FORM)
+		expect(reply_close.build_reason('ja')).toContain(JA_AGENT_FORM)
 		expect(reply_close.build_reason('en')).toContain(EN_NEXT_FORM)
+		expect(reply_close.build_reason('en')).toContain(EN_AGENT_FORM)
+	})
+
+	it('offers the none value of the next-step line', () => {
+		expect(reply_close.build_reason('ja')).toContain(`\`${NEXT_NONE_JA}\``)
+		expect(reply_close.build_reason('en')).toContain(`\`${NEXT_NONE_EN}\``)
 	})
 
 	// joshuafolkken/kit#9006: the section the refusal carries tells the rewrite to list every decision
@@ -129,7 +168,12 @@ describe('reply_close.reason_of — a close followed by a table or list', () => 
 		['a table', TABLE],
 		['a list', ['- gate', '- review']],
 	])('names %s that follows the close line', (_name, block) => {
-		const reason = reply_close.reason_of(reply(NEXT_REVIEW, '', ...block), '', 'en', false)
+		const reason = reply_close.reason_of(
+			reply(NEXT_REVIEW, AGENT_EN, '', ...block),
+			'',
+			'en',
+			false,
+		)
 
 		expect(reason).toContain(reply_close.BURIED_NOTE)
 	})
@@ -148,35 +192,43 @@ describe('reply_close.reason_of — a close followed by a table or list', () => 
 	})
 })
 
-// A one-line no-news reply to an automated notice follows a reply that already closed.
+// A no-news reply to an automated notice is its two close lines alone.
 describe('reply_close.is_quiet_notice', () => {
 	const QUIET = '新しい報告はありません。前回の報告のとおりです。'
-	const AT_LIMIT = 'a'.repeat(reply_close.QUIET_NOTICE_LIMIT)
+	const WAIT_NEXT = '次の一手: 調査の戻りを待つ'
+	const QUIET_CLOSE = `${AGENT_JA}\n${WAIT_NEXT}`
+	// The next-step label counts four letters, so this line holds exactly the limit.
+	const AT_LIMIT = `次の一手: ${'a'.repeat(reply_close.QUIET_NOTICE_LIMIT - 4)}`
 
-	it.each([QUIET, AT_LIMIT, `  ${QUIET}\n`])('exempts %s on a notice turn', (message) => {
+	it.each([
+		QUIET_CLOSE,
+		`${AGENT_JA}\n${AT_LIMIT}`,
+		`  ${QUIET_CLOSE}\n`,
+		`${WAIT_NEXT}\n${AGENT_JA}`,
+	])('exempts %s on a notice turn', (message) => {
 		expect(reply_close.is_quiet_notice(message, true, true)).toBe(true)
 	})
 
 	it('never exempts a reply on a turn the person opened', () => {
-		expect(reply_close.is_quiet_notice(QUIET, false, false)).toBe(false)
+		expect(reply_close.is_quiet_notice(QUIET_CLOSE, false, false)).toBe(false)
 	})
 
 	it.each([
-		['over the limit', `${AT_LIMIT}a`],
-		['on two lines', `${QUIET}\n${QUIET}`],
-		['a line and a table', `${QUIET}\n| a | b |`],
-		['a next-step line with its list in another paragraph', '次の一手: F1 を決める\n\n- F2\n- F3'],
-		['a list under a line that is not the next step', `${QUIET}\n- F2\n- F3`],
-		['a next-step line over the limit', `次の一手: ${AT_LIMIT}\n- F2`],
-		['a table under a short next-step line', NEXT_WITH_TABLE],
-		['a code block under a short next-step line', '次の一手: レビュー待ち\n```\nlog\n```'],
-		['a long list item under a short next-step line', `次の一手: レビュー待ち\n- ${AT_LIMIT}a`],
-		['prose under a short next-step line', `次の一手: レビュー待ち\n${QUIET}`],
+		['of one plain line', QUIET],
+		['of the next-step line alone', WAIT_NEXT],
+		['of the agent line alone', AGENT_JA],
+		['over the limit', `${AGENT_JA}\n${AT_LIMIT}a`],
+		['with a plain line', `${QUIET_CLOSE}\n${QUIET}`],
+		['with a table', `${QUIET_CLOSE}\n| a | b |`],
+		['with its list in another paragraph', `${QUIET_CLOSE}\n\n- F2\n- F3`],
+		['with a table under the close lines', NEXT_WITH_TABLE],
+		['with a code block under the close lines', `${QUIET_CLOSE}\n\`\`\`\nlog\n\`\`\``],
+		['with a long list item', `${QUIET_CLOSE}\n- ${'a'.repeat(reply_close.QUIET_NOTICE_LIMIT)}a`],
 	])('does not exempt a reply %s', (_name, message) => {
 		expect(reply_close.is_quiet_notice(message, true, false)).toBe(false)
 	})
 
-	it('exempts a next-step line listing the pending user decisions', () => {
+	it('exempts the close lines listing the pending user decisions', () => {
 		expect(reply_close.is_quiet_notice(PENDING_DECISIONS, true, true)).toBe(true)
 	})
 })
@@ -192,7 +244,9 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 		'やり残しなし。',
 		'やり残しがありません。',
 		'Nothing is left in this session.',
-	])('exempts %s only while no work is pending', (message) => {
+	])('exempts %s only while no work is pending', (claim) => {
+		const message = `${AGENT_JA}\n次の一手: ${claim}`
+
 		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
 		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
 	})
@@ -204,21 +258,44 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 	})
 })
 
+// joshuafolkken/kit#9004: the next-step line's none value is the claim too; the agent line's is not.
+describe('reply_close.is_quiet_notice — a none next-step value', () => {
+	const AGENT_NONE_JA = 'エージェント指示: なし'
+	const NEXT_WAIT_JA = '次の一手: F2 の報告待ち'
+
+	it.each([
+		[`${AGENT_EN}\n${NEXT_NONE_EN}`],
+		[`${AGENT_NONE_JA}\n${NEXT_NONE_JA}`],
+		[`${AGENT_NONE_JA}\n次の一手: 無し`],
+	])('exempts the none close %j only while no work is pending', (message) => {
+		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
+	})
+
+	it.each([
+		[`${AGENT_NONE_JA}\n${NEXT_WAIT_JA}`],
+		[`${AGENT_JA}\n${NEXT_WAIT_JA}`],
+		[`${AGENT_EN}\nNext: wait for the F2 report`],
+	])('exempts %j while work is pending: only the next-step value counts', (message) => {
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(true)
+	})
+})
+
 describe('reply_close.note_of', () => {
 	it('adds the close instruction only for an open reply', () => {
 		expect(reply_close.note_of(BODY, '', 'en', false)).toBe(reply_close.close_note('en'))
-		expect(reply_close.note_of(reply(NEXT_REVIEW), '', 'en', false)).toBe('')
+		expect(reply_close.note_of(reply(NEXT_REVIEW, AGENT_EN), '', 'en', false)).toBe('')
 	})
 
-	it('offers only the next-step line to an open reply while work is pending', () => {
+	it('drops the none value from the close offered while work is pending', () => {
 		const note = reply_close.note_of(BODY, '', 'ja', true)
 
-		expect(note).toBe(' End its last paragraph with `次の一手: <次にすべきこと>`.')
-		expect(note).not.toContain('やり残し')
+		expect(note).toBe(` End its last paragraph with ${JA_AGENT_FORM}、${JA_NEXT_FORM}.`)
+		expect(note).not.toContain(NEXT_NONE_JA)
 	})
 
-	it('adds the pending instruction for a nothing-left close while work is pending', () => {
-		expect(reply_close.note_of(reply(NOTHING_LEFT_EN), '', 'en', true)).toBe(
+	it('adds the pending instruction for a none next step while work is pending', () => {
+		expect(reply_close.note_of(reply(NEXT_NONE_EN, AGENT_EN), '', 'en', true)).toBe(
 			reply_close.pending_note('en'),
 		)
 	})
@@ -227,19 +304,40 @@ describe('reply_close.note_of', () => {
 describe('reply_close.reason_of', () => {
 	it('returns the reason only for an open reply', () => {
 		expect(reply_close.reason_of(BODY, '', 'en', false)).toBe(reply_close.build_reason('en'))
-		expect(reply_close.reason_of(reply(NEXT_REVIEW), '', 'en', false)).toBeUndefined()
+		expect(reply_close.reason_of(reply(NEXT_REVIEW, AGENT_EN), '', 'en', false)).toBeUndefined()
 	})
 })
 
-// joshuafolkken/kit#9004: the nothing-left close is false while a background task still runs.
-describe('reply_close nothing-left close while work is pending', () => {
-	it.each([NOTHING_LEFT_JA, NOTHING_LEFT_EN])('refuses %s while work is pending', (close) => {
-		const reason = reply_close.reason_of(reply(close), '', 'ja', true)
+// joshuafolkken/kit#9004: a next step of none is false while a background task still runs.
+describe('reply_close nothing-left next step while work is pending', () => {
+	const NONE_CLOSES = [
+		NEXT_NONE_JA,
+		NEXT_NONE_EN,
+		`${NEXT_NONE_JA} — ${NOTHING_LEFT_JA}`,
+		'**次の一手**: なし',
+		'次の一手:** なし**',
+		`Next: ${NOTHING_LEFT_EN}`,
+	]
+
+	it.each(NONE_CLOSES)('refuses %s while work is pending', (close) => {
+		const reason = reply_close.reason_of(reply(close, AGENT_JA), '', 'ja', true)
 
 		expect(reason).toBe(reply_close.build_pending_reason('ja'))
 		expect(reason?.startsWith(reply_close.PENDING_OPENING)).toBe(true)
 	})
 
+	it.each(NONE_CLOSES)('passes %s when no work is pending', (close) => {
+		expect(reply_close.reason_of(reply(close, AGENT_JA), '', 'ja', false)).toBeUndefined()
+	})
+
+	it('reads a word starting with the none value as a next step', () => {
+		const message = reply('次の一手: なしで進めるかを決める', AGENT_JA)
+
+		expect(reply_close.reason_of(message, '', 'ja', true)).toBeUndefined()
+	})
+})
+
+describe('reply_close pending reason and next steps naming the task', () => {
 	it('names what to do next in the session language', () => {
 		const reason = reply_close.build_pending_reason('ja')
 
@@ -249,32 +347,21 @@ describe('reply_close nothing-left close while work is pending', () => {
 		expect(reply_close.build_pending_reason('en')).toContain(EN_NEXT_FORM)
 	})
 
-	it('passes a nothing-left close when no work is pending', () => {
-		expect(reply_close.reason_of(reply(NOTHING_LEFT_JA), '', 'ja', false)).toBeUndefined()
-		expect(reply_close.reason_of(reply(NOTHING_LEFT_EN), '', 'en', false)).toBeUndefined()
-	})
-
 	it.each(['次の一手: 完了通知を待つ', NEXT_REVIEW])(
 		'passes a %s close while work is pending',
 		(close) => {
-			expect(reply_close.reason_of(reply(close), '', 'ja', true)).toBeUndefined()
+			expect(reply_close.reason_of(reply(close, AGENT_JA), '', 'ja', true)).toBeUndefined()
 		},
 	)
 
-	it('passes a nothing-left line beside a next-step line while work is pending', () => {
-		const message = reply(NOTHING_LEFT_JA, NEXT_REVIEW)
-
-		expect(reply_close.reason_of(message, '', 'ja', true)).toBeUndefined()
-	})
-
-	it('stays quiet on a pending nothing-left close when the prompt could not be read', () => {
-		expect(reply_close.is_premature(reply(NOTHING_LEFT_EN), undefined, true)).toBe(false)
+	it('stays quiet on a pending none close when the prompt could not be read', () => {
+		expect(reply_close.is_premature(reply(NEXT_NONE_EN, AGENT_EN), undefined, true)).toBe(false)
 	})
 })
 
 // joshuafolkken/kit#9638: while a delegated report is out, the reply holds only settled answers.
 describe('reply_close.waiting_reason', () => {
-	const WAIT_LINE = '調査 2 件の戻りを待っている'
+	const WAIT_NEXT = '次の一手: 調査 2 件の戻りを待つ'
 
 	it('sends back a multi-line reply while a delegated report is out', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
@@ -283,30 +370,24 @@ describe('reply_close.waiting_reason', () => {
 		expect(reason).toContain(SECTION_CITATION)
 	})
 
-	it('asks for a one-line rewrite that repeats nothing but the next step', () => {
+	it('asks for a rewrite of the two close lines, the agent line first', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('repeating nothing but `次の一手:`')
+		expect(reason).toContain('send only the two close lines, `エージェント指示:` then `次の一手:`')
 	})
 
-	it('sends back one line longer than the quiet-notice limit', () => {
-		const long = 'a'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)
-
-		expect(reply_close.waiting_reason(long, '', true, 'ja')).toContain(reply_close.WAITING_OPENING)
+	it('passes the two close lines naming the wait', () => {
+		expect(reply_close.waiting_reason(`${AGENT_JA}\n${WAIT_NEXT}`, '', true, 'ja')).toBeUndefined()
 	})
 
-	it('passes a one-line wait reply', () => {
-		expect(reply_close.waiting_reason(WAIT_LINE, '', true, 'ja')).toBeUndefined()
-	})
-
-	it('passes a next-step line listing the pending user decisions', () => {
+	it('passes the close lines listing the pending user decisions', () => {
 		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true, 'ja')).toBeUndefined()
 	})
 
-	it('points the rewrite to the next-step line when user decisions are pending', () => {
+	it('points the pending user decisions below the next-step line', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('with user decisions pending, that line is `次の一手:`')
+		expect(reason).toContain('with user decisions pending, list them below `次の一手:`')
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
@@ -318,13 +399,31 @@ describe('reply_close.waiting_reason', () => {
 	})
 })
 
+// The wait reply is the two close lines, each within the quiet-notice limit.
+describe('reply_close.waiting_reason — a wait reply short of the close', () => {
+	it('sends back a close line longer than the quiet-notice limit', () => {
+		const long = `${AGENT_JA}\n次の一手: ${'a'.repeat(reply_close.QUIET_NOTICE_LIMIT)}`
+
+		expect(reply_close.waiting_reason(long, '', true, 'ja')).toContain(reply_close.WAITING_OPENING)
+	})
+
+	it.each([
+		['a plain wait line', '調査 2 件の戻りを待っている'],
+		['a bare next-step line', '次の一手: 戻りを待つ'],
+	])('sends back %s without the agent line', (_name, message) => {
+		expect(reply_close.waiting_reason(message, '', true, 'ja')).toContain(
+			reply_close.WAITING_OPENING,
+		)
+	})
+})
+
 // A refused reply is already on screen: a resend would show the person the same reply twice.
 describe('reply_close.waiting_reason — the refused reply is already shown', () => {
-	it('asks for the one-line wait, never a resend of the shown reply', () => {
+	it('asks for the close lines of the wait, never a resend of the shown reply', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(
-			'holds only answers no pending report can change. Your reply is already shown: send only one line',
+			'holds only answers no pending report can change. Your reply is already shown: send only the two close lines',
 		)
 		expect(reason).not.toMatch(/resend|unchanged/u)
 	})
@@ -338,11 +437,30 @@ describe('reply_close.waiting_reason — the refused reply is already shown', ()
 
 // The wait remedy names the next-step label the appended close note names, in the session language.
 describe('reply_close.waiting_reason — the session language', () => {
-	it('names the next-step label of an English session', () => {
+	it('names the close labels of an English session', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'en')
 
-		expect(reason).toContain('repeating nothing but `Next:`')
+		expect(reason).toContain('`Agent instructions:` then `Next:`')
 		expect(reason).not.toContain('次の一手')
+	})
+})
+
+// A line right after a list item joins that item, so the close names the agent line before the
+// next-step line the pending decisions are listed under.
+describe('reply_close close order', () => {
+	it.each([
+		['ja', JA_AGENT_FORM, JA_NEXT_FORM],
+		['en', EN_AGENT_FORM, EN_NEXT_FORM],
+	])('names the agent line before the next-step line in %s', (lang, agent, next) => {
+		const note = reply_close.close_note(lang)
+
+		expect(note.indexOf(agent)).toBeLessThan(note.indexOf(next))
+	})
+
+	it('passes the documented order with the decisions listed last', () => {
+		const message = reply(AGENT_JA, '次の一手: F1 を決める', '- F2 の採否')
+
+		expect(reply_close.is_open(message, '')).toBe(false)
 	})
 })
 
@@ -366,10 +484,10 @@ const TABLE = [
 const LIST = ['1. マージの承認を待つ', '2. 調べ終えた', '3. Decide the label']
 const NEXT_WAIT = 'Next: wait'
 const LIST_OMITTED = 'Rows left out: 1, 3.'
-const NOTHING_LEFT_OFFER = 'Nothing left in this session'
+const NONE_OFFER = `\`${NEXT_NONE_EN}\``
 
 function rows_reply(rows: ReadonlyArray<string>, close: string): string {
-	return [BODY, '', ...rows, '', close].join('\n')
+	return [BODY, '', ...rows, '', close, AGENT_EN].join('\n')
 }
 
 describe('reply_close.reason_of — numbered rows left off the close', () => {
@@ -424,7 +542,7 @@ describe('reply_close.reason_of — numbered rows: quiet cases and length', () =
 	})
 
 	it('refuses rows above a next-step line in the same paragraph', () => {
-		const message = [BODY, '', ...LIST, NEXT_WAIT].join('\n')
+		const message = [BODY, '', ...LIST, NEXT_WAIT, AGENT_EN].join('\n')
 
 		expect(reply_close.reason_of(message, '', 'en', false)).toContain(LIST_OMITTED)
 	})
@@ -442,23 +560,24 @@ describe('reply_close.note_of — numbered rows', () => {
 		const note = reply_close.note_of(BODY, '', 'en', true)
 
 		expect(note).toBe(reply_close.close_note('en', true))
-		expect(note).not.toContain(NOTHING_LEFT_OFFER)
+		expect(note).not.toContain(NONE_OFFER)
 	})
 })
 
-// joshuafolkken/kit#9662: while work is pending only the next-step close is offered.
+// joshuafolkken/kit#9662: while work is pending the none value is not offered.
 describe('reply_close close offered while work is pending', () => {
-	it('drops the nothing-left close from the open-reply refusal', () => {
+	it('drops the none value from the open-reply refusal', () => {
 		const reason = reply_close.build_reason('en', undefined, false, true)
 
-		expect(reason).not.toContain(NOTHING_LEFT_OFFER)
+		expect(reason).not.toContain(NONE_OFFER)
 		expect(reason).toContain(EN_NEXT_FORM)
+		expect(reason).toContain(EN_AGENT_FORM)
 		expect(reply_close.reason_of(BODY, '', 'en', true)).toBe(reason)
 	})
 
 	it('drops it from the close note too', () => {
-		expect(reply_close.close_note('ja', true)).not.toContain(NOTHING_LEFT_JA)
-		expect(reply_close.close_note('ja')).toContain(NOTHING_LEFT_JA)
+		expect(reply_close.close_note('ja', true)).not.toContain(`\`${NEXT_NONE_JA}\``)
+		expect(reply_close.close_note('ja')).toContain(`\`${NEXT_NONE_JA}\``)
 	})
 
 	it('writes the pending refusal in English only for an English session', () => {
