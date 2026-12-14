@@ -13,6 +13,7 @@ import { issue_not_before } from './issue-not-before'
 import { issue_priority } from './issue-priority'
 import { issue_template_section } from './issue-template-section'
 import { measure_declaration } from './measure-declaration'
+import { release_wait_lint } from './release-wait-lint'
 import { size_estimate } from './size-estimate'
 import { visual_check_lint } from './visual-check-lint'
 
@@ -59,6 +60,7 @@ function problems(body: string, labels?: ReadonlyArray<string>): ReadonlyArray<s
 		...size_estimate.problems(body),
 		...aggregation_split.problems(body),
 		...visual_check_lint.problems(body),
+		...release_wait_lint.problems(body),
 		...issue_body_adopt_branch.problems(body),
 		issue_auto_ok.decision_problem(body),
 		issue_priority.order_problem(body),
