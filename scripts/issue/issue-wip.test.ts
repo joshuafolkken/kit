@@ -98,6 +98,7 @@ describe('issue_wip.HELD_MESSAGE — the exemption question', () => {
 		'data is lost or written outside the repository',
 		'--route interrupt',
 		'--over-cap',
+		'a reproduced d0 defect',
 		'prompts/collaboration-workflow/wip-cap.md',
 	])('states %j', (marker) => {
 		expect(issue_wip.HELD_MESSAGE).toContain(marker)

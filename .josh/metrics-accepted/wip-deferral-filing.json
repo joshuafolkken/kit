@@ -1,0 +1,9 @@
+{
+	"reason": "Owner-approved rule: deferred work is filed as an Issue, a reproduced d0 defect over the WIP cap with --over-cap (wip-cap.md), and only a d1-or-deeper observation goes to the observation ledger; never left only in MEMORY or a board note (principles.md durable-rules bullet, observation-filing/ledger/wip-cap pointers, --over-cap description)",
+	"date": "2026-12-14",
+	"growth": {
+		"rules.lines": 2,
+		"ai_cost.on_demand_bytes": 1430,
+		"scripts.code_lines": 1
+	}
+}
