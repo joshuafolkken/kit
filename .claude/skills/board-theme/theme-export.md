@@ -4,6 +4,9 @@ Read when a theme built into kit moves to its own add-on package (ghost first, t
 rest of epic #9654). The steps run in this order; B runs before kit's release in C, because an
 export found missing after the release costs another kit release.
 
+An export minimizes the user's operations: a step a command can do goes into one (`theme:new`,
+`josh start`, `theme:launch`), and what is left for the user is batched into one command or line.
+
 ## 0. Investigate
 
 - List every import from the theme's files to a kit module outside its folder that
@@ -51,15 +54,28 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
 5. Run it on `wip/<name>-remove` (no built-in left); on a kit before E, first confirm `INSTALLED`
    lists the add-on (kit's own name shadows it).
 
+### Replay hash
+
+The add-on's baseline (prompt 3, "Aliases", quotes it with `<ticks>`) and each recheck (before C,
+before D), quoted verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
+
+```sh
+pnpm josh board:replay --theme <name> --seed 1 --ticks <TICKS[name]> --columns 200 --rows 50 --at 1700000000000 --mute
+```
+
+Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and record both (isac:
+121 lines). Pitfalls: [kit session](theme-export-pitfalls.md).
+
 ## C. Release kit
 
 - Finish the export branch, merge it, `pnpm josh release`.
 
 ## D. Publish the add-on (the user)
 
-- Create the GitHub repository, then the first publish by hand, `pnpm josh sync` for `publish.yml`,
-  the Trusted Publisher, and `pnpm josh release` within 2 days:
-  [authoring](../../../docs/board-theme-authoring.md) → "Publish to npm".
+- At the add-on root, `pnpm josh theme:launch` (handed as one line: `principles.md` →
+  "concise-reply"), and answer the browser approvals it opens. It
+  resumes at the first step not done; its steps: [authoring](../../../docs/board-theme-authoring.md)
+  → "Publish to npm"; a failure: [upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md).
 
 ## E. Remove the built-in from kit
 
@@ -68,5 +84,29 @@ The golden is recorded on a fixed harness the add-on cannot reach, so kit checks
   sound score golden), its demo footer key, every hit listed in 0, and its mentions in docs, skills,
   `cspell.config.yaml` and `.env.example`. A fixture using its palette moves to another theme's.
 - A generated usage block: fix its source, then `pnpm josh command:derive`.
-- The add-on's kit peer range starts at the release from C.
 - Finish the branch after D: merge `main`, then `pnpm josh gate`.
+- The removal grows the metrics → before the gate, `pnpm josh metrics --accept --reason "<why>"`
+  ([land a wip branch](../../../docs/how-to/land-a-wip-branch.md) → "Hand the branch to a run",
+  step 2).
+- The removal deletes tests (isac: 59) → the landing PR body needs a `## 消えたテストの処置` line
+  per deleted test file and per renamed or removed title, or the `josh ship` preflight refuses it
+  ([report format](../../../prompts/collaboration-workflow/report-format.md) → "PR 本文の消えたテストの処置").
+- Landing it → as in A: 「仕上げ」, the verdict record, then the user's `fullrun new`.
+- The removal PR's title or body tells users `<name>` now needs `pnpm add -D
+  @joshuafolkken/josh-theme-<name>` and links [install](../../../docs/board-theme-install.md).
+- After it merges → `pnpm josh release` in kit: C's release still has the built-in.
+
+## Known gaps
+
+Each: gap → what a person does now → the idea that would close it.
+
+- The add-on's first CI on `main` after the sync push is checked by no step → a person watches it →
+  none tried yet.
+- Setup is one pasted line → the user pastes it → `theme:new` gains a repeatable `--kit` and a
+  `--start` that runs install and `josh start` (untried).
+- The kit-pack swap is one pasted line → the user pastes it → build the add-on against the remove
+  pack from the start and drop the swap; D's kit release step rebuilds and retests on C's release
+  anyway (untried).
+- `has_trusted_publisher` parses the output of `npm trust list`, never yet run logged in
+  (unverified) → if that output lacks `publish.yml`, every launch stops at trust: set the form, then
+  run `pnpm josh release` by hand → none tried yet.

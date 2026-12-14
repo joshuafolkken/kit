@@ -135,7 +135,7 @@ const PROJECT_COMMANDS: Record<string, CommandEntry> = {
 		script: 'scripts/sync/sync-main.ts',
 		description: 'Sync config files',
 		category: 'Project',
-		reference: ['[--force]', 'developer', ['files']],
+		reference: ['[--force]', 'developer', ['files', 'network']],
 		usage: {
 			examples: [
 				{ arguments: '', note: 'overwrite managed files' },

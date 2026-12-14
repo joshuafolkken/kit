@@ -5,7 +5,7 @@ The {{TITLE}} theme for kit's `run:board`, as an add-on package. Value `{{NAME}}
 ## Install
 
 ```sh
-pnpm add -D josh-theme-{{NAME}}
+pnpm add -D {{PACKAGE}}
 pnpm josh run:board --theme {{NAME}}
 ```
 

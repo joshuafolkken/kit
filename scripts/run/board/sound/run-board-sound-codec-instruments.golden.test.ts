@@ -16,6 +16,7 @@ const { CODEC, CODEC_VARIANTS, SOUND_ORDER } = run_board_sound_palettes_codec
 const { VARIANT_STOPS, within } = run_board_sound_codec_variant
 const { pcm } = run_board_sound_shape
 const HASH_LENGTH = 16
+const TIMEOUT_MS = 30_000
 
 function hash_of(bytes: Uint8Array): string {
 	return createHash('sha256').update(bytes).digest('hex').slice(0, HASH_LENGTH)
@@ -67,9 +68,17 @@ const GOLDEN: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 }
 
 describe('run_board_sound_codec_instruments golden', () => {
-	it('renders every sound of every slot as pinned', () => {
-		const hashes = Object.fromEntries(VARIANT_STOPS.map((slot) => [slot, slot_hashes(slot)]))
-
-		expect(hashes).toStrictEqual(GOLDEN)
+	it('pins exactly the variant slots', () => {
+		expect(Object.keys(GOLDEN)).toStrictEqual([...VARIANT_STOPS])
 	})
+
+	// One test per slot, each with room: all three slots in one test ran 12.5 s on the CI runner, and
+	// SOUND 1 alone carries the first render's one-time setup (about 90% of the whole locally).
+	it.each([...VARIANT_STOPS])(
+		'renders every sound of SOUND %s as pinned',
+		(slot) => {
+			expect(slot_hashes(slot)).toStrictEqual(GOLDEN[slot])
+		},
+		TIMEOUT_MS,
+	)
 })

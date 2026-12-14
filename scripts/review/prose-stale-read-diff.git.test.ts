@@ -104,7 +104,7 @@ describe('prose_stale_read.references — a name an unchanged line still declare
 		async () => {
 			await write(GONE_CODE, 'const PATH = 1\n')
 			await write(KEPT, 'const PATH = 2\nconst SIZE = 3\n')
-			await write(DOC_B, 'PATH and SIZE.\n')
+			await write(DOC_B, '`PATH` and `SIZE`.\n')
 			await commit('constants')
 			await rm(path.join(fixture.root, GONE_CODE))
 			await write(KEPT, 'const PATH = 2\n')

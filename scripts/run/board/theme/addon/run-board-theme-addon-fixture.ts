@@ -1,17 +1,20 @@
-import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
+import { run_board_sound_palettes_rk800 } from '#scripts/run/board/sound/run-board-sound-palettes-rk800'
 import type {
 	ThemeApi,
 	ThemeColors,
 	ThemeModule,
 } from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import { run_board_theme_isac_data } from '#scripts/run/board/theme/isac/run-board-theme-isac-data'
 import { run_board_theme_addon_api, type ThemeAddon } from './run-board-theme-addon-api'
 
 // A test-only theme add-on: the smallest `ADDON` that fits the contract, for the tests of how kit checks,
-// loads and tests an add-on. It borrows isac's sounds and opening pace and draws only its name over the
-// base board. A real add-on lives in its own package (`josh-theme-ghost`).
+// loads and tests an add-on. It borrows rk800's sounds, its ROW cut off with its letters rather than
+// ringing on, types its opening at its own pace and draws only its name over the base board. A real
+// add-on lives in its own package (`josh-theme-ghost`).
 
-const { ISAC } = run_board_sound_palettes_extra
+const { RK800 } = run_board_sound_palettes_rk800
+const { ring_ms: _ring_ms, ...ROW } = RK800.row
+const PALETTE = { ...RK800, row: ROW }
+const LETTER_MS = 50
 const INK = '200;200;200'
 const COLORS: ThemeColors = {
 	body: INK,
@@ -50,8 +53,8 @@ const ADDON: ThemeAddon<'fixture'> = {
 	value: 'fixture',
 	aliases: ['fixture-alias'],
 	def: {
-		intro: { line: 'FIXTURE', letter_ms: run_board_theme_isac_data.OPEN.letter_ms },
-		sound: { palette: ISAC, letter: ISAC.row.start, end: ISAC.row.end },
+		intro: { line: 'FIXTURE', letter_ms: LETTER_MS },
+		sound: { palette: PALETTE, letter: ROW.start, end: ROW.end },
 	},
 	factory: theme,
 }

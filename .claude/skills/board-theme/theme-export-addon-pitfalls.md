@@ -1,32 +1,36 @@
 # Add-on session pitfalls
 
 Read when a step of [the add-on session](theme-export-addon.md) fails; the kit session's:
-[pitfalls](theme-export-pitfalls.md). Each entry: symptom → cause → fix, and the step that now
-prevents it. A new failure → add an entry here and fix that step in the same work.
+[pitfalls](theme-export-pitfalls.md); `theme:launch` and an older repository:
+[upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md). Each entry: symptom → cause → fix, and the
+step that now prevents it. A new failure → add an entry here and fix that step in the same work.
 
 ## Add-on session
 
 - The package is named `josh-theme-<name>` and has no lint setup → `theme:new` emits the unscoped
-  name → set `@joshuafolkken/josh-theme-<name>`; `pnpm josh init`. Prevented by: prompt 1.
+  name → set `@joshuafolkken/josh-theme-<name>`; `pnpm josh init`. Prevented by: step 1
+  (`theme:new --scope`, `josh start`).
 - `git add` / `git commit` and direct edits refused; a producer worktree cannot start → after
   `josh init`, `.claude/settings.json` denies them and the PreToolUse hook refuses edits; the fresh
-  repository has no commit → the user makes the first commit by hand. Prevented by: step 2.
+  repository has no commit → make the first commit outside the session. Prevented by: step 1
+  (`josh start` commits).
 - Only built-in agent types listed; the session substituted `general-purpose` reading producer.md →
   kit's agents come from the `kit@kit` plugin, loaded only at session start, and `josh init` wrote
   it mid-session → restart the session; `/agents` lists `kit:producer`. Do not run `/plugin
   marketplace …` / `/plugin install` (the global `kit` marketplace entry pointing at another
-  add-on's `node_modules` was a red herring). Prevented by: step 2.
+  add-on's `node_modules` was a red herring). Prevented by: steps 1–2 (`josh init` runs in the
+  setup line, before the session opens).
 - Replies come in English → no CLAUDE.md there yet → start every prompt with `Reply to me in
   Japanese. Code, commands and identifiers stay as they are.` Prevented by: every prompt.
 - `pnpm install`, `git checkout -b` refused although the prompt's second line declared no-filing →
   the hook did not accept the declaration after the English first line (cause not investigated);
-  sent as a message of its own it is accepted → send 「このセッションは起票しない」 alone before
-  each prompt. Prevented by: steps 1 and 2.
+  sent as a message of its own it is accepted → send 「このセッションは起票せずに」 alone before
+  each prompt. Prevented by: step 2.
 - A producer's install refused: "Grant missing: the person's own prompt before this producer's
   dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded" → a
   restart (to load kit's agents) or resume ends the declaration, and the pasted prompt lacked
   「起票せずに」 → send 「このセッションは起票せずに」 alone after every restart or resume; every
-  prompt ends with a 「起票せずに」 line. Prevented by: steps 1–3, prompts 1–3.
+  prompt ends with a 「起票せずに」 line. Prevented by: steps 2–3, prompts 2–3.
 - Stopped on "Grant missing", the user sent 「このセッションは起票せずに」 alone, then a prompt; two
   producers ran and stopping one was refused without the user's order → the session resumes its
   pending step on the declaration alone, so the prompt dispatched a second → send only the
@@ -76,10 +80,51 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   (byte-identical for isac). Prevented by: theme export B, golden parity; prompt 3 has no golden
   step.
 - Alias replays differ after line 31 / 51 → `board:replay` without `--at` reads the real clock, so
-  two runs differ → pass `--at <epoch ms>` (e.g. `--at 1700000000000`) to every replay compared;
-  with it `isac` twice, `division` and `shd` were byte-identical. Prevented by: prompt 3 (alias
-  check).
+  two runs differ → pass `--at 1700000000000` to every replay compared; with it `isac` twice,
+  `division` and `shd` were byte-identical. Prevented by: prompt 3 (alias check), theme export B,
+  "Replay hash".
 - No tool compares sound values → a scratch script deep-equals kit's def row and palette with the
   add-on's, ignoring only the palette-name rewrite. Prevented by: prompt 3.
 - `role_style` returns stale colours → it caches on the identity of `colors` → pass an immutable
   value. Prevented by: prompt 2.
+
+## D: first publish
+
+- `pnpm login` ends in `ERR_PNPM_WEBAUTH_TIMEOUT` after the browser's "Authentication Successful" →
+  safe-chain's `pnpm` shell function → `command pnpm login`. Prevented by: `theme:launch` (spawns the
+  `pnpm` binary).
+- `npm whoami` answers E401 with pnpm logged in → npm keeps its own login. Prevented by:
+  `theme:launch` (its trust step logs npm in).
+- The first `josh release` fails "Could not find the commit that last changed the version within the
+  last 30 commits that touched package.json." → the version came with the root commit, which has no
+  parent to compare with → update kit; its release takes the root as the base when the log ends
+  early. Prevented by: `scripts/release/release-plan.ts` → `find_version_base`.
+- After a CI-only merge, the first `josh release` planned 0.2.0 and went through → `pending` counts
+  every merge since the version base, `ignore-for-release` included (the label only keeps a PR out
+  of the notes) → intended: on a fresh add-on repository the first release plans the next minor;
+  "Nothing to release" only when no merge follows the base.
+- No tag, `production` branch or GitHub release after the manual first publish → `josh release`
+  only opens and merges the version-bump PR; the workflows do the rest: main's CI dispatches
+  `auto-tag.yml`, which pushes `v<version>`, starts `publish.yml` on it (npm via OIDC) and
+  dispatches `production.yml` (merges the tag into `production`, creating it the first time) and
+  `github-release.yml` (the release notes, once Publish succeeded) → expected until the first
+  `josh release`. Prevented by: `docs/board-theme-authoring.md` → "Publish to npm".
+- The add-on's PR #1 failed the Release classification check → it was opened with `gh pr create`,
+  which adds no release label → open add-on PRs with `pnpm josh pr`; already open → `gh pr edit
+  <n> --add-label ignore-for-release` and rerun the check.
+- `npm trust github <pkg> --repo … --file publish.yml --allow-publish -y` failed EBADDEVENGINES →
+  npm refuses to run inside a project whose `devEngines` names pnpm → run it from an empty temp
+  directory; npm here (and its login) is the pnpm-only exception, pnpm having no `npm trust`
+  (`operating-rules.md` → "pnpm-only"). Prevented by: `theme:launch` (its trust step runs npm from a
+  temp directory).
+- Authoring said "`pnpm josh release` within 2 days" or the Trusted Publisher expires → wrong: no
+  release keeps it; the package exists from the manual first publish, and the next release of a
+  merge that changes the package publishes through OIDC. Prevented by: `docs/board-theme-authoring.md`
+  → "Publish to npm".
+
+## Finish
+
+- `document-byte-budget` refused a raised ceiling → the file shrank below it → lower it to the next
+  block (`residency.md` → "at-ceiling").
+- `issue-citation-budget` counted a placeholder like `#<digits>` as an Issue citation → record the
+  count, or drop the `#` (`scripts/document/issue-citation-budget.ts`).

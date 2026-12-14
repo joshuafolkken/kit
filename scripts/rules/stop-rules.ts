@@ -252,7 +252,7 @@ function concise_reason(context: StopContext): string | undefined {
 	return concise_reply.build_reason(context.message)
 }
 
-// The length named inside another refusal whose remedy allows a resend.
+// The length named inside another refusal whose rewrite the loop-breaker lets stop unchecked.
 function length_note(context: StopContext): string | undefined {
 	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
 
@@ -340,8 +340,8 @@ function close_reason(context: StopContext): string | undefined {
 
 // joshuafolkken/kit#9638: a notice turn while a delegated subagent is still out replies one line, so
 // the summary comes once, after every report is back. An unattended session has no reader to spare.
-// Its remedy allows a resend, which the loop-breaker lets stop unchecked, so a drifted language is
-// named in the same refusal, and so is an over-long one; the resend is changed only as those notes ask.
+// The loop-breaker lets its one-line rewrite stop unchecked, so a drifted language is named in the
+// same refusal, and so is an over-long one; the refused reply is already shown and never sent again.
 function waiting_reason(context: StopContext): string | undefined {
 	if (is_unattended(context)) return undefined
 	const { message, prompt, session_lang } = context
@@ -354,7 +354,7 @@ function waiting_reason(context: StopContext): string | undefined {
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
-// length, then its close. The loop-breaker lets a rewrite or a resend stop unchecked, so a wait,
+// length, then its close. The loop-breaker lets the rewrite stop unchecked, so a wait,
 // language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
 	const reason = waiting_reason(context) ?? language_reason(context) ?? concise_reason(context)

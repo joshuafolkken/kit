@@ -81,6 +81,7 @@ function reader_with(pending: number, seen?: Array<string>): HistoryReader {
 			return pending
 		},
 		oldest_merge_ms: async (): Promise<number | undefined> => OLDEST_MERGE_MS,
+		is_shallow: async (): Promise<boolean> => false,
 	}
 }
 
@@ -92,6 +93,7 @@ function failing_reader(): HistoryReader {
 		show_file: async (): Promise<string> => '',
 		count_merges: async (): Promise<number> => NO_MERGES,
 		oldest_merge_ms: async (): Promise<number | undefined> => undefined,
+		is_shallow: async (): Promise<boolean> => false,
 	}
 }
 

@@ -89,8 +89,28 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					arguments: 'neon --kit ../kit-packs/kit.tgz',
-					note: 'installs kit from a local tarball or directory instead of the registry',
+					note: 'installs kit from a local tarball (copied into `.kit/`) or directory instead of the registry',
 				},
+				{
+					arguments: 'neon --scope @joshuafolkken',
+					note: 'names the package `@joshuafolkken/josh-theme-neon`',
+				},
+			],
+		},
+	},
+	'theme:launch': {
+		script: 'scripts/theme/theme-launch.ts',
+		description:
+			'Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and, once a pull request has merged into main, the first release, resuming where a run stopped',
+		category: 'AI tools',
+		reference: ['[--dry-run]', 'automation', ['files', 'git', 'network', 'release']],
+		usage: {
+			examples: [
+				{
+					arguments: '',
+					note: 'run from the add-on’s root; answer the browser approvals it opens',
+				},
+				{ arguments: '--dry-run', note: 'prints the steps left without running them' },
 			],
 		},
 	},
@@ -114,7 +134,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Draw a live board of the running backlogrun, redrawn every second',
 		category: 'AI tools',
 		reference: [
-			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>] | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
+			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>] | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
 			'automation',
 			['files', 'network'],
 		],
@@ -189,7 +209,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: [THEME_FLAG],
 					description:
-						'sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie and magi the teletype for now; skynet the film’s letters and reboot; rk800 and isac each their own letters. A Mac plays them through one resident player; frames trail them by the output latency.',
+						'sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie and magi the teletype for now; skynet the film’s letters and reboot; rk800 its own letters. A Mac plays them through one resident player; frames trail them by the output latency.',
 				},
 				{
 					names: ['--icons <emoji|letters|shapes>'],
@@ -339,7 +359,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			'Replay the live board on a virtual clock, one JSON beat line per beat it writes; `--seed` is taken and ignored',
 		category: 'AI tools',
 		reference: [
-			'[--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac] [--icons emoji|letters|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]',
+			'[--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800] [--icons emoji|letters|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]',
 			'automation',
 			['files', 'network'],
 		],

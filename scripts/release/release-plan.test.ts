@@ -66,6 +66,41 @@ describe('release_plan.find_version_base against unreadable revisions', () => {
 	})
 })
 
+describe('release_plan.find_version_base at the version introduction', () => {
+	const fresh = [
+		{ sha: 'deps', version: CURRENT },
+		{ sha: 'init', version: CURRENT },
+		{ sha: 'root', version: CURRENT },
+	]
+
+	it('answers the oldest commit when the history is complete and nothing before it has a version', () => {
+		expect(release_plan.find_version_base(fresh, undefined, true)).toBe('root')
+	})
+
+	it('still refuses an unreadable end of the list when the history may go further', () => {
+		expect(release_plan.find_version_base(fresh, undefined, false)).toBeUndefined()
+		expect(release_plan.find_version_base(fresh, undefined)).toBeUndefined()
+	})
+
+	it('does not count an unreadable revision mid-list as an introduction', () => {
+		const commits = [
+			{ sha: 'newest', version: CURRENT },
+			{ sha: 'unreadable', version: undefined },
+		]
+
+		expect(release_plan.find_version_base(commits, undefined, true)).toBeUndefined()
+	})
+
+	it('prefers a real version change over the introduction', () => {
+		const commits = [
+			{ sha: 'release', version: CURRENT },
+			{ sha: 'root', version: PREVIOUS },
+		]
+
+		expect(release_plan.find_version_base(commits, undefined, true)).toBe('release')
+	})
+})
+
 describe('release_plan.next_version', () => {
 	it('raises the minor once per pending merge', () => {
 		expect(release_plan.next_version(CURRENT, THREE)).toBe(NEXT)

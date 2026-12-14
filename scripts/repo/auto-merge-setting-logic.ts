@@ -1,3 +1,4 @@
+import type { GhApiRequest } from '#scripts/gh/git-gh-exec'
 import { repo_setting, type RepoSettingStatus } from './repo-setting'
 
 // GitHub's repository-level "Allow auto-merge" setting, as reported by the `allow_auto_merge` field
@@ -13,14 +14,28 @@ type AutoMergeStatus = RepoSettingStatus
 const SETTING_LABEL = 'Repository auto-merge'
 const ALLOW_AUTO_MERGE_FIELD = 'allow_auto_merge'
 const ORIGIN_ISSUE = 'joshuafolkken/kit#834'
+const ENABLE_METHOD = 'PATCH'
 const WORKFLOW_PATH = '.github/workflows/dependabot-auto-merge.yml'
 
-// The remediation for `disabled`, addressed at the repository the report actually resolved. kit
-// prints it and never runs it: changing a repository setting is outward-facing, needs admin scope,
-// and is the maintainer's call — the same line drawn for `automated-security-fixes`, which is why
-// `josh doctor --fix` does not enable this either.
+// The write that enables the setting: the one source of the printed remediation below and of the
+// request `josh theme:launch` sends for the repository it has just created. Anywhere else kit prints
+// it and never runs it: changing a repository setting is outward-facing, needs admin scope, and is
+// the maintainer's call — the same line drawn for `automated-security-fixes`, which is why
+// `josh doctor --fix` does not enable this either. `josh theme:launch` is that maintainer's own
+// command for a repository it made.
+function enable_request(repo: string | undefined): GhApiRequest {
+	return {
+		path: `repos/${repo_setting.command_target(repo)}`,
+		method: ENABLE_METHOD,
+		body: JSON.stringify({ [ALLOW_AUTO_MERGE_FIELD]: true }),
+	}
+}
+
+// The remediation for `disabled`, addressed at the repository the report actually resolved.
 function enable_command(repo: string | undefined): string {
-	return `gh api -X PATCH repos/${repo_setting.command_target(repo)} -f ${ALLOW_AUTO_MERGE_FIELD}=true`
+	const { method = ENABLE_METHOD, path } = enable_request(repo)
+
+	return `gh api -X ${method} ${path} -f ${ALLOW_AUTO_MERGE_FIELD}=true`
 }
 
 // Classify one `gh api` result. A failed call, unparseable output and a non-boolean field all land
@@ -39,7 +54,7 @@ function format_disabled_detail(repo: string | undefined): ReadonlyArray<string>
 		`    off, so ${WORKFLOW_PATH} fails with`,
 		'    `Auto-merge is not allowed for this repository` and Dependabot pull requests stay open.',
 		`    Enable: ${enable_command(repo)}`,
-		`    ${ORIGIN_ISSUE} distributes the workflow; kit never changes this setting.`,
+		`    ${ORIGIN_ISSUE} distributes the workflow; only \`josh theme:launch\` enables this setting.`,
 	]
 }
 
@@ -88,6 +103,7 @@ function format_auto_merge_report(
 const auto_merge_setting_logic = {
 	SETTING_LABEL,
 	classify_auto_merge,
+	enable_request,
 	format_auto_merge_report,
 }
 

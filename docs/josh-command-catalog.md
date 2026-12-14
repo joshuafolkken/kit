@@ -61,7 +61,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh sonar:hotspots` | `<PR>` | automation | network | Fetch SonarCloud hotspots on a pull request and print each one's Step B disposition |
 | `josh sonar:new-code` | `<PR>` | automation | network | Fail when a pull request adds any new SonarCloud issue or duplicated block |
 | `josh start` · `josh st` | `[--profile basic\|full] [--yes] [--github] [--public] [--dry-run] [--init-command <command>] [--push-preflight-command <command>]` | developer | files, git, network, processes | Set a project up for the GitHub Issue workflow, from git init to the setup PR |
-| `josh sync` · `josh sy` | `[--force]` | developer | files | Sync config files |
+| `josh sync` · `josh sy` | `[--force]` | developer | files, network | Sync config files |
 | `josh sync:scope` | `[--staged] [--json]` | automation | none | Say whether this change touches a file josh sync distributes |
 | `josh ui:routes` | `[--staged]` | automation | none | List the screenshot-target routes the current change touches |
 | `josh ui:shot` | `<route> [route...]` | automation | processes | Capture routes with this project's own screenshot command |
@@ -153,7 +153,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh board:compare` · **kit only** | `<demo.mjs> --theme <theme> [--scene <n>] [--seed <n>] [--steps <n>] [--loose] [--columns <n>] [--rows <n>]` | automation | files, network, processes | Compare a theme demo and the replayed board cell by cell per beat; exit 1 at the first divergence |
 | `josh board:ear` | `clip\|render\|map\|check\|spectrum\|track\|frames\|top\|shape <args…> [--from <ms> --to <ms>]` | automation | files | Ear-review yardsticks for fitting a codec cue: cut a reference clip, render a cue, compare them band by band, class a cue against its clip, or read one WAV’s lines, frames, top band or shape |
 | `josh board:loop-repeat` | `<clip.wav> [--band <low_hz>:<high_hz>] (--at <ms> --from <ms> --to <ms> [--stretch <share>] \| --end <ms> --after <ms,ms,…>)` | automation | none | Measure a looped sound on a WAV clip: how far it repeats one loop later, or its tail’s levels and decay time |
-| `josh board:replay` | `[--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800\|isac] [--icons emoji\|letters\|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]` | automation | files, network | Replay the live board on a virtual clock, one JSON beat line per beat it writes; `--seed` is taken and ignored |
+| `josh board:replay` | `[--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800] [--icons emoji\|letters\|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]` | automation | files, network | Replay the live board on a virtual clock, one JSON beat line per beat it writes; `--seed` is taken and ignored |
 | `josh board:smooth-check` · `josh bsc` · **kit only** | `[--theme <theme,…\|none>] [--scene <scene,…>] [--seconds <n>] [--cells] [--save <file>] [--against <file>]` | developer | files, processes | Replay each theme × scene with smoothness on and off on a virtual clock; exit 1 where a 50 ms boundary differs |
 | `josh cases` | `<path...>` | automation | files | Read changed paths and print the boundaries crossed and their mandatory abnormal cases: network \| process \| fs \| time \| state \| env \| none |
 | `josh clone:scan` | — | automation | files | Count code duplication across files and first-party repositories, printing each clone as file:line pairs |
@@ -248,7 +248,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh rule:list` | — | automation | none | Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows |
 | `josh rule:value` · `josh ruv` | `[--fresh \| --refresh \| --period <days> \| --weekly <rule-id>... \| --prose]` | developer | files | Print each delivered rule's unaided compliance — runs reached, kept rate, refusals |
 | `josh run:add` | `<issue...> [--no-priority] [--retry] [--withdrawn]` | automation | network, files | Add issues to a live backlogrun in rank order, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew |
-| `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>] \| --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800\|isac] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |
+| `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>] \| --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |
 | `josh run:board:build` | — | automation | files | Rebuild the web board with the theme add-ons this project installs, for `run:board --serve` |
 | `josh run:carry` | `<operation> [arguments...]` | automation | files | Carry one invocation’s budget across its own session cuts |
 | `josh run:chain` | `<issue> [--from <stage>] [--unpinned-ok "<reason>"] [--accept-metrics "<reason>"] \| <issue> --join [--fixing] [--from <stage>] [--ship "<title> #<N>"] [--unpinned-ok "<reason>"]` | automation | processes, files, git, network | Open the review, or --join to join, attest, record and recheck it; --ship then ships a clean recheck. Stops at the first refusal with its next action |
@@ -290,6 +290,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh stash:pop` | `<message>` | automation | git | Pop the stash matching this message, not whichever a shared stack has on top |
 | `josh stash:push` | `<message>` | automation | git | Stash the working tree, untracked files included, leaving the observation ledger |
 | `josh theme:build` | — | automation | files | Bundle a theme add-on repository’s `src/index.ts` into the one `dist/index.js` it exports |
+| `josh theme:launch` | `[--dry-run]` | automation | files, git, network, release | Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and, once a pull request has merged into main, the first release, resuming where a run stopped |
 | `josh theme:new` | — | automation | files | Start a theme add-on repository, `josh-theme-<name>`, beside the project’s main checkout |
 | `josh time` · `josh tm` · **kit only** | `[options]` | maintainer | none | Report where a run's wall clock went: model wait, tool execution, human wait |
 | `josh time:density` · `josh tmd` · **kit only** | `[--lanes <n>] [--path <dir>]` | maintainer | none | Report tool calls per round trip across the recent lane sessions |

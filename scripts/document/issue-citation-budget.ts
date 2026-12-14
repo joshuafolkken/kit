@@ -29,6 +29,8 @@ const ISSUE_CITATION_BUDGET: ReadonlyArray<CitationBudget> = [
 	{ path: '.claude/skills/board-theme/render-cost.md', citations: 3 },
 	// The theme export steps name the epic whose themes they move out.
 	{ path: '.claude/skills/board-theme/theme-export.md', citations: 1 },
+	// The add-on upkeep page's commit-msg example names a placeholder Issue `#123`.
+	{ path: '.claude/skills/board-theme/theme-export-addon-pitfalls-upkeep.md', citations: 1 },
 	{ path: 'docs/josh-commands-backlog.md', citations: 13 },
 	{ path: 'docs/josh-commands-lane.md', citations: 1 },
 	{ path: 'docs/josh-commands-run.md', citations: 4 },

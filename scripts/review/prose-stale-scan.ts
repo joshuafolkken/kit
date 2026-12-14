@@ -17,7 +17,7 @@ import { review_readers_scan } from './review-readers-scan'
 // (joshuafolkken/kit#5540): a hunk whose removed lines declare a name its added lines do not, beside
 // one they declare anew, renamed it, and the old name an added comment or a local still carries as a
 // token is stale all the same. **A test file names nothing**: its declarations are its own
-// (joshuafolkken/kit#6737). **A plain name counts only where prose writes it as code** — in backticks, as
+// (joshuafolkken/kit#6737). **A plain name or constant counts only where prose writes it as code** — in backticks, as
 // a call or a member, or with an identifier's `_`, digit or camelCase — so an English word that spells it
 // is not stale (joshuafolkken/kit#6737). **A changed value and a removed `--flag`** are
 // `prose-stale-values.ts`'s (joshuafolkken/kit#7881): a value's old literal, beside its constant and
@@ -51,6 +51,8 @@ interface Report {
 
 const CODE_FILE = /\.(?:ts|js)$/u
 const TEST_FILE = /\.test\.(?:ts|js)$/u
+// The kinds an English word can spell: a name, and a constant with no `_` or digit (`ALERT`).
+const PLAIN_WORD_KINDS: ReadonlySet<TermKind> = new Set(['name', 'constant'])
 // A word no English prose spells: an `_`, a digit, or a lower-to-upper camelCase step.
 const IDENTIFIER_SHAPE = /[_\d]|[a-z][A-Z]/u
 const REGEXP_SPECIAL = /[$()*+.?[\\\]^{|}]/gu
@@ -254,7 +256,7 @@ function code_shape(word: string): RegExp {
 
 // A plain name is written as code: inside a backtick span, or in one of `code_shape`'s shapes.
 function is_name_use(term: Term, excerpt: string): boolean {
-	if (term.kind !== 'name' || IDENTIFIER_SHAPE.test(term.word)) return true
+	if (!PLAIN_WORD_KINDS.has(term.kind) || IDENTIFIER_SHAPE.test(term.word)) return true
 
 	const word = term.word.replaceAll(REGEXP_SPECIAL, String.raw`\$&`)
 	const whole = new RegExp(String.raw`(?<![\w$])${word}(?![\w$])`, 'u')

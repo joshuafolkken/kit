@@ -43,6 +43,7 @@ const OUTER_SEAT = '3'
 const SPAWN_OPTIONS_POSITION = 2
 const FREE_CORES = 3
 const CALLER_WORKERS = '--maxWorkers=4'
+const { WORKTREE_EXCLUDE_ARGUMENTS } = test_unit_guard
 
 function is_record(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null
@@ -291,7 +292,7 @@ describe('test_unit_guard.run_guarded_unit — run path', () => {
 		expect(exit_code).toBe(0)
 		expect(mocked_execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', 'run', COVERAGE_FLAG],
+			['exec', 'vitest', 'run', COVERAGE_FLAG, ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({ extendEnv: false, reject: false }),
 		)
 	})
@@ -314,7 +315,7 @@ describe('test_unit_guard.run_guarded_unit — run path', () => {
 
 		expect(mocked_execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', 'run', '--maxWorkers=2'],
+			['exec', 'vitest', 'run', '--maxWorkers=2', ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({ reject: false }),
 		)
 	})
@@ -356,7 +357,7 @@ describe('test_unit_guard.run_guarded_unit — the free cores', () => {
 		expect(read).not.toHaveBeenCalled()
 		expect(mocked_execa).toHaveBeenCalledWith(
 			DIRECT_LAUNCH_FILE,
-			['exec', 'vitest', 'run', CALLER_WORKERS],
+			['exec', 'vitest', 'run', CALLER_WORKERS, ...WORKTREE_EXCLUDE_ARGUMENTS],
 			expect.objectContaining({ reject: false }),
 		)
 	})

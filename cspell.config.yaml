@@ -120,6 +120,8 @@ words:
   - vmin
   - webgl
   - wcwidth
+  # pnpm's web-login timeout code, `ERR_PNPM_WEBAUTH_TIMEOUT` (`docs/board-theme-authoring.md`).
+  - WEBAUTH
   # The emoji sequence of a digit, VS16 and the enclosing keycap mark, one the served board's width
   # provider joins into one grapheme.
   - keycap
@@ -148,11 +150,10 @@ words:
   - WOPR
   # The Terminator's network, the theme value `skynet` a run:board draws its work after (#8917).
   - skynet
-  # The theme value `isac` and the aliases of the rk800 and isac boards, and of the ghost add-on
-  # `docs/board-theme-authoring.md` shows.
+  # The theme value `isac` of kit's first-party add-on order, the alias of the rk800 board, and the
+  # ghost add-on's `docs/board-theme-authoring.md` shows.
   - isac
   - dbh
-  - shd
   - gits
   # The tools and `ffmpeg` filters the board-theme skill measures an original's video with
   # (`.claude-theme/skills/board-theme-author/theme-video.md`).

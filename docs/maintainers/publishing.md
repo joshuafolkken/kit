@@ -77,7 +77,7 @@ pnpm pkg delete publishConfig
 pnpm pack --out /tmp/kit-public.tgz
 ```
 
-Publish from outside the pnpm project to avoid its `devEngines.packageManager` check. A maintainer's `~/.npmrc` may route the entire `@joshuafolkken` scope to GitHub Packages; `--registry` alone does not override that mapping. Set the scope registry for this command as well:
+Publish from outside the pnpm project to avoid its `devEngines.packageManager` check. A maintainer's `~/.npmrc` may route the entire `@joshuafolkken` scope to GitHub Packages; `--registry` alone does not override that mapping. Set the scope registry for this command as well. This publish is npm, not pnpm: pnpm 12 refuses the `--@joshuafolkken:registry` flag (`unexpected argument`), and `pnpm login` keeps its token in pnpm's own `auth.ini`, which `npm publish` does not read:
 
 ```bash
 cd /tmp

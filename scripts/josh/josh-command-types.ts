@@ -20,6 +20,10 @@ type CommandCategory =
 //  would each have to restate the values to check or render them — two
 // copies that drift apart silently. Deriving the type from the tuple keeps one definition.
 const COMMAND_AUDIENCES = ['developer', 'maintainer', 'automation'] as const
+// Declare every real side effect of a command (git, network, release, processes…), not just
+// `files`: `review:selfcheck` runs the commands declared `none` / `files` in a scratch tree, so an
+// under-declared one runs there for real. `theme:launch` was declared `['files']` though it pushes
+// and publishes; `sync` likewise though it creates GitHub labels.
 const COMMAND_SIDE_EFFECTS = [
 	'none',
 	'files',

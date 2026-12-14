@@ -85,7 +85,6 @@ const UNTESTED_SOURCES: ReadonlyArray<string> = [
 	'scripts/josh/josh-commands-hooks.ts',
 	'scripts/josh/josh-commands-lint.ts',
 	'scripts/josh/josh-commands-pause.ts',
-	'scripts/josh/josh-commands-project.ts',
 	'scripts/josh/josh-commands-run.ts',
 	'scripts/josh/josh-commands-workflow.ts',
 	'tools/josh/josh-script-reader.ts',
