@@ -13,6 +13,7 @@ const OPEN_REPLY = 'The gate passed and the pull request is open.'
 const AGENT_LINE = 'Agent instructions: none'
 const NOTHING_LEFT_REPLY = `${OPEN_REPLY}\n\nNext: none\n${AGENT_LINE}`
 const NEXT_REPLY = `${OPEN_REPLY}\n\nNext: wait for the review\n${AGENT_LINE}`
+const NONE_CLOSE_JA = 'エージェント指示: なし\n次の一手: なし'
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
 // A turn a notice opened while a delegated subagent is still out.
 const WAITING = { notice_turn: true, agent_pending: true }
@@ -147,10 +148,18 @@ describe('stop_rules.stop_outcome — a nothing-left no-news reply to an automat
 	it.each([
 		['later in the line', `${AGENT_LINE}\nNext: Checked. Nothing left in this session.`],
 		['worded apart from the none value', `${AGENT_LINE}\n次の一手: やり残しはない。`],
+		['as the none value', `${AGENT_LINE}\nNext: none`],
+		['as the Japanese none value', NONE_CLOSE_JA],
 	])('sends back the claim %s while work is pending', (_name, message) => {
 		const { reason } = stop_rules.stop_outcome(
 			context({ ...CLAIM, message, background_pending: true }),
 		)
+
+		expect(reason).toContain(reply_close.PENDING_OPENING)
+	})
+
+	it('sends back the none close while a delegated report is out', () => {
+		const { reason } = stop_rules.stop_outcome(context({ ...WAITING, message: NONE_CLOSE_JA }))
 
 		expect(reason).toContain(reply_close.PENDING_OPENING)
 	})
@@ -192,6 +201,15 @@ describe('stop_rules.stop_outcome — nothing-left close while work is pending',
 	it('credits the pending refusal to the reply-close row', () => {
 		const stop = stop_line(reply_close.build_pending_reason('en'))
 		const reading = reading_for('reply-close', [[`${session('ls')}\n${stop}`]])
+
+		expect(reading.refusals).toBe(1)
+	})
+
+	// `rule-value.ts` credits a refusal by its reason's first 48 characters, so the opening the reason
+	// had before the agent-instructions line joined the close still counts.
+	it('credits a refusal with the former opening to the reply-close row', () => {
+		const former = `⛔ reply close: your reply's last paragraph has no close line of a section.`
+		const reading = reading_for(reply_close.ROW.id, [[`${session('ls')}\n${stop_line(former)}`]])
 
 		expect(reading.refusals).toBe(1)
 	})

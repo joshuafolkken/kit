@@ -136,6 +136,14 @@ function is_quiet_line(line: string): boolean {
 	return is_short_line(line) && (is_next(line) || is_agent(line))
 }
 
+// A nothing-left claim anywhere in the reply, or a next-step line whose value says nothing is left;
+// the agent-instructions line saying none is not one.
+function claims_nothing_left(message: string): boolean {
+	if (NOTHING_LEFT_CLAIM.test(message)) return true
+
+	return message.split('\n').some((line) => is_nothing_left(line))
+}
+
 // The no-news reply: the two close lines, short each, with any pending user decisions listed under
 // them, one short list item each — the whole reply is bounded, so a table, code block, long list or
 // prose is not it.
@@ -148,10 +156,10 @@ function is_quiet_form(text: string): boolean {
 // **A no-news reply to an automated notice is its close alone**: the reply that notice follows already
 // gave the standing notes, so the numbered-row check does not apply to it. `is_notice_turn` is
 // `last_prompt.is_notice_turn` — false on a turn the person opened, which keeps every rule. A
-// nothing-left claim anywhere in it while work is pending (`is_pending`) is still checked
-// (joshuafolkken/kit#9004).
+// nothing-left claim anywhere in it, or a next-step line saying none, while work is pending
+// (`is_pending`) is still checked (joshuafolkken/kit#9004).
 function is_quiet_notice(message: string, is_notice_turn: boolean, is_pending: boolean): boolean {
-	if (!is_notice_turn || (is_pending && NOTHING_LEFT_CLAIM.test(message))) return false
+	if (!is_notice_turn || (is_pending && claims_nothing_left(message))) return false
 
 	return is_quiet_form(message.trim())
 }
@@ -315,6 +323,8 @@ function reason_of(
 const ROW: MeasuredRule = {
 	id: 'reply-close',
 	reason: REASON_OPENING,
+	// The opening before the agent-instructions line joined the close, so earlier refusals still count.
+	former_reasons: ["⛔ reply close: your reply's last paragraph has no close line"],
 	stop_reasons: [PENDING_OPENING, WAITING_OPENING, OMITTED_OPENING],
 	about: {
 		title: 'Reply close',

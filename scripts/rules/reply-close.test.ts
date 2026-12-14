@@ -258,6 +258,29 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 	})
 })
 
+// joshuafolkken/kit#9004: the next-step line's none value is the claim too; the agent line's is not.
+describe('reply_close.is_quiet_notice — a none next-step value', () => {
+	const AGENT_NONE_JA = 'エージェント指示: なし'
+	const NEXT_WAIT_JA = '次の一手: F2 の報告待ち'
+
+	it.each([
+		[`${AGENT_EN}\n${NEXT_NONE_EN}`],
+		[`${AGENT_NONE_JA}\n${NEXT_NONE_JA}`],
+		[`${AGENT_NONE_JA}\n次の一手: 無し`],
+	])('exempts the none close %j only while no work is pending', (message) => {
+		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
+	})
+
+	it.each([
+		[`${AGENT_NONE_JA}\n${NEXT_WAIT_JA}`],
+		[`${AGENT_JA}\n${NEXT_WAIT_JA}`],
+		[`${AGENT_EN}\nNext: wait for the F2 report`],
+	])('exempts %j while work is pending: only the next-step value counts', (message) => {
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(true)
+	})
+})
+
 describe('reply_close.note_of', () => {
 	it('adds the close instruction only for an open reply', () => {
 		expect(reply_close.note_of(BODY, '', 'en', false)).toBe(reply_close.close_note('en'))
