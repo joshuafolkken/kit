@@ -13,6 +13,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 
 const LANDED_BASE = 'origin/main'
+const REMOTE_PREFIX = 'origin/'
 const HELD_FLAG = '--held'
 const NEW_NOTE = `${HELD_FLAG} needs \`new\` on the line`
 
@@ -27,6 +28,8 @@ interface HeldPorts {
 	is_landed: (sha: string) => Promise<boolean>
 	// The open Issue whose adopt row names the branch, or `undefined`; throws when the listing failed.
 	taker_of: (branch: string) => Promise<string | undefined>
+	// One line on stderr.
+	note: (text: string) => void
 }
 
 // The hand-off as the hold reads it.
@@ -59,7 +62,16 @@ async function taker_of(branch: string): Promise<string | undefined> {
 	return rows.map((row) => number_of(row, branch)).find((issue) => issue !== undefined)
 }
 
-const LIVE_PORTS: HeldPorts = { resolve: run_handoff_wip.resolve_commit, is_landed, taker_of }
+function note_to_stderr(text: string): void {
+	console.error(`run:handoff: ${text}`)
+}
+
+const LIVE_PORTS: HeldPorts = {
+	resolve: run_handoff_wip.resolve_commit,
+	is_landed,
+	taker_of,
+	note: note_to_stderr,
+}
 
 // The branch with its taker while its tip is not on `origin/main`; `undefined` once it has landed.
 async function held_of(entry: LocalBranch, ports: HeldPorts): Promise<HeldWip | undefined> {
@@ -91,27 +103,36 @@ async function held_environment(
 	}
 }
 
-// The named branches' environment; the first branch naming no commit is refused.
+// The branch's tip, local first, then on origin; `undefined` when neither ref names a commit.
+async function tip_of(branch: string, ports: HeldPorts): Promise<string | undefined> {
+	return (await ports.resolve(branch)) ?? (await ports.resolve(`${REMOTE_PREFIX}${branch}`))
+}
+
+function dropped_note(branch: string): string {
+	return `${HELD_FLAG}: dropped ${branch}: no branch carries it (landed and cleaned up after merge, or misspelled)`
+}
+
+// The named branches' environment. A name no ref resolves is dropped like a landed branch, with a note:
+// the post-merge cleanup (`run-merge-cleanup.ts`) deletes a landed wip branch locally and on origin.
 async function named_environment(
 	names: ReadonlyArray<string>,
 	ports: HeldPorts,
 ): Promise<WipEnvironment> {
-	const shas = await Promise.all(names.map(async (branch) => await ports.resolve(branch)))
-	const missing = names.find((_branch, index) => shas[index] === undefined)
-
-	if (missing !== undefined) return { problem: `${HELD_FLAG}: ${missing} names no commit` }
-
+	const shas = await Promise.all(names.map(async (branch) => await tip_of(branch, ports)))
 	const branches = names.flatMap((branch, index): ReadonlyArray<LocalBranch> => {
 		const sha = shas[index]
 
-		return sha === undefined ? [] : [{ branch, sha }]
+		if (sha !== undefined) return [{ branch, sha }]
+		ports.note(dropped_note(branch))
+
+		return []
 	})
 
 	return await held_environment(branches, ports)
 }
 
 // The child's extra environment: the unlanded named branches with their takers; none without `--held`.
-// `--held` on a line that files no new Issue, or a branch naming no commit, is refused before any child.
+// `--held` on a line that files no new Issue is refused before any child.
 async function environment_of(
 	handoff: HeldHandoff,
 	ports: HeldPorts = LIVE_PORTS,
