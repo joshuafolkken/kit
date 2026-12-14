@@ -17,7 +17,7 @@ import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { session_cite } from '#scripts/issue/session-cite'
 import { error_text } from '#scripts/lib/error-message'
 import { tree_sweep } from '#scripts/run/tree-sweep'
-import { tree_sweep_cli } from '#scripts/run/tree-sweep-cli'
+import { tree_sweep_repo } from '#scripts/run/tree-sweep-repo'
 import { run_merge_close } from './run-merge-close'
 
 const HEADS_PREFIX = 'refs/heads/'
@@ -82,7 +82,7 @@ async function delete_remote(branch: string, main: string): Promise<void> {
 // The sweep's report goes to stderr: `run:merge`'s stdout carries only the next child or a verdict.
 async function sweep_trees(tip: string, main: string): Promise<void> {
 	await run_merge_close.with_notes_on_stderr(async () => {
-		await tree_sweep_cli.apply_merged(tip, main)
+		await tree_sweep_repo.apply_merged(tip, main)
 	})
 }
 

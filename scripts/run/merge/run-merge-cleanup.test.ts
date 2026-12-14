@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#scripts/issue/issue-body-adopt-branch', () => ({
 	issue_body_adopt_branch: { read_issue: mocks.read_issue },
 }))
-vi.mock('#scripts/run/tree-sweep-cli', () => ({
-	tree_sweep_cli: { apply_merged: mocks.sweep_run },
+vi.mock('#scripts/run/tree-sweep-repo', () => ({
+	tree_sweep_repo: { apply_merged: mocks.sweep_run },
 }))
 vi.mock('#scripts/git/git-spawn', () => ({
 	git_spawn: { read: mocks.read, read_remote: mocks.read_remote },
