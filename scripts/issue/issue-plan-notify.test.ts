@@ -139,6 +139,14 @@ describe('issue_plan_notify.send — the planning notification', () => {
 		})
 	})
 
+	it('sends the Next line it is given, not the kickoff line, under the summary', async () => {
+		await issue_plan_notify.send(notice(), PICKED_UP)
+
+		expect(telegram_test.send_values).toHaveBeenCalledWith(
+			expect.objectContaining({ body: `- first\n- second\n- third\n${PICKED_UP}` }),
+		)
+	})
+
 	it('addresses the --repo repository and passes a known title through', async () => {
 		await issue_plan_notify.send(
 			notice({ repo: 'joshuafolkken/other', title: 'A title' }),
