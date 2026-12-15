@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { pr_classification } from '#scripts/ci/pr-classification'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
@@ -6,6 +9,7 @@ import { OTHER_CHANGE_LABEL } from '#scripts/issue/issue-labels'
 import { GATE_COMMAND } from '#scripts/josh/josh-command-types'
 import { error_text } from '#scripts/lib/error-message'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { live_evidence } from '#scripts/review/live-evidence'
 import { build_upgrade_command } from '#scripts/version/upgrade-shell-command'
 import { create_version_command_config } from '#scripts/version/version-command-config'
 import { execaSync } from 'execa'
@@ -358,6 +362,63 @@ function return_step(target: PropagateTarget, step: string): StepResult {
 	}
 }
 
+// The checks whose passing the pull request's live-evidence section records, so `josh followup` merges a
+// pull request that touches `package.json` without a hand-written body. `run_target` stops at the
+// first failing step, so the pull-request step is reached only after every one of them exited zero —
+// what the evidence states. Capturing their output instead would stop the long gate streaming.
+const EVIDENCE_STEPS: ReadonlyArray<string> = [
+	propagate_run.STEP_LINT_RELATED,
+	propagate_run.STEP_TEST_RELATED,
+	propagate_run.STEP_VERIFY,
+]
+const SHELL = 'sh'
+const PASSED = 'exit 0'
+const FENCE = '```'
+const BODY_DIRECTORY_PREFIX = 'josh-propagate-body-'
+const BODY_FILE_NAME = 'body.md'
+
+// A step's command as a person types it: a shell step's script, any other step's argv joined.
+function evidence_command(step: string): string {
+	const command = STEP_COMMANDS[step] ?? []
+
+	return command[0] === SHELL ? (command.at(-1) ?? '') : command.join(' ')
+}
+
+// The pull request's body after the `closes #N` line `josh git` writes itself.
+function evidence_body(): string {
+	const commands = EVIDENCE_STEPS.map((step) => evidence_command(step))
+	const cited = commands.map((command) => `\`${command}\``).join(NAME_SEPARATOR)
+
+	return [
+		live_evidence.EVIDENCE_HEADING,
+		'',
+		`Ran in this repository before the pull request was opened; a failing one stops the run before it: ${cited}.`,
+		'',
+		`${FENCE}text`,
+		...commands.map((command) => `${command} — ${PASSED}`),
+		FENCE,
+	].join('\n')
+}
+
+function pull_request_command(argument: string, body_file: string): ReadonlyArray<string> {
+	return ['pnpm', 'josh', 'git', '-y', '--body-file', body_file, argument]
+}
+
+// The body file sits outside the consumer's tree: `josh git` refuses one inside a work tree that git
+// does not ignore, and a consumer's ignore list is not this command's to rely on.
+function with_body_file<T>(body: string, use: (body_file: string) => T): T {
+	const directory = mkdtempSync(path.join(tmpdir(), BODY_DIRECTORY_PREFIX))
+	const body_file = path.join(directory, BODY_FILE_NAME)
+
+	writeFileSync(body_file, body)
+
+	try {
+		return use(body_file)
+	} finally {
+		rmSync(directory, { recursive: true, force: true })
+	}
+}
+
 // The pull-request step, named after the issue the step before it opened.
 function pull_request_step(
 	target: PropagateTarget,
@@ -368,7 +429,9 @@ function pull_request_step(
 	const number = issue_numbers.get(target.repo)
 	if (number === undefined) return { step, is_ok: false, detail: 'no issue number' }
 	const argument = `${plan_title(plan.releases)} ${issue_cite.plain_for('github', number)}`
-	const outcome = spawn_captured(target, step, ['pnpm', 'josh', 'git', '-y', argument])
+	const outcome = with_body_file(evidence_body(), (body_file) =>
+		spawn_captured(target, step, pull_request_command(argument, body_file)),
+	)
 	if (outcome.result.is_ok) return outcome.result
 
 	return propagate_git_failure.attribute(target.path, outcome.result, outcome.streams)
@@ -387,7 +450,7 @@ interface Release {
 // the repository it runs in. Only the upgrade and the sync repeat per
 // release — the pre-check, the verification gate, the issue, the pull request and the return to the
 // default branch happen once, which is why the step order does not depend on the plan — `josh adopt`
-// runs `propagate_run.ADOPT_STEP_ORDER`, the same order with `josh latest` added.
+// runs `propagate_run.ADOPT_STEP_ORDER`, the same order with `josh latest` added and the return dropped.
 interface ReleasePlan {
 	releases: ReadonlyArray<Release>
 	origin: string
@@ -495,6 +558,8 @@ const propagate_steps = {
 	plan_title,
 	plan_body,
 	parse_issue_number,
+	evidence_body,
+	pull_request_command,
 	open_issue,
 	precheck_step,
 	create_step_runner,

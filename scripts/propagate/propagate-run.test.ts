@@ -106,12 +106,26 @@ describe('propagate_run.ADOPT_STEP_ORDER', () => {
 		expect(order[latest + 1]).toBe(propagate_run.STEP_LINT_RELATED)
 	})
 
-	it('is the propagation sequence with that one step added', () => {
+	it('is the propagation sequence with that one step added and the return dropped', () => {
 		const without_latest = propagate_run.ADOPT_STEP_ORDER.filter(
 			(step) => step !== propagate_run.STEP_LATEST,
 		)
+		const without_return = propagate_run.STEP_ORDER.filter(
+			(step) => step !== propagate_run.STEP_RETURN,
+		)
 
-		expect(without_latest).toEqual([...propagate_run.STEP_ORDER])
+		expect(without_latest).toEqual(without_return)
+	})
+
+	// `josh followup` merges the pull request of the branch it is on, so adopt ends on that branch.
+	it('ends on the pull request branch rather than returning to the default branch', () => {
+		expect(propagate_run.ADOPT_STEP_ORDER).not.toContain(propagate_run.STEP_RETURN)
+		expect(propagate_run.ADOPT_STEP_ORDER.at(-1)).toBe(propagate_run.STEP_PR)
+	})
+
+	// `josh propagate` visits consumer after consumer; each must be back on its default branch.
+	it('leaves the return to the default branch in the propagation sequence', () => {
+		expect(propagate_run.STEP_ORDER.at(-1)).toBe(propagate_run.STEP_RETURN)
 	})
 
 	it('leaves josh latest out of the propagation sequence', () => {
