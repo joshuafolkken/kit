@@ -1,3 +1,5 @@
+import { read_repo_file } from '#scripts/document/ai-document-fixture'
+import { document_section } from '#scripts/document/document-section'
 import { USAGE_ERROR_EXIT_CODE } from '#scripts/josh/josh-composite-arguments'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { producer_brief } from './producer-brief'
@@ -44,13 +46,10 @@ describe('producer_brief.run — the default brief', () => {
 	it.each([
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		'branch: wip/theme',
-		'Build on this branch only',
-		'another branch is never yours to open, but merge one in when the main line names it',
+		'Build on this branch only; merge another in only when the main line names it',
 		'`pnpm josh git:checkpoint theme "<what>"`',
 		'`.claude/agents/producer.md`',
-		'After each finished request: checkpoint, then report it',
-		'a report with uncommitted changes is refused (SubagentStop hook)',
-		'Delete a file with `pnpm josh git:remove <path>`',
+		'`pnpm josh git:remove <path>`',
 		DEFERRED_LINE,
 		FINISH_ITEM_LINE,
 		'Never push, merge into `main` or open a pull request',
@@ -161,23 +160,8 @@ describe('producer_brief.run — the depth of the finish', () => {
 
 	it('carries the verdict with the finish quote alone', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL])).toBe(0)
-		expect(printed()).toContain(
-			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint',
-		)
-		expect(printed()).toContain(
-			'then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once your brief says the owner has looked or needs no confirmation (「確認不要」)',
-		)
-		expect(printed()).toContain(
-			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
-		)
-		expect(printed()).toContain('state the totals line and the reason in the finish report')
+		expect(printed()).toContain('Run the finish (carry) as `.claude/agents/producer.md` states')
 		expect(printed()).toContain('`pnpm josh wip:verdict --record <name> --rounds <1|2>`')
-		expect(printed()).not.toContain('a later request says the owner')
-		expect(printed()).toContain(
-			"the interaction review's, where the change touches the run tooling",
-		)
-		expect(printed()).toContain('Leave the run only take-in, PR and merge')
-		expect(printed()).not.toContain('unverified')
 	})
 
 	it.each([
@@ -206,8 +190,8 @@ const OTHERS_FLAG = '--others'
 const OWNS = 'scripts/hooks/a.ts'
 const OTHERS = 'prompts/b.md'
 const OWNERSHIP = [OWNS_FLAG, OWNS, OTHERS_FLAG, OTHERS]
-// The standing part without the ownership lines: eight lines and the two deferral lines.
-const PLAIN_LINE_COUNT = 9
+// The standing part without the ownership lines: five lines and the deferral line.
+const PLAIN_LINE_COUNT = 6
 const OWNERSHIP_LINES: ReadonlyArray<string> = [
 	`Files you own: ${OWNS}. Files the others own: ${OTHERS}.`,
 	'Other producers work wip/theme at once (`prompts/collaboration-workflow/no-filing.md` → "handoff")',
@@ -245,6 +229,24 @@ describe('producer_brief.run — several producers on the branch', () => {
 		expect(console.error).toHaveBeenCalledWith(
 			expect.stringContaining('[--owns "<files>" --others "<files>"]'),
 		)
+	})
+})
+
+// The brief points at the rules instead of copying them: a renamed heading would leave a dead pointer.
+const NO_FILING_POINTER = /`prompts\/collaboration-workflow\/no-filing\.md` → "([^"]+)"/gu
+
+describe('producer_brief.run — the pointers', () => {
+	it('names no-filing.md sections that resolve', () => {
+		expect(producer_brief.run([NAME, ...OWNERSHIP])).toBe(0)
+		const titles = [...printed().matchAll(NO_FILING_POINTER)].map(([, title = '']) => title)
+		const markdown = read_repo_file('prompts/collaboration-workflow/no-filing.md')
+
+		expect(titles).toEqual(['work-branches', 'handoff', 'finish'])
+		for (const title of titles) expect(document_section.section(markdown, title)).toBeDefined()
+	})
+
+	it('names the producer definition step the finish runs', () => {
+		expect(read_repo_file('.claude/agents/producer.md')).toContain('finish (carry)')
 	})
 })
 

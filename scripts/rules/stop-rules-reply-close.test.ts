@@ -268,6 +268,24 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 	})
 })
 
+// Pending user decisions are always shown in a table, so a wait-turn reply may carry one.
+describe('stop_rules.stop_outcome — a decision table while a delegated report is out', () => {
+	const TABLE = '| # | Topic | Recommended |\n| --- | --- | --- |\n| D1 | adoption | A |'
+
+	it('passes a table of the pending user decisions above the close lines', () => {
+		const message = `${TABLE}\n\n${AGENT_LINE}\nNext: wait for two reports\n- D1: user decides (table)`
+
+		expect(stop_rules.stop_outcome(context({ message, ...WAITING })).reason).toBeUndefined()
+	})
+
+	it('still sends back prose beside the decision table', () => {
+		const message = `${TABLE}\n\nThe report so far says A.\n\n${AGENT_LINE}\nNext: wait for two reports`
+		const { reason } = stop_rules.stop_outcome(context({ message, ...WAITING }))
+
+		expect(String(reason)).toContain(reply_close.WAITING_OPENING)
+	})
+})
+
 // The loop-breaker lets the one-line wait rewrite stop unchecked, so the wait refusal names what
 // that line must still carry.
 describe('stop_rules.stop_outcome — the wait refusal carries the close and language notes', () => {

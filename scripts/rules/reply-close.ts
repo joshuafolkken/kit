@@ -45,6 +45,8 @@ const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
 const QUIET_NOTICE_LIMIT = 60
 // A list item under the close lines names one pending decision (`is_quiet_form`).
 const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
+// A table row: the decision table a wait-turn reply may put above its close lines (`is_waiting_form`).
+const TABLE_ROW_PATTERN = /^\s*\|/u
 // The exemption as the prompt-time lines that ask for the standing closing notes state it.
 const QUIET_NOTICE_EXEMPTION =
 	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
@@ -153,6 +155,17 @@ function is_quiet_form(text: string): boolean {
 	return has_close(lines) && lines.every((line) => is_quiet_line(line))
 }
 
+// The reply a wait turn allows: the quiet form, under the table of the pending user decisions — they
+// are shown in a table on every turn, even a single one.
+function is_waiting_form(message: string): boolean {
+	const lines = message.trim().split('\n')
+	const start = lines.findIndex(
+		(line) => CONTENT_PATTERN.test(line) && !TABLE_ROW_PATTERN.test(line),
+	)
+
+	return is_quiet_form(lines.slice(start).join('\n'))
+}
+
 // **A no-news reply to an automated notice is its close alone**: the reply that notice follows already
 // gave the standing notes, so the numbered-row check does not apply to it. `is_notice_turn` is
 // `last_prompt.is_notice_turn` — false on a turn the person opened, which keeps every rule. A
@@ -199,17 +212,18 @@ function none_word(lang: string): string {
 
 // `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
 // An answer a pending report could change waits for it, so a reply other than its two short close
-// lines is sent back; the rewrite repeats nothing already shown.
+// lines, under a table of pending user decisions, is sent back; the rewrite repeats nothing already
+// shown.
 function waiting_reason(
 	message: string,
 	prompt: string | undefined,
 	is_waiting: boolean,
 	lang: string,
 ): string | undefined {
-	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
+	if (!is_waiting || !is_checked(message, prompt) || is_waiting_form(message)) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming what you wait for; with user decisions pending, list them below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming what you wait for; with user decisions pending, show them all in a table above those lines (their labels in its leftmost column) and list their labels below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {
@@ -331,9 +345,9 @@ const ROW: MeasuredRule = {
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decisions under them allowed) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
+			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a table of pending decisions above them and a list of their labels under them allowed) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decisions listed under them, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decisions listed under them, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
