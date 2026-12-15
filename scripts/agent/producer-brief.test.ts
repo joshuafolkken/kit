@@ -191,12 +191,12 @@ describe('producer_brief.run — the depth of the finish', () => {
 	})
 })
 
-// 2026-12-09: each round of review findings goes to a fresh producer, not back to this one.
+// 2026-12-15: the stamps are kept per worktree, so the finish steps come back to this producer.
 describe('producer_brief.run — the finish review findings', () => {
-	it('sends them to a fresh producer', () => {
+	it('sends them back to the finishing producer', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, '仕上げて'])).toBe(0)
-		expect(printed()).toContain('go to a fresh producer to fix')
-		expect(printed()).not.toContain('come back to you')
+		expect(printed()).toContain('the main line sends you each later finish step by SendMessage')
+		expect(printed()).not.toContain('fresh producer')
 	})
 })
 
