@@ -180,7 +180,7 @@ async function environment_of(
 	return await named_environment(names, ports)
 }
 
-const run_handoff_held_wip = { environment_of }
+const run_handoff_held_wip = { environment_of, is_landed }
 
 export type { HeldPorts }
 export { run_handoff_held_wip }
