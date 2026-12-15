@@ -3,7 +3,6 @@ import { run_board_cells_diff } from '#scripts/run/board/run-board-cells-diff'
 import { run_board_screen } from '#scripts/run/board/run-board-screen'
 import { run_board_theme_codec } from '#scripts/run/board/theme/codec/run-board-theme-codec'
 import { run_board_theme_flux } from '#scripts/run/board/theme/flux/run-board-theme-flux'
-import { run_board_theme_magi } from '#scripts/run/board/theme/magi/run-board-theme-magi'
 import { run_board_theme_nixie } from '#scripts/run/board/theme/nixie/run-board-theme-nixie'
 import { run_board_theme_skynet } from '#scripts/run/board/theme/skynet/run-board-theme-skynet'
 import { run_board_theme_trace } from '#scripts/run/board/theme/trace/run-board-theme-trace'
@@ -49,7 +48,6 @@ const BUDGETS: ReadonlyArray<Budget> = [
 	{ name: 'codec', factory: run_board_theme_codec.theme, demo_total: 3_589_986 },
 	{ name: 'nixie', factory: run_board_theme_nixie.theme, demo_total: 5_262_908 },
 	{ name: 'skynet', factory: run_board_theme_skynet.theme, demo_total: 5_649_115 },
-	{ name: 'magi', factory: run_board_theme_magi.theme, demo_total: 6_011_316 },
 ]
 
 function add_styles(styles: Set<number>, cells: Cells): void {

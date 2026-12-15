@@ -279,14 +279,14 @@ describe('run_board_sound_prepare_book — a failed production is retried', () =
 
 	it('fails everything the preparer held when it is gone, and starts a new one on the next ask', async () => {
 		const link = offered()
-		const held = [book.ask('magi'), book.ask('rk800')]
+		const held = [book.ask('nixie'), book.ask('rk800')]
 
-		book.heard(link, { theme: 'magi', event: 'start' })
+		book.heard(link, { theme: 'nixie', event: 'start' })
 		book.gone(link)
 
 		await expect(Promise.all(held)).resolves.toStrictEqual(['failed', 'failed'])
 		expect(book.is_empty()).toBe(true)
-		void book.ask('magi')
+		void book.ask('nixie')
 		expect(link.starts).toBe(2)
 	})
 })
@@ -297,8 +297,8 @@ describe('run_board_sound_prepare_book — the preparer closed once idle', () =>
 		const wanted = { is_on: true }
 
 		book.want(() => wanted.is_on)
-		void book.ask('magi')
-		answered(link, 'magi')
+		void book.ask('nixie')
+		answered(link, 'nixie')
 		expect([link.starts, link.closes]).toStrictEqual([1, 0])
 		wanted.is_on = false
 		void book.ask('flux')

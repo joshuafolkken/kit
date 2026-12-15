@@ -97,7 +97,7 @@ async function refused(argv: Array<string>): Promise<{ code: number; stderr: str
 
 describe('run_board_cli.run --theme refused', () => {
 	it('names the theme values in the usage', () => {
-		expect(run_board_cli.USAGE).toContain('[--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800]')
+		expect(run_board_cli.USAGE).toContain('[--theme wopr|trace|flux|codec|nixie|skynet|rk800]')
 	})
 
 	it('draws --chat and pushes --every whatever JOSH_BOARD_THEME holds', async () => {
@@ -190,7 +190,7 @@ async function alert_line(argv: Array<string>, alert: string): Promise<Array<str
 // look's `TRACE` in every theme (joshuafolkken/kit#8917) — the header's first line no longer; no other
 // frame has it.
 describe('run_board_cli.run --theme alert level', () => {
-	it.each(['wopr', 'trace', 'magi'])(
+	it.each(['wopr', 'trace', 'skynet'])(
 		'ends the --once %s throughput rule on TRACE',
 		async (theme) => {
 			vi.stubEnv('FORCE_COLOR', '0')

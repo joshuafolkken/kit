@@ -43,7 +43,7 @@ const HALF = 2
 // The smallest panel a theme draws its area on (joshuafolkken/kit#8917); below it the area's parts are
 // not drawn (the theme's looks stay). The themes were designed on the confirmed demo's board, whose area is the lamp panel's seven
 // rows under its rule (AREA_TOP..AREA_END, eight rows) and whose panel is 46 columns wide: WARGAMES'
-// lamps, LED and tic-tac-toe, BTTF's circuits and figure, MAGI's and CODEC's boxes are all drawn seven
+// lamps, LED and tic-tac-toe, BTTF's circuits and figure, CODEC's boxes are all drawn seven
 // rows tall, side by side across the panel. A live board with no GitHub allowance read draws one usage
 // row fewer, six panel rows (a real-data `board:replay` at 200×50): there a seven-row part reaches the
 // blank line under the panel at most (WARGAMES and BTTF cut theirs at the area's last row), never the

@@ -51,14 +51,10 @@ describe('run_board_theme_sound.opening_sound_of', () => {
 	})
 })
 
-// joshuafolkken/kit#8917: wopr and magi each end their opening as their own line types through.
+// joshuafolkken/kit#8917: wopr ends its opening as its own line types through.
 describe('run_board_theme_sound.opening_sound_of typed end', () => {
-	it('ends the wopr opening at 1050 ms and the magi opening at its own title, 1000 ms', () => {
+	it('ends the wopr opening at 1050 ms', () => {
 		expect(sound_of('wopr').typed_ms).toBe(1050)
-		expect(sound_of('magi')).toStrictEqual({
-			spans: [{ from_ms: 0, to_ms: 1000 }],
-			typed_ms: 1000,
-		})
 	})
 
 	// The keypad line types once the circuits have switched on (`intro.from_ms`).

@@ -141,7 +141,6 @@ const LEVELS = {
 	codec: /CAUTION \d+\.\d+/u,
 	nixie: /[αβ] ATTRACTOR FIELD|WORLD LINE SHIFTING…/u,
 	skynet: /THREAT: [A-Z]+/u,
-	magi: /CONDITION [A-Z]+|MAGI DELIBERATING|POWER CUT|RESULT \d\/3 PASSED/u,
 } as const
 
 // joshuafolkken/kit#9137: wopr's code not yet locked changes on every tick, as measured on the film
@@ -240,7 +239,6 @@ const ALLOWANCES = {
 		(_key, text) => texts_replaced(text),
 		snaps_redrawn('ox'),
 	),
-	magi: level_moved(LEVELS.magi),
 } as const
 
 // §2: on every frame of the demo's snaps of `theme_key` that shows it, the level display's last

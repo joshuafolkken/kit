@@ -68,7 +68,7 @@ async function idle(sent: ReadonlyArray<Record<string, unknown>>): Promise<void>
 
 describe('run_board_sound_prepare_loop.run — asks waiting as it starts', () => {
 	it('produces the asks that waited, in their order, each once, and nothing else', async () => {
-		const { port, sent, tell } = bench([OPENING, ROW, { id: 'magi', theme: 'magi' }])
+		const { port, sent, tell } = bench([OPENING, ROW, { id: 'skynet', theme: 'skynet' }])
 		const jobs: Array<string> = []
 		const running = run_board_sound_prepare_loop.run(
 			port,
@@ -85,7 +85,7 @@ describe('run_board_sound_prepare_loop.run — asks waiting as it starts', () =>
 		tell({ close: true })
 		await running
 
-		expect(jobs).toStrictEqual(['rk800+', 'wopr+', 'magi'])
+		expect(jobs).toStrictEqual(['rk800+', 'wopr+', 'skynet'])
 	})
 })
 
@@ -128,7 +128,7 @@ describe('run_board_sound_prepare_loop.run — asks waiting on a real MessagePor
 	it('works the asks posted before it listened before it first idles, in their order', async () => {
 		const { port1, port2 } = new MessageChannel()
 
-		for (const theme of ['magi', 'wopr']) port2.postMessage({ id: theme, theme })
+		for (const theme of ['skynet', 'wopr']) port2.postMessage({ id: theme, theme })
 		const running = run_board_sound_prepare_loop.run(
 			wired(port1),
 			{ digest: DIGEST },
@@ -142,7 +142,7 @@ describe('run_board_sound_prepare_loop.run — asks waiting on a real MessagePor
 		port1.close()
 
 		// The theme asked last goes first among the themes (`run-board-sound-prepare-queue.ts`).
-		expect(told).toStrictEqual(['wopr:start', 'wopr:done', 'magi:start', 'magi:done', 'idle'])
+		expect(told).toStrictEqual(['wopr:start', 'wopr:done', 'skynet:start', 'skynet:done', 'idle'])
 	})
 })
 

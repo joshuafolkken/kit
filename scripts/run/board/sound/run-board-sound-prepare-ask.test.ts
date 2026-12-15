@@ -61,8 +61,8 @@ describe('run_board_sound_prepare_ask — variants', () => {
 
 	it('tells a single sound an effect waits on from a theme', () => {
 		expect(
-			[theme_ask('magi'), part_ask('magi', ['ending', 900]), sound_ask('magi', ROW)].map((ask) =>
-				is_single(ask),
+			[theme_ask('skynet'), part_ask('skynet', ['ending', 900]), sound_ask('skynet', ROW)].map(
+				(ask) => is_single(ask),
 			),
 		).toStrictEqual([false, true, true])
 	})
