@@ -268,7 +268,7 @@ describe('no-filing declaration — the closing note', () => {
 			`then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions listed last`,
 		)
 		expect(line).toContain(
-			'then the line names it as 「main 未反映: <X>」 and ends with 「記載漏れはない」, each turn until it is in main; a quiet notice reply leaves 「main 未反映」 out',
+			'each turn the line names only the updates this session still holds (a `wip/<name>` change with no landing Issue yet, or one still being built) as 「main 未反映: <X>」 and ends with 「記載漏れはない」; a filed update (a landing Issue or its own Issue) belongs to that Issue and drops out; with none held the line is 「記載漏れはない」 alone; a quiet notice reply leaves 「main 未反映」 out',
 		)
 		expect(line).not.toContain('have not run')
 		expect(line).toContain('leaves producer authority in place')
