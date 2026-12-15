@@ -12,6 +12,7 @@ const FILE_A = 'scripts/a.ts'
 const DECISION = `${run_cut_digest.DECISION_PREFIX} \`derive\` over \`handoff keys\` because the reason is at its bound`
 const POSTED = `${run_cut_digest.DECISION_PREFIX} \`posted\` over \`replied\` because a lane works an Issue`
 const WRITTEN = `${run_cut_digest.DECISION_PREFIX} \`body file\` over \`inline\` because it is long`
+const OPERATIONAL = 'Auto-decided（運用）: `retry` over `park` because the failure was transient'
 const HANDOFF: Handoff = { instruction: 'go', completed: [], remaining: [], untouched: [] }
 const SPEC = { issue: '5040', branch: '5040-lane', phase: run_cut.IMPLEMENTATION_PHASE }
 
@@ -43,6 +44,7 @@ const TRANSCRIPT = [
 	time_line_fixture.tool_use(10, 'Write', 'f', { content: `x\n${WRITTEN}\n` }),
 	time_line_fixture.tool_use(11, 'Write', 'g', { content: "const PREFIX = 'Auto-decided:'" }),
 	time_line_fixture.tool_use(12, 'Edit', 'h', { new_string: `'${DECISION} in a test'` }),
+	said(13, `Resuming.\n${OPERATIONAL}`),
 ].join('\n')
 
 describe('digest_of', () => {
@@ -53,7 +55,7 @@ describe('digest_of', () => {
 	})
 
 	it('keeps the Auto-decided lines of its replies and of its posted comments', () => {
-		expect(digest.decisions).toEqual([DECISION, POSTED, WRITTEN])
+		expect(digest.decisions).toEqual([DECISION, POSTED, WRITTEN, OPERATIONAL])
 	})
 })
 

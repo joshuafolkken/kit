@@ -99,7 +99,7 @@ const ROWS: ReadonlyArray<StopRule> = [
 				'`.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model"',
 			entry: STOP_GUARD,
 			fires:
-				'a reply with an `Auto-decided:` line or a table column named exactly `推奨と理由` (not `推奨と理由（運用）`), or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop',
+				'a reply with a line starting `Auto-decided:` (not `Auto-decided（運用）:`) or a table column named exactly `推奨と理由` (not `推奨と理由（運用）`), or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop',
 			quiet:
 				'a launched session, a delegated unit, a main line already on the design model, or neither signal',
 		},

@@ -45,6 +45,17 @@ function design_turn(...lines: ReadonlyArray<string>): string {
 	return tail_of(prompt_line(DESIGN_PROMPT), ...lines)
 }
 
+describe('has_signal for an Auto-decided line', () => {
+	it('fires at line start, behind a bullet or emphasis', () => {
+		expect(has_signal(`Done.\n- **${AUTO_DECIDED}**`, undefined, false)).toBe(true)
+	})
+
+	it('is quiet for a mid-line quote and for the operational label', () => {
+		expect(has_signal(`The log line is ${AUTO_DECIDED}`, undefined, false)).toBe(false)
+		expect(has_signal('Auto-decided（運用）: `retry` over `park`.', undefined, false)).toBe(false)
+	})
+})
+
 describe('has_signal', () => {
 	it('reads an Auto-decided line and a recommendation table in the reply', () => {
 		expect(has_signal(AUTO_DECIDED, undefined, false)).toBe(true)

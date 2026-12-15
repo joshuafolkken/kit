@@ -7,11 +7,13 @@ import { time_transcript_line, type Block } from '#scripts/time-runtime/time-tra
 import { z } from 'zod'
 import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
+import { stop_decision } from './stop-decision'
 
 // A design decision goes to the `design-consultant` unit on the design model (joshuafolkken/kit#9533).
 //
-// **Two signals, both mechanical.** The reply's own shape — the `Auto-decided:` line a decision taken
-// alone is logged with, or a table cell that is the recommendation column (`DECISION_COLUMN`) exactly,
+// **Two signals, both mechanical.** The reply's own shape — a line starting `Auto-decided:`, which a
+// design decision taken alone is logged with (an operational one carries the operational marker before
+// the colon and does not fire), or a table cell that is the recommendation column (`DECISION_COLUMN`) exactly,
 // which a design decision asked of a person is laid out in — or the person's prompt holding a request
 // word (`JOSH_DESIGN_PROMPT_WORDS`, else `DEFAULT_PROMPT_WORDS`). A turn with either and no dispatch of
 // the unit on `JOSH_DESIGN_MODEL` is refused at its stop. An operational ask (a Tier C approval, whether
@@ -88,12 +90,14 @@ function is_decision_row(line: string): boolean {
 	return line.split(TABLE_CELL).some((cell) => cell.trim() === DECISION_COLUMN)
 }
 
-function has_decision_table(message: string): boolean {
-	return message.split('\n').some((line) => is_decision_row(line))
+// A line that starts with the log label: a quote of it mid-line and the operational label (the
+// operational marker before the colon) do not count.
+function is_auto_decided_line(line: string): boolean {
+	return stop_decision.bare_line(line).startsWith(AUTO_DECIDED)
 }
 
 function is_decision_reply(message: string): boolean {
-	return message.includes(AUTO_DECIDED) || has_decision_table(message)
+	return message.split('\n').some((line) => is_auto_decided_line(line) || is_decision_row(line))
 }
 
 // The reply or the prompt carries a design decision. A notice-opened turn's prompt is an earlier
@@ -185,10 +189,11 @@ function reason(environment: NodeJS.ProcessEnv = process.env): string {
 	const model = design_model(environment)
 
 	return (
-		`⛔ design consultation: this turn decides a design (an \`Auto-decided:\` line, a \`推奨と理由\` column ` +
+		`⛔ design consultation: this turn decides a design (a line starting \`Auto-decided:\`, a \`推奨と理由\` column ` +
 		`or a \`${PROMPT_WORDS_KEY}\` request word in the prompt) without the \`${UNIT_TYPE}\`. Dispatch it ` +
 		`with \`model: "${model}"\` (\`${DESIGN_MODEL_KEY}\`) and \`run_in_background: false\`, then write the ` +
-		`decision from its recommendation (\`${DELEGATION}\` → "A design decision goes to the design model").`
+		`decision from its recommendation (\`${DELEGATION}\` → "A design decision goes to the design model"). ` +
+		`An operational choice (park release, retry, ordering) is logged as \`Auto-decided（運用）:\` instead.`
 	)
 }
 
