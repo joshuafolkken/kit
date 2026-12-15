@@ -650,10 +650,7 @@ Steps: working-tree check, `pnpm add -D <toolkit>@latest` per toolkit (kit not y
 
 A toolkit the repository also declares under `peerDependencies` (an add-on) installs as usual and then has its peer floor raised to the version the install left (`peer-floor-raise.ts` runs `pnpm pkg set 'peerDependencies["<toolkit>"]=>=<installed>'`), so both rise to it.
 
-**Output / exit codes:** exits `0` on a skip; a failing step exits non-zero, and one before `pnpm josh git` opens no pull request. Merging is [`josh followup`](josh-commands-automation.md#josh-followup)'s job, after two steps adopt leaves undone:
-
-- adopt ends on the default branch and followup merges the checked-out branch's PR → `gh pr checkout <PR>` first.
-- followup refuses the body adopt wrote (`package.json` is a runtime path) → body file: `closes #<N>`, then `## 実機証跡` with each acceptance command (an add-on: `pnpm build`, `pnpm test`) backticked above its fenced output; `gh api -X PATCH repos/{owner}/{repo}/pulls/<PR> -F body=@<path>`.
+**Output / exit codes:** exits `0` on a skip; a failing step exits non-zero, and one before `pnpm josh git` opens no pull request. Merging is [`josh followup`](josh-commands-automation.md#josh-followup)'s job.
 
 ---
 
