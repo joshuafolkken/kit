@@ -73,7 +73,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 ## 5. File the Issue once the user decides
 
-- Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
+- Only after the finish stage, when the user says to file it (`kickoff new`, with `--wip <name>`:
+  `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run"). The Issue describes
   the theme as it then is: an homage with the user's own design. Scope: the theme repository's
   finished branch taken in unchanged, a PR and the merge (`prompts/collaboration-workflow/no-filing.md` →
   "finish").

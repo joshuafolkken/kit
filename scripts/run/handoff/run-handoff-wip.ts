@@ -2,13 +2,16 @@
 // here, so the adopt row carries the code's sha, never one copied from prose. Where the row goes follows
 // the line: on `new` the child's `issue:file` writes it from the handed-down environment; on one `#N`
 // (an Issue the consultation already filed) it is written into #N's body before the child starts. Any
-// other line, or a branch naming no commit, is refused before any child starts.
+// other line, or a branch naming no commit, is refused before any child starts. A `new` line without
+// `--wip` whose brief names an unlanded `wip/<name>` outside a code fence, and not under `--held`, is
+// refused too: the filed Issue would lack the adopt row its landing needs.
 
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { issue_body_adopt_branch, type AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
 import { issue_cite } from '#scripts/issue/issue-cite'
+import { markdown_section } from '#scripts/issue/markdown-section'
 import { error_text } from '#scripts/lib/error-message'
 import type { LaunchRequest } from '#scripts/run/detached-launch'
 
@@ -16,6 +19,8 @@ const COMMIT_PEEL = '^{commit}'
 const NEW_TARGET = /^\S+ new(?: |$)/u
 const ISSUE_TARGET = /^\S+ #(?<issue>[1-9]\d*)$/u
 const TARGET_NOTE = '--wip needs `new` or one #N on the line'
+const WIP_PREFIX = 'wip/'
+const WIP_MENTION = /(?<![\w-])wip\/[\w-]+(?:[./][\w-]+)*/gu
 
 type WipEnvironment = { environment: Readonly<Record<string, string>> } | { problem: string }
 
@@ -24,7 +29,10 @@ type WipTarget = { kind: 'new' } | { kind: 'issue'; issue: string } | { kind: 'r
 // The hand-off as `--wip` reads it: the branch and the line the child is started with.
 interface WipHandoff {
 	wip?: string | undefined
+	held?: ReadonlyArray<string> | undefined
 	line: string
+	// The brief the child is handed, read for the `wip/<name>` branches it names.
+	brief?: string | undefined
 }
 
 interface WipPorts {
@@ -32,6 +40,8 @@ interface WipPorts {
 	resolve: (reference: string) => Promise<string | undefined>
 	// Writes `row` into the Issue's body; the problem when it could not, `undefined` once it is there.
 	write_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
+	// Whether the commit `sha` is on `origin/main`.
+	is_landed: (sha: string) => Promise<boolean>
 	// `--held`'s branches with their takers, merged into every successful environment; a refusal stops it.
 	held?: () => Promise<WipEnvironment>
 }
@@ -116,12 +126,57 @@ async function placed(
 	return problem === undefined ? { environment: {} } : { problem: `--wip: ${problem}` }
 }
 
-// `--wip`'s environment: none without `--wip`, the resolved row on `new`, none once the row is written
-// into the named Issue.
+// The distinct `wip/<name>` branches the brief names outside a code fence.
+function named_branches(brief: string): ReadonlyArray<string> {
+	const lines = markdown_section.unfenced_lines(brief)
+
+	return [...new Set(lines.flatMap((line) => line.match(WIP_MENTION) ?? []))]
+}
+
+function unflagged_note(branch: string): string {
+	const name = branch.slice(WIP_PREFIX.length)
+	const exits = `pass \`--wip ${name}\` to take it in, or \`--held ${name}\` to wait on it`
+
+	return `the brief names ${branch}, not landed, without --wip or --held: ${exits} (fence a passing mention)`
+}
+
+// Whether `branch` names a commit not on `origin/main` that `--held` does not name.
+async function is_unflagged(
+	branch: string,
+	held: ReadonlyArray<string>,
+	ports: WipPorts,
+): Promise<boolean> {
+	if (held.includes(branch)) return false
+	const sha = await ports.resolve(branch)
+
+	return sha !== undefined && !(await ports.is_landed(sha))
+}
+
+// A `new` line without `--wip`: refused when its brief names an unlanded branch neither flag carries.
+async function unflagged_environment(
+	handoff: WipHandoff,
+	ports: WipPorts,
+): Promise<WipEnvironment> {
+	if (handoff.brief === undefined || target_of(handoff.line).kind !== 'new') {
+		return { environment: {} }
+	}
+
+	const branches = named_branches(handoff.brief)
+	const held = handoff.held ?? []
+	const unflagged = await Promise.all(
+		branches.map(async (branch) => await is_unflagged(branch, held, ports)),
+	)
+	const branch = branches.find((_entry, index) => unflagged[index])
+
+	return branch === undefined ? { environment: {} } : { problem: unflagged_note(branch) }
+}
+
+// `--wip`'s environment: the brief's check without `--wip`, the resolved row on `new`, none once the row
+// is written into the named Issue.
 async function row_environment_of(handoff: WipHandoff, ports: WipPorts): Promise<WipEnvironment> {
 	const branch = handoff.wip
 
-	if (branch === undefined) return { environment: {} }
+	if (branch === undefined) return await unflagged_environment(handoff, ports)
 
 	const target = target_of(handoff.line)
 

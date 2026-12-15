@@ -22,10 +22,12 @@ const TARGET_NOTE = '--wip needs `new` or one #N on the line'
 function ports(problem?: string): {
 	resolve: () => Promise<string | undefined>
 	write_row: ReturnType<typeof vi.fn<(issue: string) => Promise<string | undefined>>>
+	is_landed: () => Promise<boolean>
 } {
 	return {
 		resolve: async () => SHA,
 		write_row: vi.fn<(issue: string) => Promise<string | undefined>>(async () => problem),
+		is_landed: async () => false,
 	}
 }
 
