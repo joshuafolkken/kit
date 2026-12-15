@@ -47,6 +47,22 @@ function is_yield_note(event: RunEvent): boolean {
 	return event.kind === run_event_stream.EVENT_KIND.NOTE && event.text.includes(YIELD_MARK)
 }
 
+// `run:merge` kept the yielded lane instead of closing it (joshuafolkken/kit#9766): the yield before it
+// waits on its holder, so the yield cap does not count it as a loop (joshuafolkken/kit#9773).
+const KEPT_MARK = ' kept its yielded lane: '
+const KEPT_REASON = 'its branch has commits on no remote'
+
+async function record_kept(issue: string): Promise<void> {
+	await run_event_stream_emit.emit(
+		run_event_stream.EVENT_KIND.NOTE,
+		`${issue_cite.plain_for('program', issue)}${KEPT_MARK}${KEPT_REASON}`,
+	)
+}
+
+function is_kept_note(event: RunEvent | undefined): boolean {
+	return event?.kind === run_event_stream.EVENT_KIND.NOTE && event.text.includes(KEPT_MARK)
+}
+
 // Whether `event` is the withdrawal `run:merge` closed a yielded lane with, rather than one that takes
 // the issue out of the run.
 function is_yield(event: RunEvent): boolean {
@@ -109,9 +125,11 @@ const lane_yield = {
 	YIELD_REASON,
 	YIELD_TEXT,
 	holder_of,
+	is_kept_note,
 	is_yield,
 	is_yield_note,
 	is_yielded,
+	record_kept,
 	record_yield,
 	withdraw_reason,
 }
