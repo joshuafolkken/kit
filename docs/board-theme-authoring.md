@@ -149,8 +149,9 @@ run_board_theme_addon_testing.boundary_suite(import.meta.dirname)
 
 A theme that moved out of kit with rows in the confirmed demo keeps its demo checks.
 
-- Its snaps: the lines of kit's `scripts/run/board/theme/host/__snapshots__/run-board-theme-host-snaps.jsonl.gz` whose key starts with its demo key (magi: `7`), gzipped into the add-on's own `src/__snapshots__/<name>-snaps.jsonl.gz`.
-- Its rows: its `LEVELS` label and its `ALLOWANCES` mask from kit's `run-board-theme-demo-allowance-fixture.ts`, copied into its test.
+- Take both from a kit that still has the built-in (kit `main` before the removal lands): the removal drops the theme's rows and gives its demo key to another theme.
+- Its snaps: the lines of that kit's `scripts/run/board/theme/host/__snapshots__/run-board-theme-host-snaps.jsonl.gz` whose key starts with the theme's demo key there (its position in that kit's `BUILT_IN_THEMES`, from 1), gzipped into the add-on's own `src/__snapshots__/<name>-snaps.jsonl.gz`.
+- Its rows: its `LEVELS` label and its `ALLOWANCES` mask from that kit's `run-board-theme-demo-allowance-fixture.ts`, copied into its test.
 - The comparators read no file; the test reads the snaps and hands them in.
 
 ```ts
