@@ -111,7 +111,8 @@ async function collect_yield(child: string): Promise<Collected> {
 	if (lane === undefined) return NOTHING_LEFT
 	const events = await run_event_stream_emit.current_events()
 	const reason = lane_yield.withdraw_reason(events, child)
-	const collected = await lane_withdraw_closed.withdraw_lane(lane, reason, 'yield')
+	const person_reason = lane_yield.person_reason(events, child)
+	const collected = await lane_withdraw_closed.withdraw_lane(lane, reason, 'yield', person_reason)
 
 	if (collected.kept === undefined) return collected
 

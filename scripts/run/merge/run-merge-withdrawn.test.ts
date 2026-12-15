@@ -87,12 +87,18 @@ describe('run_merge_withdrawn.collect_yield', () => {
 			LANE,
 			'yielded to #6207, which held one of its planned files; re-queues after #6207 merges',
 			'yield',
+			'yielded to #6207, which held one of its planned files',
 		)
 	})
 
 	it('keeps the original reason when no holder can be read (ac-7f57b406) (ac-793430d0)', async () => {
 		expect(await run_merge_withdrawn.collect_yield(CHILD)).toStrictEqual(COLLECTED)
-		expect(withdraw_lane_mock).toHaveBeenCalledWith(LANE, lane_yield.YIELD_REASON, 'yield')
+		expect(withdraw_lane_mock).toHaveBeenCalledWith(
+			LANE,
+			lane_yield.YIELD_REASON,
+			'yield',
+			lane_yield.YIELD_REASON,
+		)
 	})
 
 	it('has nothing to close where the lane is already closed', async () => {
