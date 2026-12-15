@@ -36,6 +36,8 @@ const OPTIONS = {
 const GATE_DUE = `run \`pnpm josh gate ${whole_tree_reuse.WHOLE_TREE_FLAG}\` on this tree first`
 const REVIEW_DUE =
 	'no attested review of this branch read this exact tree: brief, review and attest it'
+// Only a branch edit after the attested review reaches the cap's route; a `main` merge made no fix.
+const EDITED_AFTER_REVIEW = `${REVIEW_DUE} — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low`
 const INTERACTION_DUE =
 	'this change needs the interaction review and none was attested after the last code brief: run `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
 const INTERACTION_AGAIN =
@@ -122,7 +124,9 @@ async function reviewed_moves(
 
 	if (!file_map_stamp.describes_base(briefed, tree.base)) return await merged_moves(briefed, tree)
 
-	if (file_map_stamp.changed_since(briefed, tree.files).length > 0) throw new Error(REVIEW_DUE)
+	if (file_map_stamp.changed_since(briefed, tree.files).length > 0) {
+		throw new Error(EDITED_AFTER_REVIEW)
+	}
 
 	return []
 }
