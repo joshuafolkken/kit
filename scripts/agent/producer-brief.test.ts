@@ -52,6 +52,7 @@ describe('producer_brief.run — the default brief', () => {
 		'a report with uncommitted changes is refused (SubagentStop hook)',
 		'Delete a file with `pnpm josh git:remove <path>`',
 		DEFERRED_LINE,
+		'Do not run the tests, the scoped checks (`lint:related`, `test:related`, `check:related`)',
 		FINISH_ITEM_LINE,
 		'Never push, merge into `main` or open a pull request',
 		'stop that step and report its exact text',
@@ -162,10 +163,10 @@ describe('producer_brief.run — the depth of the finish', () => {
 	it('carries the verdict with the finish quote alone', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL])).toBe(0)
 		expect(printed()).toContain(
-			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint',
+			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, then report',
 		)
 		expect(printed()).toContain(
-			'then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once your brief says the owner has looked or needs no confirmation (「確認不要」)',
+			'this round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate `lint:related`, `test:related` or `gate` run; `--after-go` only once your brief says the owner has looked or needs no confirmation (「確認不要」)',
 		)
 		expect(printed()).toContain(
 			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',

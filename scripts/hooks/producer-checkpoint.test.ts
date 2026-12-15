@@ -13,6 +13,7 @@ describe('producer_checkpoint.allows', () => {
 		`git status --short && ${CHECKPOINT}`,
 		REMOVE,
 		`${REMOVE} && ${CHECKPOINT}`,
+		'pnpm josh wip:finish theme --no-confirm --round 2',
 	])('allows `%s`', (command) => {
 		expect(producer_checkpoint.allows(command)).toBe(true)
 	})

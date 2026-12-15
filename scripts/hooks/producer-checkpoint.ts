@@ -12,7 +12,12 @@ import { implementation_shell } from './implementation-shell'
 // moves git elsewhere, or any other write keeps the refusal (`implementation-shell.ts`), and the ship
 // refuses a checkpoint tip (`git-checkpoint-tip.ts`). It deletes a file with `josh git:remove`, which
 // checks its one target itself (`git-remove.ts`); `rm` and `git rm` keep the refusal (joshuafolkken/kit#9219).
-const PRODUCER_COMMANDS: ReadonlySet<string> = new Set(['git:checkpoint', 'git:remove'])
+// `josh wip:finish` runs the finish, whose one write is that same checkpoint (`wip-finish-stages.ts`).
+const PRODUCER_COMMANDS: ReadonlySet<string> = new Set([
+	'git:checkpoint',
+	'git:remove',
+	'wip:finish',
+])
 const SUBSTITUTION = /\$\(|`/u
 
 function has_globals(segment: string): boolean {
