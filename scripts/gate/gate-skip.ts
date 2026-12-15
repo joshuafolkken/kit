@@ -63,7 +63,15 @@ const FORCE_FLAG = '--force'
 // **A refusal carries its reason**: a pre-push hook that fell back to the
 // whole unit suite said nothing about why, so a merge base moved by ship's main sync and a lock file
 // rewritten by the hook's own install each cost minutes before anyone could tell them apart.
-type GateReuse = { stamp: FileMapStamp } | { miss: string }
+//
+// `is_shared` marks a stamp adopted from another work tree's green gate (`shared-gate-record.ts`):
+// its `taken_at` is that gate's, while the local record it wrote carries the import time.
+interface ReusedGate {
+	stamp: FileMapStamp
+	is_shared?: true
+}
+
+type GateReuse = ReusedGate | { miss: string }
 
 const NO_BASE = 'the merge base could not be read'
 const NO_CHANGE = 'no file differs from the merge base'
@@ -122,7 +130,7 @@ function reuse_or_shared(tree: Record<string, string>, base: string, source?: st
 
 	const stamp = shared_gate_record.adopt({ files: tree, base })
 
-	return stamp === undefined ? reuse : { stamp }
+	return stamp === undefined ? reuse : { stamp, is_shared: true }
 }
 
 function gate_reuse(
@@ -201,11 +209,13 @@ function format_reuse_notice(notice: ReuseNotice): string {
 	)
 }
 
-function format_skip(taken_at: string): string {
+const SHARED_CLAUSE = ' in another work tree holding the same content'
+
+function format_skip({ stamp, is_shared }: ReusedGate): string {
 	return format_reuse_notice({
 		subject: 'lint, the type check, the spell check and the unit tests all',
-		carried_clause: '',
-		taken_at,
+		carried_clause: is_shared === true ? SHARED_CLAUSE : '',
+		taken_at: stamp.taken_at,
 		force_hint: `pnpm josh gate ${FORCE_FLAG}`,
 		rerun_object: 'the four checks',
 	})
@@ -223,6 +233,6 @@ const gate_skip = {
 	stamp_of,
 }
 
-export type { GateReuse, ReuseNotice }
+export type { GateReuse, ReusedGate, ReuseNotice }
 
 export { gate_skip }

@@ -8,7 +8,7 @@ import type { CheckRecords } from './check-reuse'
 import { gate_labels } from './gate-labels'
 import { gate_plan } from './gate-plan'
 import type { GateStepResult } from './gate-report'
-import { gate_skip } from './gate-skip'
+import { gate_skip, type GateReuse } from './gate-skip'
 import type { GateTree } from './gate-tree'
 import { hook_gate_reuse } from './hook-gate-reuse'
 import { shared_gate_record } from './shared-gate-record'
@@ -32,6 +32,9 @@ const OTHER_BASE: GateTree = { files: TREE.files, base: 'base-b' }
 const FOREIGN_UID = 4_242_424
 const PLANTED = 'planted.json'
 const CARRY_MISS = 'the operation carries another tree'
+const SHARED_AT = '2026-01-01T00:00:00.000Z'
+const IMPORTED_AT = '2026-01-02T00:00:00.000Z'
+const NOTICE_TIME = ' passed on it at '
 
 interface World {
 	shared: string
@@ -81,7 +84,17 @@ function armed_write(): MockInstance<typeof shared_gate_record.write> {
 	return vi.spyOn(shared_gate_record, 'write').mockReturnValue()
 }
 
+// The reuse notice's first line from its time on: the time, then the clause naming where it passed.
+function notice_of(reuse: GateReuse): string {
+	if ('miss' in reuse) return reuse.miss
+
+	const [first = ''] = gate_skip.format_skip(reuse).split('\n', 1)
+
+	return first.split(NOTICE_TIME)[1] ?? first
+}
+
 afterEach(() => {
+	vi.useRealTimers()
 	vi.restoreAllMocks()
 })
 
@@ -186,10 +199,32 @@ describe('gate_skip — the shared fallback', () => {
 
 		vi.spyOn(review_stamps.gate_stamp, 'read').mockReturnValue(undefined)
 
-		expect(gate_skip.gate_reuse(TREE.files, TREE.base)).toStrictEqual({ stamp })
+		expect(gate_skip.gate_reuse(TREE.files, TREE.base)).toStrictEqual({ stamp, is_shared: true })
 		expect(adopt).toHaveBeenCalledWith(TREE)
 	})
+})
 
+describe('gate_skip — the notice of an adopted gate', () => {
+	it('names the other work tree and its time first, then the import time with no clause', () => {
+		const at = world()
+		const { adopt } = shared_gate_record
+
+		vi.useFakeTimers({ now: new Date(SHARED_AT) })
+		written(at)
+		vi.setSystemTime(new Date(IMPORTED_AT))
+		vi.spyOn(review_stamps.gate_stamp, 'read').mockReturnValueOnce(undefined)
+		vi.spyOn(shared_gate_record, 'adopt').mockImplementation((tree) => adopt(tree, at.targets))
+
+		expect(notice_of(gate_skip.gate_reuse(TREE.files, TREE.base))).toBe(
+			`${SHARED_AT} (\`pnpm josh gate\`) in another work tree holding the same content.`,
+		)
+		expect(notice_of(gate_skip.gate_reuse(TREE.files, TREE.base, at.targets.gate))).toBe(
+			`${IMPORTED_AT} (\`pnpm josh gate\`).`,
+		)
+	})
+})
+
+describe('gate_skip — a reader that never adopts', () => {
 	it('never reads the shared record for a planted source', () => {
 		const adopt = vi.spyOn(shared_gate_record, 'adopt')
 

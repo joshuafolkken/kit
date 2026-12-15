@@ -1,4 +1,3 @@
-import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { FAIL_EXIT_CODE } from '#scripts/lib/buffered-process'
 import { review_stamps } from '#scripts/review/review-stamps'
@@ -9,7 +8,7 @@ import { gate_ledger, type GateLedgerStart } from './gate-ledger'
 import { gate_plan, type CheckSelection, type GatePlan } from './gate-plan'
 import { gate_report, type GateStepResult } from './gate-report'
 import { gate_run_steps, type ReusedChecks } from './gate-run-steps'
-import { gate_skip, type GateReuse } from './gate-skip'
+import { gate_skip, type GateReuse, type ReusedGate } from './gate-skip'
 import { gate_static_group } from './gate-static-group'
 import { build_gate_step, build_gate_steps, UNIT_WORKER_FLAG } from './gate-steps'
 import { gate_tree, type GateTree } from './gate-tree'
@@ -388,11 +387,11 @@ async function gate_reuse_of(tree: GateTree, options: GateOptions): Promise<Gate
 // The reuse leaves its line in the ledger too, so `josh lane:stats` counts the gates it saved
 // (joshuafolkken/kit#4397).
 async function reuse_gate(
-	stamp: FileMapStamp,
+	reused: ReusedGate,
 	options: GateOptions,
 	started_at: number,
 ): Promise<number> {
-	process.stdout.write(`${gate_skip.format_skip(stamp.taken_at)}\n`)
+	process.stdout.write(`${gate_skip.format_skip(reused)}\n`)
 	await gate_ledger.record_reused(options.ledger_path, performance.now() - started_at)
 
 	return 0
@@ -409,7 +408,7 @@ async function short_circuit_gate(
 ): Promise<number | string> {
 	const reuse = await gate_reuse_of(tree, options)
 
-	if ('stamp' in reuse) return await reuse_gate(reuse.stamp, options, started_at)
+	if ('stamp' in reuse) return await reuse_gate(reuse, options, started_at)
 
 	const scoped_refusal = scoped_precheck_refusal(tree, options)
 
