@@ -104,17 +104,28 @@ describe('file_body.carries_a_file_body — is silent', () => {
 			false,
 		)
 	})
+})
 
+// `/tmp` is scratch, so an existing file there is no tracked file's rewrite — but only `/tmp` itself.
+describe('file_body.carries_a_file_body — a heredoc target under /tmp', () => {
 	it('allows a heredoc rewrite of an existing file under /tmp', () => {
 		expect(
 			file_body.carries_a_file_body("cat > /tmp/scratch/notes.md <<'EOF'\nbody\nEOF", is_present),
 		).toBe(false)
 	})
 
+	it('refuses a heredoc rewrite that climbs out of /tmp with `..`', () => {
+		const command = "cat > /tmp/../repo/src/a.ts <<'EOF'\nbody\nEOF"
+
+		expect(file_body.carries_a_file_body(command, is_present)).toBe(true)
+	})
+
 	it('still refuses a writing script built under /tmp when it already exists', () => {
 		expect(file_body.carries_a_file_body(TMP_WRITING_SCRIPT, is_present)).toBe(true)
 	})
+})
 
+describe('file_body.carries_a_file_body — is silent on reads', () => {
 	it('allows a read-only heredoc', () => {
 		expect(file_body.carries_a_file_body("cat <<'EOF'\njust reading\nEOF", is_present)).toBe(false)
 	})

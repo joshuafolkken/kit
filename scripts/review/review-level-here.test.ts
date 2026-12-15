@@ -25,7 +25,7 @@ describe('review_level_here.is_low', () => {
 
 		await expect(review_level_here.is_low()).resolves.toBe(true)
 		expect(read_changed_paths).toHaveBeenCalledWith(false)
-		expect(read_size).toHaveBeenCalledWith([SOURCE])
+		expect(read_size).toHaveBeenCalledWith([SOURCE], false)
 	})
 
 	it('is not low for a large source change', async () => {

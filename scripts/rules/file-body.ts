@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { bash_triggers } from './bash-triggers'
 import { shell_segments } from './shell-segments'
@@ -138,7 +139,8 @@ function is_heredoc_write(line: CommandLine, has_file: (path: string) => boolean
 	if (target === undefined) return false
 	if (is_writing_script(target, line.body)) return true
 
-	return !TEMPORARY_TARGET.test(target) && has_file(target)
+	// Normalized first: `/tmp/../<repo>/a.ts` names a tracked file, not a scratch one.
+	return !TEMPORARY_TARGET.test(path.posix.normalize(target)) && has_file(target)
 }
 
 // Shape 2: an interpreter reading a heredoc, or a `node -e`, whose body writes.
