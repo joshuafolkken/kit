@@ -86,6 +86,8 @@ interface StopContext {
 	filed: boolean
 	// This turn owes no design hand-off — `design_stop.is_consulted`.
 	design_consulted: boolean
+	// The reply's decision table repeats one an earlier turn showed — `design_stop.is_decision_repeated`.
+	decision_repeated: boolean
 	// The owner of the repository the session runs in, or `undefined` when it cannot be read.
 	session_owner: string | undefined
 	// This session is a headless `backlogrun` parent with lanes still in flight and no cut handed its
@@ -413,9 +415,12 @@ function design_reason(context: StopContext): string | undefined {
 	if (context.design_consulted) return undefined
 	const { message, prompt } = context
 
-	return design_stop.has_signal(message, prompt, context.notice_turn)
-		? design_stop.reason()
-		: undefined
+	const turn = {
+		is_notice_turn: context.notice_turn,
+		is_decision_repeated: context.decision_repeated,
+	}
+
+	return design_stop.has_signal(message, prompt, turn) ? design_stop.reason() : undefined
 }
 
 // Sent back once; past the loop-breaker the run has said nothing is awaited, and nothing is sent.

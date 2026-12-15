@@ -189,8 +189,7 @@ const DESIGN_REFUSAL = '⛔ design consultation'
 const DESIGN_TIMESTAMP = '2026-12-08T00:00:00.000Z'
 const DESIGN_DECISION = 'Auto-decided: a'
 
-function design_tail(block: Record<string, unknown>): string {
-	const content = '設計: layout'
+function design_tail(block: Record<string, unknown>, content = '設計: layout'): string {
 	const prompt = { type: 'user', timestamp: DESIGN_TIMESTAMP, message: { role: 'user', content } }
 	const message = { model: 'claude-opus-5-5', content: [block] }
 
@@ -227,6 +226,15 @@ describe('write_stop_decision — the design consultation is wired', () => {
 		await decide_in(write_stop_decision, 'ja', DESIGN_DECISION, design_tail({ type: 'text' }))
 
 		expect(consulted).toHaveBeenCalledWith(expect.any(String), process.env, UNREAD_TRANSCRIPT)
+	})
+
+	it('lets a turn stop whose decision table repeats one the tail already showed', async () => {
+		vi.spyOn(design_stop, 'is_decision_repeated').mockReturnValue(true)
+		const table = '| 案 | 推奨と理由 |\n| --- | --- |\n| A | 推奨 |'
+		const tail = design_tail({ type: 'text' }, 'continue')
+		const written = await decide_in(write_stop_decision, 'ja', table, tail)
+
+		expect(written.join('')).not.toContain(DESIGN_REFUSAL)
 	})
 })
 

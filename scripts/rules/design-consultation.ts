@@ -3,13 +3,16 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { design_consultation as design_unit } from '#scripts/agent/design-consultation'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { json_value } from '#scripts/lib/json-value'
+import { transcript_record } from '#scripts/lib/transcript-record'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { z } from 'zod'
 import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
+import { reply_close } from './reply-close'
 import { stop_decision } from './stop-decision'
+import { turn_filings } from './turn-filings'
 
 // A design decision goes to the `design-consultant` unit on the design model (joshuafolkken/kit#9533).
 //
@@ -58,6 +61,17 @@ const QUEUED_SCHEMA = z.object({
 })
 const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
 	design_unit
+const ASSISTANT = 'assistant'
+// Stands in for a non-table line while a text is cut into its tables; no reply text holds it.
+const TABLE_BREAK = '\0'
+
+// The turn facts the reply's signal is read against.
+interface TurnFacts {
+	// A task notification or subagent hand-back opened the turn.
+	is_notice_turn: boolean
+	// The reply's `DECISION_COLUMN` table repeats an earlier turn's decisions — `is_decision_repeated`.
+	is_decision_repeated: boolean
+}
 
 // Case and the full-width colon do not separate a prompt from a listed word.
 function folded(text: string): string {
@@ -87,10 +101,14 @@ function is_design_prompt(prompt: string | undefined, environment: NodeJS.Proces
 	return prompt_words(environment).some((word) => holds_word(text, word))
 }
 
+function is_table_line(line: string): boolean {
+	return line.trimStart().startsWith(TABLE_CELL)
+}
+
 // A table row with a cell that is the recommendation column exactly: the operational column (the same
 // name with a suffix) and the name inside a cell's prose do not count.
 function is_decision_row(line: string): boolean {
-	if (!line.trimStart().startsWith(TABLE_CELL)) return false
+	if (!is_table_line(line)) return false
 
 	return line.split(TABLE_CELL).some((cell) => cell.trim() === DECISION_COLUMN)
 }
@@ -101,8 +119,75 @@ function is_auto_decided_line(line: string): boolean {
 	return stop_decision.bare_line(line).startsWith(AUTO_DECIDED)
 }
 
-function is_decision_reply(message: string): boolean {
-	return message.split('\n').some((line) => is_auto_decided_line(line) || is_decision_row(line))
+// Each run of consecutive table lines in a text.
+function tables_of(text: string): Array<Array<string>> {
+	return text
+		.split('\n')
+		.map((line) => (is_table_line(line) ? line : TABLE_BREAK))
+		.join('\n')
+		.split(TABLE_BREAK)
+		.map((table) => table.split('\n').filter((line) => is_table_line(line)))
+}
+
+// Each decision row of the text's `DECISION_COLUMN` tables, keyed on its label and that column's cell:
+// the other cells (the current state) change between turns without making a new decision.
+function decision_rows(text: string): Array<string> {
+	return tables_of(text)
+		.flatMap((table) => reply_close.column_pairs(table, DECISION_COLUMN))
+		.map((pair) => JSON.stringify(pair))
+}
+
+function assistant_text(line: string): Array<string> {
+	const record = transcript_record.parse(line)
+	if (record?.type !== ASSISTANT) return []
+
+	return transcript_record.blocks_of(record).map((block) => block.text ?? '')
+}
+
+// A prompt line that opens a turn. A Stop-hook send-back is written as a prompt line but continues the
+// turn it sent back, so a dispatch before it still answers for the rewritten reply (#9747).
+function is_turn_start(line: string): boolean {
+	if (!turn_filings.is_prompt_line(line)) return false
+
+	return time_transcript_line.parse_line(line)?.stop_feedback === ''
+}
+
+// The tail from the line that opened this turn on; the whole tail when none is on it.
+function current_turn(tail: string): string {
+	const lines = tail.split('\n')
+	const start = lines.findLastIndex((line) => is_turn_start(line))
+
+	return lines.slice(Math.max(start, 0)).join('\n')
+}
+
+// What the session wrote before this turn opened: a table refused and re-sent in this turn does not
+// show itself, a Stop-hook send-back included (`current_turn`).
+function prior_assistant_text(tail: string): string {
+	const turn = current_turn(tail)
+	const prior = tail.slice(0, tail.length - turn.length)
+
+	return prior
+		.split('\n')
+		.flatMap((line) => assistant_text(line))
+		.join('\n')
+}
+
+// The reply's `DECISION_COLUMN` table repeats decisions an earlier turn laid out: every row it has, its
+// label with the same `DECISION_COLUMN` cell, is in such a table the session wrote before this turn. A
+// repeated table is no new decision; a changed recommendation under an old label is one.
+function is_decision_repeated(message: string, tail: string): boolean {
+	const rows = decision_rows(message)
+	if (rows.length === 0) return false
+	const shown = new Set(decision_rows(prior_assistant_text(tail)))
+
+	return rows.every((row) => shown.has(row))
+}
+
+function is_decision_reply(message: string, is_repeated: boolean): boolean {
+	const lines = message.split('\n')
+	if (lines.some((line) => is_auto_decided_line(line))) return true
+
+	return !is_repeated && lines.some((line) => is_decision_row(line))
 }
 
 // The reply or the prompt carries a design decision. A notice-opened turn's prompt is an earlier
@@ -110,11 +195,11 @@ function is_decision_reply(message: string): boolean {
 function has_signal(
 	message: string,
 	prompt: string | undefined,
-	is_notice_turn: boolean,
+	turn: TurnFacts,
 	environment: NodeJS.ProcessEnv = process.env,
 ): boolean {
-	if (is_decision_reply(message)) return true
-	if (is_notice_turn) return false
+	if (is_decision_reply(message, turn.is_decision_repeated)) return true
+	if (turn.is_notice_turn) return false
 
 	return is_design_prompt(prompt, environment)
 }
@@ -265,6 +350,7 @@ function prompt_hint(raw_payload: string, environment: NodeJS.ProcessEnv = proce
 	return `Design request: dispatch the \`${UNIT_TYPE}\` agent with \`model: "${design}"\` and \`run_in_background: false\`, then decide from its recommendation (\`${DELEGATION}\`).`
 }
 
-const design_stop = { has_signal, is_consulted, prompt_hint, reason }
+const design_stop = { has_signal, is_consulted, is_decision_repeated, prompt_hint, reason }
 
+export type { TurnFacts }
 export { design_stop }
