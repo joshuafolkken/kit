@@ -1,0 +1,7 @@
+{
+	"reason": "Adds the fixing kit version (27 bytes) to one pitfalls row, as the Issue asks",
+	"date": "2026-12-15",
+	"growth": {
+		"ai_cost.on_demand_bytes": 27
+	}
+}

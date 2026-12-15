@@ -13,10 +13,11 @@ import { adopt_toolkits } from './adopt-toolkits'
 //
 // It is `josh propagate` seen from the other end: propagation stands in the supplier and pushes one
 // released version out to every consumer, adoption stands in the consumer and pulls whatever is
-// newest in. The step sequence is the same one with `josh latest` added — `propagate_run
-// .ADOPT_STEP_ORDER`, derived from `STEP_ORDER` and run through `propagate_run.run_target` — so the
-// working-tree pre-check, the ordering and the return to the default branch cannot drift between the
-// two. `josh latest` is adoption's alone: catching a consumer up means its other dependencies and its
+// newest in. The step sequence is the same one with `josh latest` added and the return to the
+// default branch dropped — `propagate_run.ADOPT_STEP_ORDER`, derived from `STEP_ORDER` and run
+// through `propagate_run.run_target` — so the working-tree pre-check and the ordering cannot drift
+// between the two. Adoption ends on the pull request branch, which `josh followup` merges next.
+// `josh latest` is adoption's alone: catching a consumer up means its other dependencies and its
 // pnpm pin too, in the same pull request, where propagation carries one exact release and nothing else.
 //
 // It stops at the open pull request. Merging is what `pnpm josh followup` does, under an
