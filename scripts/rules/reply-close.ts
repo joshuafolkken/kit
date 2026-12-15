@@ -192,7 +192,7 @@ function table_labels(lines: Array<string>): Array<string> {
 
 // Each data row's label with its cell in the column the header names; none when no header names it.
 function column_pairs(lines: Array<string>, column: string): Array<[string, string]> {
-	const header = lines.find((line, index) => is_separator(lines[index + 1]))
+	const header = lines.find((_line, index) => is_separator(lines[index + 1]))
 	const at = row_cells(header ?? '').indexOf(column)
 	if (at === -1) return []
 

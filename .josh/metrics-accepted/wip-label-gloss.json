@@ -1,8 +1,8 @@
 {
-	"reason": "Stop hook design-consultation skips the decision-table signal when the reply's table repeats labels an earlier turn showed (interaction review), plus the label-gloss reply-close table and cited-label reading",
+	"reason": "Stop hook design-consultation keys a repeated decision row on its label and its recommendation cell (review r3), on top of the label-gloss reply-close table and cited-label reading",
 	"date": "2026-12-15",
 	"growth": {
-		"scripts.code_lines": 93,
+		"scripts.code_lines": 105,
 		"ai_cost.on_demand_bytes": 1088,
 		"prose.long_paragraphs": 1,
 		"rules.lines": 1
