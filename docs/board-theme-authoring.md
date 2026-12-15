@@ -114,6 +114,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 - Both entries ship built JS with types. The API entry does no I/O; the testing entry imports `vitest` from your `devDependencies`.
 - kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); a theme outside kit imports the package paths.
 - The API entry holds stateless helpers and constants only: each helper's result depends only on its arguments, and it holds no observable state (some keep an internal bounded cache). Anything stateful comes through the `api` passed to `factory`.
+- It covers the grid's cells, styles and colors, panes and rings, banner letters and big digits, a retitled rule's lead, the typing clock, the NOTICE's trace and flash, the demo NOTICE's issue and a palette's sounds as data.
 
 ## API version
 
@@ -143,6 +144,44 @@ run_board_theme_addon_testing.boundary_suite(import.meta.dirname)
 
 - `theme:new` writes both as `src/motion.test.ts` and `src/boundary.test.ts`.
 - To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
+
+### Demo comparison
+
+A theme that moved out of kit with rows in the confirmed demo keeps its demo checks.
+
+- Take both from a kit that still has the built-in (kit `main` before the removal lands): the removal drops the theme's rows and gives its demo key to another theme.
+- Its snaps: the lines of that kit's `scripts/run/board/theme/host/__snapshots__/run-board-theme-host-snaps.jsonl.gz` whose key starts with the theme's demo key there (its position in that kit's `BUILT_IN_THEMES`, from 1), gzipped into the add-on's own `src/__snapshots__/<name>-snaps.jsonl.gz`.
+- Its rows: its `LEVELS` label and its `ALLOWANCES` mask from that kit's `run-board-theme-demo-allowance-fixture.ts`, copied into its test.
+- The comparators read no file; the test reads the snaps and hands them in.
+
+```ts
+import { readFileSync } from 'node:fs'
+import { run_board_theme_addon_testing } from '@joshuafolkken/kit/theme/testing'
+import { expect, it } from 'vitest'
+import { ADDON } from './addon'
+
+const {
+	check_problems,
+	demo_factory_of,
+	expect_demo_snaps,
+	expect_level_at_edge,
+	level_moved,
+	snaps_of,
+} = run_board_theme_addon_testing
+const SNAPS = snaps_of(readFileSync(new URL('__snapshots__/magi-snaps.jsonl.gz', import.meta.url)))
+const LEVEL = /CONDITION [A-Z]+|MAGI DELIBERATING|POWER CUT|RESULT \d\/3 PASSED/u
+
+it('matches the demo snaps, its level at the edge', () => {
+	expect_demo_snaps(demo_factory_of(ADDON), SNAPS, level_moved(LEVEL))
+	expect_level_at_edge(ADDON.factory, SNAPS, LEVEL)
+})
+
+it('keeps every demo check', () => {
+	expect(check_problems(ADDON.factory)).toStrictEqual([])
+})
+```
+
+- `snaps_of(gzipped)` reads the JSON lines `{ key, text }`; `snap_mismatches` lists the differing snaps; `expect_demo_check` is the `check_problems` assertion. Types: `DemoSnap`, `SnapMask`, `SnapMismatch`.
 
 ## Performance
 
