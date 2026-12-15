@@ -1,3 +1,7 @@
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { design_stop } from './design-consultation'
 import { stop_rules } from './stop-rules'
@@ -103,5 +107,47 @@ describe('design_stop.is_consulted across a hand-back', () => {
 		const tail = [ASKED, DISPATCH, user_line('設計: other'), TABLE_REPLY].join('\n')
 
 		expect(design_stop.is_consulted(tail, {})).toBe(false)
+	})
+})
+
+// The line the harness writes when another Stop rule sends the reply back.
+const STOP_FEEDBACK = user_line('Stop hook feedback:\n⛔ another rule: rewrite the reply')
+
+describe('design_stop.is_consulted across a Stop-hook send-back', () => {
+	it('counts a foreground dispatch made before another rule sent the reply back', () => {
+		const tail = [ASKED, DISPATCH, DECIDED_REPLY, STOP_FEEDBACK, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_consulted(tail, {})).toBe(true)
+	})
+
+	it('counts the dispatch whose hand-back opened the turn a send-back interrupted', () => {
+		const tail = [ASKED, DISPATCH, LAUNCHED, HAND_BACK, DECIDED_REPLY, STOP_FEEDBACK, TABLE_REPLY]
+
+		expect(design_stop.is_consulted(tail.join('\n'), {})).toBe(true)
+	})
+
+	it('still refuses a send-back turn with no dispatch since the person’s prompt', () => {
+		const tail = [DISPATCH, ASKED, DECIDED_REPLY, STOP_FEEDBACK, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_consulted(tail, {})).toBe(false)
+	})
+})
+
+// Past the tail the stop guard reads (`transcript-tail.ts`), so the dispatch and its launch fall off it.
+const PAST_TAIL_BYTES = 300_000
+const make_directory = temporary_directory()
+
+describe('design_stop.is_consulted with the dispatch off the tail', () => {
+	it('finds the call within the prompt reach when the hand-back is on the tail', () => {
+		const transcript = path.join(make_directory('design-reach-'), 'transcript.jsonl')
+		const padding = assistant_line({ type: 'text', text: 'x'.repeat(PAST_TAIL_BYTES) })
+		const lines = [ASKED, DISPATCH, LAUNCHED, padding, HAND_BACK, TABLE_REPLY]
+
+		writeFileSync(transcript, lines.join('\n'))
+		const tail = transcript_tail.read_tail(transcript)
+
+		expect(tail).not.toContain('toolu_1"')
+		expect(design_stop.is_consulted(tail, {})).toBe(false)
+		expect(design_stop.is_consulted(tail, {}, transcript)).toBe(true)
 	})
 })
