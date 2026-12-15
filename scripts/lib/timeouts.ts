@@ -35,6 +35,9 @@ const LINT_TIMEOUT_MS = 180_000
 // that fetch and still ends the command when a registry never answers. It is well under
 // `SUITE_TIMEOUT_MS` because it blocks a command a person is waiting on.
 const INSTALL_TIMEOUT_MS = 600_000
+// One package tarball download. The limit covers the body read, and a kit tarball on a slow link
+// outlives `FETCH_TIMEOUT_MS`; it is `INSTALL_TIMEOUT_MS`, which fetches the same tarballs.
+const DOWNLOAD_TIMEOUT_MS = INSTALL_TIMEOUT_MS
 // A full `pnpm build` (`scripts/build/build.ts`): a cold one is under a minute, so ten minutes ends a
 // hung bundler long before anyone gives up on the command waiting for it.
 const BUILD_TIMEOUT_MS = 600_000
@@ -51,6 +54,7 @@ const SUITE_TIMEOUT_MS = 1_800_000
 export {
 	BUILD_TIMEOUT_MS,
 	COMMAND_TIMEOUT_MS,
+	DOWNLOAD_TIMEOUT_MS,
 	FETCH_TIMEOUT_MS,
 	GH_API_TIMEOUT_MS,
 	GIT_TIMEOUT_MS,
