@@ -212,6 +212,16 @@ describe('run_park_answered.refusal_of an answer from a binding run comment', ()
 		})
 		expect(printed()).toContain(ANSWERED_LINE)
 	})
+
+	it('parks when the run comment only cites the adopt line below its first line', async () => {
+		const citing = { ...RUN_COMMENT, text: `## Park\n\nthen \`${ADOPT_DECISION.text}\`` }
+
+		judge_mock.mockResolvedValue(answered_by([citing]))
+
+		await expect(run_park_answered.refusal_of(ISSUE, QUESTION, DIRECTORY)).resolves.toEqual({
+			note: expect.any(String),
+		})
+	})
 })
 
 describe('run_park_answered.refusal_of failures', () => {

@@ -36,6 +36,7 @@ describe('backlog_triage_adopted', () => {
 		['the line with a parent action', `${DECISION} · parent action done: filed #1`, true],
 		['a mark without the command', 'adopted park option later', false],
 		['the command alone', 'ran (backlog:triage --adopt)', false],
+		['a park note citing the line below its first line', `## Park\n\nrun \`${DECISION}\``, false],
 	])('tells %s by its text alone', (_name, body, expected) => {
 		expect(backlog_triage_adopted.is_adopt_text(body)).toBe(expected)
 	})

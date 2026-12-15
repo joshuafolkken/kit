@@ -26,8 +26,12 @@ function text_of(decision: AdoptDecision): string {
 }
 
 // The text test alone, for a caller that has already established trust (the answered check's sources).
+// The line is a comment of its own, so only the first line is read: a park note citing the line's
+// syntax further down is no decision.
 function is_adopt_text(body: string): boolean {
-	return body.includes(ADOPT_MARK) && body.includes(ADOPT_COMMAND)
+	const [first = ''] = body.split('\n', 1)
+
+	return first.includes(ADOPT_MARK) && first.includes(ADOPT_COMMAND)
 }
 
 function is_adopt(comment: IssueComment): boolean {
