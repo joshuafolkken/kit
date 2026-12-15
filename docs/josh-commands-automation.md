@@ -1340,30 +1340,6 @@ Wired into `lefthook/base.yml` as `pnpm josh pre-commit-lint <tool> {staged_file
 - `prettier` shares `.prettiercache` with `josh lint`, so a commit right after a green gate re-checks nothing.
 - `JOSH_PRE_COMMIT_LINT=off` skips all three; `josh ship` sets it for its local commit, whose tree the gate checks before the push.
 
-### `josh pre-push-unit`
-
-<!-- usage: pre-push-unit -->
-
-Git hook: run unit tests, reusing a green gate recorded on the pushed tree.
-
-```bash
-pnpm josh pre-push-unit
-```
-
-<!-- /usage -->
-
-The result is reused when [`josh gate`](josh-commands.md#josh-gate) recorded that exact, clean tree green.
-
-```bash
-JOSH_PRE_PUSH_FORCE=1 git push   # run the whole suite, even on a tree recorded green
-```
-
-A push the record does not cover runs `josh test:related` — capped, the rest deferred to CI's whole suite — or reuses its green record when that covers the same clean tree and base. Only `JOSH_PRE_PUSH_FORCE=1`, `--force` or arguments forwarded to vitest run the whole suite.
-
-**Output:** on reuse, prints that the tree is already green.
-
-Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh pre-push-unit` in detail".
-
 ### `josh reserved-run`
 
 <!-- usage: reserved-run -->

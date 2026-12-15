@@ -132,7 +132,6 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh check-commit-message` | `[<message-file>]` | automation | none | Git hook: validate commit message |
 | `josh pre-commit-lint` | `<cspell\|prettier\|eslint> [paths...]` | automation | files | Git hook: run cspell, prettier or eslint over staged files from a content cache |
 | `josh pre-commit-type-check` | — | automation | processes | Git hook: type-check, reusing a green gate recorded on the committed tree |
-| `josh pre-push-unit` | — | automation | processes | Git hook: run unit tests, reusing a green gate recorded on the pushed tree |
 | `josh prevent-main-commit` | — | automation | none | Git hook: block commits to main |
 | `josh reserved-run` | `<weight> [--memory <MB>] -- <command...>` | automation | processes | Git hook: run a command while holding a place in the machine-wide core budget |
 | `josh secretlint-scan` | `[paths...]` | automation | none | Git hook: scan staged files for secrets |

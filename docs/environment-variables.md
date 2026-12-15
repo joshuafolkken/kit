@@ -160,7 +160,6 @@ The `josh.*` settings in `package.json`, their defaults and examples are on
 
 | Variable                  | Required | Default | Used when                                                                                                                                                                                                                          |
 | ------------------------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JOSH_PRE_PUSH_FORCE`     | No       | off     | `1` runs the whole pre-push unit suite — on a tree already recorded green, and in place of the capped related run a miss makes ([`josh pre-push-unit`](./josh-commands-automation.md#josh-pre-push-unit)).                         |
 | `JOSH_PRE_COMMIT_FORCE`   | No       | off     | `1` runs the pre-commit type check even on a tree already recorded green ([`josh pre-commit-type-check`](./josh-commands-automation.md#josh-pre-commit-type-check)).                                                               |
 | `JOSH_PRE_COMMIT_LINT`    | No       | on      | `off` skips the pre-commit prettier, cspell and eslint hooks; `josh ship` sets it for its local commit, whose tree the gate checks before the push ([`josh pre-commit-lint`](./josh-commands-automation.md#josh-pre-commit-lint)). |
 | `JOSH_SECRETLINT_REQUIRE` | No       | off     | `1` makes `josh secretlint-scan` fail rather than skip when secretlint is not installed; the CI `Secret Scan` job sets it.                                                                                                         |
@@ -190,7 +189,7 @@ Each guard is on by default; `off`, `0`, `false` or `no` turns that one guard of
 | `JOSH_WATCHER_GUARD`        | No       | on      | [`josh run:watcher:guard`](./josh-commands-board.md#josh-runwatcherguard) — a run whose progress watcher stopped.      |
 | `JOSH_PARENT_CUT_GUARD`     | No       | on      | A `backlogrun` parent over its session budget.                                                                         |
 | `JOSH_POLL_GUARD`           | No       | on      | A `backlogrun` parent or wake session repeating a state read with nothing decided in between.                          |
-| `JOSH_SCOPED_GREEN`         | No       | on      | `josh gate` refusing a tree never scoped-green; `josh pre-push-unit` reusing the `test:related` green record.          |
+| `JOSH_SCOPED_GREEN`         | No       | on      | `josh gate` refusing a tree never scoped-green.                                                                        |
 
 ### Hook payload capture
 

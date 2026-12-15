@@ -30,6 +30,7 @@ const split_filed_schema = z.object({
 })
 // A pre-push hook that could not reuse the green gate record and ran the `whole` or the `related`
 // suite: `reason` is the miss's kind (`hook_gate_reuse.miss_kind`), never its sentence (joshuafolkken/kit#5234).
+// No longer written since the pre-push unit command was removed; kept so ledgers holding it still read.
 const push_miss_schema = z.object({
 	kind: z.literal(KIND.PUSH_MISS),
 	at: z.string(),
