@@ -56,7 +56,8 @@ lane:launch <N>`.
 
 An interrupt filed for a parked child turns the park into a wait — `issue:file --route interrupt
 --found-during <N>` (`scripts/issue/issue-file-interrupt.ts`); its merge relaunches #N
-(`backlog_drive_retry.after_merge`).
+(`backlog_drive_retry.after_merge`). A child files its own deferral and does not park for it
+(`observation-filing.md` → "Who files from a lane").
 
 ## Only a person's judgement carries `needs-decision`
 
