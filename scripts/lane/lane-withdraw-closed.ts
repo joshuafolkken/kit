@@ -57,11 +57,19 @@ function shell_word(text: string): string {
 	return `'${text.split("'").join(QUOTED_QUOTE)}'`
 }
 
-// Why the lane is kept, with the command that closes it — stored in a run event, so no session citation.
-function kept_reason(issue: string, reason: string): string {
-	const command = `pnpm josh lane:withdraw ${issue} --reason ${shell_word(reason)}`
+// A person's `lane:withdraw` takes a yielded issue out of the run, and `run:add` refuses one still
+// labelled `needs-decision`, `--retry` included, so the kept note names both steps back
+// (joshuafolkken/kit#9751).
+function readmit_advice(issue: string): string {
+	return `; a closed lane does not re-queue by itself: once the issue it yielded to merges, re-admit it with \`pnpm josh run:add ${issue} --retry\`, after \`pnpm josh run:park ${issue} --clear\` where it carries \`needs-decision\``
+}
 
-	return `its branch has commits on no remote — push it, or close the lane with \`${command}\``
+// Why the lane is kept, with the command that closes it — stored in a run event, so no session citation.
+function kept_reason(issue: string, reason: string, by: Withdrawer): string {
+	const command = `pnpm josh lane:withdraw ${issue} --reason ${shell_word(reason)}`
+	const readmit = by === 'yield' ? readmit_advice(issue) : ''
+
+	return `its branch has commits on no remote — push it, or close the lane with \`${command}\`${readmit}`
 }
 
 function kept_note(issue: string, by: Withdrawer, kept: string): string {
@@ -79,18 +87,22 @@ interface UnattendedWithdrawal {
 }
 
 function kept_withdrawal(lane: LaneInfo, reason: string, by: Withdrawer): UnattendedWithdrawal {
-	const kept = kept_reason(lane.issue, reason)
+	const kept = kept_reason(lane.issue, reason, by)
 
 	return { note: kept_note(lane.issue, by, kept), is_retry: false, kept }
 }
 
-/** Withdraw a closed issue's open lane with no person present, keeping a branch with unpushed commits. */
+/**
+ * Withdraw a closed issue's open lane with no person present, keeping a branch with unpushed commits;
+ * the kept note's command records `person_reason` where a person's withdrawal means something else.
+ */
 async function withdraw_lane(
 	lane: LaneInfo,
 	reason: string,
 	by: Withdrawer,
+	person_reason: string = reason,
 ): Promise<UnattendedWithdrawal> {
-	if (await has_unpushed(lane.branch)) return kept_withdrawal(lane, reason, by)
+	if (await has_unpushed(lane.branch)) return kept_withdrawal(lane, person_reason, by)
 	const outcome = await lane_withdraw.withdraw(lane.issue, reason, by)
 
 	return {
