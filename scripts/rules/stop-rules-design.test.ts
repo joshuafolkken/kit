@@ -105,3 +105,53 @@ describe('design_stop.is_consulted across a hand-back', () => {
 		expect(design_stop.is_consulted(tail, {})).toBe(false)
 	})
 })
+
+const TABLE_AB = '| 案 | 推奨と理由 |\n| --- | --- |\n| A | 推奨 |\n| B | 次点 |'
+const TABLE_ABC = `${TABLE_AB}\n| C | 新案 |`
+const SHOWN = assistant_line({
+	type: 'text',
+	text: `比較です。\n\n${TABLE_AB}\n\nどれにしますか。`,
+})
+const PERSON_FOLLOW_UP = user_line('どれがいい?')
+
+describe('design_stop.is_decision_repeated', () => {
+	it('holds when an earlier turn showed every label, whether a notice or the person opened this one', () => {
+		const by_notice = [ASKED, SHOWN, OTHER_NOTICE].join('\n')
+		const by_person = [ASKED, SHOWN, PERSON_FOLLOW_UP].join('\n')
+
+		expect(design_stop.is_decision_repeated(TABLE_AB, by_notice)).toBe(true)
+		expect(design_stop.is_decision_repeated(TABLE_AB, by_person)).toBe(true)
+	})
+
+	it('does not hold for an added label, a table shown only this turn, or no earlier table', () => {
+		const prior = [ASKED, SHOWN, OTHER_NOTICE].join('\n')
+		const same_turn = [ASKED, SHOWN].join('\n')
+		const no_table = [ASKED, DECIDED_REPLY, OTHER_NOTICE].join('\n')
+
+		expect(design_stop.is_decision_repeated(TABLE_ABC, prior)).toBe(false)
+		expect(design_stop.is_decision_repeated(TABLE_AB, same_turn)).toBe(false)
+		expect(design_stop.is_decision_repeated(TABLE_AB, no_table)).toBe(false)
+	})
+})
+
+// The stop the hook builds for a turn with no design dispatch whose reply is the message.
+function undispatched_reason(message: string): string {
+	const tail = [ASKED, SHOWN, OTHER_NOTICE].join('\n')
+	const decision_repeated = design_stop.is_decision_repeated(message, tail)
+	const outcome = stop_rules.stop_outcome(
+		context({ design_consulted: false, decision_repeated, notice_turn: true, message }),
+	)
+
+	return outcome.reason ?? ''
+}
+
+describe('stop_outcome on a repeated decision table', () => {
+	it('does not refuse a table that repeats an earlier turn', () => {
+		expect(undispatched_reason(TABLE_AB)).not.toContain(design_stop.reason())
+	})
+
+	it('still refuses a repeated table with an Auto-decided line, and a table with a new label', () => {
+		expect(undispatched_reason(`${TABLE_AB}\n\n${DECIDED}`)).toContain(design_stop.reason())
+		expect(undispatched_reason(TABLE_ABC)).toContain(design_stop.reason())
+	})
+})

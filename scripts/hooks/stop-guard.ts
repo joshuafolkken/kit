@@ -147,6 +147,18 @@ function prompt_facts(
 	}
 }
 
+// Whether the turn owes the design hand-off, and whether the reply's decision table only repeats one an
+// earlier turn showed.
+function design_facts(
+	message: string,
+	tail: string,
+): Pick<StopContext, 'decision_repeated' | 'design_consulted'> {
+	return {
+		design_consulted: design_stop.is_consulted(tail),
+		decision_repeated: design_stop.is_decision_repeated(message, tail),
+	}
+}
+
 type PassContext = Omit<StopContext, 'headless_waiting'>
 
 async function build_context(
@@ -163,7 +175,7 @@ async function build_context(
 		stop_hook_active: payload_tail.stop_hook_active,
 		cut_pending: is_cut_stop(tail),
 		filed: was_filed(tail),
-		design_consulted: design_stop.is_consulted(tail),
+		...design_facts(payload_tail.message, tail),
 		session_owner: repo_party.current_owner(),
 		...(await session_role_facts()),
 		headless_refusals: stop_rules.count_headless_refusals(tail),

@@ -121,7 +121,7 @@ describe('TEST_DECLARED_REASON', () => {
 		['pnpm josh test:declared'],
 		['required'],
 		// The rule it enforces, and the exception a person declares past it.
-		['ALL code changes'],
+		['ALL runtime changes'],
 		['non-runtime exception'],
 		['Step 0 work summary'],
 		// The pointer, and the reissue sentence every delivery needs.

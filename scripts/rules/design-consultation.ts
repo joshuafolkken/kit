@@ -2,10 +2,12 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { design_consultation as design_unit } from '#scripts/agent/design-consultation'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { json_value } from '#scripts/lib/json-value'
+import { transcript_record } from '#scripts/lib/transcript-record'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { z } from 'zod'
 import { main_model_reader } from './main-model'
+import { reply_close } from './reply-close'
 import { turn_filings } from './turn-filings'
 
 // A design decision goes to the `design-consultant` unit on the design model (joshuafolkken/kit#9533).
@@ -50,6 +52,17 @@ const AGENT_ID_LABEL = 'agentId: '
 const OPENER_SCHEMA = z.object({ message: z.object({ content: z.unknown() }) })
 const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
 	design_unit
+const ASSISTANT = 'assistant'
+// Stands in for a non-table line while a text is cut into its tables; no reply text holds it.
+const TABLE_BREAK = '\0'
+
+// The turn facts the reply's signal is read against.
+interface TurnFacts {
+	// A task notification or subagent hand-back opened the turn.
+	is_notice_turn: boolean
+	// The reply's `DECISION_COLUMN` table repeats an earlier turn's decisions — `is_decision_repeated`.
+	is_decision_repeated: boolean
+}
 
 // Case and the full-width colon do not separate a prompt from a listed word.
 function folded(text: string): string {
@@ -79,14 +92,62 @@ function is_design_prompt(prompt: string | undefined, environment: NodeJS.Proces
 	return prompt_words(environment).some((word) => holds_word(text, word))
 }
 
-function has_decision_table(message: string): boolean {
-	return message
-		.split('\n')
-		.some((line) => line.trimStart().startsWith(TABLE_CELL) && line.includes(DECISION_COLUMN))
+function is_table_line(line: string): boolean {
+	return line.trimStart().startsWith(TABLE_CELL)
 }
 
-function is_decision_reply(message: string): boolean {
-	return message.includes(AUTO_DECIDED) || has_decision_table(message)
+function has_decision_table(message: string): boolean {
+	return message.split('\n').some((line) => is_table_line(line) && line.includes(DECISION_COLUMN))
+}
+
+// Each run of consecutive table lines in a text.
+function tables_of(text: string): Array<Array<string>> {
+	return text
+		.split('\n')
+		.map((line) => (is_table_line(line) ? line : TABLE_BREAK))
+		.join('\n')
+		.split(TABLE_BREAK)
+		.map((table) => table.split('\n').filter((line) => is_table_line(line)))
+}
+
+// The row labels of the text's `DECISION_COLUMN` tables — `reply_close.table_labels` reads each one.
+function decision_labels(text: string): Array<string> {
+	return tables_of(text)
+		.filter((table) => has_decision_table(table.join('\n')))
+		.flatMap((table) => reply_close.table_labels(table))
+}
+
+function assistant_text(line: string): Array<string> {
+	const record = transcript_record.parse(line)
+	if (record?.type !== ASSISTANT) return []
+
+	return transcript_record.blocks_of(record).map((block) => block.text ?? '')
+}
+
+// What the session wrote before this turn opened: a table refused and re-sent in this turn does not
+// show itself.
+function prior_assistant_text(tail: string): string {
+	const turn = turn_filings.current_turn(tail)
+	const prior = tail.slice(0, tail.length - turn.length)
+
+	return prior
+		.split('\n')
+		.flatMap((line) => assistant_text(line))
+		.join('\n')
+}
+
+// The reply's `DECISION_COLUMN` table repeats decisions an earlier turn laid out: every row label it
+// has is in such a table the session wrote before this turn. A repeated table is no new decision.
+function is_decision_repeated(message: string, tail: string): boolean {
+	const labels = decision_labels(message)
+	if (labels.length === 0) return false
+	const shown = new Set(decision_labels(prior_assistant_text(tail)))
+
+	return labels.every((label) => shown.has(label))
+}
+
+function is_decision_reply(message: string, is_repeated: boolean): boolean {
+	return message.includes(AUTO_DECIDED) || (!is_repeated && has_decision_table(message))
 }
 
 // The reply or the prompt carries a design decision. A notice-opened turn's prompt is an earlier
@@ -94,11 +155,11 @@ function is_decision_reply(message: string): boolean {
 function has_signal(
 	message: string,
 	prompt: string | undefined,
-	is_notice_turn: boolean,
+	turn: TurnFacts,
 	environment: NodeJS.ProcessEnv = process.env,
 ): boolean {
-	if (is_decision_reply(message)) return true
-	if (is_notice_turn) return false
+	if (is_decision_reply(message, turn.is_decision_repeated)) return true
+	if (turn.is_notice_turn) return false
 
 	return is_design_prompt(prompt, environment)
 }
@@ -204,6 +265,7 @@ function prompt_hint(raw_payload: string, environment: NodeJS.ProcessEnv = proce
 	return `Design request: dispatch the \`${UNIT_TYPE}\` agent with \`model: "${design}"\` and \`run_in_background: false\`, then decide from its recommendation (\`${DELEGATION}\`).`
 }
 
-const design_stop = { has_signal, is_consulted, prompt_hint, reason }
+const design_stop = { has_signal, is_consulted, is_decision_repeated, prompt_hint, reason }
 
+export type { TurnFacts }
 export { design_stop }

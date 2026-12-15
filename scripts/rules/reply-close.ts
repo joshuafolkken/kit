@@ -412,6 +412,7 @@ const reply_close = {
 	note_of,
 	pending_note,
 	reason_of,
+	table_labels,
 	waiting_reason,
 }
 
