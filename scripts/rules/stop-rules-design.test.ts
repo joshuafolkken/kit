@@ -134,9 +134,10 @@ describe('design_stop.is_decision_repeated', () => {
 	})
 })
 
-// The stop the hook builds for a turn with no design dispatch whose reply is the message.
-function undispatched_reason(message: string): string {
-	const tail = [ASKED, SHOWN, OTHER_NOTICE].join('\n')
+// The stop the hook builds for a turn with no design dispatch whose reply is the message, after an
+// earlier turn's reply line `shown`.
+function undispatched_reason(message: string, shown = SHOWN): string {
+	const tail = [ASKED, shown, OTHER_NOTICE].join('\n')
 	const decision_repeated = design_stop.is_decision_repeated(message, tail)
 	const outcome = stop_rules.stop_outcome(
 		context({ design_consulted: false, decision_repeated, notice_turn: true, message }),
@@ -153,5 +154,28 @@ describe('stop_outcome on a repeated decision table', () => {
 	it('still refuses a repeated table with an Auto-decided line, and a table with a new label', () => {
 		expect(undispatched_reason(`${TABLE_AB}\n\n${DECIDED}`)).toContain(design_stop.reason())
 		expect(undispatched_reason(TABLE_ABC)).toContain(design_stop.reason())
+	})
+})
+
+// A decision table with a current-state column between the label and the recommendation.
+function state_table(label: string, state: string, recommendation: string): string {
+	return `| 案 | 今の状態 | 推奨と理由 |\n| --- | --- | --- |\n| **${label}** | ${state} | ${recommendation} |`
+}
+
+const STATE_SHOWN = assistant_line({ type: 'text', text: state_table('A', '未着手', '推奨: 単純') })
+
+describe('stop_outcome on a decision table keyed on its recommendation cell', () => {
+	it('does not refuse the same label and recommendation with only the current state changed', () => {
+		const message = state_table('A', '実装中', ' `推奨: 単純` ')
+
+		expect(undispatched_reason(message, STATE_SHOWN)).not.toContain(design_stop.reason())
+	})
+
+	it('refuses a changed recommendation under the same label, and a new label', () => {
+		const changed = state_table('A', '未着手', '推奨: 速い')
+		const added = state_table('B', '未着手', '推奨: 単純')
+
+		expect(undispatched_reason(changed, STATE_SHOWN)).toContain(design_stop.reason())
+		expect(undispatched_reason(added, STATE_SHOWN)).toContain(design_stop.reason())
 	})
 })

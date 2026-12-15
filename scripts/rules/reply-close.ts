@@ -51,7 +51,7 @@ const TABLE_ROW_PATTERN = /^\s*\|/u
 const TABLE_SEPARATOR_PATTERN = /^\s*\|[\s:|-]+$/u
 // What a decision label is cited by in the list under the close lines (`D4`, `A11-1`).
 const LABEL_BOUNDARY_PATTERN = /[^\p{L}\p{N}-]+/u
-const LEADING_CELL_PATTERN = /^\s*\|([^|]*)/u
+const TABLE_CELL = '|'
 // Emphasis and code markup around a label cell (`**D1**`, `` `D1` ``), dropped before it is compared.
 const LABEL_MARKUP_PATTERN = /[*_`]/gu
 // The exemption as the prompt-time lines that ask for the standing closing notes state it.
@@ -170,14 +170,33 @@ function is_data_row(line: string, next: string | undefined): boolean {
 	return TABLE_ROW_PATTERN.test(line) && !is_separator(line) && !is_separator(next)
 }
 
-// The leading cell of each data row — a table row that is neither a header nor its separator.
-function table_labels(lines: Array<string>): Array<string> {
+// A table row's cells, the leading one first, each without its markup and padding.
+function row_cells(line: string): Array<string> {
+	return line
+		.split(TABLE_CELL)
+		.slice(1)
+		.map((cell) => cell.replaceAll(LABEL_MARKUP_PATTERN, '').trim())
+}
+
+// The data rows' cells — a data row is a table row that is neither a header nor its separator.
+function data_cells(lines: Array<string>): Array<Array<string>> {
 	return lines
 		.filter((line, index) => is_data_row(line, lines[index + 1]))
-		.map(
-			(line) =>
-				LEADING_CELL_PATTERN.exec(line)?.[1]?.replaceAll(LABEL_MARKUP_PATTERN, '').trim() ?? '',
-		)
+		.map((line) => row_cells(line))
+}
+
+// The leading cell of each data row.
+function table_labels(lines: Array<string>): Array<string> {
+	return data_cells(lines).map((cells) => cells[0] ?? '')
+}
+
+// Each data row's label with its cell in the column the header names; none when no header names it.
+function column_pairs(lines: Array<string>, column: string): Array<[string, string]> {
+	const header = lines.find((line, index) => is_separator(lines[index + 1]))
+	const at = row_cells(header ?? '').indexOf(column)
+	if (at === -1) return []
+
+	return data_cells(lines).map((cells) => [cells[0] ?? '', cells[at] ?? ''])
 }
 
 function cited_labels(lines: Array<string>): Set<string> {
@@ -406,13 +425,13 @@ const reply_close = {
 	build_pending_reason,
 	build_reason,
 	close_note,
+	column_pairs,
 	is_open,
 	is_premature,
 	is_quiet_notice,
 	note_of,
 	pending_note,
 	reason_of,
-	table_labels,
 	waiting_reason,
 }
 

@@ -110,11 +110,12 @@ function tables_of(text: string): Array<Array<string>> {
 		.map((table) => table.split('\n').filter((line) => is_table_line(line)))
 }
 
-// The row labels of the text's `DECISION_COLUMN` tables — `reply_close.table_labels` reads each one.
-function decision_labels(text: string): Array<string> {
+// Each decision row of the text's `DECISION_COLUMN` tables, keyed on its label and that column's cell:
+// the other cells (the current state) change between turns without making a new decision.
+function decision_rows(text: string): Array<string> {
 	return tables_of(text)
-		.filter((table) => has_decision_table(table.join('\n')))
-		.flatMap((table) => reply_close.table_labels(table))
+		.flatMap((table) => reply_close.column_pairs(table, DECISION_COLUMN))
+		.map((pair) => JSON.stringify(pair))
 }
 
 function assistant_text(line: string): Array<string> {
@@ -136,14 +137,15 @@ function prior_assistant_text(tail: string): string {
 		.join('\n')
 }
 
-// The reply's `DECISION_COLUMN` table repeats decisions an earlier turn laid out: every row label it
-// has is in such a table the session wrote before this turn. A repeated table is no new decision.
+// The reply's `DECISION_COLUMN` table repeats decisions an earlier turn laid out: every row it has, its
+// label with the same `DECISION_COLUMN` cell, is in such a table the session wrote before this turn. A
+// repeated table is no new decision; a changed recommendation under an old label is one.
 function is_decision_repeated(message: string, tail: string): boolean {
-	const labels = decision_labels(message)
-	if (labels.length === 0) return false
-	const shown = new Set(decision_labels(prior_assistant_text(tail)))
+	const rows = decision_rows(message)
+	if (rows.length === 0) return false
+	const shown = new Set(decision_rows(prior_assistant_text(tail)))
 
-	return labels.every((label) => shown.has(label))
+	return rows.every((row) => shown.has(row))
 }
 
 function is_decision_reply(message: string, is_repeated: boolean): boolean {
