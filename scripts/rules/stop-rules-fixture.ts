@@ -24,6 +24,7 @@ const BASE: StopContext = {
 	lane_unrecorded: false,
 	background_pending: false,
 	agent_pending: false,
+	delegated_out: false,
 	command_pending: false,
 	notice_queued: false,
 	handed_off: false,

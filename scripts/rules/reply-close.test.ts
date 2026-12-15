@@ -423,7 +423,7 @@ describe('reply_close.waiting_reason — the refused reply is already shown', ()
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(
-			'holds only answers no pending report can change. Your reply is already shown: send only the two close lines',
+			"from the person's last prompt is back. Your reply is already shown: send only the two close lines",
 		)
 		expect(reason).not.toMatch(/resend|unchanged/u)
 	})
