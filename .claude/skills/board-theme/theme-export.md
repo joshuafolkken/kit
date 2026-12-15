@@ -91,7 +91,8 @@ Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and r
 - The removal deletes tests (isac: 59) → the landing PR body needs a `## 消えたテストの処置` line
   per deleted test file and per renamed or removed title, or the `josh ship` preflight refuses it
   ([report format](../../../prompts/collaboration-workflow/report-format.md) → "PR 本文の消えたテストの処置").
-- Landing it → as in A: 「仕上げ」, the verdict record, then the user's `fullrun new`.
+- Landing it → 「仕上げ」, the verdict record, then the user's `fullrun #<child> --wip <name>-remove` —
+  the theme's epic child, never `new`: a new landing Issue leaves the child open for a hand close.
 - The removal PR's title or body tells users `<name>` now needs `pnpm add -D
   @joshuafolkken/josh-theme-<name>` and links [install](../../../docs/board-theme-install.md).
 - After it merges → `pnpm josh release` in kit: C's release still has the built-in.
