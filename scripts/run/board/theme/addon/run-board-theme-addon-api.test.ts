@@ -1,10 +1,13 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
+import { run_board_theme_host_fonts } from '#scripts/run/board/theme/host/run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_host_role } from '#scripts/run/board/theme/host/run-board-theme-host-role'
+import { run_board_theme_host_sample } from '#scripts/run/board/theme/host/run-board-theme-host-sample'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
+import { run_board_theme_rules } from '#scripts/run/board/theme/run-board-theme-rules'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
 	run_board_theme_addon_api,
@@ -24,20 +27,6 @@ describe('run_board_theme_addon_api', () => {
 		expect(run_board_theme_addon_api.plain_for).toBe(issue_cite.plain_for)
 	})
 
-	it('hands out the helpers the isac add-on draws with (joshuafolkken/kit#9653)', () => {
-		expect(run_board_theme_addon_api).toMatchObject({
-			ESC: run_board_theme_host_grid.ESC,
-			put: run_board_theme_host_grid.put,
-			trace_on: run_board_theme_host_flash.trace_on,
-			role_style: run_board_theme_host_role.role_style,
-			PEAK_TICKS: run_board_theme_host_state.PEAK_TICKS,
-			read_time: run_board_theme_host_state.read_time,
-			blank_unless: run_board_theme_draw.blank_unless,
-			ring_reach: run_board_theme_draw.ring_reach,
-			screen_pane: run_board_theme_draw.screen_pane,
-		})
-	})
-
 	it('holds only functions and constants, the blank cell its one structured constant', () => {
 		const structured = Object.values(run_board_theme_addon_api).filter(
 			(value) => !['function', 'string', 'number'].includes(typeof value),
@@ -51,5 +40,45 @@ describe('run_board_theme_addon_api', () => {
 		expectTypeOf<ThemeAddonDefinition['sound']>().toEqualTypeOf<ThemeAddonSound>()
 		expectTypeOf<ThemeAddon['factory']>().toEqualTypeOf<ThemeFactory>()
 		expectTypeOf<ThemeAddon['api']>().toEqualTypeOf<1>()
+	})
+})
+
+describe('run_board_theme_addon_api for isac', () => {
+	it('hands out the helpers the isac add-on draws with (joshuafolkken/kit#9653)', () => {
+		expect(run_board_theme_addon_api).toMatchObject({
+			ESC: run_board_theme_host_grid.ESC,
+			put: run_board_theme_host_grid.put,
+			trace_on: run_board_theme_host_flash.trace_on,
+			role_style: run_board_theme_host_role.role_style,
+			PEAK_TICKS: run_board_theme_host_state.PEAK_TICKS,
+			read_time: run_board_theme_host_state.read_time,
+			blank_unless: run_board_theme_draw.blank_unless,
+			ring_reach: run_board_theme_draw.ring_reach,
+			screen_pane: run_board_theme_draw.screen_pane,
+		})
+	})
+})
+
+describe('run_board_theme_addon_api for magi', () => {
+	it('hands out the helpers the magi add-on draws with (joshuafolkken/kit#9651)', () => {
+		expect(run_board_theme_addon_api).toMatchObject({
+			block: run_board_theme_host_grid.block,
+			centered: run_board_theme_host_grid.centered,
+			dimmed: run_board_theme_host_grid.dimmed,
+			is_rule: run_board_theme_host_grid.is_rule,
+			level_x: run_board_theme_host_grid.level_x,
+			repeated: run_board_theme_host_grid.repeated,
+			banner: run_board_theme_host_fonts.banner,
+			big_number: run_board_theme_host_fonts.big_number,
+			big_width: run_board_theme_host_fonts.big_width,
+			LETTER_MS: run_board_theme_host_state.LETTER_MS,
+			NOTICE_END: run_board_theme_host_state.NOTICE_END,
+			TRACE_END: run_board_theme_host_state.TRACE_END,
+			letters_at: run_board_theme_host_state.letters_at,
+			step_after: run_board_theme_host_state.step_after,
+			typing_ticks: run_board_theme_host_state.typing_ticks,
+			retitled_lead: run_board_theme_rules.retitled_lead,
+			NOTICE_ISSUE: run_board_theme_host_sample.NOTICE_ISSUE,
+		})
 	})
 })

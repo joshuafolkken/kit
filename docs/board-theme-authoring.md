@@ -114,6 +114,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 - Both entries ship built JS with types. The API entry does no I/O; the testing entry imports `vitest` from your `devDependencies`.
 - kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); a theme outside kit imports the package paths.
 - The API entry holds stateless helpers and constants only: each helper's result depends only on its arguments, and it holds no observable state (some keep an internal bounded cache). Anything stateful comes through the `api` passed to `factory`.
+- It covers the grid's cells, styles and colors, panes and rings, banner letters and big digits, a retitled rule's lead, the typing clock, the NOTICE's trace and flash, the demo NOTICE's issue and a palette's sounds as data.
 
 ## API version
 
