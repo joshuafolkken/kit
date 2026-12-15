@@ -52,9 +52,11 @@ const TABLE_SEPARATOR_PATTERN = /^\s*\|[\s:|-]+$/u
 // What a decision label is cited by in the list under the close lines (`D4`, `A11-1`).
 const LABEL_BOUNDARY_PATTERN = /[^\p{L}\p{N}-]+/u
 const LEADING_CELL_PATTERN = /^\s*\|([^|]*)/u
+// Emphasis and code markup around a label cell (`**D1**`, `` `D1` ``), dropped before it is compared.
+const LABEL_MARKUP_PATTERN = /[*_`]/gu
 // The exemption as the prompt-time lines that ask for the standing closing notes state it.
 const QUIET_NOTICE_EXEMPTION =
-	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
+	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for; with user decisions pending, their table goes above those lines and their labels below —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
@@ -172,13 +174,19 @@ function is_data_row(line: string, next: string | undefined): boolean {
 function table_labels(lines: Array<string>): Array<string> {
 	return lines
 		.filter((line, index) => is_data_row(line, lines[index + 1]))
-		.map((line) => LEADING_CELL_PATTERN.exec(line)?.[1]?.trim() ?? '')
+		.map(
+			(line) =>
+				LEADING_CELL_PATTERN.exec(line)?.[1]?.replaceAll(LABEL_MARKUP_PATTERN, '').trim() ?? '',
+		)
 }
 
 function cited_labels(lines: Array<string>): Set<string> {
 	const items = lines.filter((line) => is_decision_item(line))
 
-	return new Set(items.flatMap((line) => line.split(LABEL_BOUNDARY_PATTERN)))
+	// The list marker (`-`, `1.`) is not a label: a `1.` item would cite an interim row numbered 1.
+	return new Set(
+		items.flatMap((line) => line.replace(DECISION_ITEM_PATTERN, '').split(LABEL_BOUNDARY_PATTERN)),
+	)
 }
 
 // The reply a wait turn allows: the quiet form, under the table of the pending user decisions — they
@@ -380,7 +388,7 @@ const ROW: MeasuredRule = {
 		fires:
 			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a table of pending decisions above them and a list of their labels under them allowed) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decisions listed under them, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decisions in a table above them and their labels listed under them, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 

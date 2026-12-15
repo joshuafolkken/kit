@@ -251,6 +251,12 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
 	})
 
+	it('places the pending decisions in the exemption the prompt-time lines quote', () => {
+		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
+			'with user decisions pending, their table goes above those lines and their labels below',
+		)
+	})
+
 	it('states the pending-work condition in the exemption the prompt-time lines quote', () => {
 		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
 			'never says nothing is left while a task still runs',
@@ -409,6 +415,23 @@ describe('reply_close.waiting_reason — a table above the wait close lines', ()
 		expect(
 			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
 		).toBeUndefined()
+	})
+
+	it('passes a table of marked-up labels the list cites plainly', () => {
+		const table = '| # | 何の話か |\n| --- | --- |\n| **F2** | 採用 |\n| `F3` | 採用 |'
+
+		expect(
+			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
+		).toBeUndefined()
+	})
+
+	it('sends back an interim row numbered like a numbered list item', () => {
+		const table = '| # | 結果 |\n| --- | --- |\n| 1 | X が原因 |'
+		const close = `${AGENT_JA}\n次の一手: D1 を決める\n1. D1: ユーザーが判断`
+
+		expect(reply_close.waiting_reason(`${table}\n\n${close}`, '', true, 'ja')).toContain(
+			reply_close.WAITING_OPENING,
+		)
 	})
 
 	it('sends back a table whose labels the list does not cite', () => {
