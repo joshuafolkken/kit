@@ -1,0 +1,9 @@
+{
+	"reason": "wip/measure-first adds measured rules: CI worker pin, figure-source and expected-effect lint checks, the design-consultation stop reading queued hand-backs, and the measure-first / output-bounds / delegation prose those checks enforce",
+	"date": "2026-12-15",
+	"growth": {
+		"scripts.code_lines": 35,
+		"rules.lines": 10,
+		"ai_cost.on_demand_bytes": 2732
+	}
+}

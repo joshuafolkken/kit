@@ -10,6 +10,8 @@
 
 - 手元の gate とチェックごとの所要時間: `pnpm josh lane:stats --period <days>`（gate の記録、`docs/josh-commands-lane.md`）。
 
+- 読むコマンドが無く、ネットワークのデータを解析する計測: 取得と解析に分ける（`output-bounds.md` →「記録ファイルと使い捨てスクリプト」）。
+
 ## 効果を測る後続 Issue
 
 PR の効果を測る後続 Issue の起票:

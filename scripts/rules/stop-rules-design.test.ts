@@ -53,29 +53,45 @@ const TABLE_REPLY = assistant_line({ type: 'text', text: '| 案 | 推奨と理�
 const DECIDED_REPLY = assistant_line({ type: 'text', text: DECIDED })
 const ASKED = user_line('設計: layout')
 const AGENT_ID = 'a0123456789abcdef'
-// The background launch result the harness writes for the dispatch, naming its agent.
-const LAUNCHED = JSON.stringify({
-	type: 'user',
-	timestamp: TIMESTAMP,
-	message: {
-		role: 'user',
-		content: [
-			{
-				type: 'tool_result',
-				tool_use_id: 'toolu_1',
-				content: `Async agent launched successfully.\nagentId: ${AGENT_ID} (internal ID)`,
-			},
-		],
-	},
+const INVESTIGATOR_ID = 'a1111111111111111'
+
+// The background launch result the harness writes for a dispatch, naming its agent.
+function launched_line(call: string, agent: string): string {
+	const result = {
+		type: 'tool_result',
+		tool_use_id: call,
+		content: `Async agent launched successfully.\nagentId: ${agent} (internal ID)`,
+	}
+	const message = { role: 'user', content: [result] }
+
+	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message })
+}
+
+function hand_back_text(agent: string): string {
+	return `<agent-message from="${agent}">\n[Subagent hand-back] recommend A`
+}
+
+// A notice delivered mid-turn: the harness records it as a `queued_command` attachment line.
+function queued_line(prompt: string): string {
+	const attachment = { type: 'queued_command', prompt, origin: { kind: 'peer' } }
+
+	return JSON.stringify({ type: 'attachment', timestamp: TIMESTAMP, attachment })
+}
+
+const LAUNCHED = launched_line('toolu_1', AGENT_ID)
+const HAND_BACK = user_line(hand_back_text(AGENT_ID), 'peer')
+const QUEUED_HAND_BACK = queued_line(hand_back_text(AGENT_ID))
+const DESIGN_NOTICE =
+	'<task-notification>\n<tool-use-id>toolu_1</tool-use-id>\n</task-notification>'
+const OTHER_NOTICE = user_line(DESIGN_NOTICE.replace('toolu_1', 'toolu_9'), 'task-notification')
+const INVESTIGATE = assistant_line({
+	type: 'tool_use',
+	id: 'toolu_2',
+	name: 'Agent',
+	input: { subagent_type: 'investigator', model: 'sonnet', prompt: 'look it up' },
 })
-const HAND_BACK = user_line(
-	`<agent-message from="${AGENT_ID}">\n[Subagent hand-back] recommend A`,
-	'peer',
-)
-const OTHER_NOTICE = user_line(
-	'<task-notification>\n<tool-use-id>toolu_9</tool-use-id>\n</task-notification>',
-	'task-notification',
-)
+const INVESTIGATOR_LAUNCHED = launched_line('toolu_2', INVESTIGATOR_ID)
+const INVESTIGATOR_HAND_BACK = queued_line(hand_back_text(INVESTIGATOR_ID))
 
 describe('design_stop.is_consulted across a hand-back', () => {
 	it('counts the dispatch before a design-consultant hand-back that opened this turn', () => {
@@ -101,6 +117,24 @@ describe('design_stop.is_consulted across a hand-back', () => {
 		const tail = [ASKED, DISPATCH, LAUNCHED, user_line('まだ?'), HAND_BACK, TABLE_REPLY].join('\n')
 
 		expect(design_stop.is_consulted(tail, {})).toBe(true)
+	})
+
+	it('counts the dispatch whose hand-back is queued into a turn another report opened', () => {
+		const tail = [ASKED, DISPATCH, LAUNCHED, OTHER_NOTICE, QUEUED_HAND_BACK, TABLE_REPLY]
+
+		expect(design_stop.is_consulted(tail.join('\n'), {})).toBe(true)
+	})
+
+	it('counts the dispatch whose task notification is queued into the turn', () => {
+		const tail = [ASKED, DISPATCH, LAUNCHED, OTHER_NOTICE, queued_line(DESIGN_NOTICE), TABLE_REPLY]
+
+		expect(design_stop.is_consulted(tail.join('\n'), {})).toBe(true)
+	})
+
+	it('does not count a queued hand-back from an agent that is not the design unit', () => {
+		const tail = [ASKED, INVESTIGATE, INVESTIGATOR_LAUNCHED, OTHER_NOTICE, INVESTIGATOR_HAND_BACK]
+
+		expect(design_stop.is_consulted([...tail, TABLE_REPLY].join('\n'), {})).toBe(false)
 	})
 
 	it('does not count a dispatch from before the person’s next prompt', () => {
