@@ -86,9 +86,9 @@ const ROWS: ReadonlyArray<StopRule> = [
 			topic: CONCISE_REPLY_TOPIC,
 			entry: STOP_GUARD,
 			fires:
-				'a reply whose table row or list item holds an inline code span with `&&`, or opening with `cd` / `gh` / `git` / `pnpm` and at least three more words. Blocks the stop',
+				'a reply with a list item that is one inline code span (or a run word and the span), or a table row whose last cell is one, the span opening with `cd` / `gh` / `git` / `pnpm` followed by `&&` or at least three more words. Blocks the stop',
 			quiet:
-				'a command in a fenced block, on a quote line or in prose, a shorter span such as `pnpm josh gate`, or a headless session',
+				'a command in a fenced block, on a quote line or in prose, one cited with its result or explained in its item, a cell followed by another, a shorter span such as `pnpm josh gate`, or a headless session',
 		},
 	},
 	{

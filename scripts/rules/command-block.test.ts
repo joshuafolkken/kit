@@ -38,6 +38,25 @@ describe('command_block.has_inline_command', () => {
 	})
 })
 
+describe('command_block.has_inline_command — a command handed over, not cited', () => {
+	it.each([
+		['a code expression with `&&`', '- `ready && !done` is inverted'],
+		['a bare code expression with `&&`', '- `ready && !done`'],
+		['a command cited as evidence', '- `pnpm josh test:related x` — green'],
+		[
+			'a command cell followed by its result',
+			'| 1 | `git log main..wip/x --oneline` | 3 checkpoints |',
+		],
+		['an explained command', '1. `pnpm josh git:checkpoint <name> "<what>"` merges the branch'],
+	])('does not flag %s', (_case, message) => {
+		expect(command_block.has_inline_command(message)).toBe(false)
+	})
+
+	it('flags a list item whose run word leads the command', () => {
+		expect(command_block.has_inline_command('- 実行 `pnpm josh run:board --theme dark`')).toBe(true)
+	})
+})
+
 describe('stop_rules.stop_outcome — command block', () => {
 	it('sends back a reply with a command in a table cell, naming the section', () => {
 		const { reason } = stop_rules.stop_outcome(context({ message: TABLE_REPLY }))

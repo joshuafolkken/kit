@@ -1,5 +1,6 @@
 import type { JudgeRequest } from '#scripts/agent/answer-judge'
 import type { AnswerVerdict } from '#scripts/agent/answer-verdict'
+import { backlog_drive_after_merge } from '#scripts/backlog/backlog-drive-after-merge'
 import type { IssueSource, SourcesRead } from '#scripts/issue/issue-sources'
 import { session_language } from '#scripts/josh/session-language'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -143,6 +144,11 @@ describe('run_park_answered.refusal_of a recommendation by permission', () => {
 
 // joshuafolkken/kit#5085: the child's own `Auto-decided` comment answered its park question.
 const RUN_COMMENT: IssueSource = { ...COMMENT, id: `${COMMENT.id}-run`, is_automated: true }
+// The drive's decision comment binds although a run posted it.
+const DRIVE_DECISION: IssueSource = {
+	...RUN_COMMENT,
+	text: `${backlog_drive_after_merge.DECISION_HEADING}\n\n${COMMENT.text}`,
+}
 
 function answered_by(sources: ReadonlyArray<IssueSource>): AnswerVerdict {
 	return { ...ANSWERED, evidence: sources.map((source) => ({ source, quote: QUOTE })) }
@@ -181,6 +187,20 @@ describe('run_park_answered.refusal_of an answer only runs wrote', () => {
 		await expect(
 			run_park_answered.refusal_of(ISSUE, park_body(RELAUNCH), DIRECTORY),
 		).resolves.toEqual({ exit_code: 1 })
+		expect(printed()).toContain(ANSWERED_LINE)
+	})
+})
+
+describe('run_park_answered.refusal_of an answer from the drive decision comment', () => {
+	it.each([
+		['a child park', QUESTION],
+		['a relaunch park', park_body(RELAUNCH)],
+	])('still refuses %s answered only by it', async (_case, question) => {
+		judge_mock.mockResolvedValue(answered_by([DRIVE_DECISION]))
+
+		await expect(run_park_answered.refusal_of(ISSUE, question, DIRECTORY)).resolves.toEqual({
+			exit_code: 1,
+		})
 		expect(printed()).toContain(ANSWERED_LINE)
 	})
 })

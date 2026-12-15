@@ -1,5 +1,6 @@
 import { answer_judge } from '#scripts/agent/answer-judge'
 import type { AnswerVerdict, Evidence } from '#scripts/agent/answer-verdict'
+import { backlog_drive_after_merge } from '#scripts/backlog/backlog-drive-after-merge'
 import { issue_sources, type SourcesRead } from '#scripts/issue/issue-sources'
 import { session_cite } from '#scripts/issue/session-cite'
 import { session_language } from '#scripts/josh/session-language'
@@ -86,11 +87,18 @@ function automated_note(verdict: Answered): string {
 		: `The answer (${verdict.decision}) rests only on comments a run wrote, not on a person's decision, so it parked; confirm that decision before adopting it.`
 }
 
-// `issue-read.ts` marks a comment a run or a bot wrote; a relayed user message is not one.
+// `issue-read.ts` marks a comment a run or a bot wrote; a relayed user message is not one. The drive's
+// decision comment is a run's but binds: the drive leaves an Issue carrying it to a person.
+function is_unbinding(evidence: Evidence): boolean {
+	const { source } = evidence
+
+	return source.is_automated && !source.text.startsWith(backlog_drive_after_merge.DECISION_HEADING)
+}
+
 function is_run_authored(verdict: Answered): boolean {
 	const { evidence } = verdict
 
-	return evidence.length > 0 && evidence.every((item) => item.source.is_automated)
+	return evidence.length > 0 && evidence.every((item) => is_unbinding(item))
 }
 
 // An answer the child cannot act on — its pick needs the parent (filing, closing, folding) — parks
