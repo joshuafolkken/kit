@@ -265,7 +265,7 @@ describe('no-filing declaration — the closing note', () => {
 		expect(line).toContain('one close paragraph')
 		expect(line).toContain(`\`${reply_close.JA_AGENT_LABEL}\` — an agent-instruction gap`)
 		expect(line).toContain(
-			`then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions listed last`,
+			`then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions' labels listed last, their table above the close paragraph of a reply to the user's message`,
 		)
 		expect(line).toContain(
 			'then the line names it as 「main 未反映: <X>」 and ends with 「記載漏れはない」, each turn until it is in main; a quiet notice reply leaves 「main 未反映」 out',

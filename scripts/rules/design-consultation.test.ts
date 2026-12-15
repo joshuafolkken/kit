@@ -17,6 +17,9 @@ const FABLE = 'fable'
 const FABLE_ID = 'claude-fable-5-2'
 const ORGANIZE_PROMPT = 'Issue を整理して'
 const NON_CLAUDE = 'gpt-6.1-astra'
+const PERSON_TURN = { is_notice_turn: false, is_decision_repeated: false }
+const NOTICE_TURN = { is_notice_turn: true, is_decision_repeated: false }
+const REPEATED_TURN = { is_notice_turn: false, is_decision_repeated: true }
 
 function prompt_line(content: string): string {
 	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message: { role: 'user', content } })
@@ -47,8 +50,8 @@ function design_turn(...lines: ReadonlyArray<string>): string {
 
 describe('has_signal', () => {
 	it('reads an Auto-decided line and a recommendation table in the reply', () => {
-		expect(has_signal(AUTO_DECIDED, undefined, false)).toBe(true)
-		expect(has_signal(DECISION_TABLE, undefined, false)).toBe(true)
+		expect(has_signal(AUTO_DECIDED, undefined, PERSON_TURN)).toBe(true)
+		expect(has_signal(DECISION_TABLE, undefined, PERSON_TURN)).toBe(true)
 	})
 
 	it.each([
@@ -60,26 +63,34 @@ describe('has_signal', () => {
 		'Design: layout',
 		'What do you think of this?',
 	])('reads the request word in %s', (prompt) => {
-		expect(has_signal('ok', prompt, false, NOT_LAUNCHED)).toBe(true)
+		expect(has_signal('ok', prompt, PERSON_TURN, NOT_LAUNCHED)).toBe(true)
 	})
 
 	it('is quiet with no signal, an unlisted word, and for a notice-opened turn prompt', () => {
-		expect(has_signal('推奨と理由 in prose', 'fix the bug', false, NOT_LAUNCHED)).toBe(false)
-		expect(has_signal('ok', ORGANIZE_PROMPT, false, NOT_LAUNCHED)).toBe(false)
-		expect(has_signal('ok', DESIGN_PROMPT, true, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal('推奨と理由 in prose', 'fix the bug', PERSON_TURN, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal('ok', ORGANIZE_PROMPT, PERSON_TURN, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal('ok', DESIGN_PROMPT, NOTICE_TURN, NOT_LAUNCHED)).toBe(false)
 	})
 
 	it('reads a request word only whole, not inside a longer word', () => {
-		expect(has_signal('ok', 'merge the proposed fix', false, NOT_LAUNCHED)).toBe(false)
-		expect(has_signal('ok', 'propose a layout', false, NOT_LAUNCHED)).toBe(true)
+		expect(has_signal('ok', 'merge the proposed fix', PERSON_TURN, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal('ok', 'propose a layout', PERSON_TURN, NOT_LAUNCHED)).toBe(true)
 	})
 
 	it('reads the list JOSH_DESIGN_PROMPT_WORDS sets in place of the default', () => {
 		const environment = { JOSH_DESIGN_PROMPT_WORDS: ' 整理して , Weigh ' }
 
-		expect(has_signal('ok', ORGANIZE_PROMPT, false, environment)).toBe(true)
-		expect(has_signal('ok', 'weigh it', false, environment)).toBe(true)
-		expect(has_signal('ok', 'これを考えて', false, environment)).toBe(false)
+		expect(has_signal('ok', ORGANIZE_PROMPT, PERSON_TURN, environment)).toBe(true)
+		expect(has_signal('ok', 'weigh it', PERSON_TURN, environment)).toBe(true)
+		expect(has_signal('ok', 'これを考えて', PERSON_TURN, environment)).toBe(false)
+	})
+})
+
+describe('has_signal on a repeated decision table', () => {
+	it('skips the table signal when the table repeats an earlier turn, not the Auto-decided one', () => {
+		expect(has_signal(DECISION_TABLE, undefined, REPEATED_TURN, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal(AUTO_DECIDED, undefined, REPEATED_TURN, NOT_LAUNCHED)).toBe(true)
+		expect(has_signal(DECISION_TABLE, DESIGN_PROMPT, REPEATED_TURN, NOT_LAUNCHED)).toBe(true)
 	})
 })
 

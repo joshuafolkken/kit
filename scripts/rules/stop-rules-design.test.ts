@@ -92,6 +92,8 @@ const INVESTIGATE = assistant_line({
 })
 const INVESTIGATOR_LAUNCHED = launched_line('toolu_2', INVESTIGATOR_ID)
 const INVESTIGATOR_HAND_BACK = queued_line(hand_back_text(INVESTIGATOR_ID))
+// The line the harness writes when another Stop rule sends the reply back.
+const STOP_FEEDBACK = user_line('Stop hook feedback:\n⛔ another rule: rewrite the reply')
 
 describe('design_stop.is_consulted across a hand-back', () => {
 	it('counts the dispatch before a design-consultant hand-back that opened this turn', () => {
@@ -144,8 +146,99 @@ describe('design_stop.is_consulted across a hand-back', () => {
 	})
 })
 
-// The line the harness writes when another Stop rule sends the reply back.
-const STOP_FEEDBACK = user_line('Stop hook feedback:\n⛔ another rule: rewrite the reply')
+const TABLE_AB = '| 案 | 推奨と理由 |\n| --- | --- |\n| A | 推奨 |\n| B | 次点 |'
+const TABLE_ABC = `${TABLE_AB}\n| C | 新案 |`
+const SHOWN = assistant_line({
+	type: 'text',
+	text: `比較です。\n\n${TABLE_AB}\n\nどれにしますか。`,
+})
+const PERSON_FOLLOW_UP = user_line('どれがいい?')
+
+describe('design_stop.is_decision_repeated', () => {
+	it('holds when an earlier turn showed every label, whether a notice or the person opened this one', () => {
+		const by_notice = [ASKED, SHOWN, OTHER_NOTICE].join('\n')
+		const by_person = [ASKED, SHOWN, PERSON_FOLLOW_UP].join('\n')
+
+		expect(design_stop.is_decision_repeated(TABLE_AB, by_notice)).toBe(true)
+		expect(design_stop.is_decision_repeated(TABLE_AB, by_person)).toBe(true)
+	})
+
+	it('does not hold for an added label, a table shown only this turn, or no earlier table', () => {
+		const prior = [ASKED, SHOWN, OTHER_NOTICE].join('\n')
+		const same_turn = [ASKED, SHOWN].join('\n')
+		const no_table = [ASKED, DECIDED_REPLY, OTHER_NOTICE].join('\n')
+
+		expect(design_stop.is_decision_repeated(TABLE_ABC, prior)).toBe(false)
+		expect(design_stop.is_decision_repeated(TABLE_AB, same_turn)).toBe(false)
+		expect(design_stop.is_decision_repeated(TABLE_AB, no_table)).toBe(false)
+	})
+
+	it('does not hold for a table another rule sent back earlier in this turn', () => {
+		const sent_back = [ASKED, SHOWN, STOP_FEEDBACK].join('\n')
+
+		expect(design_stop.is_decision_repeated(TABLE_AB, sent_back)).toBe(false)
+	})
+})
+
+// The stop the hook builds for a turn with no design dispatch whose reply is the message, after an
+// earlier turn's reply line `shown`.
+function undispatched_reason(message: string, shown = SHOWN): string {
+	const tail = [ASKED, shown, OTHER_NOTICE].join('\n')
+	const decision_repeated = design_stop.is_decision_repeated(message, tail)
+	const outcome = stop_rules.stop_outcome(
+		context({ design_consulted: false, decision_repeated, notice_turn: true, message }),
+	)
+
+	return outcome.reason ?? ''
+}
+
+describe('stop_outcome on a repeated decision table', () => {
+	it('does not refuse a table that repeats an earlier turn', () => {
+		expect(undispatched_reason(TABLE_AB)).not.toContain(design_stop.reason())
+	})
+
+	it('still refuses a repeated table with an Auto-decided line, and a table with a new label', () => {
+		expect(undispatched_reason(`${TABLE_AB}\n\n${DECIDED}`)).toContain(design_stop.reason())
+		expect(undispatched_reason(TABLE_ABC)).toContain(design_stop.reason())
+	})
+})
+
+// A decision table with a current-state column between the label and the recommendation.
+function state_table(label: string, state: string, recommendation: string): string {
+	return `| 案 | 今の状態 | 推奨と理由 |\n| --- | --- | --- |\n| **${label}** | ${state} | ${recommendation} |`
+}
+
+const STATE_SHOWN = assistant_line({ type: 'text', text: state_table('A', '未着手', '推奨: 単純') })
+
+describe('stop_outcome on a decision table keyed on its recommendation cell', () => {
+	it('does not refuse the same label and recommendation with only the current state changed', () => {
+		const message = state_table('A', '実装中', ' `推奨: 単純` ')
+
+		expect(undispatched_reason(message, STATE_SHOWN)).not.toContain(design_stop.reason())
+	})
+
+	it('refuses a changed recommendation under the same label, and a new label', () => {
+		const changed = state_table('A', '未着手', '推奨: 速い')
+		const added = state_table('B', '未着手', '推奨: 単純')
+
+		expect(undispatched_reason(changed, STATE_SHOWN)).toContain(design_stop.reason())
+		expect(undispatched_reason(added, STATE_SHOWN)).toContain(design_stop.reason())
+	})
+})
+
+// One column match finds the decision table and reads its column, so a suffixed header is both.
+const SUFFIXED_TABLE = '| 案 | 推奨と理由（効果・リスク） |\n| --- | --- |\n| A | 推奨 |'
+const SUFFIXED_SHOWN = assistant_line({ type: 'text', text: SUFFIXED_TABLE })
+
+describe('stop_outcome on a decision table with a suffixed header', () => {
+	it('does not refuse the suffixed table repeated from an earlier turn', () => {
+		expect(undispatched_reason(SUFFIXED_TABLE, SUFFIXED_SHOWN)).not.toContain(design_stop.reason())
+	})
+
+	it('still refuses the suffixed table the first time it is shown', () => {
+		expect(undispatched_reason(SUFFIXED_TABLE, DECIDED_REPLY)).toContain(design_stop.reason())
+	})
+})
 
 describe('design_stop.is_consulted across a Stop-hook send-back', () => {
 	it('counts a foreground dispatch made before another rule sent the reply back', () => {

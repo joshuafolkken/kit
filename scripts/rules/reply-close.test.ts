@@ -251,6 +251,12 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
 	})
 
+	it('places the pending decisions in the exemption the prompt-time lines quote', () => {
+		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
+			'with user decisions pending, their labels listed below, no table',
+		)
+	})
+
 	it('states the pending-work condition in the exemption the prompt-time lines quote', () => {
 		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
 			'never says nothing is left while a task still runs',
@@ -384,10 +390,10 @@ describe('reply_close.waiting_reason', () => {
 		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true, 'ja')).toBeUndefined()
 	})
 
-	it('points the pending user decisions below the next-step line', () => {
+	it('lists the pending user decisions below the next-step line without a table', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('with user decisions pending, list them below `次の一手:`')
+		expect(reason).toContain('list their labels below `次の一手:`, no table')
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
@@ -396,6 +402,23 @@ describe('reply_close.waiting_reason', () => {
 
 	it('stays quiet on a waiting reply when the prompt could not be read', () => {
 		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true, 'ja')).toBeUndefined()
+	})
+})
+
+// The decision table goes on the reply to the user's message; a wait-turn reply lists the labels only.
+describe('reply_close.waiting_reason — a table above the wait close lines', () => {
+	it('sends back a decision table above the close lines', () => {
+		const table = '| # | 何の話か |\n| --- | --- |\n| F2 | 採用 |\n| F3 | 採用 |'
+
+		expect(
+			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
+		).toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('passes a label item with text joined to the label', () => {
+		const close = `${AGENT_JA}\n次の一手: D1 を決める\n- D1を承認するか: ユーザーが判断`
+
+		expect(reply_close.waiting_reason(close, '', true, 'ja')).toBeUndefined()
 	})
 })
 

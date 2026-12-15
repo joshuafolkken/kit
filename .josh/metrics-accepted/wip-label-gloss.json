@@ -1,0 +1,11 @@
+{
+	"reason": "CLAUDE.md Code Change Rules step 0 says ALL runtime changes (+8 resident bytes) to match the test-declared rule, kept through the #9750 merge",
+	"date": "2026-12-15",
+	"growth": {
+		"scripts.code_lines": 106,
+		"ai_cost.on_demand_bytes": 1088,
+		"prose.long_paragraphs": 1,
+		"rules.lines": 1,
+		"ai_cost.resident_bytes": 8
+	}
+}
