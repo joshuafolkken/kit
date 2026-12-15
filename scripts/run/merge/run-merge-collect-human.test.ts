@@ -17,7 +17,8 @@ import { run_merge_collect } from './run-merge-collect'
 
 // joshuafolkken/kit#9757: a `needs-human-merge` child settles as `human-review`, a person merges it
 // later, and no driver reads it again. `run:carry --end` collects it through the real `run:merge`
-// recording: the `merge` event and ledger line, and the cleanup that deletes its `wip/<name>`.
+// recording, counted into the run's carry record as its owner: the `merge` event, ledger line and
+// carry count, and the cleanup that deletes its `wip/<name>`.
 
 vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 	git_gh_issue_write: { issue_add_label: vi.fn(), issue_try_comment: vi.fn() },
@@ -56,6 +57,7 @@ const CARRY: RunCarry = {
 	owner_pid: 42,
 	owner_start: 'start',
 }
+const OWNER = { pid: 42, start: 'start', transcript: undefined }
 
 function event(pos: number, kind: string, text: string): RunEvent {
 	return { pos, at: AT, kind, text }
@@ -74,10 +76,15 @@ function closed(is_merged: boolean): void {
 	vi.mocked(issue_merged.read_merged).mockResolvedValue(is_merged)
 }
 
+function carried(): void {
+	vi.spyOn(run_carry, 'read_carry').mockReturnValue({ kind: 'carried', carry: CARRY })
+	vi.spyOn(run_carry, 'repository_directory').mockResolvedValue(DIRECTORY)
+}
+
 beforeEach(() => {
 	vi.spyOn(console, 'error').mockReturnValue()
 	vi.spyOn(console, 'log').mockReturnValue()
-	vi.spyOn(run_carry, 'read_carry').mockReturnValue({ kind: 'carried', carry: CARRY })
+	carried()
 	vi.spyOn(lane_close, 'resolve_lane').mockResolvedValue({
 		existing: undefined,
 		targets: { directory: make_directory('lane-close-'), branch: `${CHILD}-lane` },
@@ -94,12 +101,14 @@ describe('run_merge_collect.collect_merged — a human-merged human-review child
 	it('records the merge and cleans its wip branch once a person merged it', async () => {
 		closed(true)
 		const record = vi.spyOn(run_merge_cli, 'record_merged')
+		const apply = vi.spyOn(run_carry, 'apply_change').mockReturnValue(CARRY)
 
 		await run_merge_collect.collect_merged(DIRECTORY)
 
 		expect(record).toHaveBeenCalledWith(
-			expect.objectContaining({ child: CHILD, is_uncounted: true }),
+			expect.objectContaining({ child: CHILD, is_uncounted: false, owner: OWNER }),
 		)
+		expect(apply).toHaveBeenCalled()
 		expect(run_event_stream_emit.emit).toHaveBeenCalledWith(
 			run_event_stream.EVENT_KIND.MERGE,
 			expect.stringContaining(`#${CHILD}`),

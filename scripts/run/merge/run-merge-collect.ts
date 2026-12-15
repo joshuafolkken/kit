@@ -4,7 +4,6 @@ import { issue_merged } from '#scripts/issue/issue-merged'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
-import type { LaneInfo } from '#scripts/lane/lane-registry'
 import { run_carry, type CarryOwner, type RunCarry } from '#scripts/run/carry/run-carry'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_merge } from './run-merge'
@@ -88,22 +87,19 @@ async function collect_each(
 	}
 }
 
-async function collect_lanes(lanes: ReadonlyArray<LaneInfo>, owner: CarryOwner): Promise<void> {
-	await collect_each(
-		lanes.map((lane) => lane.issue),
-		async (child) => {
-			await collect_child(child, owner)
-		},
-	)
+async function collect_owned(children: ReadonlyArray<string>, owner: CarryOwner): Promise<void> {
+	await collect_each(children, async (child) => {
+		await collect_child(child, owner)
+	})
 }
 
 // A child settled as `human-review` waits for a person, whose merge no driver reads it again
-// (joshuafolkken/kit#9757). It is collected by issue, as a handed-off child is: its lane may be gone,
-// and the run already counted its ending.
-async function collect_human_merged(): Promise<void> {
+// (joshuafolkken/kit#9757). Its merge is counted into the run's carry record as the record's owner;
+// its lane may be gone, so it is collected by issue, not by open lane.
+async function collect_human_merged(owner: CarryOwner): Promise<void> {
 	const events = await run_event_stream_emit.current_events()
 
-	await collect_each(backlog_drive_restore.human_review_issues(events), collect_handed)
+	await collect_owned(backlog_drive_restore.human_review_issues(events), owner)
 }
 
 // `--end` speaks for the run whose record it closes, so the collection counts as the record's owner.
@@ -112,8 +108,14 @@ function owner_of(carry: RunCarry): CarryOwner {
 }
 
 async function collect_carried(carry: RunCarry): Promise<void> {
-	await collect_lanes(await backlog_drive_adopt.active_lanes(), owner_of(carry))
-	await collect_human_merged()
+	const owner = owner_of(carry)
+	const lanes = await backlog_drive_adopt.active_lanes()
+
+	await collect_owned(
+		lanes.map((lane) => lane.issue),
+		owner,
+	)
+	await collect_human_merged(owner)
 }
 
 // Asked by `--end` before it closes the record under `directory`, the common git directory; a run with
