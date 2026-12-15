@@ -88,3 +88,52 @@ describe('run_handoff_cli.run with held wip branches', () => {
 		expect(lines.join('\n')).toContain(HELD_REFUSED)
 	})
 })
+
+// A landing brief filed without `--wip` lacks the adopt row, so the lane adopts nothing.
+const NAMING_FILE = path.join(path.dirname(BRIEF_FILE), 'naming.md')
+const FENCED_FILE = path.join(path.dirname(BRIEF_FILE), 'fenced.md')
+const UNFLAGGED = 'the brief names wip/land-me, not landed, without --wip or --held'
+
+writeFileSync(NAMING_FILE, 'Land wip/land-me into main.')
+writeFileSync(FENCED_FILE, ['Land it.', '```', 'git log wip/land-me', '```'].join('\n'))
+
+describe('run_handoff_cli.run with a brief naming a wip branch', () => {
+	it('refuses a new line naming an unlanded branch without --wip or --held', async () => {
+		const { ports, requests, lines } = fake({ resolve_commit: async () => SHA })
+
+		expect(await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, NAMING_FILE], ports)).toBe(1)
+		expect(requests).toHaveLength(0)
+		expect(lines.join('\n')).toContain(UNFLAGGED)
+		expect(lines.join('\n')).toContain('`--wip land-me`')
+		expect(lines.join('\n')).toContain('`--held land-me`')
+	})
+
+	it.each([
+		['with --wip', ['kickoff', 'new', BRIEF_FLAG, NAMING_FILE, WIP_FLAG, 'land-me']],
+		['with --held', ['kickoff', 'new', BRIEF_FLAG, NAMING_FILE, '--held', 'land-me']],
+		['when fenced', ['kickoff', 'new', BRIEF_FLAG, FENCED_FILE]],
+		['on a line naming an Issue', ['fullrun', '#42', BRIEF_FLAG, NAMING_FILE]],
+	])('starts the child %s', async (_case, argv) => {
+		const { ports, requests } = fake({ resolve_commit: async () => SHA })
+
+		expect(await run_handoff_cli.run(argv, ports)).toBe(0)
+		expect(requests).toHaveLength(1)
+	})
+
+	it('starts the child when the named branch has landed', async () => {
+		const { ports, requests } = fake({
+			resolve_commit: async () => SHA,
+			is_landed: async () => true,
+		})
+
+		expect(await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, NAMING_FILE], ports)).toBe(0)
+		expect(requests).toHaveLength(1)
+	})
+
+	it('starts the child when the named branch resolves to no commit', async () => {
+		const { ports, requests } = fake({ resolve_commit: async () => undefined })
+
+		expect(await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, NAMING_FILE], ports)).toBe(0)
+		expect(requests).toHaveLength(1)
+	})
+})
