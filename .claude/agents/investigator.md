@@ -17,7 +17,9 @@ to find out **how the subject currently works**, not what to change.
   → "consult-vs-execute").
 - Never edit, stage, commit or write anything, a probe script included. Run a probe script only when
   the brief names one (`pnpm josh scratch:run <path>`) and return its output alone. A question that
-  needs a new script → return what the script must do, and leave the question unanswered.
+  needs a new script → return what the script must do, and leave the question unanswered. A
+  measurement that needs network data → print the fetched data to stdout; its analysis is a separate
+  offline script (`prompts/collaboration-workflow/output-bounds.md` → "記録ファイルと使い捨てスクリプト").
 - Return the conclusion plus the `file:line` citations that support each claim. Never paste file
   text beyond a short quoted line — the main line opens the cited lines to verify you.
 - Include the existing function signatures the planned change will call (parameters, return types

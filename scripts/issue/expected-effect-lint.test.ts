@@ -40,6 +40,7 @@ const EXPECTED_EFFECT = [
 	'- 1 回あたりの得: 2.0 分（`ci-wait` の中央値）',
 	'- 外れたときの損: CI 1 回の二重実行',
 	'- 出典: `pnpm josh lane:stats` → review 中央値 6.0 分 / ci-wait 中央値 2.0 分',
+	'- 内訳と原因: `pnpm josh lane:breakdown 3902` → ci-wait 2.0 分、原因は round-1 の後に始まる CI',
 	'',
 ].join('\n')
 const MISSING_HEADING = 'missing heading: ## 期待効果'
@@ -64,7 +65,7 @@ describe('expected-effect lint — joshuafolkken/kit#3902 regression', () => {
 	})
 })
 
-describe('expected-effect lint — the four items', () => {
+describe('expected-effect lint — the five items', () => {
 	it.each(expected_effect_lint.ITEM_LABELS)('rejects a section without the %s line', (label) => {
 		const section = EXPECTED_EFFECT.split('\n')
 			.filter((line) => !line.startsWith(`- ${label}:`))
@@ -95,6 +96,26 @@ describe('expected-effect lint — the four items', () => {
 		expect(expected_effect_lint.problems(`${DECLARED_3902}${fenced}`)).toHaveLength(
 			expected_effect_lint.ITEM_LABELS.length,
 		)
+	})
+})
+
+// joshuafolkken/kit#9708: a saving promised off a cause read from a stale record, never measured.
+describe('expected-effect lint — the measured breakdown', () => {
+	it('rejects a breakdown that names no measuring command', () => {
+		const section = EXPECTED_EFFECT.replace(
+			/- 内訳と原因: .*/u,
+			'- 内訳と原因: 遅い 2 シャードが約 2 分延ばす（記録から）',
+		)
+
+		expect(expected_effect_lint.problems(`${DECLARED_3902}${section}`)).toEqual([
+			'expected-effect item names no command that measured it (add it in backticks): - 内訳と原因',
+		])
+	})
+
+	it('rejects a bare backticked name, which is no command', () => {
+		const section = EXPECTED_EFFECT.replace(/- 内訳と原因: .*/u, '- 内訳と原因: `ci.yml` の偏り')
+
+		expect(expected_effect_lint.problems(`${DECLARED_3902}${section}`)).toHaveLength(1)
 	})
 })
 
