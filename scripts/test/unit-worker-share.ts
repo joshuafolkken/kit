@@ -17,8 +17,9 @@ import { unit_run_marker } from './unit-run-marker'
 //
 // **The division activates only under concurrency.** One run in flight — every solo run, CI included
 // — gets no share from it; what bounds a solo run is the claim it was admitted on (`cap_to_claim`),
-// which for a direct run is vitest's own default on a small machine such as a four-core CI runner
-// (`gate_plan.direct_unit_weight`, joshuafolkken/kit#4607).
+// which for a direct run asks for vitest's own default on a small machine such as a four-core CI
+// runner (`gate_plan.direct_unit_weight`, joshuafolkken/kit#4607). Admission can narrow that claim
+// when a core is busy, CI included, which is why the CI unit job types `--maxWorkers=3`.
 //
 // **The run markers and their division of the machine are `unit-run-marker.ts`**, the part the vitest
 // config imports (joshuafolkken/kit#4572); the capacity and claim bounds and the flag handling are here.
@@ -45,8 +46,9 @@ const MAIN_PROCESS_CORES = 1
 // share counts only unit runs, so load from outside the core budget's ledger — Claude sessions, other
 // tools — went unseen: 22 of 38 ledger samples at a load average of 20 or more had vitest as their
 // heaviest process, one at 381% over 30 processes. `free_cores` is `free-cores.ts`'s reading, the
-// cores less that outside load. `undefined` — a CI runner, a CPU quota — and a reading at or above
-// the ceiling both leave `workers` as it was, so an unread or quiet machine changes nothing.
+// cores less that outside load. `undefined` — only a CPU quota narrower than the host; a GitHub
+// runner is read — and a reading at or above the ceiling both leave `workers` as it was, so an
+// unread or quiet machine changes nothing.
 function cap_to_free(
 	workers: number | undefined,
 	free_cores: number | undefined,

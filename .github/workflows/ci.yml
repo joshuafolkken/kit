@@ -581,9 +581,13 @@ jobs:
   # `scripts/ci/ci-yml-action-parity.test.ts` compares the two files without the action's own pins
   # (joshuafolkken/kit#3095).
   #
-  # No ESLint cache here — nothing in this job lints — and no `--maxWorkers`: `josh test:unit` sizes a
-  # lone run's claim on a 4-core runner at vitest's own default, three workers plus vitest itself
-  # (`gate_plan.direct_unit_weight`, joshuafolkken/kit#4607).
+  # No ESLint cache here — nothing in this job lints. **The worker count is pinned at
+  # `--maxWorkers=3`**, vitest's own default on the 4-core runner: three workers plus vitest itself.
+  # The runner is read like any other machine (`machine_capacity.is_unquoted`), so the free-core guard
+  # narrowed a shard to 2 workers whenever a core was busy at admission — 17 of 84 shards over 14
+  # runs, and in 6 of those runs the slowest shard was a narrowed one. A typed `--maxWorkers` wins
+  # over the guard (`scripts/test/test-unit-guard.ts`). 3 assumes the 4-core runner; a runner of
+  # another size needs the number changed with it.
   # **Sharded across runners, because one runner is already saturated** (joshuafolkken/kit#3220).
   # Alone on a 4-core runner vitest takes every core, so the suite can only get faster by spreading
   # its files over more machines. `fail-fast: false` keeps a red shard from cancelling the others,
@@ -633,7 +637,7 @@ jobs:
       # `scripts/ci/ci-yml-unit-job.test.ts` pins the command; the guard itself is
       # `scripts/test/test-unit-guard.ts`.
       - name: Run unit tests
-        run: pnpm josh test:unit --shard=${{ matrix.shard }}/6
+        run: pnpm josh test:unit --shard=${{ matrix.shard }}/6 --maxWorkers=3
 
       # One shard is enough: the check does not depend on which test files ran beside it.
       - name: Verify optional ESLint consumer install
