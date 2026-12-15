@@ -223,7 +223,7 @@ function waiting_reason(
 	if (!is_waiting || !is_checked(message, prompt) || is_waiting_form(message)) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming what you wait for; with user decisions pending, show them all in a table above those lines (their labels in its leftmost column) and list their labels below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming the wait; user decisions pending: show them all in a table above and list their labels below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {
