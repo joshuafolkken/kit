@@ -1,6 +1,7 @@
 import type { JudgeRequest } from '#scripts/agent/answer-judge'
 import type { AnswerVerdict } from '#scripts/agent/answer-verdict'
 import { backlog_drive_after_merge } from '#scripts/backlog/backlog-drive-after-merge'
+import { backlog_triage_adopted } from '#scripts/backlog/backlog-triage-adopted'
 import type { IssueSource, SourcesRead } from '#scripts/issue/issue-sources'
 import { session_language } from '#scripts/josh/session-language'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -149,6 +150,11 @@ const DRIVE_DECISION: IssueSource = {
 	...RUN_COMMENT,
 	text: `${backlog_drive_after_merge.DECISION_HEADING}\n\n${COMMENT.text}`,
 }
+// The parent's `backlog:triage --adopt` line binds too, posted with the run marker.
+const ADOPT_DECISION: IssueSource = {
+	...RUN_COMMENT,
+	text: backlog_triage_adopted.text_of({ issue: ISSUE, option: 1, reason: 'keep it', done: '' }),
+}
 
 function answered_by(sources: ReadonlyArray<IssueSource>): AnswerVerdict {
 	return { ...ANSWERED, evidence: sources.map((source) => ({ source, quote: QUOTE })) }
@@ -191,12 +197,15 @@ describe('run_park_answered.refusal_of an answer only runs wrote', () => {
 	})
 })
 
-describe('run_park_answered.refusal_of an answer from the drive decision comment', () => {
+describe('run_park_answered.refusal_of an answer from a binding run comment', () => {
+	const drive = 'the drive decision'
+
 	it.each([
-		['a child park', QUESTION],
-		['a relaunch park', park_body(RELAUNCH)],
-	])('still refuses %s answered only by it', async (_case, question) => {
-		judge_mock.mockResolvedValue(answered_by([DRIVE_DECISION]))
+		[`a child park answered only by ${drive}`, QUESTION, DRIVE_DECISION],
+		[`a relaunch park answered only by ${drive}`, park_body(RELAUNCH), DRIVE_DECISION],
+		['a child park answered only by the run-marked adopt line', QUESTION, ADOPT_DECISION],
+	])('still refuses %s', async (_case, question, source) => {
+		judge_mock.mockResolvedValue(answered_by([source]))
 
 		await expect(run_park_answered.refusal_of(ISSUE, question, DIRECTORY)).resolves.toEqual({
 			exit_code: 1,

@@ -1,6 +1,7 @@
 import { answer_judge } from '#scripts/agent/answer-judge'
 import type { AnswerVerdict, Evidence } from '#scripts/agent/answer-verdict'
 import { backlog_drive_after_merge } from '#scripts/backlog/backlog-drive-after-merge'
+import { backlog_triage_adopted } from '#scripts/backlog/backlog-triage-adopted'
 import { issue_sources, type SourcesRead } from '#scripts/issue/issue-sources'
 import { session_cite } from '#scripts/issue/session-cite'
 import { session_language } from '#scripts/josh/session-language'
@@ -87,12 +88,20 @@ function automated_note(verdict: Answered): string {
 		: `The answer (${verdict.decision}) rests only on comments a run wrote, not on a person's decision, so it parked; confirm that decision before adopting it.`
 }
 
-// `issue-read.ts` marks a comment a run or a bot wrote; a relayed user message is not one. The drive's
-// decision comment is a run's but binds: the drive leaves an Issue carrying it to a person.
+// `issue-read.ts` marks a comment a run or a bot wrote; a relayed user message is not one. Two run
+// comments bind: the drive's decision comment (the drive leaves an Issue carrying it to a person) and
+// the parent's `backlog:triage --adopt` line, a decision on this park's question.
+function is_binding_run_text(text: string): boolean {
+	return (
+		text.startsWith(backlog_drive_after_merge.DECISION_HEADING) ||
+		backlog_triage_adopted.is_adopt_text(text)
+	)
+}
+
 function is_unbinding(evidence: Evidence): boolean {
 	const { source } = evidence
 
-	return source.is_automated && !source.text.startsWith(backlog_drive_after_merge.DECISION_HEADING)
+	return source.is_automated && !is_binding_run_text(source.text)
 }
 
 function is_run_authored(verdict: Answered): boolean {

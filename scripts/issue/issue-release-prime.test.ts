@@ -1,3 +1,5 @@
+import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
+import { git_gh_etag_read } from '#scripts/gh/git-gh-etag-read'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { issue_release_gate } from './issue-release-gate'
 import { issue_release_prime, type ReleasePorts } from './issue-release-prime'
@@ -109,5 +111,38 @@ describe('issue_release_prime.prime on a failed or needless read', () => {
 
 		expect(ports.latest_tag).toHaveBeenCalledTimes(1)
 		expect(ports.contains).toHaveBeenCalledTimes(2)
+	})
+})
+
+// The default ports: the compare's base is the merge commit and its head the tag, so `ahead` means the
+// tag's history holds the commit. A swapped order would read `behind` and hold every gated body.
+function answer_compare(status: string): ReturnType<typeof vi.spyOn> {
+	return vi.spyOn(git_gh_etag_read, 'read').mockImplementation(async (api_path) => {
+		const is_release = api_path === git_gh_api_path.latest_release_api_path()
+
+		return await JSON.stringify(is_release ? { tag_name: TAG } : { status })
+	})
+}
+
+describe('issue_release_prime.prime through the default reads', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('compares from the merge commit to the tag and releases on ahead', async () => {
+		const read = answer_compare('ahead')
+
+		await issue_release_prime.prime([BODY], pull_of(MERGED))
+
+		expect(read).toHaveBeenCalledWith(git_gh_api_path.compare_api_path(SHA, TAG))
+		expect(issue_release_gate.wait_of(BODY)).toBeUndefined()
+	})
+
+	it('keeps the body waiting on behind', async () => {
+		answer_compare('behind')
+
+		await issue_release_prime.prime([BODY], pull_of(MERGED))
+
+		expect(issue_release_gate.wait_of(BODY)?.kind).toBe('unreleased')
 	})
 })

@@ -205,4 +205,11 @@ describe('reason', () => {
 		expect(reason(NOT_LAUNCHED)).toContain('model: "fable"')
 		expect(reason(OPUS_DESIGN)).toContain(OPUS_ARGUMENT)
 	})
+
+	it('names the design marker and routes operational choices to the operational marker', () => {
+		const text = reason(NOT_LAUNCHED)
+
+		expect(text).toContain('a line starting `Auto-decided:`')
+		expect(text).toContain('is logged as `Auto-decided（運用）:` instead')
+	})
 })

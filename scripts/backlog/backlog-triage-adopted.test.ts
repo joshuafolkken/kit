@@ -31,6 +31,15 @@ describe('backlog_triage_adopted', () => {
 		expect(backlog_triage_adopted.option_of(comment_of(body))).toBeUndefined()
 	})
 
+	it.each([
+		['the decision line', DECISION, true],
+		['the line with a parent action', `${DECISION} · parent action done: filed #1`, true],
+		['a mark without the command', 'adopted park option later', false],
+		['the command alone', 'ran (backlog:triage --adopt)', false],
+	])('tells %s by its text alone', (_name, body, expected) => {
+		expect(backlog_triage_adopted.is_adopt_text(body)).toBe(expected)
+	})
+
 	it('reads no option from an untrusted decision line', () => {
 		expect(backlog_triage_adopted.option_of(comment_of(DECISION, false))).toBeUndefined()
 	})
