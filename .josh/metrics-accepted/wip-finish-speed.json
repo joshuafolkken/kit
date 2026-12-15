@@ -1,9 +1,9 @@
 {
-	"reason": "New commands: josh time --session (one session and its subagents, by-role wait split) and wip:finish (the no-filing finish chain as one call, reusing run:chain's runner through a RunTrace seam); the docs and producer brief now name wip:finish per round, round 2 after a review fix without a second go, and the producer cap less the running backlog lanes",
+	"reason": "New commands: josh time --session (one session and its subagents, by-role wait split) and wip:finish (the no-filing finish chain as one call, reusing run:chain's runner through a RunTrace seam); the docs and producer brief now name wip:finish per round, round 2 after a review fix without a second go, the producer cap less the running backlog lanes, and the lane:limit line reported in the finish rather than a stop",
 	"date": "2026-12-15",
 	"growth": {
 		"scripts.code_lines": 354,
-		"ai_cost.on_demand_bytes": 513,
+		"ai_cost.on_demand_bytes": 594,
 		"prose.long_paragraphs": 4
 	}
 }
