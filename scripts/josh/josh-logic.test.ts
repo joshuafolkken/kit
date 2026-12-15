@@ -316,7 +316,7 @@ describe('josh_logic.run_command', () => {
 	// joshuafolkken/kit#5831: a git hook's dispatch is timed as a lap under the ship's commit.
 	it('dispatches a command through its hook lap, with its category and arguments', async () => {
 		const HOOK_EXIT_CODE = 7
-		const HOOK = 'pre-push-unit'
+		const HOOK = 'pre-commit-type-check'
 		const spy = vi.spyOn(hook_lap, 'timed_command').mockResolvedValue(HOOK_EXIT_CODE)
 
 		await expect(josh_logic.run_command(HOOK, [])).resolves.toBe(HOOK_EXIT_CODE)

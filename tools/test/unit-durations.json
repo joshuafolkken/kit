@@ -986,8 +986,6 @@
 	"scripts/hooks/no-global-shim-write.test.ts": 225,
 	"scripts/hooks/pre-commit-lint-switch.test.ts": 1,
 	"scripts/hooks/pre-commit-lint.test.ts": 71,
-	"scripts/hooks/pre-push-unit.related.test.ts": 67,
-	"scripts/hooks/pre-push-unit.test.ts": 405,
 	"scripts/hooks/pretool-guard-checkpoint.test.ts": 28,
 	"scripts/hooks/pretool-guard-context.test.ts": 78,
 	"scripts/hooks/pretool-guard-demoted.test.ts": 85,

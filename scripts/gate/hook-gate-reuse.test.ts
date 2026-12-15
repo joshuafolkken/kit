@@ -8,9 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gate_test_fixture } from './gate-test-fixture'
 import type { GateTree } from './gate-tree'
 
-// joshuafolkken/kit#1381: the pre-push hook (joshuafolkken/kit#1334) and the pre-commit type check read
-// one record through one decision. This suite pins the part they share, so neither hook's own suite is
-// the only place a change to it would show up.
+// joshuafolkken/kit#1381: the pre-commit type check reads the gate's record through one decision. This
+// suite pins the shared part, so the hook's own suite is not the only place a change to it shows up.
 
 interface Repo {
 	status: string
@@ -120,18 +119,7 @@ describe('hook_gate_reuse.read_status_lines', () => {
 	it('reads a tree holding only the ledger as clean', async () => {
 		repository.status = `${UNSTAGED_LEDGER}\n`
 
-		expect(hook_gate_reuse.is_worktree_clean(await hook_gate_reuse.read_status_lines())).toBe(true)
-	})
-})
-
-describe('hook_gate_reuse.is_worktree_clean — what a push carries', () => {
-	it('is clean only when nothing differs from HEAD at all', () => {
-		expect(hook_gate_reuse.is_worktree_clean([])).toBe(true)
-		expect(hook_gate_reuse.is_worktree_clean([STAGED_ONLY])).toBe(false)
-	})
-
-	it('is not clean when the status could not be read', () => {
-		expect(hook_gate_reuse.is_worktree_clean(undefined)).toBe(false)
+		expect(await hook_gate_reuse.read_status_lines()).toStrictEqual([])
 	})
 })
 

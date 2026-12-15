@@ -19,7 +19,6 @@ const PRE_COMMIT_COMMANDS = [
 	'eslint',
 	'type-check',
 ]
-const PRE_PUSH_COMMANDS = ['audit', 'test-unit']
 
 const make_directory = temporary_directory()
 
@@ -68,12 +67,11 @@ describe('distributed lefthook config', () => {
 		})
 	})
 
-	it('carries the failure guidance on every pre-commit and pre-push command, not on the hook', () => {
+	it('carries the failure guidance on every pre-commit command, not on the hook', () => {
 		const config = load(readFileSync(BASE_CONFIG, 'utf8'))
 
 		expect(config).toMatchObject({
 			'pre-commit': { commands: with_fail_text(PRE_COMMIT_COMMANDS) },
-			'pre-push': { commands: with_fail_text(PRE_PUSH_COMMANDS) },
 		})
 		expect(config).not.toHaveProperty(['pre-commit', 'fail_text'])
 		expect(config).not.toHaveProperty(['pre-push', 'fail_text'])

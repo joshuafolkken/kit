@@ -47,8 +47,7 @@ pre-commit:
       fail_text: *commit-fail-text
 
     # Routed through `josh pre-commit-type-check` rather than a bare `pnpm exec tsc --noEmit` so the
-    # hook can read the record `pnpm josh gate` leaves behind (kit#1381) — the same reader the
-    # pre-push unit command became in kit#1334. A green gate writes down the digest of every changed
+    # hook can read the record `pnpm josh gate` leaves behind (kit#1381). A green gate writes down the digest of every changed
     # file it passed on and the commit that map is a diff against; where that record covers the tree
     # this commit carries — the index matching the working tree, which is what `josh git` leaves once
     # it has staged — `tsc` is not run again. Measured: 3.8–4.4s of every commit, spent seconds after
@@ -71,8 +70,8 @@ pre-push:
   # Sync dependencies ONCE, before the parallel commands start (kit #813). Every command below
   # runs through pnpm, and pnpm re-checks that node_modules matches package.json before running
   # anything — a check that fires on ~every push because `josh bump` rewrites package.json right
-  # before the commit. Without this barrier all three commands (`audit`, `test-unit`, and the
-  # consumer's own preview-owning command) detect the drift at once and each starts its own
+  # before the commit. Without this barrier a consumer's parallel pre-push commands detect the
+  # drift at once and each starts its own
   # install, so `node_modules/.bin` is being torn down and rebuilt while tests execute against it
   # — observed as `Failed to create bin at .../node_modules/.bin/playwright ENOENT` in a run whose
   # specs all passed when re-run alone. Measured: with package.json desynced, one `pnpm install`
@@ -99,8 +98,9 @@ pre-push:
   # built + booted their own preview server on the same fixed port (4173) — historically
   # app-kit's separate `test-e2e` + `dast` — running at once. That is gone: app-kit #97
   # (v0.39.0) unified them into ONE `verify` command that owns the single server, and every
-  # older consumer runs only a single preview-owning command (`test-e2e`). `audit` and
-  # `test-unit` own no server, so with at most one server-owner per consumer nothing collides.
+  # older consumer runs only a single preview-owning command (`test-e2e`), so with at most one
+  # server-owner per consumer nothing collides. This base declares no pre-push command: the
+  # security audit and the unit suite run in CI (kit `ci.yml` and `templates/workflows/ci.yml`).
   # This flag is a blanket, non-overridable distribution: on a lefthook section collision the
   # extended base wins, so a consumer's own `parallel: true/false` is silently dropped — the
   # decision has to be made here, for everyone at once. It is therefore only safe while NO
@@ -113,31 +113,3 @@ pre-push:
   # second collision is what the `setup` barrier above removes, so it is not a reason to flip
   # this back. Removing the barrier while leaving this `true` reopens #813.
   parallel: true
-  commands:
-    # Called directly so pnpm starts once (kit#7146): `josh audit` claims its own place in the
-    # machine-wide core budget (kit#2351), and skips the scan while the lockfile's last clean scan is
-    # under a day old (`scripts/security/security-audit-cache.ts`).
-    audit:
-      run: pnpm josh audit
-      fail_text: &push-fail-text |
-        🚫 Push blocked due to test failures or audit issues
-        Please resolve the issues above before pushing.
-
-        Troubleshooting:
-        • Run tests locally: `josh test:unit`
-        • Run audit locally: `josh audit`
-
-    # Routed through `josh pre-push-unit` rather than a bare `pnpm exec vitest run` so the hook can
-    # read the record `pnpm josh gate` leaves behind (kit#1334). A green gate writes down the digest
-    # of every changed file it passed on and the commit that map is a diff against; where that record
-    # covers the tree this push carries — and the working tree is clean, so the tree and the commit
-    # are the same thing — the suite is not run again. Measured: 15.9s of a 40s `josh git -y`, spent
-    # 40 seconds after the same tree went green. Since kit#4065 the gate's unit check runs only the
-    # tests the change can reach, so such a push runs no local whole suite at all; CI's sharded whole
-    # suite is what covers the rest before the merge. Anything else runs the capped related tests
-    # (`josh test:related`, the rest deferred to CI, kit#7977); only `JOSH_PRE_PUSH_FORCE=1 git push`
-    # runs the whole suite. A push whose last gate ran before `josh bump` rewrote package.json is one
-    # of those "anything else" cases, not a regression.
-    test-unit:
-      run: pnpm josh pre-push-unit
-      fail_text: *push-fail-text

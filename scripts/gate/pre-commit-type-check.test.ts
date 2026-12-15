@@ -15,12 +15,10 @@ import { TSC_ARGS } from './tsc-arguments'
 // condition this hook adds on top: the record describes the **working tree**, a commit carries the
 // **index**, and the two are the same thing only while nothing is unstaged and nothing is untracked.
 
-// **The scaffolding below mirrors `pre-push-unit.test.ts` rather than being shared with it, and that is
-// forced rather than chosen.** `vi.mock` factories and `vi.hoisted` state are hoisted above every
-// import, so neither can reference a fixture module — which is why `gate-test-fixture.ts` holds the
-// stubs that *can* be shared (`capture_stdout`, `suite_records`) and nothing that has to be hoisted.
-// What the two hooks genuinely share is the decision itself, and that lives in `hook-gate-reuse.ts`
-// with a suite of its own.
+// `vi.mock` factories and `vi.hoisted` state are hoisted above every import, so neither can reference
+// a fixture module — which is why `gate-test-fixture.ts` holds the stubs that *can* be shared
+// (`capture_stdout`, `suite_records`) and nothing that has to be hoisted. The reuse decision itself
+// lives in `hook-gate-reuse.ts` with a suite of its own.
 
 interface Repo {
 	tree: Record<string, string>
