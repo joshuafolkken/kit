@@ -14,7 +14,7 @@ An export minimizes the user's operations: a step a command can do goes into one
   themes included.
 - List the theme's sound palette and its def row.
 - A demo theme (rows in the host snaps / `ALLOWANCES` / `LEVELS`) also carries its snaps and rows to
-  the add-on.
+  the add-on, taken from kit `main` before E lands (E gives its demo key to another theme).
 
 ## A. Widen kit's entries
 
