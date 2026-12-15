@@ -33,10 +33,10 @@ import { review_checkout, type ReviewCheckout } from './review-checkout'
 // and `check` answers `missing` rather than `ok`: the one shape this record must never take is the
 // one the defect already had.
 //
-// **One pointer per review slot**: `/code-review` and the interaction review run side by side in a
-// ship (joshuafolkken/kit#4672), so a brief minted for one never drops the other's nonce, and `check`
-// asks every slot against its own nonce. The code slot's pointer is the one the resume narrowing and
-// the issue watch read.
+// **One pointer per review slot**: `check` asks every slot against its own nonce
+// (joshuafolkken/kit#4672). The interaction brief is issued after the code brief of its round, and a
+// code brief drops the interaction slot (see `record_target`); an interaction brief never drops the
+// code slot. The code slot's pointer is the one the resume narrowing and the issue watch read.
 
 const REVIEW_SLOT = { CODE: 'code', INTERACTION: 'interaction' } as const
 const REVIEW_SLOTS = [REVIEW_SLOT.CODE, REVIEW_SLOT.INTERACTION] as const
