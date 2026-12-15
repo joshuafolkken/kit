@@ -1,8 +1,8 @@
 {
-	"reason": "wip/label-gloss: reply-close cites-the-table check, with list markers and label markup stripped per review r3 (+37 code lines); the label-gloss bullet in principles.md (+1 rules line, the branch's deliverable); no duplicate to remove",
+	"reason": "Stop hook design-consultation skips the decision-table signal when the reply's table repeats labels an earlier turn showed (interaction review), plus the label-gloss reply-close table and cited-label reading",
 	"date": "2026-12-15",
 	"growth": {
-		"scripts.code_lines": 37,
+		"scripts.code_lines": 93,
 		"ai_cost.on_demand_bytes": 1088,
 		"prose.long_paragraphs": 1,
 		"rules.lines": 1
