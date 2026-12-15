@@ -1,0 +1,7 @@
+{
+	"reason": "Fix #9747: the design-consultation Stop rule skips Stop send-back lines as turn starts and widens the relayed-call search to the prompt reach",
+	"date": "2026-12-15",
+	"growth": {
+		"scripts.code_lines": 30
+	}
+}
