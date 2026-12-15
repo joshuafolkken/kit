@@ -250,12 +250,6 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
 		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
 	})
-
-	it('states the pending-work condition in the exemption the prompt-time lines quote', () => {
-		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
-			'never says nothing is left while a task still runs',
-		)
-	})
 })
 
 // joshuafolkken/kit#9004: the next-step line's none value is the claim too; the agent line's is not.

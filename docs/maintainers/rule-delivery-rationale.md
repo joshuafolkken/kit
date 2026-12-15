@@ -378,9 +378,6 @@ test file pins:
   `scripts/rules/protected-files.test.ts` — pin the predicates of the three rows that stop the
   paraphrases slipping past the deny list's prefix match (joshuafolkken/kit#2983) by parsing arguments and paths.
   `permission-guards.ts` folds the three into one and hands them to the enumeration
-- `scripts/rules/direct-pr-create.test.ts` — pins the predicate that stops a direct PR creation which
-  never generates `closes #N` (`gh pr create`, a `gh api` write to pulls, joshuafolkken/kit#3183). It is delivered as the
-  fourth row of `permission-guards.ts`
 - `scripts/rules/pr-merge.test.ts` — pins the predicate that stops a PR merge by the agent's own
   `Bash` call in the spellings the `gh pr merge*` glob misses (`curl … /pulls/<N>/merge`, a GraphQL
   merge mutation or a file-sourced GraphQL body, joshuafolkken/kit#4038). It is delivered as the

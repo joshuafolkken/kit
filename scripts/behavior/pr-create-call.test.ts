@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { direct_pr_create } from './direct-pr-create'
+import { pr_create_call } from './pr-create-call'
 
-// joshuafolkken/kit#3183: a PR opened outside `pnpm josh pr` loses its `closes #N` line. The refused
+// joshuafolkken/kit#3183: a PR opened outside `pnpm josh pr` loses its `closes #N` line. The matched
 // set is `gh pr create` in every wrapper spelling and a `gh api` write to the pulls collection; the
 // silent set is `pnpm josh pr` itself, PR reads, and writes to a single PR's sub-resources.
 
-describe('direct_pr_create.is_direct_pr_create — refuses', () => {
+describe('pr_create_call.is_direct_pr_create — matches', () => {
 	it.each([
 		'gh pr create --title "x" --body-file /tmp/body.md',
 		'gh pr create',
@@ -35,12 +35,12 @@ describe('direct_pr_create.is_direct_pr_create — refuses', () => {
 		"eval 'git push && gh pr create --fill'",
 		'echo `git push && gh pr create --fill`',
 		"echo hi # don't\ngh pr create --fill\necho 'ok'",
-	])('refuses %j', (command) => {
-		expect(direct_pr_create.is_direct_pr_create(command)).toBe(true)
+	])('matches %j', (command) => {
+		expect(pr_create_call.is_direct_pr_create(command)).toBe(true)
 	})
 })
 
-describe('direct_pr_create.is_direct_pr_create — is silent on', () => {
+describe('pr_create_call.is_direct_pr_create — is silent on', () => {
 	it.each([
 		'pnpm josh pr',
 		'pnpm josh git -y "Refuse direct gh pr create calls #3183"',
@@ -66,12 +66,6 @@ describe('direct_pr_create.is_direct_pr_create — is silent on', () => {
 		'gh pr create -h',
 		'gh pr create --title x --help',
 	])('%j', (command) => {
-		expect(direct_pr_create.is_direct_pr_create(command)).toBe(false)
-	})
-})
-
-describe('direct_pr_create.DIRECT_PR_CREATE_REASON', () => {
-	it('points to pnpm josh pr', () => {
-		expect(direct_pr_create.DIRECT_PR_CREATE_REASON).toContain('`pnpm josh pr`')
+		expect(pr_create_call.is_direct_pr_create(command)).toBe(false)
 	})
 })

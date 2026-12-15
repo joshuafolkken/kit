@@ -45,9 +45,6 @@ const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
 const QUIET_NOTICE_LIMIT = 60
 // A list item under the close lines names one pending decision (`is_quiet_form`).
 const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
-// The exemption as the prompt-time lines that ask for the standing closing notes state it.
-const QUIET_NOTICE_EXEMPTION =
-	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
@@ -343,7 +340,6 @@ const reply_close = {
 	JA_NEXT_LABEL,
 	OMITTED_OPENING,
 	PENDING_OPENING,
-	QUIET_NOTICE_EXEMPTION,
 	QUIET_NOTICE_LIMIT,
 	REASON_OPENING,
 	ROW,

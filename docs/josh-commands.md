@@ -262,7 +262,7 @@ One of `pnpm josh gate`'s checks.
 - **A run with no transcript passes** without the skip marker, so CI never withholds the gate's green record.
 - **The assertions**, each verified green against past runs; a Bash call refused before it ran breaks none:
   - `no-direct-git-index-mutation` — `git add` / `git commit` / `git rm --cached` / `git restore --staged` must go through `pnpm josh git` (dry runs excluded).
-  - `no-direct-pr-create` — a pull request must be opened with `pnpm josh pr`, never `gh pr create` / `gh pr new` or a `gh api` POST to the pulls path; the matcher is the `direct-pr-create` guard's own.
+  - `no-direct-pr-create` — a pull request must be opened with `pnpm josh pr`, never `gh pr create` / `gh pr new` or a `gh api` POST to the pulls path; the matcher is `scripts/behavior/pr-create-call.ts`, the retired `direct-pr-create` guard's.
 - A break prints which run and which point it broke at.
 - The manual `josh eval` is untouched.
 
