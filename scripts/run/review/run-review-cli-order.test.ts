@@ -18,6 +18,9 @@ const { OPEN_WAIT_MS, order, brief_run, launch_gate, wait_gate, write_timing_sta
 	}),
 )
 
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
 		read_stamp_text: () => undefined,
