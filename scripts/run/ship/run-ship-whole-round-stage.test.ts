@@ -22,6 +22,9 @@ const stamps = vi.hoisted(() => ({
 }))
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/josh/stamp-file', () => ({ stamp_file: stamps }))
 vi.mock('#scripts/agent/agent-argv', () => ({
 	agent_argv: {

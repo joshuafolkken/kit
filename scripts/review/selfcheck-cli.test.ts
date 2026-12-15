@@ -2,7 +2,7 @@ import path from 'node:path'
 import { change_base } from '#scripts/git/change-base'
 import { git_command } from '#scripts/git/git-command'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_interaction } from './review-interaction'
 import { review_level_here } from './review-level-here'
@@ -16,6 +16,11 @@ const DUE = ['scripts/run/ship/x.ts']
 const ISSUE = 5832
 const make_directory = temporary_directory('suite')
 const TEST_DIRECTORY = make_directory('selfcheck-record-')
+
+// The fixture changes read as level `low`; a case about level `low` says so itself.
+beforeEach(() => {
+	vi.spyOn(review_level_here, 'is_low').mockResolvedValue(false)
+})
 
 afterEach(() => {
 	vi.restoreAllMocks()
