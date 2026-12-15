@@ -41,6 +41,7 @@
 - 使い捨てスクリプト（解析・計測など） → TypeScript で `.josh/tmp/scratch/` に書き、`pnpm josh scratch:run <path>` で回す（`scripts/scratch/scratch-run-cli.ts`）。一時的な Python スクリプトは作らない
 - ネットワークか子プロセスが要る確認（レジストリの読み取り、`execa`）→ `scratch:run` では回さない（どちらも許されず、出力は根拠にならない）。読み取りをモックした単体テストか、実際のコマンドで確かめる
 - ネットワークのデータが要る計測（CI のログ・所要時間を `gh` で読むなど）→ 取得と解析に分ける。取得は producer が自分の worktree の `.josh/tmp/scratch/` へ書くか、investigator が標準出力へ印字する。解析は取得したファイルを読むオフラインのスクリプトを `scratch:run` で回す
+- scratch の解析で得た数値を Issue・PR・報告に書く → 出所に取得コマンドと `pnpm josh scratch:run <path>` を添える。読み手が別のセッション（Issue）→ 解析スクリプトの本文を Issue に折りたたみで載せるか、次の項目どおり再利用できる形にして、数値を測り直せるようにする
 - 再利用するコード → scratch に残さない。kit が配布する `scripts/`（`package.json` → `files`）に置き、`josh` コマンドとして登録し（`scripts/josh/josh-commands-*.ts`）、テストを付ける
 
 ## 検査
