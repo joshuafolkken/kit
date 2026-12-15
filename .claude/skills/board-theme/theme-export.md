@@ -42,15 +42,11 @@ kit that still has the built-in.
 
 ### Replay hash
 
-The baseline (kit-side check 2's `<name>` line) and each recheck (before C, before D), quoted
-verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
-
-```sh
-pnpm josh board:replay --theme <name> --seed 1 --ticks <TICKS[name]> --columns 200 --rows 50 --at 1700000000000 --mute
-```
-
-Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and record both (isac:
-121 lines, magi: 141). A beat showing the processes panel moves the hash (magi) → diff the outputs. Pitfalls: [kit session](theme-export-pitfalls.md).
+The baseline is kit-side check 2's `<name>` hash and line count ([the add-on
+session](theme-export-addon.md) → "3. Kit-side checks"; magi: `d22e42ab…`, 141 lines). Each
+recheck (before C, before D) reruns that check, with main's arguments verbatim, against the add-on
+checkout after `pnpm build` and `pnpm josh run:board:build` there, and records both.
+Pitfalls: [kit session](theme-export-pitfalls.md).
 
 ## C. Release kit
 

@@ -85,8 +85,8 @@ step that now prevents it. A new failure → add an entry here and fix that step
   "Replay hash".
 - magi's alias replays, and two magi replays, differed with `--at` set → the CLI reads the live
   run, and magi's later beats show the processes panel (`APPS`, `NODE` and their live figures) →
-  diff the outputs: a difference only there passes; the parity script replaying the alias is
-  byte-identical. Prevented by: add-on session, 3.2.
+  the alias check replays on the parity harness, byte-identical for every alias. Prevented by:
+  add-on session, 3.2.
 - No tool compares sound values → a scratch script deep-equals kit's def row and palette with the
   add-on's, ignoring only the palette-name rewrite. Prevented by: add-on session, 3.3.
 - `role_style` returns stale colours → it caches on the identity of `colors` → pass an immutable

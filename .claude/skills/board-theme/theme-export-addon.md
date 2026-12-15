@@ -78,12 +78,10 @@ add-on's, so the checks run in kit on `wip/<name>-remove`, each with, before any
    `run-board-replay`; replay as `replayed()` in `tools/board/board-golden.test.ts`; write
    `lines_of(beats)` and main's golden gunzipped (`git show main:tools/board/golden/<name>.jsonl.gz`:
    E deletes it from the branch). `pnpm josh scratch:run <script>`, then `cmp`; exit 0 = parity.
-2. Aliases — for `<theme>` = `<name>`, each alias, `wopr` and an unknown name, after
-   `set -o pipefail`, `pnpm josh board:replay --theme <theme> --seed 1 --ticks <ticks> --columns 200
-   --rows 50 --at 1700000000000 --mute`, piped to `shasum -a 256` and to `wc -l`: `<name>` and every
-   alias equal, `wopr` different, the unknown name refused (exit 2, no default). The CLI reads the
-   live run, so a beat showing the processes panel moves the hash run to run (pitfalls); 1's script
-   replaying `--theme <alias>` is byte-identical to its `<name>` replay.
+2. Aliases — 1's script with `--theme` set to `<name>`, each alias, `wopr` and an unknown name;
+   `shasum -a 256` and `wc -l` each output. Pass: `<name>`, every alias and main's gunzipped golden
+   hash equal, `wopr` differs, the unknown name is refused (`refused: <theme>`, no default). Not the
+   `board:replay` CLI: it reads the live run, so its processes panel moves the hash run to run.
 3. Def row and sound — a scratch script reads kit's `row_of('<name>')` and the add-on's `def` from
    `ADDONS`, and main's sources (`git archive main package.json scripts`, extracted under
    `.josh/tmp/scratch/`): the aliases, the intro and the raw `def.sound.palette` deep-equal
