@@ -1,10 +1,9 @@
-import { expect } from 'vitest'
 import { run_board_theme_codec_context } from './codec/run-board-theme-codec-context'
 import { run_board_theme_codec_face_cells } from './codec/run-board-theme-codec-face-cells'
 import { run_board_theme_codec_field } from './codec/run-board-theme-codec-field'
 import { run_board_theme_flux_fixture } from './flux/run-board-theme-flux-fixture'
+import { run_board_theme_host_demo_compare_fixture } from './host/run-board-theme-host-demo-compare-fixture'
 import { run_board_theme_host_fixture } from './host/run-board-theme-host-fixture'
-import { run_board_theme_host_grid } from './host/run-board-theme-host-grid'
 import {
 	run_board_theme_host_snap_fixture,
 	type SnapMask,
@@ -17,19 +16,17 @@ import { run_board_theme_wopr_fixture } from './wopr/run-board-theme-wopr-fixtur
 // theme's demo comparison names: the cells it leaves out of the comparison are blanked alike in the
 // demo's snap and the port's frame, and a positive check holds what kit draws there instead.
 
-const { HOST, snap_text } = run_board_theme_host_fixture
-const { demo_snaps, frame_at, theme_of } = run_board_theme_host_snap_fixture
+const { HOST } = run_board_theme_host_fixture
+const { demo_snaps } = run_board_theme_host_snap_fixture
+const compare = run_board_theme_host_demo_compare_fixture
+const { blank_columns, level_moved, rows_mapped } = compare
 const { area_end, area_top, edge, level_spot } = HOST.layout
-const { code_points } = run_board_theme_host_grid
 const { WOPR } = run_board_theme_wopr_fixture
 const FLUX = run_board_theme_flux_fixture.CONTEXT
 const { BUST } = run_board_theme_codec_face_cells
 
-// §2: every work's level display ends at the rule's right end, the rule filling its left. The demo
-// left-aligned it in an 18-column spot, so the columns a level of up to this width moves across
-// differ.
-const LEVEL_REACH = 24
-const BLANK = ' '
+// §2: every work's level display ends at the rule's right end, the rule filling its left
+// (`run-board-theme-host-demo-compare-fixture.ts` → `level_moved`, `expect_level_at_edge`).
 const SNAP_KEY = /^\d(?<event>[a-z])\d+$/u
 // flux's three time circuits, two rows apart in the area.
 const CIRCUITS = 3
@@ -39,29 +36,6 @@ const HEADER_BELOW = 2
 
 function event_of(key: string): string {
 	return SNAP_KEY.exec(key)?.groups?.['event'] ?? ''
-}
-
-function blank_columns(row: string, from: number, to: number): string {
-	const cells = code_points(row.padEnd(to, BLANK))
-
-	return cells.map((cell, x) => (x >= from && x < to ? BLANK : cell)).join('')
-}
-
-function rows_mapped(text: string, map: (row: string, y: number) => string): string {
-	return text
-		.split('\n')
-		.map((row, y) => map(row, y))
-		.join('\n')
-}
-
-// The columns a level display moves across: on the level spot's row (where an opening drawing over
-// it hides the level, the rule's fill still reaches further left) and on every other row that shows
-// the work's level `label` (an opening or ending moving the rule).
-function level_moved(label: RegExp): SnapMask {
-	return (_key, text) =>
-		rows_mapped(text, (row, y) =>
-			y === level_spot.y || label.test(row) ? blank_columns(row, edge - LEVEL_REACH, edge) : row,
-		)
 }
 
 // Whole rows `rows` of the snaps of the events named in `events` (a snap key's event letter).
@@ -269,38 +243,10 @@ const ALLOWANCES = {
 	magi: level_moved(LEVELS.magi),
 } as const
 
-interface LevelPlace {
-	key: string
-	end: number
-}
-
-// The column after the level `label`'s last character on `row`, counted in code points.
-function level_end(row: string, label: RegExp): number | undefined {
-	const match = label.exec(row)
-
-	return match ? code_points(row.slice(0, match.index + match[0].length)).length : undefined
-}
-
-// Where the level `label` ends on each of the work's frames at the demo's snap ticks that show it.
-function level_places(factory: ThemeFactory, theme_key: number, label: RegExp): Array<LevelPlace> {
-	const theme = theme_of(factory)
-
-	return demo_snaps(theme_key).flatMap(({ key, event, tick }) => {
-		const rows = snap_text(frame_at(theme, event, tick)).split('\n')
-
-		return rows
-			.map((row) => level_end(row, label))
-			.filter((end) => end !== undefined)
-			.map((end) => ({ key, end }))
-	})
-}
-
-// §2: on every frame that shows it, the level display's last character is the rule's last column.
+// §2: on every frame of the demo's snaps of `theme_key` that shows it, the level display's last
+// character is the rule's last column.
 function expect_level_at_edge(factory: ThemeFactory, theme_key: number, label: RegExp): void {
-	const places = level_places(factory, theme_key, label)
-
-	expect(places.length).toBeGreaterThan(0)
-	expect(places.filter(({ end }) => end !== edge)).toStrictEqual([])
+	compare.expect_level_at_edge(factory, demo_snaps(theme_key), label)
 }
 
 const run_board_theme_demo_allowance_fixture = {

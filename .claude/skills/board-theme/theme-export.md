@@ -13,11 +13,14 @@ An export minimizes the user's operations: a step a command can do goes into one
   `@joshuafolkken/kit/theme` and `/theme/testing` do not export, test fixtures borrowed from other
   themes included.
 - List the theme's sound palette and its def row.
+- A demo theme (rows in the host snaps / `ALLOWANCES` / `LEVELS`) also carries its snaps and rows to
+  the add-on.
 
 ## A. Widen kit's entries
 
 - On a kit branch `wip/<name>-export`, add what is missing to `./theme` / `./theme/testing`
-  ([authoring](../../../docs/board-theme-authoring.md) → "What you may import from kit").
+  ([authoring](../../../docs/board-theme-authoring.md) → "What you may import from kit"); a demo
+  theme's comparators are exported already (→ "Demo comparison").
 - Do not finish or release the branch yet.
 - Landing it → ask the user for 「仕上げ」 (`producer:brief --finish-quote` takes no other wording),
   then, after the verdict record, for `fullrun new` (CLAUDE.md → "Explicit invocation required").

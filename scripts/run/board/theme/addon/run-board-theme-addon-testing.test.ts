@@ -1,3 +1,4 @@
+import { run_board_theme_host_demo_compare_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-demo-compare-fixture'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_theme_demo_fixture } from '#scripts/run/board/theme/run-board-theme-demo-fixture'
 import { describe, expect, it } from 'vitest'
@@ -9,6 +10,29 @@ import { run_board_theme_addon_testing } from './run-board-theme-addon-testing'
 
 const { ADDON } = run_board_theme_addon_fixture
 const { registry_of } = run_board_theme_addon_testing
+
+describe('run_board_theme_addon_testing demo comparators (joshuafolkken/kit#9651)', () => {
+	it('hands out kit’s own comparators, not copies', () => {
+		expect(run_board_theme_addon_testing).toMatchObject({
+			check_problems: run_board_theme_host_demo_compare_fixture.check_problems,
+			expect_demo_check: run_board_theme_host_demo_compare_fixture.expect_demo_check,
+			expect_demo_snaps: run_board_theme_host_demo_compare_fixture.expect_demo_snaps,
+			expect_level_at_edge: run_board_theme_host_demo_compare_fixture.expect_level_at_edge,
+			level_moved: run_board_theme_host_demo_compare_fixture.level_moved,
+			snap_mismatches: run_board_theme_host_demo_compare_fixture.snap_mismatches,
+			snaps_of: run_board_theme_host_demo_compare_fixture.snaps_of,
+		})
+	})
+
+	it('names the add-on’s board as kit names it, the rest of its theme its own', () => {
+		const theme = run_board_theme_addon_testing.demo_factory_of(ADDON)(
+			run_board_theme_demo_fixture.HOST.api,
+		)
+
+		expect(theme.board).toBe(`josh-${ADDON.value}`)
+		expect(theme.name).toBe(ADDON.factory(run_board_theme_demo_fixture.HOST.api).name)
+	})
+})
 
 describe('run_board_theme_addon_testing', () => {
 	it('hands out the demo fixture’s board pieces, not copies', () => {

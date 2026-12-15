@@ -1,6 +1,9 @@
 import { run_board_motion_board_fixture } from '#scripts/run/board/run-board-motion-board-fixture'
+import { run_board_theme_host_demo_compare_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-demo-compare-fixture'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
+import type { ThemeFactory } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { run_board_theme_demo_fixture } from '#scripts/run/board/theme/run-board-theme-demo-fixture'
+import { run_board_theme_display } from '#scripts/run/board/theme/run-board-theme-display'
 import type { ThemeRegistry } from '#scripts/run/board/theme/run-board-theme-run'
 import { describe, expect, it } from 'vitest'
 import type { ThemeAddon } from './run-board-theme-addon-api'
@@ -57,15 +60,46 @@ function boundary_suite(directory: string): void {
 	})
 }
 
+// The add-on's factory with its board named as kit names it on a live board: what the demo's snaps
+// show in the header, so a demo comparison draws it this way.
+function demo_factory_of(addon: ThemeAddon): ThemeFactory {
+	return run_board_theme_display.named(addon.factory, addon.value)
+}
+
+// The demo comparators, handed the snaps the add-on carries (`snaps_of` its gzipped JSON lines).
+const {
+	check_problems,
+	expect_demo_check,
+	expect_demo_snaps,
+	expect_level_at_edge,
+	level_moved,
+	snap_mismatches,
+	snaps_of,
+} = run_board_theme_host_demo_compare_fixture
+
 const run_board_theme_addon_testing = {
 	...run_board_theme_demo_fixture,
 	PEAK_TICKS: run_board_theme_host_state.PEAK_TICKS,
 	boundary_suite,
+	check_problems,
+	demo_factory_of,
+	expect_demo_check,
+	expect_demo_snaps,
+	expect_level_at_edge,
+	level_moved,
 	motion_suite,
 	registry_of,
+	snap_mismatches,
+	snaps_of,
 }
 
 export { run_board_theme_addon_testing }
+
+export type {
+	DemoSnap,
+	SnapMask,
+	SnapMismatch,
+} from '#scripts/run/board/theme/host/run-board-theme-host-demo-compare-fixture'
 
 export type { DemoKey } from '#scripts/run/board/theme/host/run-board-theme-host-sample'
 export type { PlayedKey } from '#scripts/run/board/theme/run-board-theme-demo-fixture'

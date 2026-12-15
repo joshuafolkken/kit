@@ -145,6 +145,37 @@ run_board_theme_addon_testing.boundary_suite(import.meta.dirname)
 - `theme:new` writes both as `src/motion.test.ts` and `src/boundary.test.ts`.
 - To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
 
+### Demo comparison
+
+A theme that moved out of kit with rows in the confirmed demo keeps its demo checks.
+
+- Its snaps: the lines of kit's `scripts/run/board/theme/host/__snapshots__/run-board-theme-host-snaps.jsonl.gz` whose key starts with its demo key (magi: `7`), gzipped into the add-on's own `src/__snapshots__/<name>-snaps.jsonl.gz`.
+- Its rows: its `LEVELS` label and its `ALLOWANCES` mask from kit's `run-board-theme-demo-allowance-fixture.ts`, copied into its test.
+- The comparators read no file; the test reads the snaps and hands them in.
+
+```ts
+import { readFileSync } from 'node:fs'
+import { run_board_theme_addon_testing } from '@joshuafolkken/kit/theme/testing'
+import { ADDON } from './addon'
+
+const {
+	check_problems,
+	demo_factory_of,
+	expect_demo_snaps,
+	expect_level_at_edge,
+	level_moved,
+	snaps_of,
+} = run_board_theme_addon_testing
+const SNAPS = snaps_of(readFileSync(new URL('__snapshots__/magi-snaps.jsonl.gz', import.meta.url)))
+const LEVEL = /CONDITION [A-Z]+|MAGI DELIBERATING|POWER CUT|RESULT \d\/3 PASSED/u
+
+expect_demo_snaps(demo_factory_of(ADDON), SNAPS, level_moved(LEVEL))
+expect_level_at_edge(ADDON.factory, SNAPS, LEVEL)
+expect(check_problems(ADDON.factory)).toStrictEqual([])
+```
+
+- `snaps_of(gzipped)` reads the JSON lines `{ key, text }`; `snap_mismatches` lists the differing snaps; `expect_demo_check` is the `check_problems` assertion. Types: `DemoSnap`, `SnapMask`, `SnapMismatch`.
+
 ## Performance
 
 - Frames are capped at 125 fps (`scripts/run/board/run-board-frame-pace.ts`): about 8 ms per frame for the whole board, not the theme alone.
