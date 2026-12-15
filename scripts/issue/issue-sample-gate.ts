@@ -52,9 +52,11 @@ type SampleWait =
 
 // One pull request as read: `merged_at` absent is one found unmerged, read again as it may merge since.
 // `closes` is the issue its body closes, whose ledger merge is the pull request's own.
+// `merge_commit_sha` is carried for the release gate (`issue-release-prime.ts`) where the read has it.
 interface PullRead {
 	merged_at: string | undefined
 	closes: number | undefined
+	merge_commit_sha?: string
 }
 
 // One merge the lane ledger recorded, keyed by the issue its pull request closed.

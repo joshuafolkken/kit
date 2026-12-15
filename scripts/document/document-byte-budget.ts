@@ -165,8 +165,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The frame ceiling, demo mode's `f` / `c` switches and the no-theme typing (2026-12-06) crossed the
 	// 53248 block, raised one block per `residency.md` → "at-ceiling"; `board:ear pitch` (2026-12-13)
 	// crossed the 57344 block, raised one more; back under it after the take-in of main (2026-12-13),
-	// so lowered to it.
-	{ path: 'docs/josh-commands-board.md', bytes: 57_344 },
+	// so lowered to it. The release gate's `📅 <PR>` row (2026-12-15) crossed it again, raised one block.
+	{ path: 'docs/josh-commands-board.md', bytes: 61_440 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
@@ -208,7 +208,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The template's en column (joshuafolkken/kit#7211); the declared-order kind rows
 	// (joshuafolkken/kit#8636) crossed the 8192 one — the table mirrors every key, so it cannot shrink.
 	{ path: 'prompts/collaboration-workflow/issue-template.en.md', bytes: 12_288 },
-	{ path: 'prompts/collaboration-workflow/issue-template.md', bytes: 24_576 },
+	// The release gate's declaration row (2026-12-15) crossed the 24576 block, raised one block.
+	{ path: 'prompts/collaboration-workflow/issue-template.md', bytes: 28_672 },
 	{ path: 'prompts/collaboration-workflow/lane-instructions.md', bytes: 4096 },
 	// The standing weekly measurement Issue's section (joshuafolkken/kit#9568) crossed the 4096 block.
 	{ path: 'prompts/collaboration-workflow/measurement.md', bytes: 8192 },

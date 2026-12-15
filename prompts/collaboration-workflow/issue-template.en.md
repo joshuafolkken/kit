@@ -110,6 +110,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 | key     | 前提                 | Premise                        |
 | key     | 計測宣言なし         | No measure declaration         |
 | key     | 実施可能条件         | Sample gate                    |
+| key     | 実施可能リリース     | Release gate                   |
 | key     | 実施可能日           | Not before                     |
 | key     | 出どころ             | Source                         |
 | key     | 出所                 | Constraint source              |

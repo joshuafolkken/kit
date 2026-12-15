@@ -44,6 +44,7 @@ const KEYS = {
 	premise: { ja: '前提', en: 'Premise' },
 	measure_absent: { ja: '計測宣言なし', en: 'No measure declaration' },
 	sample_gate: { ja: '実施可能条件', en: 'Sample gate' },
+	release_gate: { ja: '実施可能リリース', en: 'Release gate' },
 	not_before: { ja: '実施可能日', en: 'Not before' },
 	source: { ja: '出どころ', en: 'Source' },
 	constraint_source: { ja: '出所', en: 'Constraint source' },

@@ -6,6 +6,7 @@ import { has_label_name, has_parked_label, IN_PROGRESS_LABEL } from '#scripts/is
 import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_observation_gate } from '#scripts/issue/issue-observation-gate'
 import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
+import { issue_release_gate } from '#scripts/issue/issue-release-gate'
 import { issue_run_hold } from '#scripts/issue/issue-run-hold'
 import { issue_sample_gate } from '#scripts/issue/issue-sample-gate'
 import { lane_capacity, type LaneAnswer } from '#scripts/lane/lane-capacity'
@@ -327,12 +328,26 @@ function sample_wait_of(child: EpicChild): RowReason | undefined {
 	return { icon: WAIT_ICONS.not_before, value: `${String(wait.counted)}/${String(wait.needed)}` }
 }
 
+// `📅 9715`: the body's release gate (`issue_release_gate.DECLARATION`) is not met — no published release contains that pull
+// request, or that is unread; the tail says which.
+function release_wait_of(child: EpicChild): RowReason | undefined {
+	const wait = issue_release_gate.wait_of(child.body)
+
+	if (wait === undefined) return undefined
+
+	return {
+		icon: WAIT_ICONS.not_before,
+		issues: [String(wait.cited)],
+		tail: issue_release_gate.reason_of(wait),
+	}
+}
+
 // `📅 10-20 16:30`: the start time the body declares and the clock has not reached, in the board's
 // local time.
 function not_before_of(child: EpicChild, now_ms: number): RowReason | undefined {
 	const ms = issue_not_before.waiting_ms(child.body, now_ms)
 
-	if (ms === undefined) return sample_wait_of(child)
+	if (ms === undefined) return sample_wait_of(child) ?? release_wait_of(child)
 
 	return {
 		icon: WAIT_ICONS.not_before,
