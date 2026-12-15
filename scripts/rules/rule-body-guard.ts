@@ -122,7 +122,8 @@ function writes_rule_prose(
 const RULE_BODY_REASON =
 	'⛔ rule written into prose: this edit adds rule text to CLAUDE.md, a `prompts/**` doc or a skill ' +
 	'body. Answer question 0 (`pnpm josh oracle:list`) and the ordering question (`pnpm josh ' +
-	'run:step`) of `prompts/collaboration-workflow/residency.md`; refused until both commands are on ' +
+	'run:step`, ending in `unknown` is fine without an Issue) of ' +
+	'`prompts/collaboration-workflow/residency.md`; refused until both commands are on ' +
 	'the transcript, then reissue this as a trigger-plus-pointer line ' +
 	'(`prompts/collaboration-workflow/rule-delivery.md`).'
 
