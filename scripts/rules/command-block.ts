@@ -29,7 +29,9 @@ function is_command(span: string): boolean {
 function holds_command(line: string): boolean {
 	if (!STRUCTURE_LINE_PATTERN.test(line)) return false
 
-	return line.matchAll(CODE_SPAN_PATTERN).some((match) => is_command(match[1] ?? ''))
+	const matches: Array<RegExpExecArray> = [...line.matchAll(CODE_SPAN_PATTERN)]
+
+	return matches.some((match: RegExpExecArray) => is_command(match[1] ?? ''))
 }
 
 // Whether a table row or list item of the reply's own prose carries a command in an inline code span.
@@ -37,6 +39,6 @@ function has_inline_command(message: string): boolean {
 	return issue_citation.prose_lines(message).some((line) => holds_command(line))
 }
 
-const command_block = { REASON, has_inline_command, is_command }
+const command_block = { REASON, has_inline_command }
 
 export { command_block }
