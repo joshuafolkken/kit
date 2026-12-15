@@ -88,15 +88,31 @@ function holder_of(note: RunEvent): number | undefined {
 		.findLast((issue) => issue !== yielder)
 }
 
-function withdraw_reason(events: ReadonlyArray<RunEvent>, issue: string): string {
+// The holder's citation, or `undefined` where the newest yield names none. Stored in the withdrawal
+// event; its renderer supplies session citations.
+function holding_issue(events: ReadonlyArray<RunEvent>, issue: string): string | undefined {
 	const note = latest_yield(events, issue)
 	const holder = note === undefined ? undefined : holder_of(note)
-	// Stored in the withdrawal event; its renderer supplies session citations.
-	const holding_issue = issue_cite.plain_for('program', holder ?? '')
 
-	return holder === undefined
+	return holder === undefined ? undefined : issue_cite.plain_for('program', holder)
+}
+
+// The reason a person's `lane:withdraw` of a kept yielded lane records: a person's withdrawal takes the
+// issue out of the run (`backlog-triage-withdrawn.ts`), so it claims no re-queue (joshuafolkken/kit#9751).
+function person_reason(events: ReadonlyArray<RunEvent>, issue: string): string {
+	const holding = holding_issue(events, issue)
+
+	return holding === undefined
 		? YIELD_REASON
-		: `yielded to ${holding_issue}, which held one of its planned files; re-queues after ${holding_issue} merges`
+		: `yielded to ${holding}, which held one of its planned files`
+}
+
+function withdraw_reason(events: ReadonlyArray<RunEvent>, issue: string): string {
+	const holding = holding_issue(events, issue)
+
+	return holding === undefined
+		? YIELD_REASON
+		: `${person_reason(events, issue)}; re-queues after ${holding} merges`
 }
 
 const lane_yield = {
@@ -106,6 +122,7 @@ const lane_yield = {
 	is_yield,
 	is_yield_note,
 	is_yielded,
+	person_reason,
 	record_yield,
 	withdraw_reason,
 }

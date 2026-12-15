@@ -1,0 +1,7 @@
+{
+	"reason": "the kept yielded lane note now names the way back (person reason without a re-queue claim, run:add --retry and run:park --clear advice), #9751",
+	"date": "2026-12-15",
+	"growth": {
+		"scripts.code_lines": 16
+	}
+}
