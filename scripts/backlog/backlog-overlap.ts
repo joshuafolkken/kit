@@ -302,8 +302,14 @@ interface Walk {
 	notes: Array<string>
 }
 
+// The claims a candidate is weighed against: never its own, which a kept yielded issue — parked holder
+// and candidate at once — would otherwise wait on forever (joshuafolkken/kit#9766).
+function others_claims(claims: ReadonlyMap<string, number>, child: EpicChild): Map<string, number> {
+	return new Map([...claims].filter(([, holder]) => holder !== child.number))
+}
+
 function visit(walk: Walk, child: EpicChild, paths: ReadonlySet<string>): void {
-	const clash = clash_of(walk.claims, paths)
+	const clash = clash_of(others_claims(walk.claims, child), paths)
 
 	if (clash === undefined) {
 		walk.offered.push(child)
