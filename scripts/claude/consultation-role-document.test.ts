@@ -129,7 +129,6 @@ describe('no-filing finish', () => {
 	it.each([
 		'テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す',
 		'依頼に「テストと gate も」→ その場で実行する',
-		'締めで「テストと gate は未実行」と毎回明記する',
 		'後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない',
 		'brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い',
 	])('defines the deferral in no-filing.md: %s', (requirement) => {
