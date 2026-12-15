@@ -88,6 +88,13 @@ describe('backlog_overlap.separate — a candidate that is itself a parked holde
 		expect(selection.notice).toBeUndefined()
 	})
 
+	it('still withholds it behind another parked issue declaring its paths', () => {
+		const selection = separate([PARKED, OVERLAPPING])
+
+		expect(numbers(selection.withheld)).toStrictEqual([OVERLAPPING])
+		expect(selection.notice).toContain(`which ${session_cite.issue(PARKED)} declares — parked`)
+	})
+
 	it('still withholds it behind another issue running on its paths', () => {
 		const selection = separate([OVERLAPPING], busy(RUNNING))
 
