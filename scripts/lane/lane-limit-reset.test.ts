@@ -32,7 +32,7 @@ function carry_target(): string {
 function ports(): LimitPorts {
 	return {
 		read_limit: async () => await lane_capacity.lane_limit(),
-		read_override: lane_limit_override.read_override,
+		read_source: lane_limit_override.read_carried_source,
 		write_override: lane_limit_override.write_override,
 		emit_raise: vi.fn(async () => undefined),
 		record_limit: async () => {
@@ -81,7 +81,7 @@ describe('lane:limit --reset after the .env moved', () => {
 			.map((entry) => entry.kind === 'limit' && entry.limit)
 
 		expect(limits).toStrictEqual([LAUNCH_LIMIT, OVERRIDE_LIMIT, LAUNCH_LIMIT])
-		expect(status).toBe('lane limit 3 (JOSH_LANE_LIMIT) · in use 1 · free 2')
+		expect(status).toBe('lane limit 3 (run start limit) · in use 1 · free 2')
 	})
 
 	it('reads the edited .env once no run carries a start limit', async () => {

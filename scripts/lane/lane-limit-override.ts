@@ -13,6 +13,11 @@ import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 
 const STREAM_START = 0
 
+interface CarriedLimit {
+	limit: number
+	source: 'override' | 'launch'
+}
+
 async function carry_target(): Promise<string | undefined> {
 	const repository = await run_carry.repository_directory()
 
@@ -31,28 +36,34 @@ async function current_carry(): Promise<RunCarry | undefined> {
 	return target === undefined ? undefined : live_carry(target)
 }
 
-// The override, or `undefined` where no live run set one — the run's start limit, else the
-// environment's, then stands.
-async function read_override(): Promise<number | undefined> {
-	const carry = await current_carry()
-
-	return carry?.lane_limit
-}
-
 // A record a crashed run left must not pin its start limit over an edited `.env`: the start limit
 // counts while its owner lives, or while a cut hands the record to a successor.
 function is_run_live(carry: RunCarry): boolean {
 	return carry.is_handed_off === true || run_carry.is_owner_live(carry)
 }
 
-// The limit a live run holds: its override, else the limit it started with — so a `--reset` returns
-// to the run's own `JOSH_LANE_LIMIT`, not the one a shell's `.env` reads now (joshuafolkken/kit#6166).
-async function read_carried(): Promise<number | undefined> {
+function live_launch(carry: RunCarry): CarriedLimit | undefined {
+	if (carry.launch_limit === undefined || !is_run_live(carry)) return undefined
+
+	return { limit: carry.launch_limit, source: 'launch' }
+}
+
+// The limit a live run holds and where it came from: its override, else the limit it started with —
+// so a `--reset` returns to the run's own `JOSH_LANE_LIMIT`, not the one a shell's `.env` reads now
+// (joshuafolkken/kit#6166). `undefined` where neither stands, so the environment's limit does.
+async function read_carried_source(): Promise<CarriedLimit | undefined> {
 	const carry = await current_carry()
 
-	if (carry?.lane_limit !== undefined) return carry.lane_limit
+	if (carry === undefined) return undefined
+	if (carry.lane_limit !== undefined) return { limit: carry.lane_limit, source: 'override' }
 
-	return carry !== undefined && is_run_live(carry) ? carry.launch_limit : undefined
+	return live_launch(carry)
+}
+
+async function read_carried(): Promise<number | undefined> {
+	const carried = await read_carried_source()
+
+	return carried?.limit
 }
 
 // Answers whether a live run took the fields: with no run there is no record to write to, and the
@@ -106,10 +117,11 @@ async function watch_raise(): Promise<() => boolean> {
 const lane_limit_override = {
 	emit_raise,
 	read_carried,
-	read_override,
+	read_carried_source,
 	watch_raise,
 	write_launch,
 	write_override,
 }
 
+export type { CarriedLimit }
 export { lane_limit_override }
