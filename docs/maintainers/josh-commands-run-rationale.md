@@ -40,6 +40,12 @@ leaving the run tree as the only scope. `--split-at <ISO time>` is not a scope: 
 tree at one instant, for the before/after reading a change to the run is judged by
 (joshuafolkken/kit#4000).
 
+`--session <id>` came back with a reader: judging where a no-filing finish spends its wall clock.
+A no-filing session and its producers run beside other sessions, so the run tree its start falls in
+holds every session of the day; `--session` reads that one session and its delegated units as the
+same tree report instead, adding no second report. It is not the retired single-session scope: it
+carries the subagents, and the default stays the run tree.
+
 ## `josh edit:files` is a command rather than advice
 
 joshuafolkken/kit#2202 folded the pre-edit _reads_ (`josh read:files`) and left the edits to native
@@ -327,7 +333,9 @@ Answer whether the next turn exceeds a threshold from active-provider usage. `--
 
 ## `josh time` in detail
 
-**Output:** the run-tree report `josh time --run` builds — a header (session count, active wall clock, total dollars, run and merge counts, and counts of transcripts outside this run and unreadable ones), a by-role breakdown (cost and wall clock with their shares, session and request counts, preamble tokens), and a per-session list. When the run this checkout carries is unfinished, a run-state block (read from `run:carry` / `run:wake`) leads the report so a cut, handed-off or stalled run is surfaced at the front rather than buried. An unmeasured figure prints `not measured` rather than a zero.
+**Output:** the run-tree report `josh time --run` builds — a header (session count, active wall clock, total dollars, run and merge counts, and counts of transcripts outside this run and unreadable ones), a by-role breakdown (cost and wall clock with their shares, session and request counts, preamble tokens), and a per-session list. When the run this checkout carries is unfinished, a run-state block (read from `run:carry` / `run:wake`) leads the report so a cut, handed-off or stalled run is surfaced at the front rather than buried. An unmeasured figure prints `not measured` rather than a zero. A closing `By role and wait` block splits each role's own wall clock into model, tool and human time by the `time-spans.ts` partition (a span is named by the event that closes it), with a delegated unit labelled by the agent type in its `meta.json` (`subagent:producer`); roles overlap, so the rows are not added together. A user line that is not a tool result counts as human time, so a background task's notification and a message the main line sends a subagent land there too.
+
+`--session <id>` reports one session and every unit it delegated, at any depth, instead of the run tree — a no-filing session and its producers: `pnpm josh time --session <id>`. It leads with `session tree: <id>` in place of the run-state block and prints `runs in store: not measured`.
 
 `--split-at <ISO time>` adds a before → after block: each session goes to the side its first request falls on, and every role prints its wall-clock share, cost share and requests per session on both sides — `pnpm josh time --split-at 2026-10-16T21:33:19Z` reads a merge's effect on the run that spans it. An unparseable time is a usage error (exit 1).
 

@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { time_cli } from './time-cli'
 import { time_cli_fixture } from './time-cli-fixture'
 
-// The only scope is the run tree (joshuafolkken/kit#2017): the additional report scopes and the
-// `--instructions` / `--top` modifiers they carried were retired, so the suite covers parsing, the
-// run-tree default, the retired flags reaching a refusal, and `--path`.
+// The run tree is the default scope and `--session <id>` the one other (joshuafolkken/kit#2017 retired
+// the rest), so the suite covers parsing, the run-tree default, the session tree, the retired flags
+// reaching a refusal, and `--path`.
 const { CWD, at, output, errors } = time_cli_fixture
 
 time_cli_fixture.capture_console()
@@ -57,7 +57,8 @@ describe('josh time registration', () => {
 
 const SPLIT_FLAG = '--split-at'
 const MERGED_AT = '2026-10-16T21:33:19Z'
-const RETIRED_FLAGS = ['--issue', '--session', '--epic', '--last', '--period', '--top'] as const
+const RETIRED_FLAGS = ['--issue', '--epic', '--last', '--period', '--top'] as const
+const SESSION_FLAG = '--session'
 
 describe('time_cli.parse_options', () => {
 	it('defaults to the run tree and the text report', () => {
@@ -65,7 +66,17 @@ describe('time_cli.parse_options', () => {
 			is_json: false,
 			path: undefined,
 			split_at_ms: undefined,
+			session_id: undefined,
 		})
+	})
+
+	it('reads --session as the session whose tree to report', () => {
+		expect(time_cli.parse_options([SESSION_FLAG, SESSION])?.session_id).toBe(SESSION)
+	})
+
+	// The two trees are alternatives, so naming both is a mistake rather than a choice.
+	it('refuses --run beside --session', () => {
+		expect(time_cli.parse_options(['--run', SESSION_FLAG, SESSION])).toBeUndefined()
 	})
 
 	it('reads --run and --json as the run-tree scope', () => {
@@ -137,6 +148,31 @@ describe('time_cli.run — the run tree', () => {
 	it('fails on a retired scope flag', async () => {
 		expect(await time_cli.run(['--epic', '1272'], CWD)).toBe(1)
 		expect(errors()).toContain(time_cli.USAGE)
+	})
+})
+
+describe('time_cli.run — the session tree', () => {
+	it('reports the named session led by its id, with the wait block', async () => {
+		write_session_under(CWD)
+
+		expect(await time_cli.run([SESSION_FLAG, SESSION], CWD)).toBe(0)
+		expect(output()).toContain(`session tree: ${SESSION}`)
+		expect(output()).toContain('runs in store: not measured')
+		expect(output()).toContain('By role and wait')
+	})
+
+	it('fails in words when the session has no transcript', async () => {
+		write_session_under(CWD)
+
+		expect(await time_cli.run([SESSION_FLAG, 'no-such-session'], CWD)).toBe(1)
+		expect(errors()).toContain('no transcript of session no-such-session')
+	})
+
+	it('carries the wait rows in --json', async () => {
+		write_session_under(CWD)
+
+		expect(await time_cli.run([SESSION_FLAG, SESSION, '--json'], CWD)).toBe(0)
+		expect(output()).toContain('"role_waits"')
 	})
 })
 

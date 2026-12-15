@@ -30,8 +30,9 @@ interface RunTree {
 	// The selected run's transcript files, one per node, for a reader that needs more of a session than
 	// its priced records — the retrospective's guard tally.
 	files: ReadonlyArray<SessionFile>
-	// How many runs the store held, so a reader knows the selected one was chosen from several.
-	run_count: number
+	// How many runs the store held, so a reader knows the selected one was chosen from several;
+	// `undefined` for a session tree, which is picked by id rather than chosen from the clustered runs.
+	run_count: number | undefined
 	// Transcripts in the store that the selected run did not claim — reported as a count, never folded
 	// into the run's own figures.
 	unattributed_count: number
@@ -194,9 +195,9 @@ function select(clusters: ReadonlyArray<Cluster>, run_id: string | undefined): C
 
 function to_tree(
 	files: ReadonlyArray<SessionFile>,
-	chosen: Cluster,
+	chosen: Pick<Cluster, 'files'>,
 	context: NodeContext,
-	run_count: number,
+	run_count: number | undefined,
 ): RunTree {
 	const nodes = cost_run_nodes.build_nodes(chosen.files, context)
 
@@ -263,6 +264,26 @@ function to_context(
 	}
 }
 
+// The transcripts one session wrote: its own file and every unit delegated under it, at any depth.
+function session_files(files: ReadonlyArray<SessionFile>, session_id: string): Array<SessionFile> {
+	return files.filter((file) => cost_transcript.owning_session_id(file) === session_id)
+}
+
+// One session and its delegated units as a tree, without clustering the store: a no-filing session
+// and its producers run beside other sessions, so the run its start falls in holds far more than it.
+// Only the chosen files are read. `undefined` means the store holds no such session.
+function load_session(cwd: string, session_id: string): RunTree | undefined {
+	const directories = cost_transcript.transcript_directories(cwd)
+	const files = cost_transcript.list_sessions_across(directories)
+	const chosen = session_files(files, session_id)
+
+	if (chosen.length === FIRST) return undefined
+
+	const context = to_context(chosen, cwd, path.dirname(directories[FIRST] ?? ''))
+
+	return to_tree(files, { files: chosen }, context, undefined)
+}
+
 // The run tree read from the filesystem the command ran in. Reports on the last run when `run_id` is
 // omitted. `undefined` means no transcript was found at all, which the caller reports in words.
 function load(cwd: string, run_id: string | undefined): RunTree | undefined {
@@ -280,6 +301,8 @@ const cost_run_tree = {
 	build_tree,
 	lane_issue_of,
 	load,
+	load_session,
+	session_files,
 }
 
 export type { RunTree }

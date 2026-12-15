@@ -26,7 +26,8 @@ const { format_minutes, format_share, format_tokens, format_usd } = figure_forma
 interface RunCostReport {
 	scope: string
 	session_count: number
-	run_count: number
+	// Runs in the store, or `undefined` for a session tree, which is not chosen from the clustered runs.
+	run_count: number | undefined
 	// Merges the run produced, or `undefined` when it could not be read — transcripts carry no record
 	// of a merge, so this is `not measured` unless a caller supplies it.
 	merged: number | undefined
@@ -54,7 +55,7 @@ interface ReportView {
 const DEFAULT_VIEW: ReportView = { lead: [], split_at_ms: undefined }
 
 function build(
-	run_count: number,
+	run_count: number | undefined,
 	unattributed_count: number,
 	nodes: ReadonlyArray<RunNode>,
 	split_at_ms?: number,
@@ -85,7 +86,7 @@ function count_or_missing(count: number | undefined): string {
 function header_lines(report: RunCostReport): Array<string> {
 	return [
 		`run tree — ${String(report.session_count)} session(s), ${format_minutes(report.total_elapsed_ms)} active, ${format_usd(report.total_usd)}`,
-		`runs in store: ${String(report.run_count)} · merges: ${count_or_missing(report.merged)} · transcripts outside this run: ${String(report.unattributed_count)} · unreadable: ${String(report.unreadable_count)}`,
+		`runs in store: ${count_or_missing(report.run_count)} · merges: ${count_or_missing(report.merged)} · transcripts outside this run: ${String(report.unattributed_count)} · unreadable: ${String(report.unreadable_count)}`,
 	]
 }
 
@@ -181,7 +182,7 @@ function run(
 	return OK_EXIT_CODE
 }
 
-const cost_run_report = { NOT_MEASURED, build, format_report, run }
+const cost_run_report = { NOT_MEASURED, build, format_report, report_empty, run }
 
 export type { ReportView, RunCostReport }
 export { cost_run_report }
