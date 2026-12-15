@@ -105,7 +105,8 @@ The reader supplies semantic evidence; the command cannot infer a person's answe
   `run:stalled` and the previous attempt; unresolved failures stay parked and excluded from this pass.
 - **A person's judgement** — apply `needs-decision` (`backlogrun-park.md` → "Only a person's judgement
   carries `needs-decision`").
-- **Order and isolate** — a native `blocked-by` where one must land first (`--blocked-by <M>`);
+- **Order and isolate** — a native `blocked-by` where one must land first (`--blocked-by <M>`; a date,
+  merges or a release → `backlogrun-park.md` → "A wait is declared");
   the label from `pnpm josh backlog:triage --decide` (`backlogrun-lanes.md` → "A solo run"),
   in one call with the reason (`--clear` folds in the answered park): `pnpm josh backlog:triage`
   (`docs/josh-commands-backlog.md` → "`josh backlog:triage`").

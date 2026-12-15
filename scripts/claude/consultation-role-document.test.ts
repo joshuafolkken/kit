@@ -214,6 +214,10 @@ describe('no-filing finish before the hand-off', () => {
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',
+		// 2026-12-15: a decision left open past the finish go added work and a second finish.
+		'同じ `wip/<name>` に作業を足しうる未決の判断を残らず洗い出し、仕上げの了承と一緒に聞く（仕上げは 1 回）',
+		// 2026-12-15: a root cause found in a declared session was proposed as a separate filing.
+		'宣言中に相談で根本原因が見つかった → 別の起票でなく、このセッションの作業として提案する',
 	])('defines the finish in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})

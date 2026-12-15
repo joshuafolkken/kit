@@ -12,12 +12,14 @@ const BODY_ID = 'body'
 // `order` is the place among the sources handed over, in written order — an untrusted text leaves no
 // gap, so the body is told by its `id`, never by `order === 0`. A comment's `author` and `created_at`
 // carry `issue-read.ts`'s placeholders when GitHub gave none; only the body has neither.
+// `is_automated` is `issue-read.ts`'s verdict that a run or a bot wrote the comment; never the body.
 interface IssueSource {
 	id: string
 	order: number
 	author: string | undefined
 	created_at: string | undefined
 	text: string
+	is_automated: boolean
 }
 
 type SourcesFailureKind = 'missing' | 'unreadable' | 'comments-unreadable' | 'trust-unknown'
@@ -31,6 +33,7 @@ interface Candidate {
 	author: string | undefined
 	created_at: string | undefined
 	text: string
+	is_automated: boolean
 	is_trusted: boolean | undefined
 }
 
@@ -41,6 +44,7 @@ function comment_candidate(comment: IssueComment, index: number): Candidate {
 		author: comment.author,
 		created_at: comment.created_at,
 		text: comment.body,
+		is_automated: comment.is_automated === true,
 		is_trusted: comment.is_trusted,
 	}
 }
@@ -55,6 +59,7 @@ function candidates_of(
 		author: undefined,
 		created_at: undefined,
 		text: body,
+		is_automated: false,
 		is_trusted: is_body_trusted,
 	}
 
@@ -62,9 +67,9 @@ function candidates_of(
 }
 
 function to_source(candidate: Candidate, order: number): IssueSource {
-	const { id, author, created_at, text } = candidate
+	const { id, author, created_at, text, is_automated } = candidate
 
-	return { id, order, author, created_at, text }
+	return { id, order, author, created_at, text, is_automated }
 }
 
 function to_sources(content: IssueContent): SourcesRead {
