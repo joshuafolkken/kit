@@ -1,0 +1,128 @@
+import { metrics_totals } from '#scripts/gate/metrics-totals'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
+
+const NAME = 'finish-speed'
+const CHECKPOINT = 'git:checkpoint'
+const GATE = 'gate'
+const BRIEF = 'review:brief'
+const FIRST_HALF = ['metrics-totals', 'check:related', CHECKPOINT]
+const SECOND_HALF = ['lane:limit', GATE, 'review:selfcheck', BRIEF]
+const COMMAND = `pnpm josh wip:finish ${NAME}`
+const GROWN_OUTPUT = 'josh metrics: 1 total(s) grew'
+
+function mode_of(overrides: Partial<FinishMode> = {}): FinishMode {
+	return { name: NAME, is_after_go: false, is_second_round: false, ...overrides }
+}
+
+function names(mode: FinishMode, is_unconfirmed = false): ReadonlyArray<string> {
+	return wip_finish_stages.stages_of(mode, is_unconfirmed, vi.fn()).map((stage) => stage.name)
+}
+
+function stage_of(
+	mode: FinishMode,
+	name: string,
+): ReturnType<typeof wip_finish_stages.stages_of>[number] {
+	const stage = wip_finish_stages.stages_of(mode, true, vi.fn()).find((each) => each.name === name)
+
+	if (stage === undefined) throw new Error(`no stage ${name}`)
+
+	return stage
+}
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
+
+// The owner's go splits the finish: the first half ends at the report, `--after-go` runs the rest,
+// and `--no-confirm` runs both where no confirmation is needed.
+describe('wip_finish_stages.stages_of', () => {
+	it('runs the totals, the related checks and the checkpoint before the go', () => {
+		expect(names(mode_of())).toStrictEqual(FIRST_HALF)
+	})
+
+	it('runs lane:limit, the gate, the selfcheck and the brief after the go', () => {
+		expect(names(mode_of({ is_after_go: true }))).toStrictEqual(SECOND_HALF)
+	})
+
+	it('runs both halves in one list where no confirmation is needed', () => {
+		expect(names(mode_of(), true)).toStrictEqual([...FIRST_HALF, ...SECOND_HALF])
+	})
+
+	it('carries no install: the producer installs before the command can run', () => {
+		const argv = wip_finish_stages.stages_of(mode_of(), true, vi.fn()).flatMap((each) => each.argv)
+
+		expect(argv).not.toContain('install')
+	})
+
+	it('gates the whole tree and checkpoints the named branch', () => {
+		expect(stage_of(mode_of(), GATE).argv).toStrictEqual([GATE, '--whole-tree'])
+		expect(stage_of(mode_of(), CHECKPOINT).argv.slice(0, 2)).toStrictEqual([CHECKPOINT, NAME])
+	})
+
+	it('passes round 2 to the brief alone', () => {
+		const mode = mode_of({ is_second_round: true })
+
+		expect(stage_of(mode, BRIEF).argv).toStrictEqual([BRIEF, '--round', '2'])
+		expect(stage_of(mode_of(), BRIEF).argv).toStrictEqual([BRIEF])
+	})
+})
+
+describe('wip_finish_stages — the next actions', () => {
+	it('reruns the half it stopped in, with its round', () => {
+		const mode = mode_of({ is_after_go: true, is_second_round: true })
+
+		expect(stage_of(mode, BRIEF).next(NAME)).toContain(`${COMMAND} --after-go --round 2`)
+	})
+
+	it('sends a red gate back to the first half, whose checks the fix stales', () => {
+		expect(stage_of(mode_of({ is_after_go: true }), GATE).next(NAME)).toContain(
+			`then rerun \`${COMMAND}\``,
+		)
+	})
+
+	it('names the report and the go after the first half', () => {
+		expect(wip_finish_stages.done_next(mode_of(), false)).toBe(
+			`report the build and wait for the owner's go, then run \`${COMMAND} --after-go\``,
+		)
+	})
+
+	it('names the review and the verdict of its round after the second half', () => {
+		const next = wip_finish_stages.done_next(
+			mode_of({ is_after_go: true, is_second_round: true }),
+			false,
+		)
+
+		expect(next).toContain('pnpm josh review:attest')
+		expect(next).toContain(`pnpm josh wip:verdict --record ${NAME} --rounds 2`)
+	})
+})
+
+// The totals check is `run:review`'s own judgment: a growth stops with its output and the accept step.
+describe('wip_finish_stages — the metrics stage', () => {
+	it('stops with the totals output and names metrics --accept', async () => {
+		vi.spyOn(metrics_totals, 'totals_check').mockResolvedValue({
+			output: GROWN_OUTPUT,
+			exit_code: 1,
+			elapsed_ms: 0,
+		})
+		const print = vi.fn()
+		const [stage] = wip_finish_stages.stages_of(mode_of(), false, print)
+		const stop = await stage?.hold?.(NAME)
+
+		expect(print).toHaveBeenCalledWith(GROWN_OUTPUT)
+		expect(stop?.notice).toBe('a metrics total grew past its approval')
+		expect(stop?.next(NAME)).toContain('pnpm josh metrics --accept --reason "<why>"')
+	})
+
+	it('goes on when no total grew', async () => {
+		vi.spyOn(metrics_totals, 'totals_check').mockResolvedValue({
+			output: '',
+			exit_code: 0,
+			elapsed_ms: 0,
+		})
+		const [stage] = wip_finish_stages.stages_of(mode_of(), false, vi.fn())
+
+		await expect(stage?.hold?.(NAME)).resolves.toBeUndefined()
+	})
+})

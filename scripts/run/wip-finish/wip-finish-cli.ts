@@ -17,7 +17,7 @@ const COMMAND = 'wip:finish'
 const FIRST_ROUND = '1'
 const SECOND_ROUND = '2'
 const ROUNDS: ReadonlySet<string> = new Set([FIRST_ROUND, SECOND_ROUND])
-const WIP_PREFIX = 'wip/'
+const WIP_PREFIX = /^wip\//u
 const FAILURE_EXIT_CODE = 1
 
 interface FinishRequest {
