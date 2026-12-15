@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { figure_source_lint } from './figure-source-lint'
 
-// joshuafolkken/kit#7021: a figure under the background or expected-effect heading names its source.
+// joshuafolkken/kit#7021: a figure under the background, expected-result or expected-effect heading
+// names its source.
 
 const BACKGROUND = '## 背景\n\n'
+const EXPECTED = '## 期待結果\n\n'
 const EFFECT = '## 期待効果\n\n'
+const NO_WARNING = 'does not warn about %s'
 
 describe('figure_source_lint.warnings', () => {
 	it('warns about a background figure with no command and no prediction', () => {
@@ -34,6 +37,34 @@ describe('figure_source_lint.warnings', () => {
 	})
 })
 
+// joshuafolkken/kit#9708: its saving estimate sat under the expected result and in the priority basis.
+describe('figure_source_lint.warnings — joshuafolkken/kit#9708', () => {
+	it('warns about an expected-result figure with no source', () => {
+		const found = figure_source_lint.warnings(`${EXPECTED}2. 本番更新と並行させる（約 12s）\n`)
+
+		expect(found).toStrictEqual([expect.stringContaining('約 12s')])
+	})
+
+	it('warns about a figure in the priority basis', () => {
+		const found = figure_source_lint.warnings(
+			`${BACKGROUND}- 優先度: 高（リリース 1 回あたり約 2 分半を毎回短縮でき、リリース頻度が高い）\n`,
+		)
+
+		expect(found).toStrictEqual([expect.stringContaining('約 2 分半')])
+	})
+
+	it.each([
+		['an urgent condition number', `${BACKGROUND}- 優先度: 緊急（条件 2）\n`],
+		['a basis with no figure', `${BACKGROUND}- 優先度: 高（D）\n`],
+		[
+			'a sourced expected result',
+			`${EXPECTED}約 2 分短くなる（\`pnpm josh lane:stats --period 3\`）\n`,
+		],
+	])(NO_WARNING, (_case, body) => {
+		expect(figure_source_lint.warnings(body)).toStrictEqual([])
+	})
+})
+
 describe('figure_source_lint.warnings — sourced or not a figure', () => {
 	it.each([
 		[
@@ -55,7 +86,7 @@ describe('figure_source_lint.warnings — sourced or not a figure', () => {
 		['a figure under another heading', `## 現象\n\n約 35 分\n`],
 		['an ordered-list marker', `${BACKGROUND}1. 予算を守る\n`],
 		['an adopt-branch declaration', `${BACKGROUND}- 取り込むブランチ: wip/demo @ 0ef07e8ba\n`],
-	])('does not warn about %s', (_case, body) => {
+	])(NO_WARNING, (_case, body) => {
 		expect(figure_source_lint.warnings(body)).toStrictEqual([])
 	})
 })

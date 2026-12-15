@@ -72,6 +72,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 - 1 回あたりの得: <gain per hit>
 - 外れたときの損: <loss per miss>
 - 出典: <`pnpm josh lane:stats` → value>
+- 内訳と原因: <the measuring command in backticks → the largest cost and its cause>
 
 ## Origin
 
