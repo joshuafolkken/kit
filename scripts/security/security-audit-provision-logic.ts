@@ -112,14 +112,14 @@ function format_already_present(location: string): string {
 }
 
 function format_unsupported_platform(platform: string, architecture: string): string {
-	return `No pinned osv-scanner build for ${platform}/${architecture}; install it manually to run the pre-push audit.`
+	return `No pinned osv-scanner build for ${platform}/${architecture}; install it manually to run \`josh audit\`.`
 }
 
 // The `--force` hint is on this message rather than only on the backoff one because the failure this
 // most often reports is the session bound running out on a slow link, and the command that finishes
 // that download is the one thing the reader needs.
 function format_download_failure(url: string, reason: string): string {
-	return `Could not fetch osv-scanner from ${url}: ${reason}. Run \`pnpm josh audit:provision --force\` to retry with a longer timeout; until then the pre-push audit will report the missing binary.`
+	return `Could not fetch osv-scanner from ${url}: ${reason}. Run \`pnpm josh audit:provision --force\` to retry with a longer timeout; until then \`josh audit\` will report the missing binary.`
 }
 
 // The mismatch is reported with both digests because the two things it can mean — a re-cut release
@@ -141,7 +141,7 @@ function format_recent_failure(): string {
 // terms — a read-only mount, a full disk, a directory the running user may not create — and pointing
 // the reader at the network for a disk problem sends them to the wrong place entirely.
 function format_provision_error(reason: string): string {
-	return `Could not provision osv-scanner: ${reason}. The pre-push audit will report the missing binary.`
+	return `Could not provision osv-scanner: ${reason}. \`josh audit\` will report the missing binary.`
 }
 
 // `osv-scanner --version` prints `osv-scanner version: X.Y.Z` on its first line; the rest of the

@@ -1159,7 +1159,7 @@ pnpm josh audit:provision --force   # ignore backoff, allow a longer download
 
 Wired to the `SessionStart` hook of the distributed `.claude/settings.json`.
 
-**Output / exit codes:** the version is pinned and its SHA256 verified before install. Any failure (network, non-OK response, checksum mismatch, no published build) is reported and exits `0`; the missing scanner surfaces at the pre-push audit.
+**Output / exit codes:** the version is pinned and its SHA256 verified before install. Any failure (network, non-OK response, checksum mismatch, no published build) is reported and exits `0`; the missing scanner surfaces when `josh audit` runs (inside `josh latest`).
 
 ### `josh lockfile:policy`
 
