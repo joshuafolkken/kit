@@ -25,7 +25,7 @@ const GH_CONSTANT = 'FIXTURE_GH_BINARY'
 const GIT_CONSTANT = 'FIXTURE_GIT_BINARY'
 // A real distributed module that declares the `gh` binary name, for the `#scripts/*` spelling the
 // guard's main target — `scripts/` itself — reaches it by.
-const SCRIPTS_SUBPATH_MODULE = '#scripts/rules/direct-pr-create'
+const SCRIPTS_SUBPATH_MODULE = '#scripts/rules/gh-argv'
 const SCRIPTS_GH_CONSTANT = 'GH_COMMAND'
 const SCRIPTS_DIRECTORY = 'scripts'
 const EPIC_MODULE_FILE = 'scripts/epic/epic.ts'

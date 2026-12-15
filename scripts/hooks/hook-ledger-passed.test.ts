@@ -1,5 +1,10 @@
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { lane_transcript_calls, type ToolCall } from '#scripts/lane/lane-transcript-calls'
+import { implementation_cut } from '#scripts/rules/implementation-cut'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
+import { hook_ledger } from './hook-ledger'
 import { hook_ledger_passed } from './hook-ledger-passed'
 import type { LedgerLine } from './hook-ledger-read'
 
@@ -13,6 +18,7 @@ const LAST_AT = '2026-12-08T10:02:00.000Z'
 const PROMPT = 'Read how the ledger counts'
 const AGENT_INPUT = { prompt: PROMPT, subagent_type: 'investigator' }
 const EDIT_INPUT = { file_path: 'a.ts', old_string: 'a', new_string: 'b' }
+const make_directory = temporary_directory('suite')
 
 interface Step {
 	tool: string
@@ -81,5 +87,23 @@ describe('hook_ledger_passed.went_through', () => {
 		const steps = [passed('Edit', EDIT_INPUT)]
 
 		expect(hook_ledger_passed.went_through(refusal('Edit', 'a.ts'), calls_of(steps))).toBe(false)
+	})
+})
+
+// The implementation-phase cut passes its reissued edit by design, so that pass is no wrong refusal.
+describe('hook_ledger_passed.read_passed — a refusal reissued by design', () => {
+	it('counts another rule’s reissue but not the implementation-phase cut’s', async () => {
+		const session = path.join(make_directory('hook-ledger-passed-test-'), 'session.jsonl')
+		const steps = [refused('Edit', EDIT_INPUT), passed('Edit', EDIT_INPUT)]
+		const raw = steps.flatMap((step, index) => transcript_lines(step, index)).join('\n')
+		const other = { ...refusal('Edit', 'a.ts'), session }
+		const cut = {
+			...other,
+			rule: hook_ledger.rule_of(implementation_cut.IMPLEMENTATION_CUT_REASON),
+		}
+
+		writeFileSync(session, `${raw}\n`)
+
+		expect([...(await hook_ledger_passed.read_passed([other, cut]))]).toStrictEqual([other])
 	})
 })

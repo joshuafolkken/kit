@@ -114,7 +114,7 @@ describe('security_audit_provision_logic messages', () => {
 
 		expect(message).toContain(SAMPLE_URL)
 		expect(message).toContain('timed out')
-		expect(message).toContain('pre-push audit')
+		expect(message).toContain('`josh audit` will report the missing binary')
 	})
 
 	it('carries both digests and states that nothing was installed', () => {

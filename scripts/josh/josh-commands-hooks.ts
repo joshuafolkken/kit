@@ -39,13 +39,6 @@ const HOOKS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
-	'pre-push-unit': {
-		script: 'scripts/hooks/pre-push-unit.ts',
-		description: 'Git hook: run unit tests, reusing a green gate recorded on the pushed tree',
-		category: 'Git hooks',
-		reference: ['', 'automation', ['processes']],
-		usage: { examples: [{ arguments: '' }] },
-	},
 	'reserved-run': {
 		script: 'scripts/hooks/reserved-run.ts',
 		description: 'Git hook: run a command while holding a place in the machine-wide core budget',

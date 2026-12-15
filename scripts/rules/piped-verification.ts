@@ -29,8 +29,8 @@ import { shell_segments } from './shell-segments'
 // one. A trigger wide enough to reach those would refuse on the commonest shape in the transcript,
 // and the enumeration's own rule is that a hook firing on the wrong turn is worse than no hook.
 //
-// **Two more kinds are out, and for reasons rather than by omission.** `pre-commit-type-check` and
-// `pre-push-unit` are run by lefthook rather than typed by anyone, so no call of theirs is ever
+// **Two more kinds are out, and for reasons rather than by omission.** `pre-commit-type-check` is
+// run by lefthook rather than typed by anyone, so no call of its is ever
 // composed here; and `e2e:retry-check` *reports* whether the preview server crashed rather than
 // passing or failing on it, which puts it with the answers above.
 //

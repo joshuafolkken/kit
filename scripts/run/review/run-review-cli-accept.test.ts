@@ -15,6 +15,9 @@ import { run_review_steps } from './run-review-steps'
 // joshuafolkken/kit#4920: the reason given after the join stopped, on the tree it stopped on and its
 // green gate, judges the finished answer, and neither the check nor the pair runs again.
 
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/gate/metrics-totals', () => ({
 	metrics_totals: { totals_refusal: async () => undefined },
 }))

@@ -9,6 +9,9 @@ const read_stamp_text = vi.hoisted(() => vi.fn())
 const interaction_status = vi.hoisted(() => vi.fn())
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
 		read_stamp_text,

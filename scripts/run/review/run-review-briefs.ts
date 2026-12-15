@@ -20,9 +20,10 @@ const SUCCESS_EXIT_CODE = 0
 const { CODE, INTERACTION } = review_attest.REVIEW_SLOT
 
 // The briefs an open writes: the slots this branch's issue owes round 1, and whether this is the ship's
-// own `--code-only` open, which prints code's brief instead.
+// own `--code-only` open, which prints code's brief instead. Level `low` owes none (`review-level-here.ts`).
 interface BriefPlan {
 	is_code_only: boolean
+	is_low: boolean
 	slots: ReadonlyArray<ReviewSlot>
 }
 

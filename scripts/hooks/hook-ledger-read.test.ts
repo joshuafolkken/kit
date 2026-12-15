@@ -49,6 +49,15 @@ describe('hook_ledger_read.read_lines', () => {
 		expect(lines.map((read) => read.rule)).toStrictEqual(['in', 'today'])
 	})
 
+	it('skips a Stop row with no session and no call, which an older ledger wrote', async () => {
+		const empty = JSON.stringify({ ...entry(TODAY, 'held'), tool: 'Stop', command: '' })
+		const stop = JSON.stringify({ ...entry(TODAY, 'kept'), tool: 'Stop', session: 'a.jsonl' })
+		const directory = ledger({ '2026-11-09': [empty, stop] })
+		const lines = await hook_ledger_read.read_lines(directory, 1, NOW)
+
+		expect(lines.map((read) => read.rule)).toStrictEqual(['kept'])
+	})
+
 	it('reads a missing ledger as no lines', async () => {
 		const directory = path.join(make_directory(PREFIX), 'none')
 

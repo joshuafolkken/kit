@@ -130,9 +130,7 @@ async function commit_locally(title: string, is_dirty: boolean): Promise<JoshRes
 // (joshuafolkken/kit#5067): CI and SonarQube start from this push, and pushed after the gate they ran
 // behind it, leaving the followup minutes of waiting. Only the pull request's own branch moves; the
 // merge still needs the gate, the review attest and a green CI, and a red gate stops the ship before
-// the followup as before, the next push replacing the commit. Its pre-push hook runs the related tests,
-// as every push the gate record does not cover does (`pre-push-unit.ts`, joshuafolkken/kit#7977). A
-// branch with no open pull request pushes nothing here: CI runs on pull requests only. An unmoved
+// the followup as before, the next push replacing the commit. A branch with no open pull request pushes nothing here: CI runs on pull requests only. An unmoved
 // default branch pushes nothing either, so the commit stage stays the one push; a merged one makes it
 // two, and CI and the review bots run again on the second. A failed push stops nothing: the commit
 // stage pushes the gated tree. The scoped pair is green on the merged tree before it (`merged_pair`).

@@ -52,9 +52,6 @@ const TABLE_SEPARATOR_PATTERN = /^\s*\|[\s:|-]+$/u
 const TABLE_CELL = '|'
 // Emphasis and code markup around a label cell (`**D1**`, `` `D1` ``), dropped before it is compared.
 const LABEL_MARKUP_PATTERN = /[*_`]/gu
-// The exemption as the prompt-time lines that ask for the standing closing notes state it.
-const QUIET_NOTICE_EXEMPTION =
-	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for; with user decisions pending, their labels listed below, no table —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
@@ -64,12 +61,12 @@ const BURIED_NOTE =
 // joshuafolkken/kit#9004: the nothing-left close is false while work this session launched still runs.
 const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
-// joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out holds only
-// answers no pending report can change; the hook cannot tell those apart, so it asks once and the
-// loop-breaker passes the one-line rewrite. A refused reply is already on screen, so the remedy never
-// sends it again: a resend shows the person the same reply twice.
-const SETTLED = 'answers no pending report can change'
-const WAITING_OPENING = `⛔ reply wait: a delegated report is out, so this reply holds only ${SETTLED}`
+// joshuafolkken/kit#9638: a turn a notice opened while a subagent delegated since the person's last
+// prompt is still out holds its close lines alone — the summary waits until every report from that
+// prompt is back. The loop-breaker passes the rewrite. A refused reply is already on screen, so the
+// remedy never sends it again: a resend shows the person the same reply twice.
+const WAITING_OPENING =
+	"⛔ reply wait: a delegated report is out, so this reply waits until every report from the person's last prompt is back"
 // joshuafolkken/kit#9662: a numbered row the person must act on, left off the close, is missed.
 const OMITTED_OPENING =
 	'⛔ reply close: your close paragraph leaves out numbered rows of your reply that wait on the user'
@@ -242,10 +239,10 @@ function none_word(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NONE : EN_NONE
 }
 
-// `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
-// An answer a pending report could change waits for it, so a reply other than its two short close
-// lines, with the pending user decisions' labels listed under them, is sent back; the rewrite repeats
-// nothing already shown — the decision table goes on the reply to the user's next message.
+// `is_waiting` — the turn a notice opened while a subagent delegated since the person's last prompt has
+// not returned. A reply other than its two short close lines, with the pending user decisions' labels
+// listed under them, is sent back; the rewrite repeats nothing already shown — the decision table goes
+// on the reply to the user's next message.
 function waiting_reason(
 	message: string,
 	prompt: string | undefined,
@@ -377,7 +374,7 @@ const ROW: MeasuredRule = {
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
+			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a subagent delegated since the person’s last prompt has not returned. Blocks the stop',
 		quiet:
 			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decision labels listed under them and no table, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
@@ -389,7 +386,6 @@ const reply_close = {
 	JA_NEXT_LABEL,
 	OMITTED_OPENING,
 	PENDING_OPENING,
-	QUIET_NOTICE_EXEMPTION,
 	QUIET_NOTICE_LIMIT,
 	REASON_OPENING,
 	ROW,

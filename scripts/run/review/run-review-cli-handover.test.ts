@@ -20,6 +20,9 @@ const { branch, brief_run, grown, handed_over, launch_gate, launch_pinned, unpla
 	}))
 
 vi.mock('#scripts/git/git-command', () => ({ git_command: { branch } }))
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
 		read_stamp_text: () => undefined,

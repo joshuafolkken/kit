@@ -1,5 +1,5 @@
 import { bash_triggers } from './bash-triggers'
-import { direct_pr_create } from './direct-pr-create'
+import { gh_argv } from './gh-argv'
 import { git_argv } from './git-argv'
 import { shell_segments } from './shell-segments'
 
@@ -38,7 +38,7 @@ type ApiCall = NonNullable<ReturnType<typeof git_argv.program_of>>
 // The words that are neither a flag nor a flag's value, with `gh api`'s value-taking flags, so
 // `gh api -X POST graphql` reaches `graphql` as the endpoint.
 function positional_words(args: ReadonlyArray<string>): Array<string> {
-	return direct_pr_create.positional_words(args, direct_pr_create.API_VALUE_TAKING_FLAGS)
+	return gh_argv.positional_words(args, gh_argv.API_VALUE_TAKING_FLAGS)
 }
 
 function is_pr_merge_cli_call(args: ReadonlyArray<string>): boolean {

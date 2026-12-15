@@ -250,18 +250,6 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
 		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
 	})
-
-	it('places the pending decisions in the exemption the prompt-time lines quote', () => {
-		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
-			'with user decisions pending, their labels listed below, no table',
-		)
-	})
-
-	it('states the pending-work condition in the exemption the prompt-time lines quote', () => {
-		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
-			'never says nothing is left while a task still runs',
-		)
-	})
 })
 
 // joshuafolkken/kit#9004: the next-step line's none value is the claim too; the agent line's is not.
@@ -446,7 +434,7 @@ describe('reply_close.waiting_reason — the refused reply is already shown', ()
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(
-			'holds only answers no pending report can change. Your reply is already shown: send only the two close lines',
+			"from the person's last prompt is back. Your reply is already shown: send only the two close lines",
 		)
 		expect(reason).not.toMatch(/resend|unchanged/u)
 	})

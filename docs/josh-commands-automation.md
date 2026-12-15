@@ -1159,7 +1159,7 @@ pnpm josh audit:provision --force   # ignore backoff, allow a longer download
 
 Wired to the `SessionStart` hook of the distributed `.claude/settings.json`.
 
-**Output / exit codes:** the version is pinned and its SHA256 verified before install. Any failure (network, non-OK response, checksum mismatch, no published build) is reported and exits `0`; the missing scanner surfaces at the pre-push audit.
+**Output / exit codes:** the version is pinned and its SHA256 verified before install. Any failure (network, non-OK response, checksum mismatch, no published build) is reported and exits `0`; the missing scanner surfaces when `josh audit` runs (inside `josh latest`).
 
 ### `josh lockfile:policy`
 
@@ -1340,30 +1340,6 @@ Wired into `lefthook/base.yml` as `pnpm josh pre-commit-lint <tool> {staged_file
 - `prettier` shares `.prettiercache` with `josh lint`, so a commit right after a green gate re-checks nothing.
 - `JOSH_PRE_COMMIT_LINT=off` skips all three; `josh ship` sets it for its local commit, whose tree the gate checks before the push.
 
-### `josh pre-push-unit`
-
-<!-- usage: pre-push-unit -->
-
-Git hook: run unit tests, reusing a green gate recorded on the pushed tree.
-
-```bash
-pnpm josh pre-push-unit
-```
-
-<!-- /usage -->
-
-The result is reused when [`josh gate`](josh-commands.md#josh-gate) recorded that exact, clean tree green.
-
-```bash
-JOSH_PRE_PUSH_FORCE=1 git push   # run the whole suite, even on a tree recorded green
-```
-
-A push the record does not cover runs `josh test:related` — capped, the rest deferred to CI's whole suite — or reuses its green record when that covers the same clean tree and base. Only `JOSH_PRE_PUSH_FORCE=1`, `--force` or arguments forwarded to vitest run the whole suite.
-
-**Output:** on reuse, prints that the tree is already green.
-
-Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh pre-push-unit` in detail".
-
 ### `josh reserved-run`
 
 <!-- usage: reserved-run -->
@@ -1377,7 +1353,7 @@ pnpm josh reserved-run 1 --memory 3000 -- <command>   # hold 3,000 MB beside the
 
 <!-- /usage -->
 
-The budget is [`josh gate`](josh-commands.md#josh-gate)'s; the pre-push install and audit use it.
+The budget is [`josh gate`](josh-commands.md#josh-gate)'s; the pre-push install and `josh audit` use it.
 
 - `<weight> [--memory <MB>] -- <command...>`: the cores (a number of at least `1`, fractional allowed, e.g. `1.7`), optionally the memory, then the command.
 - Memory: `--memory`, else the wrapped tool's `MEMORY_MB` times its `--concurrency` / `--maxWorkers`, `sh -c` read too (`scripts/gate/command-memory.ts`); a command it does not know reserves none.

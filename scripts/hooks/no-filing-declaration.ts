@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
-import { reply_close } from '#scripts/rules/reply-close'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { z } from 'zod'
 
@@ -32,7 +31,7 @@ const END = '起票せずにモードを終了'
 // It carries the trigger and the pointer only: the report's buckets and line rules live once, in the
 // section it names.
 const PROGRESS_RULE =
-	'No-filing declared: for progress-only questions, report this session\'s own work in the buckets and identifiers of `prompts/collaboration-workflow/report-format.md` → "起票せずの進捗報告", not the board unless the person explicitly asks for 「ボード」: then run `pnpm josh run:board --chat`; relay output verbatim in one code block.'
+	'No-filing declared: a progress-only question gets this session\'s own work, `prompts/collaboration-workflow/report-format.md` → "起票せずの進捗報告"; 「ボード」 asked for → `pnpm josh run:board --chat`, verbatim in one code block.'
 const RECORD_FILE = 'no-filing-declaration.json'
 
 // **The person approves a dependency by name** (joshuafolkken/kit#9217): a line of their own prompt
@@ -163,8 +162,11 @@ function update(raw_payload: string): string | undefined {
 	return settle(submitted.data.prompt, submitted.data.transcript_path)
 }
 
+// The session's facts only — the phrase in force and the one that ends it; what a declaration permits
+// is `no-filing.md` → "handoff" (the scope line beside it points there), the close paragraph
+// `principles.md` → "concise-reply".
 function line_for(declared: string): string {
-	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply with one close paragraph: 起票せずに宣言中 — 「${declared}」, \`${reply_close.JA_AGENT_LABEL}\` — an agent-instruction gap this turn revealed is updated through the producer first, then the line names it as 「main 未反映: <X>」 and ends with 「記載漏れはない」, each turn until it is in main; a quiet notice reply leaves the 「main 未反映」 list out and, while an item is still unreflected, reads 「main 未反映は前回のまま」 — never 「なし」, which means nothing is unreflected; the line follows the gap check (\`principles.md\` → "concise-reply") —, then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions' labels listed last, their table above the close paragraph of a reply to the user's message, since a line right after a list item joins that item (${reply_close.QUIET_NOTICE_EXEMPTION})`
+	return `No-filing declared for this session (「${declared}」; 「${END}」 ends it); each reply's close paragraph opens with 起票せずに宣言中 — 「${declared}」; a no-news notice reply is its two close lines alone, without it (\`principles.md\` → "concise-reply").`
 }
 
 const REQUEST_SCHEMA = z.object({ prompt: z.string() })

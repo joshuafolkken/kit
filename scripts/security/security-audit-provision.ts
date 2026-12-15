@@ -153,7 +153,7 @@ async function report(
 
 // Every failure is a printed line and a zero exit, deliberately: this runs at session start, and a
 // non-zero exit there would take an agent's whole session away over a tool it does not need yet.
-// The audit's own gate is unchanged — a scanner that never arrived still fails the pre-push run.
+// The audit's own gate is unchanged — a scanner that never arrived still fails `josh audit`.
 async function run(argv: ReadonlyArray<string>): Promise<void> {
 	const is_forced = argv.includes(FORCE_FLAG)
 

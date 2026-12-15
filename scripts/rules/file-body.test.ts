@@ -5,6 +5,8 @@ import { file_body } from './file-body'
 // the suite controls the one branch `file-edits.md` names — whether the redirect target already exists —
 // without touching the real filesystem.
 
+const TMP_WRITING_SCRIPT = "cat > /tmp/scratch/edit.py <<'EOF'\nopen(p, 'w').write(s)\nEOF"
+
 function is_present(): boolean {
 	return true
 }
@@ -54,10 +56,7 @@ describe('file_body.carries_a_file_body — refuses past the first line', () => 
 		],
 		['a path-object write_text', "python3 - <<'PY'\nPath(p).write_text(s)\nPY"],
 		['a node heredoc that writes', "node - <<'JS'\nfs.writeFileSync(p, s)\nJS"],
-		[
-			'a heredoc creating a script that writes',
-			"cat > /tmp/scratch/edit.py <<'EOF'\nopen(p, 'w').write(s)\nEOF",
-		],
+		['a heredoc creating a script that writes', TMP_WRITING_SCRIPT],
 		['an in-place perl on a later line', "cd /lane\nperl -0pi -e 's/a/b/' CLAUDE.md"],
 	])('refuses %s', (_label, command) => {
 		expect(file_body.carries_a_file_body(command, is_absent)).toBe(true)
@@ -105,7 +104,28 @@ describe('file_body.carries_a_file_body — is silent', () => {
 			false,
 		)
 	})
+})
 
+// `/tmp` is scratch, so an existing file there is no tracked file's rewrite — but only `/tmp` itself.
+describe('file_body.carries_a_file_body — a heredoc target under /tmp', () => {
+	it('allows a heredoc rewrite of an existing file under /tmp', () => {
+		expect(
+			file_body.carries_a_file_body("cat > /tmp/scratch/notes.md <<'EOF'\nbody\nEOF", is_present),
+		).toBe(false)
+	})
+
+	it('refuses a heredoc rewrite that climbs out of /tmp with `..`', () => {
+		const command = "cat > /tmp/../repo/src/a.ts <<'EOF'\nbody\nEOF"
+
+		expect(file_body.carries_a_file_body(command, is_present)).toBe(true)
+	})
+
+	it('still refuses a writing script built under /tmp when it already exists', () => {
+		expect(file_body.carries_a_file_body(TMP_WRITING_SCRIPT, is_present)).toBe(true)
+	})
+})
+
+describe('file_body.carries_a_file_body — is silent on reads', () => {
 	it('allows a read-only heredoc', () => {
 		expect(file_body.carries_a_file_body("cat <<'EOF'\njust reading\nEOF", is_present)).toBe(false)
 	})

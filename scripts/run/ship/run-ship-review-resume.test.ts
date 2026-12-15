@@ -17,6 +17,9 @@ vi.mock('#scripts/gate/gate-tree', () => ({
 	gate_tree: { read_gate_tree: async () => ({ base: 'base', files: { source: 'digest' } }) },
 }))
 vi.mock('#scripts/git/git-command', () => ({ git_command: { head_commit: async () => 'head' } }))
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/review/review-attest', () => ({
 	review_attest: {
 		REVIEW_SLOT: { CODE: 'code', INTERACTION: 'interaction' },
