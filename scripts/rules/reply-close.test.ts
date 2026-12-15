@@ -391,20 +391,33 @@ describe('reply_close.waiting_reason', () => {
 		expect(reason).toContain('list their labels below `次の一手:`')
 	})
 
-	it('passes a decision table above the close lines', () => {
-		const table = '| # | 何の話か |\n| --- | --- |\n| D1 | 採用 |'
-
-		expect(
-			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
-		).toBeUndefined()
-	})
-
 	it('passes a multi-line reply once every report is back', () => {
 		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), '', false, 'ja')).toBeUndefined()
 	})
 
 	it('stays quiet on a waiting reply when the prompt could not be read', () => {
 		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true, 'ja')).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#9638 review: only a table of the decisions the close lists sits above it; an
+// interim-results table waits for the report.
+describe('reply_close.waiting_reason — a table above the wait close lines', () => {
+	it('passes a decision table whose labels the list cites', () => {
+		const table = '| # | 何の話か |\n| --- | --- |\n| F2 | 採用 |\n| F3 | 採用 |'
+
+		expect(
+			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
+		).toBeUndefined()
+	})
+
+	it('sends back a table whose labels the list does not cite', () => {
+		const table =
+			'| # | 何の話か | 結果 |\n| --- | --- | --- |\n| 1 | A の原因 | X が原因、Y で直る |'
+
+		expect(
+			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
+		).toContain(reply_close.WAITING_OPENING)
 	})
 })
 

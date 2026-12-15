@@ -47,6 +47,11 @@ const QUIET_NOTICE_LIMIT = 60
 const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
 // A table row: the decision table a wait-turn reply may put above its close lines (`is_waiting_form`).
 const TABLE_ROW_PATTERN = /^\s*\|/u
+// The row under a table's header (`| --- | :-: |`); the row above it is the header, not a decision.
+const TABLE_SEPARATOR_PATTERN = /^\s*\|[\s:|-]+$/u
+// What a decision label is cited by in the list under the close lines (`D4`, `A11-1`).
+const LABEL_BOUNDARY_PATTERN = /[^\p{L}\p{N}-]+/u
+const LEADING_CELL_PATTERN = /^\s*\|([^|]*)/u
 // The exemption as the prompt-time lines that ask for the standing closing notes state it.
 const QUIET_NOTICE_EXEMPTION =
 	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
@@ -155,15 +160,43 @@ function is_quiet_form(text: string): boolean {
 	return has_close(lines) && lines.every((line) => is_quiet_line(line))
 }
 
+function is_separator(line: string | undefined): boolean {
+	return line !== undefined && TABLE_SEPARATOR_PATTERN.test(line)
+}
+
+function is_data_row(line: string, next: string | undefined): boolean {
+	return TABLE_ROW_PATTERN.test(line) && !is_separator(line) && !is_separator(next)
+}
+
+// The leading cell of each data row — a table row that is neither a header nor its separator.
+function table_labels(lines: Array<string>): Array<string> {
+	return lines
+		.filter((line, index) => is_data_row(line, lines[index + 1]))
+		.map((line) => LEADING_CELL_PATTERN.exec(line)?.[1]?.trim() ?? '')
+}
+
+function cited_labels(lines: Array<string>): Set<string> {
+	const items = lines.filter((line) => is_decision_item(line))
+
+	return new Set(items.flatMap((line) => line.split(LABEL_BOUNDARY_PATTERN)))
+}
+
 // The reply a wait turn allows: the quiet form, under the table of the pending user decisions — they
-// are shown in a table on every turn, even a single one.
+// are shown in a table on every turn, even a single one, and the list under the close lines cites each
+// row's label. A table whose rows the list does not cite is an interim result, which waits for the
+// report (joshuafolkken/kit#9638).
 function is_waiting_form(message: string): boolean {
 	const lines = message.trim().split('\n')
 	const start = lines.findIndex(
 		(line) => CONTENT_PATTERN.test(line) && !TABLE_ROW_PATTERN.test(line),
 	)
+	const close = lines.slice(start)
+	const cited = cited_labels(close)
 
-	return is_quiet_form(lines.slice(start).join('\n'))
+	return (
+		is_quiet_form(close.join('\n')) &&
+		table_labels(lines.slice(0, start)).every((label) => cited.has(label))
+	)
 }
 
 // **A no-news reply to an automated notice is its close alone**: the reply that notice follows already
