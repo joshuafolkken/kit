@@ -53,6 +53,9 @@ const HAND_BACK_FROM = /<agent-message from="([^"]+)">/u
 const NOTICE_CALL = /<tool-use-id>([^<]+)<\/tool-use-id>/u
 const AGENT_ID_LABEL = 'agentId: '
 const OPENER_SCHEMA = z.object({ message: z.object({ content: z.unknown() }) })
+const QUEUED_SCHEMA = z.object({
+	attachment: z.object({ type: z.literal('queued_command'), prompt: z.unknown() }),
+})
 const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
 	design_unit
 const ASSISTANT = 'assistant'
@@ -211,25 +214,40 @@ function launch_call(reach: string, agent: string): string | undefined {
 		?.result_id
 }
 
-// The call whose report opened this turn: a task notification names the call, a hand-back its agent.
-function relayed_call(opener: string, reach: string): string | undefined {
-	const call = NOTICE_CALL.exec(opener)?.[1]
+// The text of each notice queued into this turn after its opener — the harness records one delivered
+// mid-turn as an `attachment` line (`queued_command`), not a `user` line.
+function queued_texts(turn: string): ReadonlyArray<string> {
+	return turn
+		.split('\n')
+		.map((line) => QUEUED_SCHEMA.safeParse(json_value.parse_or_undefined(line)).data)
+		.filter((queued) => queued !== undefined)
+		.map((queued) => time_reported_failure.result_text(queued.attachment.prompt))
+}
+
+// The call whose report a relayed message carries: a task notification names the call, a hand-back
+// its agent.
+function relayed_call(relay: string, reach: string): string | undefined {
+	const call = NOTICE_CALL.exec(relay)?.[1]
 	if (call !== undefined) return call
-	const agent = HAND_BACK_FROM.exec(opener)?.[1]
+	const agent = HAND_BACK_FROM.exec(relay)?.[1]
 
 	return agent === undefined ? undefined : launch_call(reach, agent)
 }
 
-// The opener relays a report: a task notification or a subagent's hand-back.
-function is_relay(opener: string): boolean {
-	return NOTICE_CALL.test(opener) || HAND_BACK_FROM.test(opener)
+// The message relays a report: a task notification or a subagent's hand-back.
+function is_relay(message: string): boolean {
+	return NOTICE_CALL.test(message) || HAND_BACK_FROM.test(message)
 }
 
-function is_relayed_dispatch(text: string, opener: string, design: string): boolean {
-	const call = relayed_call(opener, text)
-	if (call === undefined) return false
+// The reports that reached this turn: the one that opened it and each queued into it.
+function relays_of(turn: string): ReadonlyArray<string> {
+	return [opener_text(turn), ...queued_texts(turn)].filter((message) => is_relay(message))
+}
 
-	return blocks_of(text).some((block) => block.id === call && is_design_dispatch(block, design))
+function is_relayed_dispatch(text: string, relays: ReadonlyArray<string>, design: string): boolean {
+	const calls = new Set(relays.map((relay) => relayed_call(relay, text)))
+
+	return blocks_of(text).some((block) => calls.has(block.id) && is_design_dispatch(block, design))
 }
 
 // The transcript as far back as the person's prompt is read (`last_prompt`), '' with none to read.
@@ -239,19 +257,19 @@ function prompt_reach(transcript_path: string): string {
 	return transcript_tail.read_tail(transcript_path, last_prompt.prompt_reach_bytes)
 }
 
-// A dispatch counts for the turn it is made in, and for the turn its own report opens — found
-// anywhere in the tail, since the report may arrive after a later prompt from the person, and past it
-// within the prompt reach when the transcript grew while the unit ran (#9747) — never for a later
-// turn another notice opened (a new decision there owes its own dispatch).
+// A dispatch counts for the turn it is made in, and for the turn its own report reaches — opening it
+// or queued into it, found anywhere in the tail, since the report may arrive after a later prompt from
+// the person, and past it within the prompt reach when the transcript grew while the unit ran (#9747)
+// — never for a later turn only other reports reach (a new decision there owes its own dispatch).
 function is_dispatched(tail: string, design: string, transcript_path: string): boolean {
 	const turn = current_turn(tail)
 	if (blocks_of(turn).some((block) => is_design_dispatch(block, design))) return true
-	const opener = opener_text(turn)
-	if (!is_relay(opener)) return false
+	const relays = relays_of(turn)
+	if (relays.length === 0) return false
 
 	return (
-		is_relayed_dispatch(tail, opener, design) ||
-		is_relayed_dispatch(prompt_reach(transcript_path), opener, design)
+		is_relayed_dispatch(tail, relays, design) ||
+		is_relayed_dispatch(prompt_reach(transcript_path), relays, design)
 	)
 }
 

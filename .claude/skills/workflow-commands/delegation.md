@@ -67,4 +67,5 @@ A launched session's `### 方式の選択` plan or `needs-decision` park → the
 
 An `Auto-decided:` line, a `推奨と理由` table, or a prompt request word (`JOSH_DESIGN_PROMPT_WORDS`)
 → `kit:design-consultant` on `JOSH_DESIGN_MODEL` in the same turn, from a main line not on that
-model (`scripts/rules/design-consultation.ts`). Free prose is not caught.
+model (`scripts/rules/design-consultation.ts`). Free prose is not caught. Dispatch it before writing
+the table and hold the table until it returns (`principles.md` → "concise-reply").

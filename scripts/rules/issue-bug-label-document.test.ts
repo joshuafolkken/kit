@@ -59,8 +59,8 @@ describe('bug labels at issue filing', () => {
 // joshuafolkken/kit#7963: performance and diagnostic-figure problems had no line between bug and
 // time reduction, so a shipped fix that did not take (joshuafolkken/kit#7924) was filed as the
 // time-reduction purpose and labelled enhancement instead of bug. Since joshuafolkken/kit#8799 a
-// target time not reached is a bug too, and time reduction is only a speed-up set as a new goal; the
-// vaguer "intended level" and "over budget" phrasings stay out.
+// target time not reached is a bug too, and every other speed-up proposal is time reduction, never
+// feature improvement (wip/measure-first, joshuafolkken/kit#9749); the vaguer "intended level" and "over budget" phrasings stay out.
 describe('bug classification of performance and diagnostic figures', () => {
 	it('splits them into bug and time reduction by whether the shipped behavior works as intended (ac-b2aa442a)', () => {
 		const template = read_repo_file(ISSUE_TEMPLATE)
@@ -71,7 +71,7 @@ describe('bug classification of performance and diagnostic figures', () => {
 		expect(template).toContain('仕組みが止めるはずの上限超えを通す')
 		expect(template).toContain('目標の時間に届いていないなら `- 種別: 不具合`')
 		expect(template).toContain(
-			'新しい目標として速くするときだけ `- 種別: 非不具合` と `- 目的: 時間短縮`',
+			'それ以外の速くする提案は `- 種別: 非不具合` と `- 目的: 時間短縮`（`機能改善` にしない）',
 		)
 		expect(template).not.toContain('意図した水準に届かない')
 		expect(template).not.toContain('予算を超えて走る')
