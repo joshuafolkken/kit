@@ -185,6 +185,43 @@ describe('a start condition written as its own heading in issue:lint', () => {
 	})
 })
 
+describe('a prose wait line under the background heading in issue:lint', () => {
+	const PROSE_WAIT = '`待ち:` line under `## 背景` is not read'
+	const BLOCKED_BY = 'pnpm josh backlog:triage --apply <N> --blocked-by <M>'
+
+	it.each(['- 待ち: blocked by #1', '* 待ち: blocked by #1', '- 待ち： #1 のマージ', '待ち: #1'])(
+		'refuses %j and lists the declarations that are read',
+		(line) => {
+			const [problem] = issue_lint_cli.problems(body_with(line))
+
+			expect(problem).toContain(PROSE_WAIT)
+			expect(problem).toContain('- 実施可能日: YYYY-MM-DDTHH:MMZ')
+			expect(problem).toContain('- 実施可能条件: #<PR> のマージ後 <K> マージ')
+			expect(problem).toContain('- 実施可能リリース: #<PR>')
+			expect(problem).toContain(BLOCKED_BY)
+		},
+	)
+
+	it.each(['- 着手は #1 の待ちが明けてから', 'blocked by #1', '- blocked by #1 のため保留'])(
+		'accepts %j',
+		(line) => {
+			expect(issue_lint_cli.problems(body_with(line))).toEqual([])
+		},
+	)
+
+	it('ignores the line inside a code fence', () => {
+		const body = body_with('```md\n- 待ち: blocked by #1\n```')
+
+		expect(issue_lint_cli.problems(body)).toEqual([])
+	})
+
+	it('ignores the line in another section', () => {
+		const body = `${body_with('')}\n## 備考\n\n- 待ち: blocked by #1\n`
+
+		expect(issue_lint_cli.problems(body)).toEqual([])
+	})
+})
+
 // joshuafolkken/kit#8128: `run:observe` writes and drops its next sample time through `with_date`.
 describe('issue_not_before.with_date', () => {
 	const NEXT = Date.parse('2026-10-20T10:00:20Z')

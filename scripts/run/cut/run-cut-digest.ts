@@ -31,8 +31,9 @@ const MAX_DECISIONS = 12
 const MAX_DECISION_CHARS = 240
 const DECISION_PREFIX = 'Auto-decided:'
 // A logged decision wherever it starts a line or follows a quote or `body=`; the space after the colon
-// keeps out the bare prefix a source file spells.
-const DECISION_LINE = /(?:^|[\s'"=])(Auto-decided: [^\n]+)/gu
+// keeps out the bare prefix a source file spells. An operational decision carries its marker before
+// the colon.
+const DECISION_LINE = /(?:^|[\s'"=])(Auto-decided(?:（運用）)?: [^\n]+)/gu
 // The quote closing a `body='…'` argument.
 const TRAILING_QUOTES = /['"]$/u
 const ASSISTANT = 'assistant'

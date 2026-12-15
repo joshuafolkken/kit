@@ -1,5 +1,6 @@
 import type { JudgeRequest } from '#scripts/agent/answer-judge'
 import type { AnswerVerdict } from '#scripts/agent/answer-verdict'
+import { backlog_drive_after_merge } from '#scripts/backlog/backlog-drive-after-merge'
 import type { IssueSource, SourcesRead } from '#scripts/issue/issue-sources'
 import { session_language } from '#scripts/josh/session-language'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,15 +26,18 @@ const COMMENT: IssueSource = {
 	author: 'joshuafolkken',
 	created_at: '2026-11-07T00:00:00Z',
 	text: '変更: 判定は issue_sources を再利用する。',
+	is_automated: false,
 }
 const QUOTE = '判定は issue_sources を再利用する'
-const ANSWERED: AnswerVerdict = {
+const ANSWERED: Extract<AnswerVerdict, { kind: 'answered' }> = {
 	kind: 'answered',
 	decision: 'Reuse issue_sources',
 	decision_kind: 'reuse',
 	evidence: [{ source: COMMENT, quote: QUOTE }],
 }
 const NO_WRITE = 'Nothing was labelled, commented, recorded or released.'
+const RELAUNCH = '親（lane:launch 9330）'
+const ANSWERED_LINE = 'already answers this question'
 
 function printed(): string {
 	return vi
@@ -127,14 +131,77 @@ describe('run_park_answered.refusal_of a recommendation by permission', () => {
 
 	it.each([
 		['the child can run (ac-0a784e00)', 'なし'],
-		['asks the parent to relaunch the lane (ac-643135cc)', '親（lane:launch 9330）'],
+		['asks the parent to relaunch the lane (ac-643135cc)', RELAUNCH],
 	])('still refuses an answered question whose pick %s', async (_case, permission) => {
 		judge_mock.mockResolvedValue(ANSWERED)
 
 		await expect(
 			run_park_answered.refusal_of(ISSUE, park_body(permission), DIRECTORY),
 		).resolves.toEqual({ exit_code: 1 })
-		expect(printed()).toContain('already answers this question')
+		expect(printed()).toContain(ANSWERED_LINE)
+	})
+})
+
+// joshuafolkken/kit#5085: the child's own `Auto-decided` comment answered its park question.
+const RUN_COMMENT: IssueSource = { ...COMMENT, id: `${COMMENT.id}-run`, is_automated: true }
+// The drive's decision comment binds although a run posted it.
+const DRIVE_DECISION: IssueSource = {
+	...RUN_COMMENT,
+	text: `${backlog_drive_after_merge.DECISION_HEADING}\n\n${COMMENT.text}`,
+}
+
+function answered_by(sources: ReadonlyArray<IssueSource>): AnswerVerdict {
+	return { ...ANSWERED, evidence: sources.map((source) => ({ source, quote: QUOTE })) }
+}
+
+describe('run_park_answered.refusal_of an answer only runs wrote', () => {
+	it.each([
+		['ja', 'ランの書いたコメントだけ'],
+		['en', 'rests only on comments a run wrote'],
+	])('parks when every quote comes from a run comment, noting it in %s', async (lang, expected) => {
+		vi.stubEnv(session_language.ENV_KEY, lang)
+		judge_mock.mockResolvedValue(answered_by([RUN_COMMENT]))
+
+		await expect(run_park_answered.refusal_of(ISSUE, QUESTION, DIRECTORY)).resolves.toEqual({
+			note: expect.stringContaining(expected),
+		})
+		expect(console.error).not.toHaveBeenCalled()
+		vi.unstubAllEnvs()
+	})
+
+	it.each([
+		['a person and a run', [RUN_COMMENT, COMMENT]],
+		['a person only', [COMMENT]],
+	])('still refuses when the quotes come from %s', async (_case, sources) => {
+		judge_mock.mockResolvedValue(answered_by(sources))
+
+		await expect(run_park_answered.refusal_of(ISSUE, QUESTION, DIRECTORY)).resolves.toEqual({
+			exit_code: 1,
+		})
+		expect(printed()).toContain(ANSWERED_LINE)
+	})
+
+	it('still refuses a relaunch pick answered only by run comments (#9361)', async () => {
+		judge_mock.mockResolvedValue(answered_by([RUN_COMMENT]))
+
+		await expect(
+			run_park_answered.refusal_of(ISSUE, park_body(RELAUNCH), DIRECTORY),
+		).resolves.toEqual({ exit_code: 1 })
+		expect(printed()).toContain(ANSWERED_LINE)
+	})
+})
+
+describe('run_park_answered.refusal_of an answer from the drive decision comment', () => {
+	it.each([
+		['a child park', QUESTION],
+		['a relaunch park', park_body(RELAUNCH)],
+	])('still refuses %s answered only by it', async (_case, question) => {
+		judge_mock.mockResolvedValue(answered_by([DRIVE_DECISION]))
+
+		await expect(run_park_answered.refusal_of(ISSUE, question, DIRECTORY)).resolves.toEqual({
+			exit_code: 1,
+		})
+		expect(printed()).toContain(ANSWERED_LINE)
 	})
 })
 

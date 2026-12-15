@@ -101,13 +101,20 @@ A recommendation the child lacked the permission to take → the parent runs
 "decision-autonomy"): a scoped size approval, a premise the body constrains, a run-tooling defect to
 file. A `必要な権限` off the vocabulary → refused by `run:park`; a close is `親（issue:close）`, a filing
 `親（issue:file …）`, shipping in another Issue's PR `親（lane:fold <N> --into #<M>）`, a review round
-`親（run:park <N> --clear）`, a wait `親（backlog:triage --apply <N> --blocked-by <M>）`
+`親（run:park <N> --clear）`, a wait `親（backlog:triage --apply <N> --blocked-by <M>）` ("A wait is declared")
 (`run_park_permission.PARENT_FORMS`; `docs/josh-commands-run.md` → "`josh run:park`"). An option whose `必要な権限` is `親` → carry it out first, then adopt it with
 `--done <what was done>`; one naming `issue:file` → `--done "filed #<M>"` (it carries `- 順序の理由:`, "Splitting a child mid-run"); one naming `issue:close` or `lane:fold` → no `--done`, the adopt closes or folds it (`docs/josh-commands-backlog.md` → "`josh backlog:triage`"). A dependency → `--apply <N> --blocked-by <M>` / `--unblock <M>`. No tracking epic → comment the
 decision, `run:park <N> --clear`, `run:add <N> --retry`. A park splitting `<N>` → `split-assessment.md`
 → "Two or more always means an epic" (plan, publish) before adopting; `backlog:triage` refuses an unplanned
 prepared `#M` (`docs/josh-commands-backlog.md` → "`josh backlog:triage`"). One reply adopting several
 parks → `--adopt-all <N>:<k>,… --reason <text>` (same doc).
+
+### A wait is declared
+
+An Issue that must wait (a lane child's park, a filer's Issue) → `blocked-by` on another Issue, or the
+`## 背景` key `実施可能日` (a date), `実施可能条件` (K merges after a PR) or `実施可能リリース` (a published
+release containing a PR); a prose `待ち:` line is not a wait (`issue-template.md` → "`## 背景`
+直下の宣言と分類ラベル").
 
 ### A park the driver decides
 

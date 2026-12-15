@@ -7,6 +7,7 @@ import { git_closes_keyword } from '#scripts/git/git-closes-keyword'
 import { lane_ledger, type LedgerEntry, type MergeEntry } from '#scripts/lane/lane-ledger'
 import { issue_closing_pr } from './issue-closing-pr'
 import { issue_observation_prime } from './issue-observation-prime'
+import { issue_release_prime } from './issue-release-prime'
 import {
 	issue_sample_gate,
 	type Condition,
@@ -19,10 +20,12 @@ import {
 // when the cited pull request merged, and the merges the lane ledger recorded. Kept apart from the
 // gate so that only the primers reach the ledger's reader (joshuafolkken/kit#5220).
 
-// The two fields `read_source` takes from a pull request, whichever endpoint served them.
+// The fields `read_source` takes from a pull request, whichever endpoint served them. The issue
+// endpoint carries no merge commit.
 interface PullFields {
 	body?: string | null | undefined
 	merged_at?: string | null | undefined
+	merge_commit_sha?: string | null | undefined
 }
 
 // `closing` reads the pull request that closes an issue; one not merged yet reads as unmerged.
@@ -52,6 +55,11 @@ async function read_fields(pr: number): Promise<PullFields> {
 	}
 }
 
+// The merge commit as a field only where the read carries one, so a read without it stays as before.
+function sha_field({ merge_commit_sha }: PullFields): Pick<PullRead, 'merge_commit_sha'> {
+	return typeof merge_commit_sha === 'string' ? { merge_commit_sha } : {}
+}
+
 async function read_source(pr: number): Promise<PullRead> {
 	const pull = await read_fields(pr)
 	const closes = git_closes_keyword.parse_closes_issue_number(pull.body ?? undefined)
@@ -59,6 +67,7 @@ async function read_source(pr: number): Promise<PullRead> {
 	return {
 		merged_at: pull.merged_at ?? undefined,
 		closes: closes === undefined ? undefined : Number(closes),
+		...sha_field(pull),
 	}
 }
 
@@ -112,7 +121,10 @@ async function prime(
 	bodies: ReadonlyArray<string | undefined>,
 	ports: PrimePorts = DEFAULT_PORTS,
 ): Promise<void> {
-	await issue_observation_prime.prime(bodies)
+	await Promise.all([
+		issue_observation_prime.prime(bodies),
+		issue_release_prime.prime(bodies, ports.pull),
+	])
 	const unread = issue_sample_gate.unread_of(bodies)
 
 	if (unread.length === 0) return

@@ -2,6 +2,7 @@ import type { EpicChild } from '#scripts/epic/epic-graph'
 import { RUN_LANE_LABEL } from '#scripts/issue/issue-labels'
 import { issue_observation_fixture as observation } from '#scripts/issue/issue-observation-fixture'
 import { issue_observation_gate } from '#scripts/issue/issue-observation-gate'
+import { issue_release_gate } from '#scripts/issue/issue-release-gate'
 import { issue_sample_gate } from '#scripts/issue/issue-sample-gate'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_labels } from './run-board-labels'
@@ -84,5 +85,29 @@ describe('run_board_reason.reader — a row waiting on its declared samples', ()
 		vi.spyOn(issue_sample_gate, 'wait_of').mockReturnValue({ kind: 'unmerged', cited: PR, via })
 
 		expect(reason()).toStrictEqual({ icon: WAIT_ICONS.not_before, issues: [String(PR)] })
+	})
+})
+
+describe('run_board_reason.reader — a row waiting on a published release', () => {
+	const RELEASE_BODY = `## 背景\n\n- 実施可能リリース: #${String(PR)}\n`
+
+	afterEach(() => {
+		issue_release_gate.reset()
+	})
+
+	it('names the pull request and why it waits', () => {
+		issue_release_gate.record(PR, false)
+
+		expect(reason(RELEASE_BODY)).toStrictEqual({
+			icon: WAIT_ICONS.not_before,
+			issues: [String(PR)],
+			tail: `until a published release contains #${String(PR)}`,
+		})
+	})
+
+	it('shows no wait once a release contains it', () => {
+		issue_release_gate.record(PR, true)
+
+		expect(reason(RELEASE_BODY)?.icon).not.toBe(WAIT_ICONS.not_before)
 	})
 })

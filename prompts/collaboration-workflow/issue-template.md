@@ -98,6 +98,7 @@
 | `- 判定規則: <条件> なら <A>、そうでなければ <B>（#<計測 Issue>）` | なし                                   | 計測で選ぶ。`人の判断: 要` との併記を拒否。適用は `operating-rules.md` → "decision-autonomy"                                                         |
 | `- 中止条件: <計測で確かめる条件>`                                 | なし                                   | 調べた結果しだいで実装せず閉じる（`人の判断: 要` なら park）。出口は `josh issue:premise-unmet`（`scripts/issue/issue-premise-unmet-cli.ts`）        |
 | `- 実施可能条件: #<PR> のマージ後 <K> マージ`                      | `not-before`（待つ間）                 | 追跡計測。元の PR のマージ後に lane ledger が K 件（既定 10、上限 30）のマージを記録するまで着手しない                                               |
+| `- 実施可能リリース: #<PR>`                                        | `not-before`（待つ間）                 | 公開リリースを待つ後続 → `scripts/issue/issue-release-gate.ts`                                                                                       |
 | `- 実施可能日: <UTC>`                                              | `not-before`（待つ間）                 | 外部の期限など暦そのものに意味がある待ち（`YYYY-MM-DDTHH:MMZ`）。追跡計測には使わない（例外は常設の週次計測 Issue、`measurement.md`）                |
 | ``- 計測宣言: `<command>` <= <数値>``                              | なし（閉じたら `measured`）            | 追跡計測の既定。比較は `<=` `<` `>=` `>`                                                                                                             |
 | `- 計測宣言なし: <理由>`                                           | なし                                   | 追跡計測の値を 1 コマンドで出せない（Actions の記録・外部サービスなど）                                                                              |
@@ -116,6 +117,8 @@
 | `- 先行リファクタ: #<N>`                                           | なし                                   | 同じファイルを先に分割する Issue を待つ（`scripts/issue/issue-cap-files.ts`）                                                                        |
 | `- 取り込むブランチ: wip/<name> @ <sha>`                           | なし                                   | `wip/` ブランチの作業を引き継ぐ（`scripts/issue/issue-body-adopt-branch.ts`）                                                                        |
 
+ほかの Issue・日付・マージ数・リリースを待つ Issue → 対応する宣言を書く（Issue は `blocked-by`、ほかは上の `実施可能日`・`実施可能条件`・`実施可能リリース`）。散文の `待ち:` 行は待ちにならないので、`## 背景` のその行（フェンス内は除く）を `scripts/issue/issue-not-before.ts` が拒否する。
+
 名指すファイルが実コード行で上限の 90% 以上 → 先に分割のリファクタ Issue を起票し、依存に登録する（`issue:file` が拒否して手順を出す。`scripts/issue/issue-cap-files.ts`）。
 
 領域ラベル（`area:board` / `area:theme`）は宣言を書かない。`issue:file` が本文の backtick 付きパスから付ける（`scripts/issue/issue-area-label.ts`）。
@@ -130,7 +133,7 @@
 
 ### 受け入れ条件とリリース後の条件
 
-`## 受け入れ条件` の `リリース後`・`変更後のリリース` を含む行は、その PR では満たせないので `scripts/issue/release-wait-lint.ts` が拒否する（フェンス内は除く）。待ち条件つきの後続 Issue に分ける（`measurement.md`、上の `実施可能条件`）か、その PR が証明できる条件に書き直す。
+`## 受け入れ条件` の `リリース後`・`変更後のリリース` を含む行は、その PR では満たせないので `scripts/issue/release-wait-lint.ts` が拒否する（フェンス内は除く）。待ち条件つきの後続 Issue に分ける（リリースを待つなら上の `実施可能リリース`、計測なら `measurement.md` と上の `実施可能条件`）か、その PR が証明できる条件に書き直す。
 
 ### 優先度の基準
 

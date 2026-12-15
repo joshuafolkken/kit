@@ -43,6 +43,7 @@ const BODY: IssueSource = {
 	author: undefined,
 	created_at: undefined,
 	text: '既存の issue_sources.read_sources を再利用する。',
+	is_automated: false,
 }
 const COMMENT: IssueSource = {
 	id: 'https://github.com/joshuafolkken/kit/issues/6510#issuecomment-2',
@@ -50,6 +51,7 @@ const COMMENT: IssueSource = {
 	author: 'joshuafolkken',
 	created_at: '2026-11-07T00:00:00Z',
 	text: '変更: scripts/issue/issue-read.ts の read_issue を再利用する。',
+	is_automated: false,
 }
 
 function answered(
