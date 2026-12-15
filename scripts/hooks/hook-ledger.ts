@@ -33,7 +33,7 @@ const STOP_TOOL = 'Stop'
 const COMMAND_FIELDS: ReadonlyArray<string> = ['command', 'file_path', 'pattern', 'url', 'prompt']
 // The sub-rule a session-scope refusal names (joshuafolkken/kit#5793), so its count can be broken down.
 const MATCHED_OPENING = ' Matched rule: '
-const MATCHED_PATTERN = new RegExp(`${MATCHED_OPENING}(.+?)\\.(?:\\s|$)`, 'u')
+const MATCHED_PATTERN = new RegExp(String.raw`${MATCHED_OPENING}(.+?)\.(?:\s|$)`, 'u')
 
 const input_schema = z.record(z.string(), z.unknown())
 

@@ -1,5 +1,3 @@
-import { writeFileSync } from 'node:fs'
-import path from 'node:path'
 import { hook_context } from '#scripts/hooks/hook-context'
 import { delivered_rules_harness } from '#tools/rules/delivered-rules-harness'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
@@ -16,7 +14,7 @@ import { repo_admin } from './repo-admin'
 // Specific guidance delivers before the broad egress backstop when both claim the same command.
 
 const harness = delivered_rules_harness.create_harness('rule-guard-bash-')
-const { payload_of, work } = harness
+const { payload_of } = harness
 const NOW_MS = 1_700_000_000_000
 const ONE_RULE = 1
 // The literals each used both in an it.each row and in the exactly-one-rule assertion below.
@@ -33,11 +31,11 @@ const PR_CLOSE = 'gh pr close 5'
 const PR_MERGE = 'gh pr merge 5 --squash'
 const SECRET_SET = 'gh secret set TOKEN --body x'
 
-// A real file under the work directory, so the heredoc-to-existing-file branch is exercised through the
-// live `existsSync` rather than an injected stub — the one shape whose refusal depends on the filesystem.
-const EXISTING_TARGET = path.join(work, 'target.md')
-
-writeFileSync(EXISTING_TARGET, 'existing body\n')
+// A real file, so the heredoc-to-existing-file branch is exercised through the live `existsSync` rather
+// than an injected stub — the one shape whose refusal depends on the filesystem. This suite itself, not a
+// file under the work directory: that sits under `/tmp` on Linux, which the rule passes as scratch. The
+// guard only reads the command, so the file is never written.
+const EXISTING_TARGET = import.meta.filename
 
 beforeEach(() => {
 	process.env[delivered_rules.SWITCH_ENV_KEY] = ''
