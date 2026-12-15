@@ -158,10 +158,10 @@ describe('lane_withdraw_closed.withdraw_closed — a failure', () => {
 	})
 })
 
+const REASON = 'closed without a merge'
+
 // joshuafolkken/kit#4916: `run:merge` withdraws a lane closed without a merge through the same guard.
 describe('lane_withdraw_closed.withdraw_lane — as run:merge', () => {
-	const REASON = 'closed without a merge'
-
 	it('withdraws the lane as the named withdrawer', async () => {
 		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'merge')
 
@@ -195,6 +195,30 @@ describe('lane_withdraw_closed.withdraw_lane — as run:merge', () => {
 		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'merge')
 
 		expect(result.is_retry).toBe(true)
+	})
+})
+
+// joshuafolkken/kit#9751: a person's withdrawal does not re-queue a yielded issue.
+describe('lane_withdraw_closed.withdraw_lane — the way back from a kept lane', () => {
+	it('tells a person how a kept yielded lane comes back once closed', async () => {
+		unpushed.mockResolvedValue(2)
+		const result = await lane_withdraw_closed.withdraw_lane(
+			lane(WITHDRAWN),
+			`${REASON}; re-queues later`,
+			'yield',
+			REASON,
+		)
+
+		expect(result.kept).toContain(`--reason '${REASON}'\``)
+		expect(result.kept).toContain(`pnpm josh run:add ${WITHDRAWN} --retry`)
+		expect(result.kept).toContain(`pnpm josh run:park ${WITHDRAWN} --clear`)
+	})
+
+	it('names no re-admission for a kept lane whose issue is closed', async () => {
+		unpushed.mockResolvedValue(2)
+		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'merge')
+
+		expect(result.kept).not.toContain('run:add')
 	})
 })
 
