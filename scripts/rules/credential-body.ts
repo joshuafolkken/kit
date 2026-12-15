@@ -1,8 +1,8 @@
 import { file_reader } from '#scripts/lib/read-file'
 import { token_shape } from '#scripts/lib/token-shape'
 import { bash_triggers } from './bash-triggers'
-import { direct_pr_create } from './direct-pr-create'
 import { gh_api, type FieldSource } from './gh-api'
+import { gh_argv } from './gh-argv'
 import { git_argv } from './git-argv'
 
 // The `credential-body` row of `delivered-rules.ts`. A body kit sends is refused when it holds a
@@ -37,11 +37,11 @@ function holds_token(text: string): boolean {
 }
 
 function is_credential_segment(segment: string): boolean {
-	const args = git_argv.arguments_of(segment, direct_pr_create.GH_COMMAND)
+	const args = git_argv.arguments_of(segment, gh_argv.GH_COMMAND)
 
 	if (args === undefined) return false
 
-	const call = [direct_pr_create.GH_COMMAND, ...args].join(' ')
+	const call = [gh_argv.GH_COMMAND, ...args].join(' ')
 
 	if (!gh_api.is_gh_api(call)) return false
 
@@ -49,7 +49,7 @@ function is_credential_segment(segment: string): boolean {
 }
 
 function sends_credential(command: string): boolean {
-	return direct_pr_create.has_run_segment(command, is_credential_segment)
+	return gh_argv.has_run_segment(command, is_credential_segment)
 }
 
 const CREDENTIAL_BODY_REASON =

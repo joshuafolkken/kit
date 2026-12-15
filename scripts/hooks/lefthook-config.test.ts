@@ -142,23 +142,11 @@ describe('lefthook/base.yml pre-push dependency barrier (kit#813)', () => {
 	})
 })
 
-// kit#1334: the hook ran the whole unit suite right after `josh gate` had printed it green on
-// the same tree. The wrapper is what can read that record; a bare `vitest run` has nothing to read
-// it with, which is the state this pair of assertions exists to keep the config out of.
-describe('lefthook/base.yml pre-push unit command (kit#1334)', () => {
-	const test_unit = PRE_PUSH_HOOK?.commands?.['test-unit']
-	const run = test_unit?.run ?? ''
-
-	it('defines a test-unit pre-push command', () => {
-		expect(test_unit).toBeDefined()
-	})
-
-	it(DELEGATES_TO_WRAPPER, () => {
-		expect(run).toContain('josh pre-push-unit')
-	})
-
-	it('does not invoke vitest through a bare pnpm exec', () => {
-		expect(run).not.toContain('pnpm exec vitest')
+// The security audit and the unit suite run in CI (`ci.yml`, `templates/workflows/ci.yml`), so the
+// base pre-push hook declares no command that repeats them.
+describe('lefthook/base.yml pre-push commands', () => {
+	it('declares no audit or unit command that CI already runs', () => {
+		expect(PRE_PUSH_HOOK?.commands).toBeUndefined()
 	})
 })
 
@@ -184,15 +172,6 @@ describe('lefthook/base.yml pre-commit type-check command (kit#1381)', () => {
 
 	it('stays scoped to the file types a type check can be about', () => {
 		expect(type_check?.glob).toContain('ts')
-	})
-})
-
-// kit#7146: `reserved-run … -- pnpm josh audit` started pnpm twice; the audit reserves its own place.
-describe('lefthook/base.yml pre-push audit command (kit#7146)', () => {
-	const run = PRE_PUSH_HOOK?.commands?.['audit']?.run
-
-	it('calls josh audit with a single pnpm launch', () => {
-		expect(run).toBe('pnpm josh audit')
 	})
 })
 

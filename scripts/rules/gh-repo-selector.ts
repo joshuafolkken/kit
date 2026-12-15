@@ -1,4 +1,4 @@
-import { direct_pr_create } from './direct-pr-create'
+import { gh_argv } from './gh-argv'
 import { git_argv } from './git-argv'
 
 // The `gh <group> <action> -R <owner>/<repo>` reading the third-party-write guard needs
@@ -54,7 +54,7 @@ function selectors_of(args: ReadonlyArray<string>): Array<string> {
 }
 
 function is_write_call(args: ReadonlyArray<string>): boolean {
-	const [group = '', action = ''] = direct_pr_create.positional_words(args, SELECTOR_FLAGS)
+	const [group = '', action = ''] = gh_argv.positional_words(args, SELECTOR_FLAGS)
 
 	if (group === API_GROUP || READ_GROUPS.has(group)) return false
 

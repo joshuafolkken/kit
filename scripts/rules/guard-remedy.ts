@@ -76,7 +76,6 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 			'round trip while trading the long-format listing the call asked for for porcelain',
 	),
 	'direct-vitest-run': judgment(ANOTHER_COMMAND),
-	'direct-pr-create': judgment(ANOTHER_COMMAND),
 	'pr-merge': judgment(ANOTHER_COMMAND),
 	'josh-git-bare': judgment(ANOTHER_COMMAND),
 	'run-tail': judgment(ANOTHER_COMMAND),

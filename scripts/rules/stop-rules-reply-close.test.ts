@@ -15,8 +15,8 @@ const NOTHING_LEFT_REPLY = `${OPEN_REPLY}\n\nNext: none\n${AGENT_LINE}`
 const NEXT_REPLY = `${OPEN_REPLY}\n\nNext: wait for the review\n${AGENT_LINE}`
 const NONE_CLOSE_JA = 'エージェント指示: なし\n次の一手: なし'
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
-// A turn a notice opened while a delegated subagent is still out.
-const WAITING = { notice_turn: true, agent_pending: true }
+// A turn a notice opened while a subagent delegated since the person's last prompt is still out.
+const WAITING = { notice_turn: true, agent_pending: true, delegated_out: true }
 // Each thing that makes a nothing-left close false.
 const PENDING_WORK: ReadonlyArray<readonly [string, Partial<StopContext>]> = [
 	['a background task', { background_pending: true }],
@@ -257,7 +257,7 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 
 	it.each([
 		['the person opened the turn', { notice_turn: false }],
-		['every report is back', { agent_pending: false }],
+		['every report from the last prompt is back', { delegated_out: false }],
 		['the session is a lane child', { lane_child: true }],
 	])('does not ask for one line when %s', (_name, override) => {
 		const { reason } = stop_rules.stop_outcome(

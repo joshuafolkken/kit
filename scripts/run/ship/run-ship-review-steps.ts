@@ -3,8 +3,10 @@ import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { review_attest, type ReviewSlot } from '#scripts/review/review-attest'
 import { review_interaction } from '#scripts/review/review-interaction'
+import { review_level_here } from '#scripts/review/review-level-here'
 import { review_post_conflict } from '#scripts/review/review-post-conflict'
 import type { RetryTrigger } from '#scripts/review/review-prompt-level'
+import { review_record } from '#scripts/review/review-record'
 import { review_reviewed_tree } from '#scripts/review/review-reviewed-tree'
 import { review_round } from '#scripts/review/review-round'
 import { review_round_reuse, type ReuseAnswer } from '#scripts/review/review-round-reuse'
@@ -356,14 +358,25 @@ function after_interaction(first: StepResult, second: StepResult): StepResult {
 	return { code: SUCCESS_EXIT_CODE, out, ...(reason !== undefined && { reason }) }
 }
 
+// Level `low` launches no reviewer: its round is one zero-finding line, written unless one is there.
+async function low_stage(issue: string): Promise<StepResult> {
+	const { LOW_LINE } = review_level_here
+	const present = await review_record.check(Number(issue))
+
+	if (present.status !== 'missing') return skipped(LOW_LINE)
+	const recorded = await josh(['review:record', '--issue', issue])
+
+	return recorded.code === SUCCESS_EXIT_CODE ? skipped(`${recorded.out}\n${LOW_LINE}`) : recorded
+}
+
 // **The interaction review runs beside round 1 where it is due and not yet recorded**
 // (joshuafolkken/kit#4672), so the two take one wait and one stop. **It is asked again after a round 1
 // that passed**: a reused round 1 still owes it, and a round-1 fix may be the first to touch the run
 // tooling — either way it then runs alone. The first stop is returned as it is.
-async function review_stage(
+async function reviewed_stage(
 	issue: string,
-	is_stale = false,
-	unpinned_ok: ReadonlyArray<string> = [],
+	is_stale: boolean,
+	unpinned_ok: ReadonlyArray<string>,
 ): Promise<StepResult> {
 	const slots = await due_slots(issue)
 	const first = await round_one_stage(issue, is_stale, slots, unpinned_ok)
@@ -375,6 +388,16 @@ async function review_stage(
 	if (second.code !== SUCCESS_EXIT_CODE) return second
 
 	return after_interaction(first, second)
+}
+
+async function review_stage(
+	issue: string,
+	is_stale = false,
+	unpinned_ok: ReadonlyArray<string> = [],
+): Promise<StepResult> {
+	if (await review_level_here.is_low()) return await low_stage(issue)
+
+	return await reviewed_stage(issue, is_stale, unpinned_ok)
 }
 
 // The round-2 verification pass, after sync and beside the gate: due only when the round-1 fix
@@ -450,6 +473,8 @@ async function due_round_two(issue: string): Promise<StepResult> {
 }
 
 async function round_two_stage(issue: string): Promise<StepResult> {
+	if (await review_level_here.is_low()) return skipped(review_level_here.LOW_LINE)
+
 	return await run_ship_final_review.run(issue, async () => await due_round_two(issue))
 }
 

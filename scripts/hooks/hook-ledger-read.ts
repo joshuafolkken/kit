@@ -64,12 +64,20 @@ async function read_text(file: string): Promise<string> {
 	}
 }
 
+// A line the ledger wrote before it skipped empty payloads (#9536): a `Stop` with no session and no
+// call is no agent's refusal, so it is not counted.
+function is_counted(line: LedgerLine | undefined): line is LedgerLine {
+	if (line === undefined) return false
+
+	return !(line.tool === hook_ledger.STOP_TOOL && line.session === '' && line.command === '')
+}
+
 // Each line's rule is named again, so a line an older ledger wrote counts under today's name.
 function lines_of(text: string): Array<LedgerLine> {
 	return text
 		.split('\n')
 		.map((line) => json_value.parse_with(line, line_schema))
-		.filter((line) => line !== undefined)
+		.filter((line) => is_counted(line))
 		.map((line) => ({ ...line, rule: hook_ledger.rule_of(line.rule) }))
 }
 

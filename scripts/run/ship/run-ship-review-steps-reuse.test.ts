@@ -58,6 +58,14 @@ vi.mock('#scripts/lane/lane-ledger-write', async (import_original) => {
 		},
 	}
 })
+const { LOW_LINE, is_low_mock } = vi.hoisted(() => ({
+	LOW_LINE: 'low: no review',
+	is_low_mock: vi.fn(async () => false),
+}))
+
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE, is_low: is_low_mock },
+}))
 vi.mock('#scripts/review/review-reviewed-tree', () => ({
 	review_reviewed_tree: {
 		discard: discard_mock,
@@ -120,6 +128,7 @@ beforeEach(() => {
 	stamps.read_stamp_text.mockReset().mockReturnValue('')
 	final_round.stands_here.mockReset().mockResolvedValue(true)
 	final_round.read.mockReset().mockReturnValue(undefined)
+	is_low_mock.mockReset().mockResolvedValue(false)
 })
 
 function final_brief(findings: string): void {
@@ -128,6 +137,42 @@ function final_brief(findings: string): void {
 		path.includes('review-brief-') ? review_round.FINAL_LINE : findings,
 	)
 }
+
+describe('run_ship_review_steps — level `low`, which launches no reviewer', () => {
+	beforeEach(() => {
+		is_low_mock.mockResolvedValue(true)
+	})
+
+	it('records the zero-finding round once, opening no review', async () => {
+		record_check_mock.mockResolvedValue({ status: 'missing' })
+
+		expect(await run_ship_review_steps.review_stage(ISSUE)).toMatchObject(SKIPPED)
+		expect(commands()).toStrictEqual([RECORD])
+	})
+
+	it('records nothing again where the round is already there', async () => {
+		expect(await run_ship_review_steps.review_stage(ISSUE)).toMatchObject({
+			...SKIPPED,
+			out: LOW_LINE,
+		})
+		expect(commands()).toStrictEqual([])
+	})
+
+	it('returns a failed record as it is', async () => {
+		record_check_mock.mockResolvedValue({ status: 'missing' })
+		josh_run_mock.mockImplementation(josh_exits(RECORD))
+
+		expect(await run_ship_review_steps.review_stage(ISSUE)).toMatchObject({ code: FAILED })
+	})
+
+	it('skips round 2', async () => {
+		expect(await run_ship_review_steps.round_two_stage(ISSUE)).toMatchObject({
+			...SKIPPED,
+			out: LOW_LINE,
+		})
+		expect(commands()).toStrictEqual([])
+	})
+})
 
 describe('initial full-change final review', () => {
 	it.each([

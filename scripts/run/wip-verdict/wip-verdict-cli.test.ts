@@ -7,6 +7,7 @@ import { git_command } from '#scripts/git/git-command'
 import { review_attest } from '#scripts/review/review-attest'
 import { review_checkout } from '#scripts/review/review-checkout'
 import { review_interaction } from '#scripts/review/review-interaction'
+import { review_level_here } from '#scripts/review/review-level-here'
 import { review_record_slot } from '#scripts/review/review-record-slot'
 import { review_round } from '#scripts/review/review-round'
 import { review_stamps } from '#scripts/review/review-stamps'
@@ -26,12 +27,14 @@ const IDENTITY = { tree: 'a'.repeat(40), inputs: 'inputs', branch: 'wip/x' }
 const ARGV = ['--record', 'x', '--rounds', '2', FINDING]
 const NO_REVIEW = 'no attested review'
 const OPEN_FINDING = 'neither fixed nor a false positive'
+const OPEN_HIGH = 'bug-risks:high:a.ts:1'
 
 function stub_review(): void {
 	vi.spyOn(review_stamps.briefed_stamp, 'read').mockReturnValue(STAMP)
 	vi.spyOn(review_attest, 'is_attested_on').mockReturnValue(true)
 	vi.spyOn(review_attest, 'is_briefed_since').mockReturnValue(true)
 	vi.spyOn(review_round, 'current').mockReturnValue('2')
+	vi.spyOn(review_level_here, 'is_low').mockResolvedValue(false)
 }
 
 function stub_gate(): void {
@@ -182,9 +185,28 @@ describe('wip_verdict_cli.run — the review', () => {
 	})
 
 	it('refuses an open High', async () => {
-		const argv = ['--record', 'x', '--rounds', '2', 'bug-risks:high:a.ts:1']
+		const argv = ['--record', 'x', '--rounds', '2', OPEN_HIGH]
 
 		await expect_refused(OPEN_FINDING, argv)
+	})
+})
+
+// Level `low` ran no review: no round is checked, and its record is the zero-finding round.
+describe('wip_verdict_cli.run — level `low`', () => {
+	beforeEach(() => {
+		vi.mocked(review_level_here.is_low).mockResolvedValue(true)
+	})
+
+	it('records without an attested review or a matching round', async () => {
+		vi.mocked(review_stamps.briefed_stamp.read).mockReturnValue(undefined)
+		vi.mocked(review_round.current).mockReturnValue('1')
+
+		await expect(wip_verdict_cli.run(['--record', 'x', '--rounds', '1'])).resolves.toBe(0)
+		expect(wip_verdict_record.write).toHaveBeenCalledOnce()
+	})
+
+	it('still refuses an open High', async () => {
+		await expect_refused(OPEN_FINDING, ['--record', 'x', '--rounds', '1', OPEN_HIGH])
 	})
 })
 

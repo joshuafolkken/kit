@@ -35,6 +35,10 @@ import { run_review_open_refusal } from './run-review-open-refusal'
 import { run_review_pinned_join } from './run-review-pinned-join'
 import { run_review_steps } from './run-review-steps'
 
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
+
 // joshuafolkken/kit#9284: a carried review lost its mark as soon as the chain reached `run:review`. The
 // carry, the open and the checks after them share real stamps here, keyed on a random fake root.
 

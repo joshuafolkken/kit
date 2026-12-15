@@ -48,7 +48,6 @@ const GUARD_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	// The corpus heredoc is a quoted `cat <<'EOF'`, whose body is data (#9539); a shell's heredoc is
 	// pinned in `egress-guard-heredoc.test.ts`.
 	egress: ['curl-data-file', MULTILINE_FIELD, SEMICOLON, 'name-prefix'],
-	'direct-pr-create': [SEMICOLON, HEREDOC],
 	'pr-merge': [SEMICOLON, HEREDOC],
 	'poll-loop': [],
 	'direct-git-status': [SEMICOLON],

@@ -108,6 +108,9 @@ interface StopContext {
 	// A backgrounded subagent this run launched has not finished — `lane_background.pending_agent_ids`.
 	// Apart from `background_pending`, since only a subagent is sure to end.
 	agent_pending: boolean
+	// A subagent delegated since the person's last prompt has not returned — `pending_agent_ids` over
+	// `last_prompt.since_person`, read back to that prompt past the tail when it is off it.
+	delegated_out: boolean
 	// A backgrounded command this run launched has not finished — `lane_background.pending_command_ids`.
 	// Apart from `agent_pending`, since the two are waited on differently.
 	command_pending: boolean
@@ -346,14 +349,15 @@ function close_reason(context: StopContext): string | undefined {
 	return reply_close.reason_of(message, prompt, session_lang, is_work_pending(context))
 }
 
-// joshuafolkken/kit#9638: a notice turn while a delegated subagent is still out replies one line, so
-// the summary comes once, after every report is back. An unattended session has no reader to spare.
+// joshuafolkken/kit#9638: a notice turn while a subagent delegated since the person's last prompt is
+// still out replies its close lines alone, so the summary comes once, after every report from that
+// prompt is back. An unattended session has no reader to spare.
 // The loop-breaker lets its one-line rewrite stop unchecked, so a drifted language is named in the
 // same refusal, and so is an over-long one; the refused reply is already shown and never sent again.
 function waiting_reason(context: StopContext): string | undefined {
 	if (is_unattended(context)) return undefined
 	const { message, prompt, session_lang } = context
-	const is_waiting = context.notice_turn && context.agent_pending
+	const is_waiting = context.notice_turn && context.delegated_out
 	const waiting = reply_close.waiting_reason(message, prompt, is_waiting, session_lang)
 	if (waiting === undefined) return undefined
 	const notes = [waiting, language_reason(context), length_note(context)]

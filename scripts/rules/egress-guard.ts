@@ -1,5 +1,5 @@
 import { bash_triggers } from './bash-triggers'
-import { direct_pr_create } from './direct-pr-create'
+import { gh_argv } from './gh-argv'
 import { git_argv, type ProgramCall } from './git-argv'
 import { inert_heredoc } from './inert-heredoc'
 import { keychain_read } from './keychain-read'
@@ -215,10 +215,7 @@ function named_hosts(segment: string, args: ReadonlyArray<string>): Array<string
 
 // `gh auth token`, and `gh auth status` with the token shown.
 function is_auth_print(args: ReadonlyArray<string>): boolean {
-	const [group, action] = direct_pr_create.positional_words(
-		args,
-		direct_pr_create.API_VALUE_TAKING_FLAGS,
-	)
+	const [group, action] = gh_argv.positional_words(args, gh_argv.API_VALUE_TAKING_FLAGS)
 
 	if (group !== AUTH_GROUP) return false
 

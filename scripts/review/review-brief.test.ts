@@ -416,10 +416,11 @@ describe('review_brief_cli.format_reason', () => {
 	const CODE = 'scripts/x.ts'
 	const INERT = '.editorconfig'
 
-	it('says a reduced change is inert, documentation, prompts or tests', () => {
-		expect(review_brief_cli.format_reason([INERT], review_level.REDUCED_LEVEL)).toContain(
-			'documentation',
-		)
+	it('says a reduced change is inert or tiny', () => {
+		const reason = review_brief_cli.format_reason([INERT], review_level.REDUCED_LEVEL)
+
+		expect(reason).toContain('inert')
+		expect(reason).toContain('at most 20 added/deleted lines')
 	})
 
 	it('names the path that forced the default level', () => {

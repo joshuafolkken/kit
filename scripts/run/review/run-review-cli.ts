@@ -2,8 +2,9 @@
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { cli_entry } from '#scripts/lib/cli-entry'
-import { review_attest, type ReviewSlot } from '#scripts/review/review-attest'
+import { review_attest } from '#scripts/review/review-attest'
 import { review_brief_cli } from '#scripts/review/review-brief-cli'
+import { review_level_here } from '#scripts/review/review-level-here'
 import { review_stamps } from '#scripts/review/review-stamps'
 import { run_step_section } from '#scripts/run/step/run-step-section'
 import { test_pinned_record, type PinnedSummary } from '#scripts/test/test-pinned-record'
@@ -89,7 +90,10 @@ const CARRIED_HINT =
 const CARRIED_INTERACTION_HINT =
 	'Only the interaction review is due: launch one `reviewer` with the prompt printed under its brief file, verbatim, and once it is attested record it with `pnpm josh review:record --from-slot --interaction --issue <N>`.'
 
-function join_hint(slots: ReadonlyArray<ReviewSlot>): string {
+const LOW_HINT = `${review_level_here.LOW_LINE} — no reviewer to launch. Gate green; run \`pnpm josh run:review --join\` to join the gate and test:pinned before committing.`
+
+function join_hint({ is_low, slots }: BriefPlan): string {
+	if (is_low) return LOW_HINT
 	const [hint, interaction] = slots.includes(CODE)
 		? [JOIN_HINT, INTERACTION_HINT]
 		: [CARRIED_HINT, CARRIED_INTERACTION_HINT]
@@ -98,9 +102,9 @@ function join_hint(slots: ReadonlyArray<ReviewSlot>): string {
 }
 
 // The early push waits on the gate this pair launched, so it follows a written brief alone.
-function follow_brief(slots: ReadonlyArray<ReviewSlot>, is_early_push: boolean): void {
-	process.stderr.write(`${join_hint(slots)}\n`)
-	if (is_early_push) run_review_early_push.launch(slots.length)
+function follow_brief(plan: BriefPlan, is_early_push: boolean): void {
+	process.stderr.write(`${join_hint(plan)}\n`)
+	if (is_early_push) run_review_early_push.launch(plan.slots.length)
 }
 
 const GREEN_NOTE = 'Gate green — the review verdict may be adopted.'
@@ -176,7 +180,7 @@ async function start_pair(plan: BriefPlan, is_early_push: boolean): Promise<numb
 	// The hint follows a written brief and nothing else: a brief that refused (a tree the scoped pair
 	// has not been green on) exits non-zero, and a "gate running, launch the review" line under that
 	// refusal would send the child to review a tree there is no brief for.
-	if (code === SUCCESS_EXIT_CODE) follow_brief(plan.slots, is_early_push)
+	if (code === SUCCESS_EXIT_CODE) follow_brief(plan, is_early_push)
 
 	return code
 }
@@ -344,9 +348,10 @@ async function open_accepted(is_code_only: boolean, open: OpenArguments): Promis
 	const stop = await run_review_open_refusal.refusal(is_code_only, open.accept_metrics)
 
 	if (stop !== undefined) return refuse(stop)
-	const slots = await run_review_briefs.brief_slots(is_code_only)
+	const is_low = !is_code_only && (await review_level_here.is_low())
+	const slots = is_low ? [] : await run_review_briefs.brief_slots(is_code_only)
 
-	return await run_start({ is_code_only, slots }, reason)
+	return await run_start({ is_code_only, is_low, slots }, reason)
 }
 
 // The open's arguments after `--code-only` (`run-review-open-args.ts`). The governing section

@@ -7,7 +7,6 @@ const HOOK_CATEGORY = 'Git hooks'
 const SCOPE_KEY = 'JOSH_SHIP_LAP_SCOPE'
 const LINT_COMMAND = 'pre-commit-lint'
 const RESERVED_COMMAND = 'reserved-run'
-const UNIT_HOOK = 'pre-push-unit'
 const TYPE_HOOK = 'pre-commit-type-check'
 
 describe('hook_lap.step_of — the name a hook lap is written under', () => {
@@ -17,7 +16,6 @@ describe('hook_lap.step_of — the name a hook lap is written under', () => {
 		[LINT_COMMAND, ['prettier'], 'prettier'],
 		[RESERVED_COMMAND, ['--cores', '2', '--', 'pnpm', 'install'], 'pnpm install'],
 		[RESERVED_COMMAND, ['--', 'pnpm', 'josh', 'audit'], 'audit'],
-		[UNIT_HOOK, [], UNIT_HOOK],
 		[TYPE_HOOK, [], TYPE_HOOK],
 	])('%s %j → %s', (command, args, step) => {
 		expect(hook_lap.step_of(command, args)).toBe(step)
@@ -39,7 +37,7 @@ describe('hook_lap.timed_command — which commands are timed', () => {
 	it('runs a git hook through its lap and passes its exit code through', async () => {
 		const run = vi.fn(async () => 1)
 
-		await expect(hook_lap.timed_command(UNIT_HOOK, HOOK_CATEGORY, [], run)).resolves.toBe(1)
+		await expect(hook_lap.timed_command(TYPE_HOOK, HOOK_CATEGORY, [], run)).resolves.toBe(1)
 		expect(run).toHaveBeenCalledOnce()
 	})
 
@@ -48,7 +46,7 @@ describe('hook_lap.timed_command — which commands are timed', () => {
 		const seen: Array<string | undefined> = []
 
 		vi.stubEnv(SCOPE_KEY, scope)
-		await hook_lap.timed_command(UNIT_HOOK, HOOK_CATEGORY, [], async () => {
+		await hook_lap.timed_command(TYPE_HOOK, HOOK_CATEGORY, [], async () => {
 			seen.push(process.env[SCOPE_KEY])
 
 			return 0
@@ -63,9 +61,9 @@ describe('hook_lap.timed_command — which commands are timed', () => {
 		const { run_ship_lap } = await import('#scripts/run/ship/run-ship-lap')
 		const timed = vi.spyOn(run_ship_lap, 'timed')
 
-		await hook_lap.timed_command(UNIT_HOOK, HOOK_CATEGORY, [], async () => 0)
+		await hook_lap.timed_command(TYPE_HOOK, HOOK_CATEGORY, [], async () => 0)
 
-		expect(timed).toHaveBeenCalledWith(UNIT_HOOK, expect.any(Function), { startup: false })
+		expect(timed).toHaveBeenCalledWith(TYPE_HOOK, expect.any(Function), { startup: false })
 		timed.mockRestore()
 	})
 })

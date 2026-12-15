@@ -145,7 +145,7 @@ describe('security_audit_provision.provision — a download that verifies', () =
 		expect(existsSync(target_path)).toBe(true)
 	})
 
-	// The pre-push audit spawns whatever it finds at this path, so a file written without the bit set
+	// `josh audit` spawns whatever it finds at this path, so a file written without the bit set
 	// would fail as a permission error rather than as the missing binary the message describes.
 	it('makes the installed binary executable', async () => {
 		const target_path = target_in('executable')

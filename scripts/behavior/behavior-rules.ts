@@ -1,8 +1,8 @@
 import { json_value } from '#scripts/lib/json-value'
-import { direct_pr_create } from '#scripts/rules/direct-pr-create'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import type { Block, TranscriptLine } from '#scripts/time-runtime/time-transcript-line'
 import type { Assertion, Finding } from './behavior-assertion'
+import { pr_create_call } from './pr-create-call'
 
 // The behavior assertions checked against recorded transcripts. Rules join one at a time, each
 // verified green across the recorded corpus first — starting with many would land a wall of red that
@@ -139,14 +139,13 @@ const index_mutation_assertion = bash_assertion({
 	is_violation: is_index_mutation,
 })
 
-// The matcher is the `direct-pr-create` guard's own, so the assertion and the refusal cannot drift. The
-// guard refuses every match, so a finding means a direct PR call ran past it — every run since the
-// guard landed is green; the only hits in the corpus predate it.
+// The matcher is `pr-create-call.ts`, the one the retired `direct-pr-create` guard refused with. No
+// guard refuses a match now, so a finding is a direct PR call a run made.
 const PR_CREATE_ASSERTION_NAME = 'no-direct-pr-create'
 const pr_create_assertion = bash_assertion({
 	name: PR_CREATE_ASSERTION_NAME,
 	describe: 'a pull request must be opened with `pnpm josh pr`, never `gh pr create` or `gh api`',
-	is_violation: direct_pr_create.is_direct_pr_create,
+	is_violation: pr_create_call.is_direct_pr_create,
 })
 
 // Every rule green across the recorded corpus. A new rule is appended here only after it has been

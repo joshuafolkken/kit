@@ -236,7 +236,6 @@ type UnplannedNoticeRecord = Omit<UnplannedNoticeEntry, 'kind' | 'at'>
 type LaneStateChangeEntry = z.infer<typeof lane_state_schema>
 type LaneStateChangeRecord = Omit<LaneStateChangeEntry, 'kind' | 'at'>
 type PushMissEntry = z.infer<typeof push_miss_schema>
-type PushMissRecord = Omit<PushMissEntry, 'kind' | 'at'>
 type ShipLapEntry = z.infer<typeof ship_lap_schema>
 type ShipLapRecord = Omit<ShipLapEntry, 'kind' | 'at'>
 type SizeEntry = z.infer<typeof size_schema>
@@ -277,7 +276,6 @@ export type {
 	OverlapEntry,
 	OverlapRecord,
 	PushMissEntry,
-	PushMissRecord,
 	RoundOneEntry,
 	RoundOneRecord,
 	RoundTwoEntry,

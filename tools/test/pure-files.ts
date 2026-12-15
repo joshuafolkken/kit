@@ -494,7 +494,6 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'scripts/rules/delivered-rules-predicates.test.ts',
 	'scripts/rules/destructive-command.test.ts',
 	'scripts/rules/direct-issue-comment.test.ts',
-	'scripts/rules/direct-pr-create.test.ts',
 	'scripts/rules/edit-tool.test.ts',
 	'scripts/rules/egress-guard.test.ts',
 	'scripts/rules/entry-read-set-document-rule.test.ts',

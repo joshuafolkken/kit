@@ -344,15 +344,16 @@ describe('josh latest command audit wiring', () => {
 	})
 })
 
-describe('lefthook/base.yml pre-commit audit wiring', () => {
+// The security audit runs in CI (osv-scanner below), so no git hook repeats it.
+describe('lefthook/base.yml audit wiring', () => {
 	const content = load_file('lefthook/base.yml')
 	const lines = content.split('\n').map((line) => line.trim())
 
-	it('runs security audit via pnpm josh on pre-commit', () => {
-		expect(content).toContain(PNPM_JOSH_AUDIT)
+	it('leaves the security audit to CI', () => {
+		expect(lines).not.toContain(`run: ${PNPM_JOSH_AUDIT}`)
 	})
 
-	it('does not call the retired pnpm audit command from the pre-commit hook', () => {
+	it('does not call the retired pnpm audit command from a git hook', () => {
 		expect(lines).not.toContain(RETIRED_AUDIT_RUN)
 	})
 })

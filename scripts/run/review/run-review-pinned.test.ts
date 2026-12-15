@@ -22,6 +22,9 @@ const { BRIEF_PATH, pinned_run, launch_gate, brief_run, launch_pinned, clear_pin
 		mark_due: vi.fn(),
 	}))
 
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/gate/metrics-totals', () => ({
 	metrics_totals: { totals_refusal: async () => undefined },
 }))

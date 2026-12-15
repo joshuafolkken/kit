@@ -82,7 +82,7 @@ const PRETOOL_GUARD_TOOLS = [
 	'TaskStop',
 ]
 // The audit provisioner (joshuafolkken/kit#1563). `SessionStart` is the one event that fires before
-// any work is attempted, which is what makes the pre-push audit's missing binary a solved problem
+// any work is attempted, which is what makes `josh audit`'s missing binary a solved problem
 // rather than a push that dies after the unit suite has already run. It goes through the shared
 // launcher like every other hook (joshuafolkken/kit#3256), so a bundle runs it instead of `pnpm josh`.
 const PROVISION_HOOK_COMMAND = hook_launch.hook_launch_command('audit-provision --session-start')

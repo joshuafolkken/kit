@@ -147,6 +147,15 @@ function person_turn(tail: string): string {
 	return lines.slice(Math.max(start, 0)).join('\n')
 }
 
+// **The tail from the person's last prompt on**, the notices and hand-backs since included — the whole
+// tail when no prompt of theirs is on it.
+function since_person(tail: string): string {
+	const lines = tail.split('\n')
+	const start = lines.findLastIndex((line) => person_line(line) !== undefined)
+
+	return lines.slice(Math.max(start, 0)).join('\n')
+}
+
 // **The person's last prompt on the tail**, past what the harness wrote after it (a skill body, a task
 // notification) — `undefined` when no prompt of theirs is on it, so an unread prompt is told apart
 // from one that asked nothing.
@@ -257,6 +266,7 @@ const last_prompt = {
 	person_turn,
 	prompt_reach,
 	prompt_reach_bytes: PROMPT_REACH_BYTES,
+	since_person,
 	turn_prompt,
 }
 

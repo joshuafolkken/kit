@@ -56,6 +56,7 @@ describe('hook_ledger.record', () => {
 		expect(JSON.parse(lines[0] ?? '')).toMatchObject({
 			hook: HOOK,
 			rule: 'batching',
+			matched: '',
 			tool: 'Bash',
 			issue: 6587,
 			session: TRANSCRIPT,
@@ -165,6 +166,22 @@ describe('hook_ledger.rule_of', () => {
 		expect(hook_ledger.rule_of('Session scope: consultation and operations only; ask')).toBe(scope)
 		expect(hook_ledger.rule_of('Session scope: consultation, filing and')).toBe(scope)
 		expect(hook_ledger.rule_of(scope)).toBe(scope)
+	})
+})
+
+// The sub-rule a session-scope refusal names (#5793), kept so its count can be broken down.
+describe('hook_ledger.matched_of', () => {
+	const matched = 'redirect to `/tmp/x.txt`'
+
+	it('reads the matched rule up to its closing full stop', () => {
+		const reason = `Session scope: only.${hook_ledger.MATCHED_OPENING}${matched}. Use Edit.`
+
+		expect(hook_ledger.matched_of(reason)).toBe(matched)
+		expect(hook_ledger.matched_of(`x${hook_ledger.MATCHED_OPENING}${matched}.`)).toBe(matched)
+	})
+
+	it('reads none from a reason naming no matched rule', () => {
+		expect(hook_ledger.matched_of(BATCHING_REASON)).toBe('')
 	})
 })
 

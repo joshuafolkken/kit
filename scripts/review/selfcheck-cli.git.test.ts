@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { prose_stale_read } from './prose-stale-read'
 import { prose_stale_scan } from './prose-stale-scan'
 import { review_interaction, type InteractionStatus } from './review-interaction'
+import { review_level_here } from './review-level-here'
 import { review_record_store_fixture } from './review-record-store-fixture'
 import { selfcheck_cli } from './selfcheck-cli'
 
@@ -105,6 +106,8 @@ async function status_after(argv: ReadonlyArray<string>): Promise<InteractionSta
 	vi.spyOn(change_base, 'resolved').mockResolvedValue('HEAD')
 	vi.spyOn(git_command, 'branch').mockResolvedValue(`${String(ISSUE)}-lane`)
 	vi.spyOn(console, 'info').mockReturnValue(undefined)
+	// A one-file fixture reads as level `low`; this case is about a change review is due on.
+	vi.spyOn(review_level_here, 'is_low').mockResolvedValue(false)
 
 	expect(await selfcheck_cli.run(argv)).toBe(0)
 
