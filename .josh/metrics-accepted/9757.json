@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 60
+	},
+	"reason": "collect human-merged human-review children at run:carry --end, with its test",
+	"date": "2026-12-15"
+}

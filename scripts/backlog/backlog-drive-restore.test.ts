@@ -7,6 +7,8 @@ const CHILD_LAUNCH = 'child-launch'
 const CHILD_DISPATCHED = '#2508 dispatched'
 const PARKED_2509 = '#2509 parked'
 const DISPATCHED_2509 = '#2509 dispatched'
+const HUMAN_REVIEW = 'human-review'
+const WAITING_2508 = '#2508 waiting for human review'
 
 function event(pos: number, kind: string, text: string): RunEvent {
 	return { pos, kind, text, at: '2026-09-24T00:00:00.000Z' }
@@ -42,10 +44,7 @@ it('does not reset parks on an ordinary add', () => {
 })
 
 it('settles a human-review dispatch without retiring the issue from the run', () => {
-	const events = [
-		event(1, CHILD_LAUNCH, CHILD_DISPATCHED),
-		event(2, 'human-review', '#2508 waiting for human review'),
-	]
+	const events = [event(1, CHILD_LAUNCH, CHILD_DISPATCHED), event(2, HUMAN_REVIEW, WAITING_2508)]
 
 	expect([...backlog_drive_restore.active_issues(events)]).toStrictEqual([])
 	expect(backlog_drive_restore.restore([CHILD], events, [], [CHILD])).toStrictEqual([])
@@ -54,6 +53,19 @@ it('settles a human-review dispatch without retiring the issue from the run', ()
 	const resumed = [...events, event(3, CHILD_LAUNCH, CHILD_DISPATCHED)]
 
 	expect(backlog_drive_restore.restore([CHILD], resumed, [])).toStrictEqual([CHILD])
+})
+
+// joshuafolkken/kit#9757: the children left for a person's merge, which `run:carry --end` collects.
+it('lists the human-review children of the current attempts, once each', () => {
+	const events = [
+		event(1, CHILD_LAUNCH, CHILD_DISPATCHED),
+		event(2, HUMAN_REVIEW, WAITING_2508),
+		event(3, HUMAN_REVIEW, '#2509 waiting for human review'),
+		event(4, HUMAN_REVIEW, WAITING_2508),
+		event(5, 'add', 'retry #2509'),
+	]
+
+	expect(backlog_drive_restore.human_review_issues(events)).toStrictEqual([CHILD])
 })
 
 it('excludes from the offer the merged children and the ones still in flight', () => {

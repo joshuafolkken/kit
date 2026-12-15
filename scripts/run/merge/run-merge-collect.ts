@@ -1,10 +1,12 @@
 import { backlog_drive_adopt } from '#scripts/backlog/backlog-drive-adopt'
+import { backlog_drive_restore } from '#scripts/backlog/backlog-drive-restore'
 import { issue_merged } from '#scripts/issue/issue-merged'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import type { LaneInfo } from '#scripts/lane/lane-registry'
 import { run_carry, type CarryOwner, type RunCarry } from '#scripts/run/carry/run-carry'
+import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_merge } from './run-merge'
 import { run_merge_cli } from './run-merge-cli'
 
@@ -68,19 +70,40 @@ async function collect_handed(child: string): Promise<void> {
 	await collect_child(child, {}, true)
 }
 
-// **Best-effort, one lane at a time**: a close prunes the worktree list, and a lane that fails to
+// **Best-effort, one child at a time**: a close prunes the worktree list, and a child that fails to
 // collect is reported and left for `run:tidy` rather than failing the `--end` that asked.
-async function collect_all(lanes: ReadonlyArray<LaneInfo>, owner: CarryOwner): Promise<void> {
-	for (const lane of lanes) {
+async function collect_each(
+	children: ReadonlyArray<string>,
+	collect: (child: string) => Promise<void>,
+): Promise<void> {
+	for (const child of children) {
 		try {
 			// eslint-disable-next-line no-await-in-loop -- a close prunes the worktree list the next one reads
-			await collect_child(lane.issue, owner)
+			await collect(child)
 		} catch (error) {
 			console.error(
-				`run:carry: lane ${session_cite.issue(lane.issue)} was not collected: ${String(error)}`,
+				`run:carry: lane ${session_cite.issue(child)} was not collected: ${String(error)}`,
 			)
 		}
 	}
+}
+
+async function collect_lanes(lanes: ReadonlyArray<LaneInfo>, owner: CarryOwner): Promise<void> {
+	await collect_each(
+		lanes.map((lane) => lane.issue),
+		async (child) => {
+			await collect_child(child, owner)
+		},
+	)
+}
+
+// A child settled as `human-review` waits for a person's merge, after which no driver reads it again
+// (joshuafolkken/kit#9757). It is collected by issue, as a handed-off child is: its lane may be gone,
+// and the run already counted its ending.
+async function collect_human_merged(): Promise<void> {
+	const events = await run_event_stream_emit.current_events()
+
+	await collect_each(backlog_drive_restore.human_review_issues(events), collect_handed)
 }
 
 // `--end` speaks for the run whose record it closes, so the collection counts as the record's owner.
@@ -89,7 +112,8 @@ function owner_of(carry: RunCarry): CarryOwner {
 }
 
 async function collect_carried(carry: RunCarry): Promise<void> {
-	await collect_all(await backlog_drive_adopt.active_lanes(), owner_of(carry))
+	await collect_lanes(await backlog_drive_adopt.active_lanes(), owner_of(carry))
+	await collect_human_merged()
 }
 
 // Asked by `--end` before it closes the record under `directory`, the common git directory; a run with
