@@ -12,6 +12,8 @@ const SONAR_FETCH_FAILED = `2026-11-23T12:26:40.7559275Z 12:26:40.755 ERROR Some
 
 const SONAR_CE_FAILED = `2026-12-04T08:10:00.0000000Z 08:10:00.123 ERROR CE Task finished abnormally with status: FAILED, you can check details here: https://sonarcloud.io/api/ce/task?id=x\n`
 
+const SONAR_ANALYSIS_MISSING = `2026-12-14T08:10:00.0000000Z Could not find CE TASK 'x' retrying\n2026-12-14T08:10:05.0000000Z ##[error]Failed to get Quality Gate status - Analysis with id 'AZ1' is not found\n`
+
 function curl_failed(status: number): string {
 	return `${CURL_ERROR} ${String(status)}\n${CURL_EXIT}\n`
 }
@@ -42,6 +44,7 @@ describe('is_download_failure — a log of a job red because a download failed',
 		],
 		['the SonarCloud scanner could not fetch the pull request', SONAR_FETCH_FAILED],
 		['the SonarCloud compute-engine task ended abnormally', SONAR_CE_FAILED],
+		['the SonarCloud analysis was not found', SONAR_ANALYSIS_MISSING],
 	])('is one when %s', (_label, log) => {
 		expect(followup_infra_log.is_download_failure(log)).toBe(true)
 	})
@@ -79,5 +82,13 @@ describe('is_download_failure — a log of a failure of the change', () => {
 		],
 	])('is not one %s', (_label, log) => {
 		expect(followup_infra_log.is_download_failure(log)).toBe(false)
+	})
+})
+
+describe('is_download_failure — a Sonar analysis not found next to a failed test', () => {
+	it('is not one', () => {
+		expect(followup_infra_log.is_download_failure(`${SONAR_ANALYSIS_MISSING}${UNIT_LOG}`)).toBe(
+			false,
+		)
 	})
 })
