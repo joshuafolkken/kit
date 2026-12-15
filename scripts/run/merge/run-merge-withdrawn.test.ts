@@ -108,7 +108,7 @@ describe('run_merge_withdrawn.collect_yield', () => {
 })
 
 // joshuafolkken/kit#9766: a yielded lane with unpushed commits is kept and resumes — its `in-progress`
-// comes off, and nothing is closed, recorded or parked.
+// comes off, and nothing is closed or parked; only the keep is recorded (joshuafolkken/kit#9773).
 describe('run_merge_withdrawn.collect_yield on a kept lane', () => {
 	beforeEach(() => {
 		has_unpushed_mock.mockResolvedValue(true)
@@ -119,8 +119,15 @@ describe('run_merge_withdrawn.collect_yield on a kept lane', () => {
 
 		expect(unmark_mock).toHaveBeenCalledExactlyOnceWith(CHILD)
 		expect(withdraw_lane_mock).not.toHaveBeenCalled()
-		expect(emit_mock).not.toHaveBeenCalled()
 		expect(collected).toStrictEqual({ note: expect.stringContaining('resumes'), is_retry: false })
+	})
+
+	it('records the keep as a note the yield cap reads (ac-f0fab4d4)', async () => {
+		await run_merge_withdrawn.collect_yield(CHILD)
+		const [kind, text] = emit_mock.mock.calls[0] ?? []
+
+		expect(emit_mock).toHaveBeenCalledOnce()
+		expect(lane_yield.is_kept_note({ pos: 0, at: '', kind, text })).toBe(true)
 	})
 
 	it('reads the lane branch for unpushed commits', async () => {

@@ -6,7 +6,7 @@ import { lane_yield } from '#scripts/lane/lane-yield'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import { run_event_retry } from '#scripts/run/event/run-event-retry'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import type { RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_park_release } from '#scripts/run/park/run-park-release'
 import { run_stalled } from '#scripts/run/park/run-stalled'
@@ -47,15 +47,59 @@ function is_tripped(times: ReadonlyArray<string>, now: Date): boolean {
 	return times.filter((at) => Date.parse(at) >= since_ms).length >= YIELD_CAP
 }
 
+function is_yield_mark(event: RunEvent, issue: string): boolean {
+	return (
+		(lane_yield.is_yield_note(event) || lane_yield.is_kept_note(event)) &&
+		run_event_scope.issue_named(event) === issue
+	)
+}
+
 // A retry starts the count over: the yields before it already tripped the cap it lifts
-// (joshuafolkken/kit#8665).
+// (joshuafolkken/kit#8665). A yield whose lane `run:merge` kept waits on its holder rather than loops,
+// so it is not counted (joshuafolkken/kit#9773).
 function times_of(events: ReadonlyArray<RunEvent>, issue: string): ReadonlyArray<string> {
-	return run_event_retry
+	const marks = run_event_retry
 		.current_attempts(events)
+		.filter((event) => is_yield_mark(event, issue))
+
+	return marks
 		.filter(
-			(event) => lane_yield.is_yield_note(event) && run_event_scope.issue_named(event) === issue,
+			(event, index) =>
+				lane_yield.is_yield_note(event) && !lane_yield.is_kept_note(marks[index + 1]),
 		)
 		.map((event) => event.at)
+}
+
+// The issue `issue` last yielded to before `at`.
+function holder_before(
+	events: ReadonlyArray<RunEvent>,
+	issue: string,
+	at: string,
+): number | undefined {
+	const note = events.findLast(
+		(event) =>
+			lane_yield.is_yield_note(event) &&
+			run_event_scope.issue_named(event) === issue &&
+			Date.parse(event.at) <= Date.parse(at),
+	)
+
+	return note === undefined ? undefined : lane_yield.holder_of(note)
+}
+
+// Whether the issue a yield-cap park's issue yielded to merged after the park: its wait is over, so the
+// drive re-offers it without a person (joshuafolkken/kit#9773).
+function is_holder_merged(events: ReadonlyArray<RunEvent>, parked: RunEvent): boolean {
+	const issue = run_event_scope.issue_named(parked)
+	const holder = issue === undefined ? undefined : holder_before(events, issue, parked.at)
+
+	if (holder === undefined) return false
+
+	return events.some(
+		(event) =>
+			event.kind === run_event_stream.EVENT_KIND.MERGE &&
+			run_event_scope.issue_named(event) === String(holder) &&
+			Date.parse(event.at) > Date.parse(parked.at),
+	)
 }
 
 function english_lines(issue: string): ReadonlyArray<string> {
@@ -130,6 +174,7 @@ const backlog_yield_cap = {
 	YIELD_CAP,
 	body_of,
 	capped,
+	is_holder_merged,
 	is_tripped,
 	times_of,
 }

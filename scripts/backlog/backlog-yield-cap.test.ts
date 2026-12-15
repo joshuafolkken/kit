@@ -81,6 +81,60 @@ describe('backlog_yield_cap.times_of', () => {
 	})
 })
 
+// joshuafolkken/kit#9773: a yield whose lane `run:merge` kept waits on its holder, not a loop.
+describe('backlog_yield_cap.times_of — kept lanes (ac-f0fab4d4)', () => {
+	const yielded = `#${ISSUE} yielded its lane: held by #6798 · at: entry`
+	const kept = `#${ISSUE} kept its yielded lane: its branch has commits on no remote`
+
+	it('does not count a yield run:merge kept, however often', () => {
+		const events = Array.from({ length: YIELD_CAP }, () => [
+			note(yielded, ago(0)),
+			note(kept, ago(0)),
+		])
+
+		expect(times_of(events.flat(), ISSUE)).toStrictEqual([])
+	})
+
+	it('still counts a yield whose lane closed beside a kept one', () => {
+		const events = [note(yielded, ago(1)), note(kept, ago(1)), note(yielded, ago(0))]
+
+		expect(times_of(events, ISSUE)).toStrictEqual([ago(0)])
+	})
+})
+
+describe('backlog_yield_cap.is_holder_merged (ac-43b76ae4)', () => {
+	const yielded = note(`#${ISSUE} yielded its lane: held by #6798 · at: entry`, ago(2))
+	const parked: RunEvent = {
+		...note(`#${ISSUE} parked`, ago(1)),
+		kind: run_event_stream.EVENT_KIND.PARK,
+	}
+
+	function merged(at: string, issue = '6798'): RunEvent {
+		return { ...note(`#${issue} merged`, at), kind: run_event_stream.EVENT_KIND.MERGE }
+	}
+
+	it('reads the holder merged after the park', () => {
+		const events = [yielded, parked, merged(ago(0))]
+
+		expect(backlog_yield_cap.is_holder_merged(events, parked)).toBe(true)
+	})
+
+	it.each([
+		['merged before the park', [yielded, merged(ago(3)), parked]],
+		['another issue merged', [yielded, parked, merged(ago(0), '6800')]],
+		['no yield names a holder', [parked, merged(ago(0))]],
+	])('reads no merge where %s', (_case, events) => {
+		expect(backlog_yield_cap.is_holder_merged(events, parked)).toBe(false)
+	})
+
+	it('reads no merge for a park that names no issue', () => {
+		const unnamed = { ...parked, text: 'parked' }
+		const events = [yielded, unnamed, merged(ago(0))]
+
+		expect(backlog_yield_cap.is_holder_merged(events, unnamed)).toBe(false)
+	})
+})
+
 describe('backlog_yield_cap.capped', () => {
 	it('leaves a child collected as merged alone, whatever its recent yields', async () => {
 		const parks: Array<string> = []
