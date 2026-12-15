@@ -89,7 +89,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			examples: [
 				{ arguments: 'finish-speed', note: 'up to the report before the owner’s go' },
 				{ arguments: 'finish-speed --after-go', note: 'on the owner’s go: gate to the brief' },
-				{ arguments: 'finish-speed --round 2', note: 'after a review fix' },
+				{ arguments: 'finish-speed --no-confirm --round 2', note: 'at once after a review fix' },
 			],
 			flags: [
 				{ names: ['<name>'], description: 'the `wip/<name>` branch (prefix optional).' },

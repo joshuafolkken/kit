@@ -49,7 +49,8 @@ already had the subject investigated; you build the requested change.
     report. This round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate
     `lint:related`, `test:related` or `gate` run. The bare call (totals, related checks, checkpoint)
     before the report; `--after-go` (`gate --whole-tree`, `pnpm josh review:selfcheck`,
-    `review:brief`; its step 4) on the owner's look; the main line runs the review and sends its
+    `review:brief`; its step 4) on the owner's look — its `lane limit … · in use N` line with
+    `in use` ≥ 1 goes in the report, the run does not stop for it; the main line runs the review and sends its
     findings back to you to fix, the interaction review too where its step 5 names it; after the
     fix, round 2 (`wip:finish <name> --no-confirm --round 2`) goes on at once with no second go —
     report the fix with its result; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →

@@ -250,7 +250,7 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 		'記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える',
 		'依頼・同じブランチの続き → 1 件ごとに新しい `producer`',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
-		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
+		'`wip:finish --after-go` が出す `lane limit … · in use N` の行で `in use` が 1 以上 → その行を仕上げの報告に載せる（ランは止まらない。上限はいつでも利用者が下げられる）',
 	])('states it in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})

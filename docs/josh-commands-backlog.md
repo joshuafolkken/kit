@@ -377,9 +377,9 @@ The steps and what the run reuses: [`land-a-wip-branch.md`](how-to/land-a-wip-br
 Run a wip branch's finish steps in one call — metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action.
 
 ```bash
-pnpm josh wip:finish finish-speed              # up to the report before the owner’s go
-pnpm josh wip:finish finish-speed --after-go   # on the owner’s go: gate to the brief
-pnpm josh wip:finish finish-speed --round 2    # after a review fix
+pnpm josh wip:finish finish-speed                          # up to the report before the owner’s go
+pnpm josh wip:finish finish-speed --after-go               # on the owner’s go: gate to the brief
+pnpm josh wip:finish finish-speed --no-confirm --round 2   # at once after a review fix
 ```
 
 **Options:**

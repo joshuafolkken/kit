@@ -91,10 +91,9 @@ const DAEMON_RESTART = 'restart'
 
 // The problems eslint could not auto-fix are handed to the model verbatim from eslint's own stdout —
 // its default formatter already prints the file, the `line:col`, and the rule name. A header names what the block is, since additionalContext arrives
-// with no framing of its own. The lines it names are the whole check for this file, so it says not to
-// run `lint:related` for them: that run waits on the core budget and repeats what was printed here.
+// with no framing of its own; it points at the named lines, the fix this edit owes.
 const DIAGNOSTIC_HEADER =
-	'The edit hook could not auto-fix these lint problems; fix the named lines in this file now — do not run `lint:related` for it:'
+	'The edit hook could not auto-fix these lint problems; fix the named lines in this file now:'
 // additionalContext rides back on an edit, so an unbounded lint dump would balloon the run's
 // context. Past this many characters the block is cut and marked. One place, so the bound is read
 // rather than guessed.
