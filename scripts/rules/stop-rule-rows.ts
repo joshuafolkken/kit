@@ -7,6 +7,7 @@ import type { DeliveredRule } from './delivered-rules'
 type StopRule = Pick<DeliveredRule, 'about' | 'id'>
 
 const STOP_GUARD = 'pnpm josh stop:guard'
+const CONCISE_REPLY_TOPIC = '`prompts/collaboration-workflow/principles.md` → "concise-reply"'
 
 const ROWS: ReadonlyArray<StopRule> = [
 	{
@@ -70,12 +71,24 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'deferral-owner',
 		about: {
 			title: 'Deferral owner',
-			topic: '`prompts/collaboration-workflow/principles.md` → "concise-reply"',
+			topic: CONCISE_REPLY_TOPIC,
 			entry: STOP_GUARD,
 			fires:
 				'any session whose last reply recommends deciding, investigating or filing later with no `#N`, filing draft or reason not to track in that paragraph. Blocks the stop',
 			quiet:
 				'an owner in the same paragraph, inside a fence or quote, a named third-party `owner/repo`, or an unknown owner',
+		},
+	},
+	{
+		id: 'command-block',
+		about: {
+			title: 'Command in its own block',
+			topic: CONCISE_REPLY_TOPIC,
+			entry: STOP_GUARD,
+			fires:
+				'a reply whose table row or list item holds an inline code span with `&&`, or opening with `cd` / `gh` / `git` / `pnpm` and at least three more words. Blocks the stop',
+			quiet:
+				'a command in a fenced block, on a quote line or in prose, a shorter span such as `pnpm josh gate`, or a headless session',
 		},
 	},
 	{
