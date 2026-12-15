@@ -11,7 +11,6 @@ import type {
 	LedgerEntry,
 	LintRelatedRecord,
 	OverlapRecord,
-	PushMissRecord,
 	RoundOneRecord,
 	RoundTwoRecord,
 	ShipLapRecord,
@@ -232,10 +231,6 @@ async function record_split_filed(filed: SplitFiledRecord, path?: string): Promi
 	append(destination, { kind: KIND.SPLIT_FILED, at: now_iso(), ...filed })
 }
 
-async function record_push_miss(miss: PushMissRecord, path?: string): Promise<void> {
-	await record({ kind: KIND.PUSH_MISS, at: now_iso(), ...miss }, path)
-}
-
 async function record_early_push(
 	push: Omit<Extract<LedgerEntry, { kind: 'early-push' }>, 'kind' | 'at'>,
 	path?: string,
@@ -284,7 +279,6 @@ const lane_ledger_write = {
 	record_preflight,
 	record_offer,
 	record_offerable,
-	record_push_miss,
 	record_early_push,
 	record_round_one,
 	record_round_two,

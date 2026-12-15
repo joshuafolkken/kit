@@ -17,8 +17,6 @@ alone**: `backlogrun-steps.md` → "The session cut is inside the invocation".
 `prompts/collaboration-workflow/principles.md` → "consult-vs-execute".** A keyword selects the
 existing procedure below; it does not turn the consultation main session into an implementation lane.
 
-Instruction to file there → `run:handoff kickoff new --brief-file <path>`, `<path>` from `brief-path` (the per-turn scope line, `scripts/agent/agent-session-role.ts` → `LINKED_REQUEST`).
-
 ## 1. Which file to read
 
 Read this file, then the files the typed command's row names. A command file is a **manifest** of

@@ -3,7 +3,7 @@
 A "cloud session" here means an agent container — Claude Code on the web and anything shaped like it —
 rather than a developer's own machine. The workflow is the same one this package ships everywhere
 else, but three things a laptop supplies quietly are not there by default: an outbound network
-policy that reaches the hosts the pre-push audit needs, the `osv-scanner` binary, and, in some
+policy that reaches the hosts `josh audit` needs (run inside `josh latest`), the `osv-scanner` binary, and, in some
 containers, the `gh` CLI itself.
 
 Check each section in your own container: two sessions of the same product can differ — one with
@@ -11,15 +11,15 @@ Check each section in your own container: two sessions of the same product can d
 
 ## Network policy — the hosts to allow
 
-| Host                                                 | Required? | What it is for, and what breaks without it                                                                                |
-| ---------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `api.osv.dev`                                        | **Yes**   | Where `pnpm josh audit` queries vulnerabilities. Blocked, the pre-push audit cannot run at all and every `git push` fails |
-| `osv-vulnerabilities.storage.googleapis.com`         | Yes       | Distribution source of the offline vulnerability database (the alternative route below)                                   |
-| `github.com`, `release-assets.githubusercontent.com` | Yes       | Fetching the pinned `osv-scanner` release asset at session start                                                          |
-| `api.github.com`                                     | Yes       | Every `gh api` call — issues, pull requests, labels, the merge                                                            |
-| `api.telegram.org`                                   | Yes       | Workflow notifications (`josh notify`, `josh followup`)                                                                   |
-| `registry.npmjs.org`                                 | Yes       | Dependency install                                                                                                        |
-| `api.deps.dev`                                       | Optional  | An auxiliary `osv-scanner` lookup. `josh audit` runs against the lockfile only, so this host is never reached today       |
+| Host                                                 | Required? | What it is for, and what breaks without it                                                                          |
+| ---------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
+| `api.osv.dev`                                        | **Yes**   | Where `pnpm josh audit` queries vulnerabilities. Blocked, `josh audit` (run inside `josh latest`) cannot run at all |
+| `osv-vulnerabilities.storage.googleapis.com`         | Yes       | Distribution source of the offline vulnerability database (the alternative route below)                             |
+| `github.com`, `release-assets.githubusercontent.com` | Yes       | Fetching the pinned `osv-scanner` release asset at session start                                                    |
+| `api.github.com`                                     | Yes       | Every `gh api` call — issues, pull requests, labels, the merge                                                      |
+| `api.telegram.org`                                   | Yes       | Workflow notifications (`josh notify`, `josh followup`)                                                             |
+| `registry.npmjs.org`                                 | Yes       | Dependency install                                                                                                  |
+| `api.deps.dev`                                       | Optional  | An auxiliary `osv-scanner` lookup. `josh audit` runs against the lockfile only, so this host is never reached today |
 
 A blocked host does not look like a network error. `api.osv.dev` rejected at the proxy surfaces as:
 
@@ -43,8 +43,8 @@ against a pinned SHA256 and installs it into `node_modules/.cache/josh-tools/`.
 
 - **It looks on `PATH` first**, then in that managed directory. A machine that already has the
   scanner installed is untouched, and the hook exits immediately.
-- **It never stops the session.** Every failure prints its reason and exits `0`; the pre-push audit
-  then reports the missing binary exactly as it did before.
+- **It never stops the session.** Every failure prints its reason and exits `0`; `josh audit` then
+  reports the missing binary exactly as it did before. A push does not need the scanner.
 - **The automatic attempt has a 60-second budget**, because `SessionStart` is awaited and the asset
   is around 55 MB. A slow link runs out of time; `pnpm josh audit:provision --force` retries with a
   ten-minute budget.
@@ -66,8 +66,8 @@ alone**, so this is something to know about rather than something to switch on:
 
 A cloud container is destroyed each time, so the offline route pays that 22 seconds and 213 MB every
 session. More importantly it changes the answer the gate gives: the audit is meant to say whether a
-dependency has a known vulnerability **now**, not as of a download. And because `josh audit` is
-invoked by the lefthook config this package distributes, changing its arguments would reach every
+dependency has a known vulnerability **now**, not as of a download. And because `josh audit` runs
+inside the `josh latest` this package distributes, changing its arguments would reach every
 consumer repository and every developer machine — for an environment-specific problem the network
 policy solves directly.
 

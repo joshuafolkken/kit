@@ -113,8 +113,8 @@ async function scan(): Promise<number> {
 	return security_audit.run()
 }
 
-// The pre-push hook calls `josh audit` directly rather than through `josh reserved-run`, so pnpm starts
-// once; the scan takes its place in the core budget here, after a skip that needs no place.
+// The scan takes its place in the core budget here, after a skip that needs no place, so a caller
+// runs `josh audit` directly rather than through `josh reserved-run` and pnpm starts once.
 async function reserved_audit(): Promise<number> {
 	return await core_budget.with_command_reservation(AUDIT_CORE_WEIGHT, scan, {
 		command: AUDIT_COMMAND,

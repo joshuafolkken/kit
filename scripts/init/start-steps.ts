@@ -38,7 +38,7 @@ const GIT_IDENTITY_HINT =
 // Printed before the scanner is looked for: a first run downloads tens of megabytes, and a terminal
 // that says nothing for minutes reads as a hang the user interrupts (#3755).
 const SCANNER_NOTICE =
-	'Checking for osv-scanner, which the pre-push audit needs. A first run downloads it, which can take a few minutes on a slow connection.'
+	'Checking for osv-scanner, which josh audit (run inside josh latest) needs. A first run downloads it, which can take a few minutes on a slow connection.'
 
 const { git_succeeds, git_read, run_local } = start_exec
 
@@ -185,10 +185,10 @@ function run_push_preflight(steps: ReadonlyArray<StartStep>, context: StepContex
 	}
 }
 
-// The `full` profile installs kit's pre-push hook, whose audit refuses a push without osv-scanner. The
-// scanner is otherwise fetched at an agent's session start, which a first `josh start` from a terminal
-// has not had, so it is fetched here — forced, because a person asked for this run. A scanner that
-// still cannot be found stops the run before the first step rather than at the push (#3755).
+// osv-scanner is what `josh audit` needs — run inside `josh latest`, not on every push. The scanner is
+// otherwise fetched at an agent's session start, which a first `josh start` from a terminal has not
+// had, so the `full` profile fetches it here — forced, because a person asked for this run. A scanner
+// that still cannot be found stops the run before the first step (#3755).
 async function ensure_audit_scanner(
 	steps: ReadonlyArray<StartStep>,
 	context: StepContext,

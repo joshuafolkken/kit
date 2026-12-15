@@ -26,7 +26,7 @@ first review counts).
 
 ## Before round 1 — the implementer's self-check
 
-Answer these ten over your own diff before the scoped pair that precedes round 1 — question 1 once
+Above level `low`, answer these ten over your own diff before the scoped pair that precedes round 1 — question 1 once
 `pnpm josh run:review --join` prints its lines after the review, or, under `--join --fixing` or a
 check `--join` restarted on a moved tree, the ship's pre-detach — and fix what an
 answer turns up. The review, its severity tests and the round cap are unchanged.
@@ -70,7 +70,7 @@ merge is refused: `prompts/collaboration-workflow/report-format.md` → "PR 本�
 
 ## Review level (decided by `pnpm josh review:brief --level-only`, never by judgement)
 
-Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets 1 round, `medium` up to 2. Documentation, prompts and tests only get `low`; executable changes also get `low` at 20 added/deleted lines or fewer, including tests. Larger executable diffs, binary files and unreadable sizes stay `medium`. Model overrides still apply.
+Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets no review (no reviewer, self-check or interaction review; the gate and CI check it — `scripts/review/review-level-here.ts`), `medium` up to 2 rounds. Documentation, prompts and tests only get `low`; executable changes also get `low` at 20 added/deleted lines or fewer, including tests. Larger executable diffs, binary files and unreadable sizes stay `medium`. Model overrides still apply.
 
 ---
 

@@ -17,6 +17,7 @@ import { prose_stale_read } from './prose-stale-read'
 import { prose_stale_scan } from './prose-stale-scan'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_interaction } from './review-interaction'
+import { review_level_here } from './review-level-here'
 import { review_record_store } from './review-record-store'
 import { review_untouched_readers } from './review-untouched-readers'
 import { selfcheck_commands, type ProbeResult, type Runner } from './selfcheck-commands'
@@ -162,6 +163,12 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	const base = await change_base.resolved()
 
 	if (base === undefined) return refuse(NO_BASE)
+
+	if (await review_level_here.is_low()) {
+		console.info(`review:selfcheck: ${review_level_here.LOW_LINE} — no self-check is due`)
+
+		return 0
+	}
 
 	return await report_change(base, flags === ANSWERED_FLAG)
 }

@@ -14,7 +14,6 @@ describe('ledger schema import boundaries', () => {
 		'scripts/gate/gate-ledger.ts',
 		'scripts/gate/core-wait-record.ts',
 		'scripts/test/test-related-record.ts',
-		'scripts/hooks/pre-push-unit.ts',
 		'scripts/run/ship/run-ship-stop-cause.ts',
 		'scripts/run/ship/run-ship-lap.ts',
 		'scripts/run/ship/run-ship-overlap.ts',
