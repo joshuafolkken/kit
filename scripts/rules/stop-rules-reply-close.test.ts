@@ -268,14 +268,21 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 	})
 })
 
-// Pending user decisions are always shown in a table, so a wait-turn reply may carry one.
+// The pending decisions' table goes on the reply to the user's message; a wait-turn reply lists labels.
 describe('stop_rules.stop_outcome — a decision table while a delegated report is out', () => {
 	const TABLE = '| # | Topic | Recommended |\n| --- | --- | --- |\n| D1 | adoption | A |'
+	const CLOSE = `${AGENT_LINE}\nNext: wait for two reports\n- D1: user decides`
 
-	it('passes a table of the pending user decisions above the close lines', () => {
-		const message = `${TABLE}\n\n${AGENT_LINE}\nNext: wait for two reports\n- D1: user decides (table)`
+	it('passes the close lines listing the pending decision labels', () => {
+		expect(stop_rules.stop_outcome(context({ message: CLOSE, ...WAITING })).reason).toBeUndefined()
+	})
 
-		expect(stop_rules.stop_outcome(context({ message, ...WAITING })).reason).toBeUndefined()
+	it('sends back a table of the pending user decisions above the close lines', () => {
+		const { reason } = stop_rules.stop_outcome(
+			context({ message: `${TABLE}\n\n${CLOSE}`, ...WAITING }),
+		)
+
+		expect(String(reason)).toContain(reply_close.WAITING_OPENING)
 	})
 
 	it('still sends back prose beside the decision table', () => {

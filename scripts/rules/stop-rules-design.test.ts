@@ -226,6 +226,20 @@ describe('stop_outcome on a decision table keyed on its recommendation cell', ()
 	})
 })
 
+// One column match finds the decision table and reads its column, so a suffixed header is both.
+const SUFFIXED_TABLE = '| 案 | 推奨と理由（効果・リスク） |\n| --- | --- |\n| A | 推奨 |'
+const SUFFIXED_SHOWN = assistant_line({ type: 'text', text: SUFFIXED_TABLE })
+
+describe('stop_outcome on a decision table with a suffixed header', () => {
+	it('does not refuse the suffixed table repeated from an earlier turn', () => {
+		expect(undispatched_reason(SUFFIXED_TABLE, SUFFIXED_SHOWN)).not.toContain(design_stop.reason())
+	})
+
+	it('still refuses the suffixed table the first time it is shown', () => {
+		expect(undispatched_reason(SUFFIXED_TABLE, DECIDED_REPLY)).toContain(design_stop.reason())
+	})
+})
+
 describe('design_stop.is_consulted across a Stop-hook send-back', () => {
 	it('counts a foreground dispatch made before another rule sent the reply back', () => {
 		const tail = [ASKED, DISPATCH, DECIDED_REPLY, STOP_FEEDBACK, TABLE_REPLY].join('\n')

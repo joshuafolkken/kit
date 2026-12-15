@@ -253,7 +253,7 @@ describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 
 	it('places the pending decisions in the exemption the prompt-time lines quote', () => {
 		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
-			'with user decisions pending, their table goes above those lines and their labels below',
+			'with user decisions pending, their labels listed below, no table',
 		)
 	})
 
@@ -390,11 +390,10 @@ describe('reply_close.waiting_reason', () => {
 		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true, 'ja')).toBeUndefined()
 	})
 
-	it('points the pending user decisions to a table and their labels below the next-step line', () => {
+	it('lists the pending user decisions below the next-step line without a table', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('show them all in a table')
-		expect(reason).toContain('list their labels below `次の一手:`')
+		expect(reason).toContain('list their labels below `次の一手:`, no table')
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
@@ -406,41 +405,20 @@ describe('reply_close.waiting_reason', () => {
 	})
 })
 
-// joshuafolkken/kit#9638 review: only a table of the decisions the close lists sits above it; an
-// interim-results table waits for the report.
+// The decision table goes on the reply to the user's message; a wait-turn reply lists the labels only.
 describe('reply_close.waiting_reason — a table above the wait close lines', () => {
-	it('passes a decision table whose labels the list cites', () => {
+	it('sends back a decision table above the close lines', () => {
 		const table = '| # | 何の話か |\n| --- | --- |\n| F2 | 採用 |\n| F3 | 採用 |'
 
 		expect(
 			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
-		).toBeUndefined()
-	})
-
-	it('passes a table of marked-up labels the list cites plainly', () => {
-		const table = '| # | 何の話か |\n| --- | --- |\n| **F2** | 採用 |\n| `F3` | 採用 |'
-
-		expect(
-			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
-		).toBeUndefined()
-	})
-
-	it('sends back an interim row numbered like a numbered list item', () => {
-		const table = '| # | 結果 |\n| --- | --- |\n| 1 | X が原因 |'
-		const close = `${AGENT_JA}\n次の一手: D1 を決める\n1. D1: ユーザーが判断`
-
-		expect(reply_close.waiting_reason(`${table}\n\n${close}`, '', true, 'ja')).toContain(
-			reply_close.WAITING_OPENING,
-		)
-	})
-
-	it('sends back a table whose labels the list does not cite', () => {
-		const table =
-			'| # | 何の話か | 結果 |\n| --- | --- | --- |\n| 1 | A の原因 | X が原因、Y で直る |'
-
-		expect(
-			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
 		).toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('passes a label item with text joined to the label', () => {
+		const close = `${AGENT_JA}\n次の一手: D1 を決める\n- D1を承認するか: ユーザーが判断`
+
+		expect(reply_close.waiting_reason(close, '', true, 'ja')).toBeUndefined()
 	})
 })
 

@@ -103,7 +103,7 @@ function is_table_line(line: string): boolean {
 }
 
 function has_decision_table(message: string): boolean {
-	return message.split('\n').some((line) => is_table_line(line) && line.includes(DECISION_COLUMN))
+	return message.split('\n').some((line) => reply_close.has_column(line, DECISION_COLUMN))
 }
 
 // Each run of consecutive table lines in a text.

@@ -45,18 +45,16 @@ const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
 const QUIET_NOTICE_LIMIT = 60
 // A list item under the close lines names one pending decision (`is_quiet_form`).
 const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
-// A table row: the decision table a wait-turn reply may put above its close lines (`is_waiting_form`).
+// A table row, read for the cells of a decision table (`column_pairs`).
 const TABLE_ROW_PATTERN = /^\s*\|/u
 // The row under a table's header (`| --- | :-: |`); the row above it is the header, not a decision.
 const TABLE_SEPARATOR_PATTERN = /^\s*\|[\s:|-]+$/u
-// What a decision label is cited by in the list under the close lines (`D4`, `A11-1`).
-const LABEL_BOUNDARY_PATTERN = /[^\p{L}\p{N}-]+/u
 const TABLE_CELL = '|'
 // Emphasis and code markup around a label cell (`**D1**`, `` `D1` ``), dropped before it is compared.
 const LABEL_MARKUP_PATTERN = /[*_`]/gu
 // The exemption as the prompt-time lines that ask for the standing closing notes state it.
 const QUIET_NOTICE_EXEMPTION =
-	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for; with user decisions pending, their table goes above those lines and their labels below —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
+	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for; with user decisions pending, their labels listed below, no table —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
@@ -185,45 +183,24 @@ function data_cells(lines: Array<string>): Array<Array<string>> {
 		.map((line) => row_cells(line))
 }
 
-// The leading cell of each data row.
-function table_labels(lines: Array<string>): Array<string> {
-	return data_cells(lines).map((cells) => cells[0] ?? '')
+// A header cell names a column when it holds the column's name, a suffixed header (`<column> (effect,
+// risk)`) included. The one match for both finding a decision table and reading its column.
+function names_column(cell: string, column: string): boolean {
+	return cell.includes(column)
+}
+
+// A table row with a cell that names the column.
+function has_column(line: string, column: string): boolean {
+	return TABLE_ROW_PATTERN.test(line) && row_cells(line).some((cell) => names_column(cell, column))
 }
 
 // Each data row's label with its cell in the column the header names; none when no header names it.
 function column_pairs(lines: Array<string>, column: string): Array<[string, string]> {
 	const header = lines.find((_line, index) => is_separator(lines[index + 1]))
-	const at = row_cells(header ?? '').indexOf(column)
+	const at = row_cells(header ?? '').findIndex((cell) => names_column(cell, column))
 	if (at === -1) return []
 
 	return data_cells(lines).map((cells) => [cells[0] ?? '', cells[at] ?? ''])
-}
-
-function cited_labels(lines: Array<string>): Set<string> {
-	const items = lines.filter((line) => is_decision_item(line))
-
-	// The list marker (`-`, `1.`) is not a label: a `1.` item would cite an interim row numbered 1.
-	return new Set(
-		items.flatMap((line) => line.replace(DECISION_ITEM_PATTERN, '').split(LABEL_BOUNDARY_PATTERN)),
-	)
-}
-
-// The reply a wait turn allows: the quiet form, under the table of the pending user decisions — they
-// are shown in a table on every turn, even a single one, and the list under the close lines cites each
-// row's label. A table whose rows the list does not cite is an interim result, which waits for the
-// report (joshuafolkken/kit#9638).
-function is_waiting_form(message: string): boolean {
-	const lines = message.trim().split('\n')
-	const start = lines.findIndex(
-		(line) => CONTENT_PATTERN.test(line) && !TABLE_ROW_PATTERN.test(line),
-	)
-	const close = lines.slice(start)
-	const cited = cited_labels(close)
-
-	return (
-		is_quiet_form(close.join('\n')) &&
-		table_labels(lines.slice(0, start)).every((label) => cited.has(label))
-	)
 }
 
 // **A no-news reply to an automated notice is its close alone**: the reply that notice follows already
@@ -272,18 +249,18 @@ function none_word(lang: string): string {
 
 // `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
 // An answer a pending report could change waits for it, so a reply other than its two short close
-// lines, under a table of pending user decisions, is sent back; the rewrite repeats nothing already
-// shown.
+// lines, with the pending user decisions' labels listed under them, is sent back; the rewrite repeats
+// nothing already shown — the decision table goes on the reply to the user's next message.
 function waiting_reason(
 	message: string,
 	prompt: string | undefined,
 	is_waiting: boolean,
 	lang: string,
 ): string | undefined {
-	if (!is_waiting || !is_checked(message, prompt) || is_waiting_form(message)) return undefined
+	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming the wait; user decisions pending: show them all in a table above and list their labels below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming the wait; user decisions pending: list their labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {
@@ -426,6 +403,7 @@ const reply_close = {
 	build_reason,
 	close_note,
 	column_pairs,
+	has_column,
 	is_open,
 	is_premature,
 	is_quiet_notice,
