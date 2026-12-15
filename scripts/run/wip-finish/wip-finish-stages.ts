@@ -128,16 +128,25 @@ function stages_of(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 	return mode.is_unconfirmed ? [...first, ...after_go(mode)] : first
 }
 
+// The review, its attest and the verdict are the main line's: the producer only hands the brief over.
+const REVIEW_HANDOFF =
+	'report this brief to the main line, which runs the review and sends its findings back'
+
+// A review fix needs no second go: round 2 runs both halves at once and the fix is reported after.
+// Round 2 is the last: a fix after it leaves no record to make.
+function after_fix(mode: FinishMode): string {
+	if (mode.is_second_round) return 'this is the last round: commit and report a fix made after it'
+
+	return `after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${SECOND_ROUND}\`, reporting the fix after`
+}
+
 // The step after a run that stopped nowhere.
 function done_next(mode: FinishMode): string {
 	if (!mode.is_unconfirmed && !mode.is_after_go) {
 		return `report the build and wait for the owner's go, then run \`${invocation(mode, true)}\``
 	}
 
-	const rounds = mode.is_second_round ? SECOND_ROUND : '1'
-
-	// A review fix needs no second go: round 2 runs both halves at once and the fix is reported after.
-	return `run the review on that brief and \`review:attest\`; after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${SECOND_ROUND}\`, reporting the fix after; else \`pnpm josh wip:verdict --record ${mode.name} --rounds ${rounds}\``
+	return `${REVIEW_HANDOFF}; ${after_fix(mode)}`
 }
 
 const wip_finish_stages = { done_next, stages_of }

@@ -50,10 +50,11 @@ already had the subject investigated; you build the requested change.
     `lint:related`, `test:related` or `gate` run. The bare call (totals, related checks, checkpoint)
     before the report; `--after-go` (`gate --whole-tree`, `pnpm josh review:selfcheck`,
     `review:brief`; its step 4) on the owner's look — its `lane limit … · in use N` line with
-    `in use` ≥ 1 goes in the report, the run does not stop for it; the main line runs the review and sends its
-    findings back to you to fix, the interaction review too where its step 5 names it; after the
+    `in use` ≥ 1 goes in the report, the run does not stop for it; report its brief and never attest
+    yourself: the main line runs the review and sends its findings back to you to fix, the
+    interaction review too where its step 5 names it; after the
     fix, round 2 (`wip:finish <name> --no-confirm --round 2`) goes on at once with no second go —
-    report the fix with its result; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
+    report the fix with its result; round 2 is the last; when the main line sends it, end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, rerun; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
   - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs

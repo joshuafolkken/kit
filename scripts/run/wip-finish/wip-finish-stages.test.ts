@@ -97,18 +97,32 @@ describe('wip_finish_stages — the next actions', () => {
 		expect(stage_of(mode, CHECK_RELATED).next(NAME)).toContain(`rerun \`${COMMAND} --no-confirm\``)
 		expect(stage_of(mode, BRIEF).next(NAME)).toContain(`rerun \`${COMMAND} --after-go\``)
 	})
+})
 
+describe('wip_finish_stages.done_next', () => {
 	it('names the report and the go after the first half', () => {
 		expect(wip_finish_stages.done_next(mode_of())).toBe(
 			`report the build and wait for the owner's go, then run \`${COMMAND} --after-go\``,
 		)
 	})
 
-	it('names the review and the verdict of its round after the second half', () => {
+	// The review, its attest and the verdict are the main line's, never the producer's next step.
+	it.each([{ is_second_round: false }, { is_second_round: true }])(
+		'hands the brief to the main line and names no attest or verdict (%o)',
+		(round) => {
+			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }))
+
+			expect(next).toContain('report this brief to the main line, which runs the review')
+			expect(next).not.toContain('review:attest')
+			expect(next).not.toContain('wip:verdict')
+		},
+	)
+
+	it('offers no further round after round 2', () => {
 		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, is_second_round: true }))
 
-		expect(next).toContain('`review:attest`')
-		expect(next).toContain(`pnpm josh wip:verdict --record ${NAME} --rounds 2`)
+		expect(next).toContain('this is the last round')
+		expect(next).not.toContain('--round 2')
 	})
 
 	it('sends a review fix straight into round 2 without a second go', () => {
