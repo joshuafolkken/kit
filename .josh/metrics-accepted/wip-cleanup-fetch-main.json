@@ -1,7 +1,0 @@
-{
-	"reason": "Post-merge cleanup fetches origin/<default> before the ancestry check and names a skipped cleanup on stderr; the fetch helper, the skip line and their tests add 19 code lines",
-	"date": "2026-12-15",
-	"growth": {
-		"scripts.code_lines": 19
-	}
-}
