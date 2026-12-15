@@ -32,42 +32,21 @@ kit that still has the built-in.
 
 - Build E on its own kit branch `wip/<name>-remove`, based on the export branch; it stays unfinished
   until the add-on is published.
-- Pack both branches (`pnpm pack`); check each tgz with `tar -tzf`.
+- Pack the export branch (`pnpm pack`); check the tgz with `tar -tzf`.
 - A separate Claude session, opened by the user, builds the add-on: run
   [the add-on session](theme-export-addon.md), its prompts filled in by the kit session.
-- Golden parity, run by the kit session once the add-on's `dist/index.js` is built (below).
+- The kit session then runs the kit-side checks on `wip/<name>-remove` against the add-on's built
+  checkout: golden parity, aliases, def row and sound ([the add-on session](theme-export-addon.md)
+  → "3. Kit-side checks").
 - Anything missing → add it to A, repack, and rerun the checks.
-
-### Golden parity
-
-The golden is recorded on a fixed harness the add-on cannot reach, so kit checks it.
-
-1. Golden: main's `tools/board/golden/<name>.jsonl.gz`, read from the main checkout (its
-   `git hash-object` equals `git rev-parse main:tools/board/golden/<name>.jsonl.gz`; E deletes it
-   from the branch).
-2. Args from main's `tools/board/board-golden.ts`: `--theme <name> --seed <SEED> --ticks
-   <TICKS[name]> --columns <SIZE.columns> --rows <SIZE.rows>`.
-3. Scratch script `.josh/tmp/scratch/<name>-parity.ts`: before any import set
-   `JOSH_BOARD_THEME_ROOT=<add-on checkout>`, `FORCE_COLOR=3`, `TZ=UTC`; delete
-   `JOSH_BOARD_THEME`, `JOSH_BOARD_ICONS`, `NO_COLOR`. Then import dynamically
-   `run-board-theme-addon-load` (print `INSTALLED`; the add-on's dist is loaded),
-   `run-board-fixture`, `run-board-panel-fixture`, `run-board-replay`; replay as `replayed()` in
-   `tools/board/board-golden.test.ts`; write `lines_of(beats)` and the gunzipped golden to scratch.
-4. `pnpm josh scratch:run <script>`, then `cmp` (with `shasum -a 256`, `wc -l`); exit 0 = parity.
-5. Run it on `wip/<name>-remove` (no built-in left); on a kit before E, first confirm `INSTALLED`
-   lists the add-on (kit's own name shadows it).
 
 ### Replay hash
 
-The add-on's baseline (prompt 3, "Aliases", quotes it with `<ticks>`) and each recheck (before C,
-before D), quoted verbatim, after `pnpm build` and `pnpm josh run:board:build` in the add-on:
-
-```sh
-pnpm josh board:replay --theme <name> --seed 1 --ticks <TICKS[name]> --columns 200 --rows 50 --at 1700000000000 --mute
-```
-
-Hash it after `set -o pipefail` (`| shasum -a 256`), count it (`| wc -l`), and record both (isac:
-121 lines). Pitfalls: [kit session](theme-export-pitfalls.md).
+The baseline is kit-side check 2's `<name>` hash and line count ([the add-on
+session](theme-export-addon.md) → "3. Kit-side checks"; magi: `d22e42ab…`, 141 lines). Each
+recheck (before C, before D) reruns that check, with main's arguments verbatim, against the add-on
+checkout after `pnpm build` and `pnpm josh run:board:build` there, and records both.
+Pitfalls: [kit session](theme-export-pitfalls.md).
 
 ## C. Release kit
 
@@ -118,9 +97,6 @@ Each: gap → what a person does now → the idea that would close it.
   none tried yet.
 - Setup is one pasted line → the user pastes it → `theme:new` gains a repeatable `--kit` and a
   `--start` that runs install and `josh start` (untried).
-- The kit-pack swap is one pasted line → the user pastes it → build the add-on against the remove
-  pack from the start and drop the swap; D's kit release step rebuilds and retests on C's release
-  anyway (untried).
 - `has_trusted_publisher` parses the output of `npm trust list`, never yet run logged in
   (unverified) → if that output lacks `publish.yml`, every launch stops at trust: set the form, then
   run `pnpm josh release` by hand → none tried yet.
