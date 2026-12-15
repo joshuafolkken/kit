@@ -381,7 +381,7 @@ const BODY_FILE_NAME = 'body.md'
 function evidence_command(step: string): string {
 	const command = STEP_COMMANDS[step] ?? []
 
-	return command[0] === SHELL ? (command.at(-1) ?? '') : command.join(' ')
+	return command.slice(command[0] === SHELL ? -1 : 0).join(' ')
 }
 
 // The pull request's body after the `closes #N` line `josh git` writes itself.
