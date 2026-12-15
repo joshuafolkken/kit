@@ -1,7 +1,7 @@
 {
-	"reason": "close-out list bullet in principles.md names the run-cleaned wip branch and worktrees as excluded (+123 B on-demand); the exclusion cannot be stated without adding the clause",
+	"reason": "close-out list bullet in principles.md names the run-cleaned wip branch and worktrees as excluded and points to operating-rules.md git-rules (+132 B on-demand); the exclusion cannot be stated without adding the clause",
 	"date": "2026-12-15",
 	"growth": {
-		"ai_cost.on_demand_bytes": 123
+		"ai_cost.on_demand_bytes": 132
 	}
 }
