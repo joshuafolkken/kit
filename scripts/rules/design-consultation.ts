@@ -5,17 +5,18 @@ import { json_value } from '#scripts/lib/json-value'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { z } from 'zod'
+import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
-import { turn_filings } from './turn-filings'
 
 // A design decision goes to the `design-consultant` unit on the design model (joshuafolkken/kit#9533).
 //
 // **Two signals, both mechanical.** The reply's own shape — the `Auto-decided:` line a decision taken
-// alone is logged with, or a table row naming the recommendation column (`DECISION_COLUMN`) a decision
-// asked of a person is laid out in — or the person's prompt holding a request word
-// (`JOSH_DESIGN_PROMPT_WORDS`, else `DEFAULT_PROMPT_WORDS`). A turn with either and no dispatch of the
-// unit on `JOSH_DESIGN_MODEL` is refused at its stop. A decision written as free prose is not caught:
-// an accepted limit.
+// alone is logged with, or a table cell that is the recommendation column (`DECISION_COLUMN`) exactly,
+// which a design decision asked of a person is laid out in — or the person's prompt holding a request
+// word (`JOSH_DESIGN_PROMPT_WORDS`, else `DEFAULT_PROMPT_WORDS`). A turn with either and no dispatch of
+// the unit on `JOSH_DESIGN_MODEL` is refused at its stop. An operational ask (a Tier C approval, whether
+// to start something) names its column `DECISION_COLUMN` with an operational suffix and does not fire. A decision written as
+// free prose is not caught: an accepted limit.
 //
 // **The design model and the dispatch match are `scripts/agent/design-consultation.ts`'s** — the
 // `issue:plan` / `run:park` check reads the same ones.
@@ -79,10 +80,16 @@ function is_design_prompt(prompt: string | undefined, environment: NodeJS.Proces
 	return prompt_words(environment).some((word) => holds_word(text, word))
 }
 
+// A table row with a cell that is the recommendation column exactly: the operational column (the same
+// name with a suffix) and the name inside a cell's prose do not count.
+function is_decision_row(line: string): boolean {
+	if (!line.trimStart().startsWith(TABLE_CELL)) return false
+
+	return line.split(TABLE_CELL).some((cell) => cell.trim() === DECISION_COLUMN)
+}
+
 function has_decision_table(message: string): boolean {
-	return message
-		.split('\n')
-		.some((line) => line.trimStart().startsWith(TABLE_CELL) && line.includes(DECISION_COLUMN))
+	return message.split('\n').some((line) => is_decision_row(line))
 }
 
 function is_decision_reply(message: string): boolean {
@@ -113,7 +120,7 @@ function is_design_dispatch(block: Block, design: string): boolean {
 	return is_consultation({ name: block.name, input: block.input }, design)
 }
 
-// The text of the line that opened this turn — `current_turn` starts at it.
+// The text of the line that opened this turn — `person_turn` starts at it.
 function opener_text(turn: string): string {
 	const opener = turn.split('\n', 1)[0] ?? ''
 	const parsed = OPENER_SCHEMA.safeParse(json_value.parse_or_undefined(opener))
@@ -140,9 +147,10 @@ function relayed_call(opener: string, reach: string): string | undefined {
 
 // A dispatch counts for the turn it is made in, and for the turn its own report opens — found
 // anywhere in the tail, since the report may arrive after a later prompt from the person — never for
-// a later turn another notice opened (a new decision there owes its own dispatch).
+// a later turn another notice opened (a new decision there owes its own dispatch). A skill body or
+// another harness line inside the turn does not open a new one (`last_prompt.person_turn`).
 function is_dispatched(tail: string, design: string): boolean {
-	const turn = turn_filings.current_turn(tail)
+	const turn = last_prompt.person_turn(tail)
 	const call = relayed_call(opener_text(turn), tail)
 
 	return (
@@ -177,7 +185,7 @@ function reason(environment: NodeJS.ProcessEnv = process.env): string {
 	const model = design_model(environment)
 
 	return (
-		`⛔ design consultation: this turn decides a design (an \`Auto-decided:\` line, a \`推奨と理由\` table ` +
+		`⛔ design consultation: this turn decides a design (an \`Auto-decided:\` line, a \`推奨と理由\` column ` +
 		`or a \`${PROMPT_WORDS_KEY}\` request word in the prompt) without the \`${UNIT_TYPE}\`. Dispatch it ` +
 		`with \`model: "${model}"\` (\`${DESIGN_MODEL_KEY}\`) and \`run_in_background: false\`, then write the ` +
 		`decision from its recommendation (\`${DELEGATION}\` → "A design decision goes to the design model").`

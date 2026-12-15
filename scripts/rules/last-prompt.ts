@@ -105,15 +105,41 @@ function turn_prompt(tail: string): string {
 	return person_text(opener) ?? NO_PROMPT
 }
 
-// **This turn was opened by an automated notice, not the person** — a task notification or a subagent's
-// hand-back, read off the opener's `origin`. False when no opener is on the tail.
-function is_notice_turn(tail: string): boolean {
-	const opener = turn_opener(tail)
-	if (opener === undefined) return false
-	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(opener))
+// A prompt line an automated notice wrote — a task notification or a subagent's hand-back, read off
+// its `origin`.
+function is_notice_line(line: string): boolean {
+	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
 	const kind = parsed.data?.origin?.kind
 
 	return typeof kind === 'string' && NOTICE_ORIGINS.has(kind)
+}
+
+// **This turn was opened by an automated notice, not the person**. False when no opener is on the tail.
+function is_notice_turn(tail: string): boolean {
+	const opener = turn_opener(tail)
+
+	return opener !== undefined && is_notice_line(opener)
+}
+
+// A `user` prompt line the person typed or a notice wrote — what opens a turn. A skill body, a
+// compaction summary or another harness line does not; nor does a queued mid-turn message, which is
+// an `attachment` line.
+function is_turn_start(line: string): boolean {
+	const normalized = codex_prompt.normalize(line)
+	if (!turn_filings.is_prompt_line(normalized)) return false
+	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(normalized))
+
+	return parsed.success && (is_person(parsed.data) || is_notice_line(normalized))
+}
+
+// **The tail from the line that opened this turn** — the person's last prompt, or a notice since —
+// past any harness line inside the turn (a skill body), which `turn_filings.current_turn` would start
+// at. A tail with no such line is returned whole.
+function person_turn(tail: string): string {
+	const lines = tail.split('\n')
+	const start = lines.findLastIndex((line) => is_turn_start(line))
+
+	return lines.slice(Math.max(start, 0)).join('\n')
 }
 
 // **The person's last prompt on the tail**, past what the harness wrote after it (a skill body, a task
@@ -223,6 +249,7 @@ const last_prompt = {
 	is_notice_turn,
 	pause_start,
 	person_prompt,
+	person_turn,
 	prompt_reach,
 	prompt_reach_bytes: PROMPT_REACH_BYTES,
 	turn_prompt,

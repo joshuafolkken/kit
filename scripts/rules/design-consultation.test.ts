@@ -83,6 +83,25 @@ describe('has_signal', () => {
 	})
 })
 
+describe('has_signal on the recommendation column', () => {
+	it('is quiet on the operational column', () => {
+		const operational = '| 案 | 推奨と理由（運用） |\n| --- | --- |\n| A | 推奨 |'
+
+		expect(has_signal(operational, undefined, false)).toBe(false)
+	})
+
+	it('still reads the design column, with or without padding', () => {
+		expect(has_signal(DECISION_TABLE, undefined, false)).toBe(true)
+		expect(has_signal('|案|推奨と理由|', undefined, false)).toBe(true)
+	})
+
+	it('does not read the name inside a cell’s prose as the header cell', () => {
+		const in_prose = '| 案 | 説明 |\n| --- | --- |\n| A | 推奨と理由は下に |'
+
+		expect(has_signal(in_prose, undefined, false)).toBe(false)
+	})
+})
+
 describe('is_consulted on a dispatch', () => {
 	it.each([
 		[DESIGN_AGENT, FABLE],
@@ -107,6 +126,18 @@ describe('is_consulted on a dispatch', () => {
 
 		expect(is_consulted(tail, OPUS_DESIGN)).toBe(true)
 		expect(is_consulted(tail, NOT_LAUNCHED)).toBe(false)
+	})
+
+	it('counts a dispatch followed by a harness user line inside the turn', () => {
+		const skill_body = {
+			type: 'user',
+			isMeta: true,
+			timestamp: TIMESTAMP,
+			message: { content: 'skill' },
+		}
+		const tail = design_turn(dispatch_line(DESIGN_AGENT, FABLE), JSON.stringify(skill_body))
+
+		expect(is_consulted(tail, NOT_LAUNCHED)).toBe(true)
 	})
 
 	it('does not count a dispatch from an earlier turn', () => {
