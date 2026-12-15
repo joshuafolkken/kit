@@ -166,6 +166,43 @@ describe('backlog_plan_comment.declared_of — a bare file name', () => {
 	})
 })
 
+// joshuafolkken/kit#9766: an issue taking in a wip branch named no path, so it launched beside a lane
+// holding the files the branch changes.
+const ADOPT_BODY = '## 背景\n\n- 取り込むブランチ: wip/x @ abc1234def\n'
+
+function diff_lists(paths: ReadonlyArray<string>): void {
+	vi.spyOn(working_tree, 'listing').mockImplementation((args) =>
+		args[0] === 'diff' ? [...paths] : [SHARED, OLD_FILE],
+	)
+}
+
+describe('backlog_plan_comment.declared_of — an adopt-branch row', () => {
+	it('declares the files the adopted commit changes', async () => {
+		diff_lists([SHARED])
+		const issue = { number: CANDIDATE, body: ADOPT_BODY, labels: [] }
+		const declared = await backlog_plan_comment.declared_of([issue], NO_DIRECTORY)
+
+		expect(declared.get(CANDIDATE)).toStrictEqual(new Set([SHARED]))
+	})
+
+	it("keeps a plan's paths beside the adopted ones", async () => {
+		diff_lists([SHARED])
+		parse_comments_mock.mockResolvedValue([comment(plan(OLD_FILE))])
+		const issue = { ...PLANNED_CANDIDATE, body: ADOPT_BODY }
+		const declared = await backlog_plan_comment.declared_of([issue], NO_DIRECTORY)
+
+		expect(declared.get(CANDIDATE)).toStrictEqual(new Set([OLD_FILE, SHARED]))
+	})
+
+	it('declares nothing from the row when the diff cannot be read', async () => {
+		diff_lists([])
+		const issue = { number: CANDIDATE, body: ADOPT_BODY, labels: [] }
+		const declared = await backlog_plan_comment.declared_of([issue], NO_DIRECTORY)
+
+		expect(declared.get(CANDIDATE) ?? new Set()).toStrictEqual(new Set())
+	})
+})
+
 // joshuafolkken/kit#8685: joshuafolkken/kit#8676's plan named `ThemeDefinition` but not the file
 // defining it, which its body named, and it launched beside joshuafolkken/kit#8673, which planned it.
 const { PANEL_DRAW, THEME_BODY, THEME_DEFS } = plan_definitions_fixture

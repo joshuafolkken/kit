@@ -83,7 +83,7 @@ async function give_back(
 	await lane_yield.record_yield(plan.issue, overlap, at)
 	await run_hold_cli.run([RELEASE_FLAG, String(plan.issue)])
 	console.error(
-		`${overlap}, so it gives its lane back: end the session now, with no edit — \`run:merge\` closes the lane, and the issue is offered again once that lane ends.`,
+		`${overlap}, so it gives its lane back: end the session now, with no further edit — \`run:merge\` closes the lane, or keeps it where it has unpushed commits, and the issue resumes once that lane ends.`,
 	)
 	console.info('yield')
 

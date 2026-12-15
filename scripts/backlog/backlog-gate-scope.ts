@@ -95,14 +95,18 @@ async function lane_labels(
 // work whenever it is not vacant (`run-merge-steps.ts` `close_vacant_lane`). It starts from the open lanes,
 // so a lane the opted-in listing misses (a named run without `auto-ok`) holds too: its labels are read
 // on their own, and an unreadable or closed one holds nothing.
+// A lane kept after its plan yielded holds the same way until it is relaunched (joshuafolkken/kit#9766):
+// `run:merge` keeps it where it has unpushed commits (`run-merge-withdrawn.ts` `collect_yield`).
+async function is_holding(issue: string, issues: ReadonlyArray<OpenIssueData>): Promise<boolean> {
+	if (lane_plan.is_yielded(Number(issue), process.cwd())) return true
+
+	return issue_run_hold.is_parked_in_flight(await lane_labels(issue, issues))
+}
+
 async function parked_holders(issues: ReadonlyArray<OpenIssueData>): Promise<Array<number>> {
 	const lanes = await open_lane_issues()
 	const parked = await Promise.all(
-		lanes.map(async (issue) => {
-			const labels = await lane_labels(issue, issues)
-
-			return issue_run_hold.is_parked_in_flight(labels) ? [Number(issue)] : []
-		}),
+		lanes.map(async (issue) => ((await is_holding(issue, issues)) ? [Number(issue)] : [])),
 	)
 
 	return parked.flat()
