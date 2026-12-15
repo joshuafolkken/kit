@@ -40,9 +40,11 @@ async function collect(child: string): Promise<Collected> {
 // it would delete its branch, so the lane stays and only its `in-progress` comes off, which puts the
 // issue back among the candidates. The drive does not adopt it again (`backlog-drive-adopt.ts`), its
 // retained plan holds its paths and holds it back until the holder ends, and the relaunch's
-// `lane:launch` resumes in the kept lane (`lane-launch-cli.ts`).
+// `lane:launch` resumes in the kept lane (`lane-launch-cli.ts`). The keep goes on the stream, so the
+// yield cap does not count a yield that only waits on its holder (`backlog-yield-cap.ts`).
 async function keep_yield(child: string): Promise<Collected> {
 	await run_label.unmark(child)
+	await lane_yield.record_kept(child)
 
 	return {
 		note: `${session_cite.issue(child)} yielded; its lane is kept with its unpushed commits and resumes once the holding lane ends.`,
