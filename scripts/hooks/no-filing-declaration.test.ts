@@ -281,6 +281,7 @@ describe('no-filing declaration — the closing note', () => {
 
 		expect(section).toContain('main 未反映: <X>')
 		expect(section).toContain('記載漏れはない')
+		expect(section).toContain('main 未反映は前回のまま')
 		expect(section).toContain(reply_close.JA_AGENT_LABEL)
 		expect(section).toContain(reply_close.JA_NEXT_LABEL)
 	})
