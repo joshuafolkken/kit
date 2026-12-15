@@ -123,3 +123,30 @@ describe('backlog_drive_adopt.adoptable', () => {
 		expect(run_event_stream_emit.emit).not.toHaveBeenCalled()
 	})
 })
+
+// joshuafolkken/kit#9766: `run:merge` keeps a yielded lane with unpushed commits to resume, so the drive
+// leaves it until the relaunch's launch ends the yield.
+const YIELDED = event(NOTE, `#${OUTSIDE} yielded its lane: overlaps #${FIRST_CHILD}`, 6)
+
+describe('backlog_drive_adopt.adoptable — a kept yielded lane', () => {
+	it('does not adopt a lane whose newest launch yielded', async () => {
+		const events = await run_event_stream_emit.current_events()
+
+		vi.mocked(run_event_stream_emit.current_events).mockResolvedValue([...events, YIELDED])
+
+		await expect(backlog_drive_adopt.adoptable([FIRST_CHILD])).resolves.toStrictEqual([])
+	})
+
+	it('adopts the lane again once it is relaunched', async () => {
+		const events = await run_event_stream_emit.current_events()
+		const relaunch = event(CHILD_LAUNCH, `#${OUTSIDE} dispatched`, 7)
+
+		vi.mocked(run_event_stream_emit.current_events).mockResolvedValue([
+			...events,
+			YIELDED,
+			relaunch,
+		])
+
+		await expect(backlog_drive_adopt.adoptable([FIRST_CHILD])).resolves.toStrictEqual([OUTSIDE])
+	})
+})

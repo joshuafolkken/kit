@@ -211,3 +211,29 @@ describe('backlog_gate_scope.gate_scope — a parked lane outside the listing', 
 		expect(read).not.toHaveBeenCalled()
 	})
 })
+
+// joshuafolkken/kit#9766: a lane `run:merge` kept after its plan yielded holds its paths until relaunched.
+describe('backlog_gate_scope.gate_scope — a kept yielded lane', () => {
+	beforeEach(() => {
+		lane_plan.record(
+			{ issue: YIELDED, paths: [PLANNED_FILE], planned_at: PLANNED_AT, yielded: true },
+			process.cwd(),
+		)
+	})
+
+	it('names a yielded issue whose lane is still open as a holder', async () => {
+		lanes([YIELDED])
+
+		const scope = await backlog_gate_scope.gate_scope(CONTEXT)
+
+		expect(scope.parked).toStrictEqual([YIELDED])
+	})
+
+	it('names no yielded issue once its lane is closed', async () => {
+		lanes([])
+
+		const scope = await backlog_gate_scope.gate_scope(CONTEXT)
+
+		expect(scope.parked).toStrictEqual([])
+	})
+})

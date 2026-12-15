@@ -1,5 +1,6 @@
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { working_tree } from '#scripts/init/working-tree'
+import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { has_any_label, PLANNED_LABEL } from '#scripts/issue/issue-labels'
 import { issue_read, type IssueComment } from '#scripts/issue/issue-read'
 import { markdown_section } from '#scripts/issue/markdown-section'
@@ -29,6 +30,7 @@ import { plan_definitions } from './plan-definitions'
 
 const PLANNED: ReadonlySet<string> = new Set([PLANNED_LABEL])
 const READ_CONCURRENCY = 8
+const NEWLINE = '\n'
 
 interface PoolIssue {
 	number: number
@@ -88,6 +90,22 @@ async function with_plan(issue: PoolIssue, directory: string): Promise<PlannedIs
 	return { ...issue, body, commented_at: comment?.created_at }
 }
 
+// `planned` declaring, besides its own scope, the files its body's adopt-branch row takes in — so an
+// Issue taking in a wip branch is gated before it runs (joshuafolkken/kit#9766). `body` is the issue's
+// own body, which a plan replaced in `planned`.
+function with_adopted(
+	planned: PlannedIssue,
+	body: string | undefined,
+	directory: string,
+): PlannedIssue {
+	const adopted = issue_body_adopt_branch.adopted_paths(body, directory)
+
+	if (adopted.length === 0) return planned
+	const cited = adopted.map((file) => `\`${file}\``).join(NEWLINE)
+
+	return { ...planned, body: [planned.body ?? '', cited].join(NEWLINE) }
+}
+
 function commented_of(planned: ReadonlyArray<PlannedIssue>): ReadonlyMap<number, string> {
 	const dated = planned.filter((issue) => issue.commented_at !== undefined)
 
@@ -99,10 +117,8 @@ function commented_of(planned: ReadonlyArray<PlannedIssue>): ReadonlyMap<number,
 // this scope — the gate, the paused-holder check, the named offer, `lane:plan`'s entry — weighs the
 // same paths (joshuafolkken/kit#8273).
 async function declared_of(issues: ReadonlyArray<PoolIssue>, directory: string): Promise<Declared> {
-	const planned = await bounded_pool.bounded_map(
-		issues,
-		READ_CONCURRENCY,
-		async (issue) => await with_plan(issue, directory),
+	const planned = await bounded_pool.bounded_map(issues, READ_CONCURRENCY, async (issue) =>
+		with_adopted(await with_plan(issue, directory), issue.body, directory),
 	)
 	const declared = backlog_overlap.declared_of(planned)
 	const resolved = backlog_overlap.with_resolved_names(
