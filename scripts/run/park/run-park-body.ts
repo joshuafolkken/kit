@@ -48,7 +48,9 @@ const AUTO_TIER = 'A'
 const { AUTO_PERMISSION, PARENT_PERMISSION, PERSON_TIER } = run_park_permission
 const { FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND, LATEST_COMMAND } = run_park_permission
 const PARENT_ACTION_NOTE = ' · 親の操作'
-const PARENT_COMMANDS = [FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND, LATEST_COMMAND] as const
+// `issue:file` is not among them: a lane child files its own tier A, interrupt and deferral Issues
+// (`observation-filing.md` → "Who files from a lane"), so an option naming it may be the child's.
+const PARENT_COMMANDS = [CLOSE_COMMAND, FOLD_COMMAND, LATEST_COMMAND] as const
 const RELAUNCH_COMMAND = 'lane:launch'
 
 const FORMAT = [
@@ -145,8 +147,8 @@ function names_command(option: ParkOption | undefined, command: string): boolean
 	return option?.permission?.includes(command) === true
 }
 
-// A filing or closing option written as anything but the parent's: adopting it would requeue with
-// nothing filed or closed.
+// A closing, fold or dependency-update option written as anything but the parent's: adopting it would
+// requeue with nothing closed, folded or updated.
 function command_problem(option: ParkOption, name: string): string | undefined {
 	if (is_parent_action(option)) return undefined
 	const command = PARENT_COMMANDS.find((candidate) => names_command(option, candidate))

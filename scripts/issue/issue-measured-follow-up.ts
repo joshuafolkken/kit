@@ -2,10 +2,11 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { shell_quote } from '#scripts/lib/shell-quote'
 
 // The follow-up lines of an evidence comment (`FOLLOW_UP_PATTERN`, one title each) — the Issues a
-// measurement's result calls for. A lane child files no Issue, so it writes them there and the parent
-// files each: the evidence exit prints the parent's filing line (`issue-evidence-exit.ts`), and the
-// parent's `run:merge` names the ones no `FILED` event of that child carries
-// (`run-merge-follow-up.ts`). Titles compare exact, surrounding whitespace aside.
+// measurement's result calls for. A lane child may file each itself with `issue:file --found-during`
+// (`observation-filing.md` → "Who files from a lane"); the ones it leaves the parent picks up: the
+// evidence exit prints the parent's filing line (`issue-evidence-exit.ts`), and the parent's
+// `run:merge` names the ones no `FILED` event of that child carries (`run-merge-follow-up.ts`). Titles
+// compare exact, surrounding whitespace aside.
 
 const FOLLOW_UP_PATTERN = /^[\t ]*(?:[*-][\t ]+)?後続[:：](?<title>.*)$/gmu
 const INDENT = '  '
