@@ -3,7 +3,7 @@ import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'n
 import path from 'node:path'
 import { error_text } from '#scripts/lib/error-message'
 import { timed_fetch } from '#scripts/lib/timed-fetch'
-import { COMMAND_TIMEOUT_MS, INSTALL_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { COMMAND_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS, INSTALL_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { npm_registry } from '#scripts/version/npm-registry'
 import { execaSync } from 'execa'
 import { migrate_files } from './migrate-files'
@@ -24,9 +24,7 @@ interface MigrationDependencies {
 
 async function download(url: string): Promise<Uint8Array> {
 	if (!url.startsWith(migrate_lock.REGISTRY)) throw new Error(`Non-npm artifact refused: ${url}`)
-	const response = await timed_fetch(url, {
-		redirect: 'error',
-	})
+	const response = await timed_fetch(url, { redirect: 'error' }, DOWNLOAD_TIMEOUT_MS)
 
 	if (!response.ok) {
 		throw new Error(`npm artifact request failed: ${String(response.status)} ${url}`)
@@ -154,6 +152,7 @@ async function verify_all(
 	}
 
 	artifacts.push({ name: migrate_lock.KIT, version, integrity: undefined })
+	console.info(`verifying ${String(artifacts.length)} npm artifacts…`)
 	const results = await Promise.all(
 		artifacts.map(async (artifact) => await verification_error(artifact, dependencies)),
 	)
