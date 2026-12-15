@@ -123,6 +123,19 @@ describe('run_merge_cleanup.clean — a skip is never silent', () => {
 		expect(console.error).not.toHaveBeenCalled()
 		expect(mocks.fetch_branch).not.toHaveBeenCalled()
 	})
+
+	// No local branch is nothing to skip: only the origin branch is left to delete.
+	it('stays silent and touches no tree when the local branch is already gone', async () => {
+		mocks.read.mockRejectedValue(new Error('rev-parse exited 1'))
+
+		await run_merge_cleanup.clean(CHILD)
+
+		expect(mocks.fetch_branch).toHaveBeenCalledWith('main')
+		expect(console.error).not.toHaveBeenCalled()
+		expect(mocks.sweep_run).not.toHaveBeenCalled()
+		expect(mocks.reference_delete_at).not.toHaveBeenCalled()
+		expect(mocks.read_remote).toHaveBeenCalledWith(REMOTE_DELETE)
+	})
 })
 
 describe('run_merge_cleanup.clean — what it leaves in place', () => {
