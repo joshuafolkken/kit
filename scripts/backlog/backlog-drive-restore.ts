@@ -71,8 +71,9 @@ function issues_of_kind(events: ReadonlyArray<RunEvent>, kind: string): Readonly
 		.filter((issue) => issue !== undefined)
 }
 
-// The issues this run settled as waiting for a person's merge (`needs-human-merge`): the drive reads
-// them no more, so `run:carry --end` collects the ones a person merged since (joshuafolkken/kit#9757).
+// The issues this run settled as waiting for a person (`needs-human-merge` or `needs-human-review`):
+// the drive reads them no more, so `run:carry --end` collects the ones a person merged since
+// (joshuafolkken/kit#9757).
 function human_review_issues(events: ReadonlyArray<RunEvent>): ReadonlyArray<string> {
 	const current = run_event_retry.current_attempts(events)
 

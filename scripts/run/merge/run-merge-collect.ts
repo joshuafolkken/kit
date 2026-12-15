@@ -97,7 +97,7 @@ async function collect_lanes(lanes: ReadonlyArray<LaneInfo>, owner: CarryOwner):
 	)
 }
 
-// A child settled as `human-review` waits for a person's merge, after which no driver reads it again
+// A child settled as `human-review` waits for a person, whose merge no driver reads it again
 // (joshuafolkken/kit#9757). It is collected by issue, as a handed-off child is: its lane may be gone,
 // and the run already counted its ending.
 async function collect_human_merged(): Promise<void> {

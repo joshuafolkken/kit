@@ -12,6 +12,7 @@ import { run_hold } from '#scripts/run/hold/run-hold'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_merge_cleanup } from './run-merge-cleanup'
+import { run_merge_cli } from './run-merge-cli'
 import { run_merge_collect } from './run-merge-collect'
 
 // joshuafolkken/kit#9757: a `needs-human-merge` child settles as `human-review`, a person merges it
@@ -92,9 +93,13 @@ beforeEach(() => {
 describe('run_merge_collect.collect_merged — a human-merged human-review child', () => {
 	it('records the merge and cleans its wip branch once a person merged it', async () => {
 		closed(true)
+		const record = vi.spyOn(run_merge_cli, 'record_merged')
 
 		await run_merge_collect.collect_merged(DIRECTORY)
 
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({ child: CHILD, is_uncounted: true }),
+		)
 		expect(run_event_stream_emit.emit).toHaveBeenCalledWith(
 			run_event_stream.EVENT_KIND.MERGE,
 			expect.stringContaining(`#${CHILD}`),
