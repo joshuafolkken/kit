@@ -5,8 +5,8 @@
 // `origin`, once its tip is in the default branch. `origin/<default>` is fetched first: the merge just
 // landed there, and a `main:sync` that was held or failed leaves the remote-tracking ref behind it. A
 // local tip the fetched default branch lacks keeps the trees and the local branch, and says so on stderr.
-// A tree on a main commit or another branch is never touched. The user pre-authorized both as the run's Tier C exception (`operating-rules.md` →
-// "git-rules"). Each delete names the tip it checked, so a commit landed after the read stays reachable.
+// A tree on a main commit or another branch is never touched. The user pre-authorized both as the run's
+// Tier C exception (`operating-rules.md` → "git-rules"). Each delete names the tip it checked, so a commit landed after the read stays reachable.
 // A failure is one line on stderr and never fails the merge.
 // Accepted residual risk: a live, unlocked tree of this same wip's own agents can be removed once its PR
 // merges. The removal passes no `--force`, so a tree holding uncommitted work stays and none is lost.
