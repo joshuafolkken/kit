@@ -31,7 +31,7 @@ function is_untested_commit(call: GuardedCall): boolean {
 const REASON =
 	'⛔ test declared: this commits a runtime code change with no test beside it — `pnpm josh ' +
 	'test:declared` reads it `required` and names the files. Tests are required for ALL runtime changes:' +
-	'add the test and reissue, or, for a change that touches no runtime path, declare the non-runtime ' +
+	' add the test and reissue, or, for a change that touches no runtime path, declare the non-runtime ' +
 	'exception in your Step 0 work summary and reissue. It fires once per run (`CLAUDE.md` → Code ' +
 	'Change Rules).'
 
