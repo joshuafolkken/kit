@@ -280,21 +280,6 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
-	'test:durations': {
-		script: 'tools/test/ci-unit-durations-cli.ts',
-		description:
-			"Rewrite the unit shards' duration record from the per-file median test time of the latest successful pull-request CI runs",
-		category: 'Development',
-		reference: ['[--runs <n>] [--dry-run]', 'maintainer', ['network', 'files']],
-		// Kit-only: the record balances kit's own CI shards, and the script lives under `tools/`.
-		is_kit_only: true,
-		usage: {
-			examples: [
-				{ arguments: '', note: 'the median of the latest 5 runs' },
-				{ arguments: '--runs 10 --dry-run', note: 'print the record instead of writing it' },
-			],
-		},
-	},
 	...TEST_CHECK_COMMANDS,
 	disposition: {
 		script: 'scripts/review/disposition-cli.ts',

@@ -18,7 +18,7 @@ Every other command — `josh gate`, `josh review:brief`, `josh clone:scan`, `jo
 
 - Gate and git hooks — `JOSH_SCOPED_GREEN`, `JOSH_ESLINT_CONCURRENCY`, `JOSH_PRE_COMMIT_LINT`, `JOSH_SECRETLINT_REQUIRE`.
 - Release and metrics — `JOSH_RELEASE_TAG_TIMEOUT_SECONDS`, `JOSH_RELEASE_NPM_TIMEOUT_SECONDS`, `JOSH_RELEASE_GITHUB_RELEASE_TIMEOUT_SECONDS`, `JOSH_METRICS_BASE`.
-- Unit suite — `JOSH_VITEST_CACHE_DIR`.
+- Unit suite — `JOSH_UNIT_DURATIONS`, `JOSH_VITEST_CACHE_DIR`.
 - Evaluation and progress — `JOSH_EVAL_MODEL`, `JOSH_EVAL_CONCURRENCY`, `JOSH_PROGRESS`.
 - Read by every command — `JOSH_TEMP_ROOT`: from `.env` it would reach only the commands that load the file, splitting the run state and core budget between two roots.
 
@@ -170,6 +170,7 @@ The `josh.*` settings in `package.json`, their defaults and examples are on
 
 | Variable                | Required | Default | Used when                                                                                                                                                                                                       |
 | ----------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JOSH_UNIT_DURATIONS`   | No       | off     | `record` writes each run file's duration into `tools/test/unit-durations.json`, which `josh test:unit --shard=<index>/<count>` balances the shards by (kit only).                                               |
 | `JOSH_VITEST_CACHE_DIR` | No       | Vite's  | The Vite cache directory the vitest config uses; `josh test:red` and `josh test:pinned` set it beside their throwaway tree, so its run never rewrites the dependency cache a gate beside it imports (kit only). |
 
 ### Agent guards
