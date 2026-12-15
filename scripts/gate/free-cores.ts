@@ -30,8 +30,9 @@ function running_claims(directory: string | undefined): Array<LiveReservation> {
 	return core_budget.counted_reservations(directory).filter((entry) => entry.key !== own)
 }
 
-// `undefined` where the machine could not be read — a CI runner, a CPU quota narrower than the host —
-// which `unit_worker_share.cap_to_free` reads as the share as it was.
+// `undefined` where the machine could not be read — a CPU quota narrower than the host, such as a
+// quota-limited container — which `unit_worker_share.cap_to_free` reads as the share as it was. A
+// GitHub runner is read like any other host (`machine_capacity.is_unquoted`).
 function free_of(reading: MachineReading, options: FreeCoresOptions): number | undefined {
 	if (reading.busy_cores === undefined) return undefined
 

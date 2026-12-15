@@ -41,6 +41,8 @@ const NOTIFY_JOB = 'notify-auto-tag'
 // the job that answers for every check.
 const REQUIRED_CONTEXT = 'Checks'
 const GUARDED_UNIT_COMMAND = 'pnpm josh test:unit'
+// The free-core guard reads the 4-core runner and narrowed shards to 2 workers; a typed flag wins.
+const PINNED_WORKERS = '--maxWorkers=3'
 const ALWAYS = 'always()'
 const ONE_PERCENT_DIVISOR = 100
 
@@ -101,9 +103,9 @@ describe('the unit suite is sharded across runners', () => {
 		)
 	})
 
-	it('hands each shard its slice through the guard', () => {
+	it('hands each shard its slice through the guard with the worker count pinned', () => {
 		expect(job_scripts(UNIT_JOB)).toContain(
-			`${GUARDED_UNIT_COMMAND} --shard=\${{ matrix.shard }}/${String(shards().length)}`,
+			`${GUARDED_UNIT_COMMAND} --shard=\${{ matrix.shard }}/${String(shards().length)} ${PINNED_WORKERS}`,
 		)
 	})
 
