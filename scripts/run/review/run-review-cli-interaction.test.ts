@@ -332,6 +332,7 @@ describe('run:review early push with multiple slots', () => {
 		expect(await run_review_cli.run([])).toBe(0)
 		expect(early_prepare).toHaveBeenCalledWith({
 			is_code_only: false,
+			is_low: false,
 			slots: [CODE, INTERACTION],
 		})
 		expect(write_text_stamp.mock.calls.map(([target]) => target)).toStrictEqual([
