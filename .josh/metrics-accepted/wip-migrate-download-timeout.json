@@ -1,8 +1,0 @@
-{
-	"reason": "One-line wait signal before each tarball verification pass (No silent waits) under the 600s download timeout",
-	"date": "2026-12-14",
-	"growth": {
-		"ai_cost.on_demand_bytes": 114,
-		"scripts.code_lines": 1
-	}
-}
