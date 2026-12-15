@@ -58,7 +58,7 @@ In order, none skipped: tests (Step 0) → refactor → `pnpm josh gate` → Pre
 
 ## Pre-commit Self-Review (mandatory)
 
-Before every `git commit` but a `WIP checkpoint:`, a subagent runs `/code-review` per `prompts/review.md` — then the three-way disposition (its "Review round cap").
+Before every `git commit` but a `WIP checkpoint:`, a subagent runs `/code-review` per `prompts/review.md` — level from `pnpm josh review:brief --level-only`, then the three-way disposition (its "Review round cap").
 
 ## Git Rules
 
