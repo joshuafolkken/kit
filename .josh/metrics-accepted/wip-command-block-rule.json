@@ -1,8 +1,8 @@
 {
-	"reason": "wip/command-block-rule adds the command-block stop rule, the release-gate/prime and not-before issue checks, the operational Auto-decided marker and the agent-instruction gap check; the growth is that new behavior and its docs, nothing left to remove after the refactor",
+	"reason": "wip/command-block-rule adds the command-block stop rule, the release-gate/prime and not-before issue checks, the operational Auto-decided marker and the agent-instruction gap check; review round 1 added the handed-over-command shape and the binding drive decision; the growth is that new behavior, nothing left to remove after the refactor",
 	"date": "2026-12-15",
 	"growth": {
-		"scripts.code_lines": 264,
+		"scripts.code_lines": 283,
 		"rules.lines": 8,
 		"ai_cost.on_demand_bytes": 3473,
 		"prose.long_paragraphs": 2
