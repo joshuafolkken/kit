@@ -1,9 +1,9 @@
 {
-	"reason": "wip/label-gloss: reply-close accepts a decision table above the wait close lines (+11 code lines), and the label-gloss / finish-producer rules in principles.md, no-filing.md and producer.md (+1083 on-demand bytes); no duplicate to remove",
+	"reason": "wip/label-gloss: reply-close accepts a decision table above the wait close lines only when the close list cites each row label (review r1 fix, +34 code lines), and the label-gloss / finish-producer rules in principles.md, no-filing.md and producer.md (+1088 on-demand bytes); no duplicate to remove",
 	"date": "2026-12-15",
 	"growth": {
-		"scripts.code_lines": 11,
-		"ai_cost.on_demand_bytes": 1083,
+		"scripts.code_lines": 34,
+		"ai_cost.on_demand_bytes": 1088,
 		"prose.long_paragraphs": 1
 	}
 }
