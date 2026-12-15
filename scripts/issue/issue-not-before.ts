@@ -40,6 +40,15 @@ const STRAY_HEADINGS = [
 	{ name: '実施可能条件', declaration: issue_sample_gate.DECLARATION },
 	{ name: '実施可能リリース', declaration: issue_release_gate.DECLARATION },
 ]
+// A prose wait line under the background heading ("wait: blocked by #1") is never read either; the
+// lint cannot see `blocked-by`, which lives on GitHub, so the line is refused outright.
+const PROSE_WAIT = /^(?:[-*]\s*)?待ち[:：]/u
+const BLOCKED_BY_COMMAND = 'pnpm josh backlog:triage --apply <N> --blocked-by <M>'
+const PROSE_WAIT_PROBLEM = [
+	`a prose \`待ち:\` line under \`${BACKGROUND_HEADING}\` is not read — declare the wait with one of:`,
+	...STRAY_HEADINGS.map(({ declaration }) => declaration),
+	BLOCKED_BY_COMMAND,
+].join('\n')
 
 // The value after the declaration under the background heading, or `undefined` when the body declares none.
 function declared_value(body: string): string | undefined {
@@ -132,6 +141,15 @@ function stray_heading_problems(body: string): ReadonlyArray<string> {
 	)
 }
 
+function prose_wait_problems(body: string): ReadonlyArray<string> {
+	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const has_prose_wait = markdown_section
+		.unfenced_lines(background)
+		.some((line) => PROSE_WAIT.test(line.trim()))
+
+	return has_prose_wait ? [PROSE_WAIT_PROBLEM] : []
+}
+
 // `ms` as the declaration spells it, rounded to the minute by `round`.
 function minute_text(ms: number, round: (minutes: number) => number): string {
 	const minute = round(ms / MINUTE_MS) * MINUTE_MS
@@ -190,6 +208,7 @@ function problems(body: string, now: number = Date.now()): ReadonlyArray<string>
 
 	return [
 		...stray_heading_problems(body),
+		...prose_wait_problems(body),
 		...date_problems,
 		...measurement_wait_problems(body, now),
 		...issue_sample_gate.problems(body),
