@@ -65,7 +65,8 @@ A launched session's `### 方式の選択` plan or `needs-decision` park → the
 
 ## A design decision goes to the design model
 
-An `Auto-decided:` line, a `推奨と理由` table, or a prompt request word (`JOSH_DESIGN_PROMPT_WORDS`)
-→ `kit:design-consultant` on `JOSH_DESIGN_MODEL` in the same turn, from a main line not on that
-model (`scripts/rules/design-consultation.ts`). Free prose is not caught. Dispatch it before writing
-the table and hold the table until it returns (`principles.md` → "concise-reply").
+A line starting `Auto-decided:`, a table column named exactly `推奨と理由`, or a prompt request word
+(`JOSH_DESIGN_PROMPT_WORDS`) → `kit:design-consultant` on `JOSH_DESIGN_MODEL` in the same turn, from
+a main line not on that model (`scripts/rules/design-consultation.ts`). Free prose, an operational
+`Auto-decided（運用）:` line and an operational `推奨と理由（運用）` column are not caught. Dispatch it
+before writing the table and hold the table until it returns (`principles.md` → "concise-reply").

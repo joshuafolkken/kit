@@ -7,6 +7,7 @@ import type { DeliveredRule } from './delivered-rules'
 type StopRule = Pick<DeliveredRule, 'about' | 'id'>
 
 const STOP_GUARD = 'pnpm josh stop:guard'
+const CONCISE_REPLY_TOPIC = '`prompts/collaboration-workflow/principles.md` → "concise-reply"'
 
 const ROWS: ReadonlyArray<StopRule> = [
 	{
@@ -70,12 +71,24 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'deferral-owner',
 		about: {
 			title: 'Deferral owner',
-			topic: '`prompts/collaboration-workflow/principles.md` → "concise-reply"',
+			topic: CONCISE_REPLY_TOPIC,
 			entry: STOP_GUARD,
 			fires:
 				'any session whose last reply recommends deciding, investigating or filing later with no `#N`, filing draft or reason not to track in that paragraph. Blocks the stop',
 			quiet:
 				'an owner in the same paragraph, inside a fence or quote, a named third-party `owner/repo`, or an unknown owner',
+		},
+	},
+	{
+		id: 'command-block',
+		about: {
+			title: 'Command in its own block',
+			topic: CONCISE_REPLY_TOPIC,
+			entry: STOP_GUARD,
+			fires:
+				'a reply with a list item that is one inline code span (or a run word and the span), or a table row whose last cell is one, the span opening with `cd` / `gh` / `git` / `pnpm` followed by `&&` or at least three more words. Blocks the stop',
+			quiet:
+				'a command in a fenced block, on a quote line or in prose, one cited with its result or explained in its item, a cell followed by another, a shorter span such as `pnpm josh gate`, or a headless session',
 		},
 	},
 	{
@@ -86,7 +99,7 @@ const ROWS: ReadonlyArray<StopRule> = [
 				'`.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model"',
 			entry: STOP_GUARD,
 			fires:
-				'a reply with an `Auto-decided:` line or a `推奨と理由` table, or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop',
+				'a reply with a line starting `Auto-decided:` (not `Auto-decided（運用）:`) or a table column named exactly `推奨と理由` (not `推奨と理由（運用）`), or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop',
 			quiet:
 				'a launched session, a delegated unit, a main line already on the design model, or neither signal',
 		},

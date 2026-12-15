@@ -80,6 +80,7 @@ describe('run_merge_cli.merge_child — a child that yielded its lane', () => {
 			{ issue: CHILD },
 			'yielded to #6207, which held one of its planned files; re-queues after #6207 merges',
 			'yield',
+			'yielded to #6207, which held one of its planned files',
 		)
 	})
 })

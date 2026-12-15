@@ -1022,6 +1022,7 @@ pnpm josh auto-ok:next --exclude 906   # skip the issue just merged
 Read-only. Uses **Ranking** below: priority, verification-path defects, defects, resumable work, then blockers.
 Ties use creation time ascending, then number ascending. Skips `epic`, `in-progress`, `needs-decision` and candidates whose `blockedBy` is open or whose `- 実施可能日:` (`YYYY-MM-DDTHH:MMZ`) has not arrived,
 or whose `- 実施可能条件: #<PR> のマージ後 <K> マージ` (or `#<issue> を閉じる PR のマージ後 <K> マージ`) is not yet met; `backlog:next` prints `#N not before <time>`, or for the condition `until #<PR> merges`, `<n>/<K> merges after #<PR>` or `until the merge of #<PR> is read` — `the pull request closing #<issue>` in place of `#<PR>` for the issue form.
+It also skips one whose `- 実施可能リリース: #<PR>` is not yet met — the latest published GitHub Release does not contain that pull request's merge commit — printing `until a published release contains #<PR>`, or `until the release of #<PR> is read` while it is unread.
 
 `josh start` creates the `auto-ok` label, and `josh sync` adds it to a repository that lacks it. stdout is the issue number, `none`, or empty with exit 1 if the listing could not be read; explanations to stderr.
 
