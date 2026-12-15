@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe('lane_limit_override — with no run in progress', () => {
 	it('reads no override', async () => {
-		await expect(lane_limit_override.read_override()).resolves.toBeUndefined()
+		await expect(lane_limit_override.read_carried()).resolves.toBeUndefined()
 	})
 
 	it('refuses to write one', async () => {
@@ -48,14 +48,14 @@ describe('lane_limit_override — on a live run', () => {
 
 	it('reads back the override it wrote', async () => {
 		await expect(lane_limit_override.write_override(OVERRIDE_LIMIT)).resolves.toBe(true)
-		await expect(lane_limit_override.read_override()).resolves.toBe(OVERRIDE_LIMIT)
+		await expect(lane_limit_override.read_carried()).resolves.toBe(OVERRIDE_LIMIT)
 	})
 
 	it('clears the override on undefined, keeping the run', async () => {
 		await lane_limit_override.write_override(OVERRIDE_LIMIT)
 		await lane_limit_override.write_override(undefined)
 
-		await expect(lane_limit_override.read_override()).resolves.toBeUndefined()
+		await expect(lane_limit_override.read_carried()).resolves.toBeUndefined()
 		expect(run_carry.read_carry(carry_target()).kind).toBe('carried')
 	})
 })
@@ -90,8 +90,44 @@ describe('lane_limit_override.read_carried', () => {
 		await lane_limit_override.write_override(OVERRIDE_LIMIT)
 		await lane_limit_override.write_override(undefined)
 
-		await expect(lane_limit_override.read_carried()).resolves.toBe(LAUNCH_LIMIT)
-		await expect(lane_limit_override.read_override()).resolves.toBeUndefined()
+		await expect(lane_limit_override.read_carried_source()).resolves.toStrictEqual({
+			limit: LAUNCH_LIMIT,
+			source: 'launch',
+		})
+	})
+})
+
+// joshuafolkken/kit#9771: `lane:limit` names where the limit it shows came from.
+describe('lane_limit_override.read_carried_source', () => {
+	beforeEach(() => {
+		run_carry.begin_carry(carry_target(), 'backlogrun')
+		vi.spyOn(run_carry, 'is_owner_live').mockReturnValue(true)
+	})
+
+	it('names the override over the start limit', async () => {
+		await lane_limit_override.write_launch(LAUNCH_LIMIT)
+		await lane_limit_override.write_override(OVERRIDE_LIMIT)
+
+		await expect(lane_limit_override.read_carried_source()).resolves.toStrictEqual({
+			limit: OVERRIDE_LIMIT,
+			source: 'override',
+		})
+	})
+
+	it('names the start limit on a live run with no override', async () => {
+		await lane_limit_override.write_launch(LAUNCH_LIMIT)
+
+		await expect(lane_limit_override.read_carried_source()).resolves.toStrictEqual({
+			limit: LAUNCH_LIMIT,
+			source: 'launch',
+		})
+	})
+
+	it('reads nothing from a run that has ended', async () => {
+		vi.spyOn(run_carry, 'is_owner_live').mockReturnValue(false)
+		await lane_limit_override.write_launch(LAUNCH_LIMIT)
+
+		await expect(lane_limit_override.read_carried_source()).resolves.toBeUndefined()
 	})
 })
 
