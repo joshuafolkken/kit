@@ -267,8 +267,10 @@ describe('no-filing declaration — the closing note', () => {
 		expect(line).toContain(
 			`then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions listed last`,
 		)
-		expect(line).toContain('「記載漏れはない」')
-		expect(line).toContain('adds 「main 未反映」 until it is merged into main')
+		expect(line).toContain(
+			'then the line names it as 「main 未反映: <X>」 and ends with 「記載漏れはない」',
+		)
+		expect(line).not.toContain('have not run')
 		expect(line).toContain('leaves producer authority in place')
 		expect(line).toContain(reply_close.QUIET_NOTICE_EXEMPTION)
 	})
