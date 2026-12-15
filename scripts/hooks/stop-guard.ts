@@ -163,7 +163,7 @@ async function build_context(
 		stop_hook_active: payload_tail.stop_hook_active,
 		cut_pending: is_cut_stop(tail),
 		filed: was_filed(tail),
-		design_consulted: design_stop.is_consulted(tail),
+		design_consulted: design_stop.is_consulted(tail, process.env, transcript_path),
 		session_owner: repo_party.current_owner(),
 		...(await session_role_facts()),
 		headless_refusals: stop_rules.count_headless_refusals(tail),

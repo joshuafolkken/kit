@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { design_consultation as design_unit } from '#scripts/agent/design-consultation'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { json_value } from '#scripts/lib/json-value'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
+import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { z } from 'zod'
 import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
@@ -149,17 +151,39 @@ function relayed_call(opener: string, reach: string): string | undefined {
 	return agent === undefined ? undefined : launch_call(reach, agent)
 }
 
+// The opener relays a report: a task notification or a subagent's hand-back.
+function is_relay(opener: string): boolean {
+	return NOTICE_CALL.test(opener) || HAND_BACK_FROM.test(opener)
+}
+
+function is_relayed_dispatch(text: string, opener: string, design: string): boolean {
+	const call = relayed_call(opener, text)
+	if (call === undefined) return false
+
+	return blocks_of(text).some((block) => block.id === call && is_design_dispatch(block, design))
+}
+
+// The transcript as far back as the person's prompt is read (`last_prompt`), '' with none to read.
+function prompt_reach(transcript_path: string): string {
+	if (transcript_path === '' || !existsSync(transcript_path)) return ''
+
+	return transcript_tail.read_tail(transcript_path, last_prompt.prompt_reach_bytes)
+}
+
 // A dispatch counts for the turn it is made in, and for the turn its own report opens — found
-// anywhere in the tail, since the report may arrive after a later prompt from the person — never for
-// a later turn another notice opened (a new decision there owes its own dispatch). A skill body or
-// another harness line inside the turn does not open a new one (`last_prompt.person_turn`).
-function is_dispatched(tail: string, design: string): boolean {
+// anywhere in the tail, since the report may arrive after a later prompt from the person, and past it
+// within the prompt reach when the transcript grew while the unit ran (#9747) — never for a later
+// turn another notice opened (a new decision there owes its own dispatch). A skill body, a Stop-hook
+// send-back or another harness line inside the turn does not open a new one (`last_prompt.person_turn`).
+function is_dispatched(tail: string, design: string, transcript_path: string): boolean {
 	const turn = last_prompt.person_turn(tail)
-	const call = relayed_call(opener_text(turn), tail)
+	if (blocks_of(turn).some((block) => is_design_dispatch(block, design))) return true
+	const opener = opener_text(turn)
+	if (!is_relay(opener)) return false
 
 	return (
-		blocks_of(turn).some((block) => is_design_dispatch(block, design)) ||
-		blocks_of(tail).some((block) => block.id === call && is_design_dispatch(block, design))
+		is_relayed_dispatch(tail, opener, design) ||
+		is_relayed_dispatch(prompt_reach(transcript_path), opener, design)
 	)
 }
 
@@ -175,13 +199,18 @@ function needs_no_dispatch(tail: string, design: string): boolean {
 }
 
 // The turn owes no hand-off: a launched session, no dispatch possible or needed, or the unit
-// dispatched on the design model this turn.
-function is_consulted(tail: string, environment: NodeJS.ProcessEnv = process.env): boolean {
+// dispatched on the design model this turn. `transcript_path` ('' for none) widens the search for a
+// relayed call past the tail.
+function is_consulted(
+	tail: string,
+	environment: NodeJS.ProcessEnv = process.env,
+	transcript_path = '',
+): boolean {
 	if (agent_session_role.is_launched(environment)) return true
 	const design = design_model(environment)
 	if (needs_no_dispatch(tail, design)) return true
 
-	return is_dispatched(tail, design)
+	return is_dispatched(tail, design, transcript_path)
 }
 
 // Read at delivery, not import: the hook loads `.env`, which may name the design model.

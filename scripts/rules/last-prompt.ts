@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { json_value } from '#scripts/lib/json-value'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
+import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { z } from 'zod'
 import { codex_prompt } from './codex-prompt'
@@ -123,10 +124,14 @@ function is_notice_turn(tail: string): boolean {
 
 // A `user` prompt line the person typed or a notice wrote — what opens a turn. A skill body, a
 // compaction summary or another harness line does not; nor does a queued mid-turn message, which is
-// an `attachment` line.
+// an `attachment` line, or a Stop-hook send-back, which continues the turn it sent back (#9747).
+function is_send_back(line: string): boolean {
+	return (time_transcript_line.parse_line(line)?.stop_feedback ?? '') !== ''
+}
+
 function is_turn_start(line: string): boolean {
 	const normalized = codex_prompt.normalize(line)
-	if (!turn_filings.is_prompt_line(normalized)) return false
+	if (!turn_filings.is_prompt_line(normalized) || is_send_back(normalized)) return false
 	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(normalized))
 
 	return parsed.success && (is_person(parsed.data) || is_notice_line(normalized))
