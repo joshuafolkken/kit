@@ -157,6 +157,7 @@ A theme that moved out of kit with rows in the confirmed demo keeps its demo che
 ```ts
 import { readFileSync } from 'node:fs'
 import { run_board_theme_addon_testing } from '@joshuafolkken/kit/theme/testing'
+import { expect, it } from 'vitest'
 import { ADDON } from './addon'
 
 const {
@@ -170,9 +171,14 @@ const {
 const SNAPS = snaps_of(readFileSync(new URL('__snapshots__/magi-snaps.jsonl.gz', import.meta.url)))
 const LEVEL = /CONDITION [A-Z]+|MAGI DELIBERATING|POWER CUT|RESULT \d\/3 PASSED/u
 
-expect_demo_snaps(demo_factory_of(ADDON), SNAPS, level_moved(LEVEL))
-expect_level_at_edge(ADDON.factory, SNAPS, LEVEL)
-expect(check_problems(ADDON.factory)).toStrictEqual([])
+it('matches the demo snaps, its level at the edge', () => {
+	expect_demo_snaps(demo_factory_of(ADDON), SNAPS, level_moved(LEVEL))
+	expect_level_at_edge(ADDON.factory, SNAPS, LEVEL)
+})
+
+it('keeps every demo check', () => {
+	expect(check_problems(ADDON.factory)).toStrictEqual([])
+})
 ```
 
 - `snaps_of(gzipped)` reads the JSON lines `{ key, text }`; `snap_mismatches` lists the differing snaps; `expect_demo_check` is the `check_problems` assertion. Types: `DemoSnap`, `SnapMask`, `SnapMismatch`.

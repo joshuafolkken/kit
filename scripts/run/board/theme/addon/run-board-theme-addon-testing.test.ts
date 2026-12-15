@@ -1,6 +1,7 @@
 import { run_board_theme_host_demo_compare_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-demo-compare-fixture'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_theme_demo_fixture } from '#scripts/run/board/theme/run-board-theme-demo-fixture'
+import { run_board_theme_display } from '#scripts/run/board/theme/run-board-theme-display'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_addon_fixture } from './run-board-theme-addon-fixture'
 import { run_board_theme_addon_testing } from './run-board-theme-addon-testing'
@@ -31,6 +32,16 @@ describe('run_board_theme_addon_testing demo comparators (joshuafolkken/kit#9651
 
 		expect(theme.board).toBe(`josh-${ADDON.value}`)
 		expect(theme.name).toBe(ADDON.factory(run_board_theme_demo_fixture.HOST.api).name)
+	})
+
+	it('names the board after the add-on’s own display name, which no loaded add-on holds', () => {
+		const shown = { ...ADDON, def: { ...ADDON.def, display: 'fixture-shown' } }
+		const theme = run_board_theme_addon_testing.demo_factory_of(shown)(
+			run_board_theme_demo_fixture.HOST.api,
+		)
+
+		expect(run_board_theme_display.display_of(ADDON.value)).toBe(ADDON.value)
+		expect(theme.board).toBe('josh-fixture-shown')
 	})
 })
 
