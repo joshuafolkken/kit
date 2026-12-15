@@ -213,7 +213,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/collaboration-workflow/lane-instructions.md', bytes: 4096 },
 	// The standing weekly measurement Issue's section (joshuafolkken/kit#9568) crossed the 4096 block.
 	{ path: 'prompts/collaboration-workflow/measurement.md', bytes: 8192 },
-	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 8192 },
+	// The in-session root-cause proposal and the pending decisions asked with the finish go (2026-12-15)
+	// crossed the 8192 block; raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/operating-rules.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/output-bounds.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/overview.md', bytes: 4096 },

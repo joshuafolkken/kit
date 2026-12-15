@@ -28,6 +28,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 <one Issue past guide, cap or bar: `- No-split reason: <reason>`; a folded serial chain: `- No-split reason: <kind> — <reason>` (kinds: `split-assessment.md` → "The question")>
 <each figure a decision used: ``- Premise: `<command>` <comparison> <figure>`` (one figure per line)>
 <carrying a `wip/` branch: `- Adopt branch: wip/<name> @ <sha>` → `scripts/issue/issue-body-adopt-branch.ts`>
+<waiting on another Issue, a date, merges or a release: `blocked-by`, `- Not before: <UTC>`, `- Sample gate: #<PR> のマージ後 <K> マージ` or `- Release gate: #<PR>`; a prose `待ち:` line is not a wait>
 
 <why it is needed>
 

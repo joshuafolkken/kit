@@ -116,6 +116,8 @@
 | `- 先行リファクタ: #<N>`                                           | なし                                   | 同じファイルを先に分割する Issue を待つ（`scripts/issue/issue-cap-files.ts`）                                                                        |
 | `- 取り込むブランチ: wip/<name> @ <sha>`                           | なし                                   | `wip/` ブランチの作業を引き継ぐ（`scripts/issue/issue-body-adopt-branch.ts`）                                                                        |
 
+ほかの Issue・日付・マージ数・リリースを待つ Issue → 対応する宣言を書く（Issue は `blocked-by`、ほかは上の `実施可能日`・`実施可能条件`・`実施可能リリース`）。散文の `待ち:` 行は待ちにならない。
+
 名指すファイルが実コード行で上限の 90% 以上 → 先に分割のリファクタ Issue を起票し、依存に登録する（`issue:file` が拒否して手順を出す。`scripts/issue/issue-cap-files.ts`）。
 
 領域ラベル（`area:board` / `area:theme`）は宣言を書かない。`issue:file` が本文の backtick 付きパスから付ける（`scripts/issue/issue-area-label.ts`）。
