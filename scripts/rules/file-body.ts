@@ -19,7 +19,8 @@ import { shell_segments } from './shell-segments'
 // an in-place `perl -0pi -e`. (4) a heredoc creating an interpreter script whose body writes. Each is
 // read on every command line, not only the first. A read-only heredoc (`cat <<'EOF'`, a compute-only
 // `python3 -`) writes nothing and stays silent — the enumeration's rule that a non-firing turn is a
-// kept turn.
+// kept turn. A target under `/tmp` is scratch, not a tracked file: shape (1) passes it, while shape
+// (4) still refuses a writing script built there.
 //
 // **It fires on every occurrence** (`git-force.ts`): each inline body is paid for again, so
 // refused-once-and-free-after would let the second rewrite through.
@@ -120,16 +121,24 @@ function body_writes(body: string): boolean {
 // `python3 edit.py` carries the same replacement text.
 const SCRIPT_FILE = /\.(?:py|rb|pl|php|js|mjs|cjs)$/u
 
-// Shapes 1 and 4: a heredoc write whose target already exists, or whose target is a script that writes.
-// The existence check is injected so the suite controls it without touching the real filesystem, the
-// same way `lane-park.ts` injects the lane fact.
+// A scratch file under `/tmp` is no tracked file's rewrite, so shape 1 lets it through; a writing script
+// there is still shape 4, the route that rewrites tracked files from `/tmp`.
+const TEMPORARY_TARGET = /^\/(?:private\/)?tmp\//u
+
+// Shapes 1 and 4: a heredoc write whose target already exists outside `/tmp`, or whose target is a
+// script that writes. The existence check is injected so the suite controls it without touching the
+// real filesystem, the same way `lane-park.ts` injects the lane fact.
+function is_writing_script(target: string, body: string): boolean {
+	return SCRIPT_FILE.test(target) && body_writes(body)
+}
+
 function is_heredoc_write(line: CommandLine, has_file: (path: string) => boolean): boolean {
 	const target = has_heredoc(line.text) ? redirect_target(line.text) : undefined
 
 	if (target === undefined) return false
-	if (has_file(target)) return true
+	if (is_writing_script(target, line.body)) return true
 
-	return SCRIPT_FILE.test(target) && body_writes(line.body)
+	return !TEMPORARY_TARGET.test(target) && has_file(target)
 }
 
 // Shape 2: an interpreter reading a heredoc, or a `node -e`, whose body writes.
