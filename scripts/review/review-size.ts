@@ -5,6 +5,7 @@ import { changed_paths } from '#scripts/git/changed-paths'
 import { git_command } from '#scripts/git/git-command'
 import { git_path_quoting } from '#scripts/git/git-path-quoting'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { release_approval_prune } from '#scripts/release/release-approval-prune'
 import { split_assess } from '#scripts/split/split-assess'
 import { split_measure } from '#scripts/split/split-measure'
 
@@ -66,15 +67,19 @@ async function counts_here(is_staged: boolean): Promise<Map<string, number>> {
 	return new Map([...counts, ...additions])
 }
 
+// A `josh metrics` approval is data, not code — the same reading as round 2 (`review-round2.ts`).
 function total_of(counts: Map<string, number>): number {
 	let total = 0
 
-	for (const lines of counts.values()) total += lines
+	for (const [file, lines] of counts) {
+		if (!release_approval_prune.is_approval(file)) total += lines
+	}
 
 	return total
 }
 
-// Count the entire selected scope, including tests. Any failed measurement stays unknown.
+// Count the entire selected scope, including tests, but no metrics approval. Any failed measurement
+// stays unknown.
 async function read(paths: ReadonlyArray<string>, is_staged = false): Promise<number | undefined> {
 	try {
 		const counts = await counts_here(is_staged)
