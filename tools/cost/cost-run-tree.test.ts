@@ -225,3 +225,23 @@ describe('cost_run_tree.lane_issue_of', () => {
 		expect(cost_run_tree.lane_issue_of(sibling, root, prefix)).toBeUndefined()
 	})
 })
+
+describe('cost_run_tree.session_files', () => {
+	// A no-filing session's producers write under it; a sibling session of the same day does not.
+	it('keeps the session and every unit delegated under it, at any depth', () => {
+		const files = [
+			sf('pb', false, 0, 0),
+			sf(SUB_PB, true, 1, 0),
+			sf(`${SUB_PB}/agent-2`, true, 2, 0),
+			sf('La', false, 0, 0),
+			sf(SUB_LA, true, 1, 0),
+		]
+		const ids = cost_run_tree.session_files(files, 'pb').map((file) => file.session_id)
+
+		expect(ids).toEqual(['pb', SUB_PB, `${SUB_PB}/agent-2`])
+	})
+
+	it('keeps nothing for a session the store does not hold', () => {
+		expect(cost_run_tree.session_files([sf('pb', false, 0, 0)], 'zz')).toEqual([])
+	})
+})

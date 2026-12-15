@@ -6,6 +6,7 @@ import { NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { session_cite } from '#scripts/issue/session-cite'
+import { lane_plan } from '#scripts/lane/lane-plan'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { review_final_round } from '#scripts/review/review-final-round'
@@ -86,6 +87,18 @@ function is_not_consulted(body: string): boolean {
 	return true
 }
 
+// **A yielded issue is not parked** (joshuafolkken/kit#9766): its kept lane resumes once the holder
+// ends, and a park would hand that resume to a person.
+function is_yield_refused(issue_number: string, directory: string): boolean {
+	if (!lane_plan.is_yielded(Number(issue_number), directory)) return false
+
+	console.error(
+		`Park refused: ${session_cite.issue(issue_number)} yielded its lane, which resumes once the holding lane ends. End the session, and write the remaining work notes as a plain Issue comment.`,
+	)
+
+	return true
+}
+
 // The body's own refusals, in order: the schema, the next action, the outcome, a pick the child decides
 // itself, the consultation — so a self-decided park spends no consultation (joshuafolkken/kit#9588).
 function is_body_refused(issue_number: string, body: string): boolean {
@@ -106,6 +119,7 @@ async function stop_of(request: CommentRequest, directory: string): Promise<Park
 	const { body } = request
 
 	if (
+		is_yield_refused(request.issue_number, directory) ||
 		is_body_refused(request.issue_number, body) ||
 		(await run_park_post_merge.is_refused(request.issue_number, body))
 	) {

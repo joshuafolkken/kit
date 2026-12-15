@@ -5,6 +5,7 @@ import { agent_role_profile } from '#scripts/agent/agent-role-profile'
 import { answer_judge, type JudgePorts } from '#scripts/agent/answer-judge'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { issue_sources } from '#scripts/issue/issue-sources'
+import { lane_plan } from '#scripts/lane/lane-plan'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ParkCheck, run_park_answered } from './run-park-answered'
@@ -139,6 +140,26 @@ describe('run:park body schema', () => {
 	it('shows the body schema in the usage', () => {
 		expect(run_park_cli.USAGE).toContain('### 選択肢')
 		expect(run_park_cli.USAGE).toContain('### 推奨')
+	})
+})
+
+// joshuafolkken/kit#9766: a yielded lane resumes on its own, so a park of it is refused.
+describe('run:park on a yielded plan', () => {
+	it('refuses the park before any write and says to end the session', async () => {
+		vi.spyOn(lane_plan, 'is_yielded').mockReturnValue(true)
+
+		await expect(run_park_cli.run(PARK_ARGV, DIRECTORY)).resolves.toBe(1)
+		expect(lane_plan.is_yielded).toHaveBeenCalledWith(Number(ISSUE), DIRECTORY)
+		expect(apply_mock).not.toHaveBeenCalled()
+		expect(record_mock).not.toHaveBeenCalled()
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('End the session'))
+	})
+
+	it('parks an issue whose plan did not yield', async () => {
+		vi.spyOn(lane_plan, 'is_yielded').mockReturnValue(false)
+
+		await expect(run_park_cli.run(PARK_ARGV, DIRECTORY)).resolves.toBe(0)
+		expect(apply_mock).toHaveBeenCalledOnce()
 	})
 })
 

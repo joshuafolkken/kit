@@ -73,7 +73,7 @@ const NEGATED_FINISH: ReadonlyArray<RegExp> = [
 	),
 ]
 const DEFERRED: ReadonlyArray<string> = [
-	'- Do not run the tests, `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',
+	'- Do not run the tests, the scoped checks (`lint:related`, `test:related`, `check:related`), `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',
 	'- A deferred test or its artifact (a golden, a snapshot) that is red or cannot run → report it as a finish item; do not fix it now.',
 ]
 
@@ -126,8 +126,8 @@ function tests_now(quote: string): ReadonlyArray<string> {
 // The finish always carries its verdict to the run (`.claude/agents/producer.md` → the finish): a
 // depth picked by measuring before the finish missed the tests the finish adds (#9296).
 const CARRY_LINES: ReadonlyArray<string> = [
-	"Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once your brief says the owner has looked or needs no confirmation (「確認不要」); the main line sends you each later finish step by SendMessage, the review's findings (and the interaction review's, where the change touches the run tooling) included, so end your turn with each report — the next step resumes you; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`.",
-	'- A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record, before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`; state the totals line and the reason in the finish report.',
+	"Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, then report; this round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate `lint:related`, `test:related` or `gate` run; `--after-go` only once your brief says the owner has looked or needs no confirmation (「確認不要」); the main line sends you each later finish step by SendMessage, the review's findings (and the interaction review's, where the change touches the run tooling) included — after a fix, round 2 (`wip:finish <name> --no-confirm --round 2`) goes on at once and the fix is reported after —, so end your turn with each report — the next step resumes you; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`.",
+	'- A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record, before `wip:finish --after-go`, the review and `wip:verdict`; state the totals line and the reason in the finish report.',
 	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
 ]
 

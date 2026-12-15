@@ -1,0 +1,82 @@
+import { run_chain, type ChainRun, type ChainStage } from '#scripts/run/review/run-chain'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { wip_finish_cli } from './wip-finish-cli'
+
+const NAME = 'finish-speed'
+const USAGE = 'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2>]'
+const STOP_EXIT = 2
+const AFTER_GO = '--after-go'
+
+function stage_names(): ReadonlyArray<string> {
+	const [call] = vi.mocked(run_chain.run_untraced).mock.calls
+
+	return (call?.[0] ?? []).map((stage) => stage.name)
+}
+
+function untraced_returns(chain: ChainRun): void {
+	vi.spyOn(run_chain, 'run_untraced').mockResolvedValue(chain)
+}
+
+beforeEach(() => {
+	vi.spyOn(console, 'info').mockImplementation(vi.fn())
+	vi.spyOn(console, 'error').mockImplementation(vi.fn())
+})
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
+
+describe('wip_finish_cli.run — the arguments', () => {
+	it.each([
+		[[]],
+		[[NAME, 'other']],
+		[[NAME, AFTER_GO, '--no-confirm']],
+		[[NAME, '--round', '3']],
+		[[NAME, '--unknown']],
+	])('refuses %j with the usage line', async (argv) => {
+		untraced_returns({ stages: [] })
+
+		await expect(wip_finish_cli.run(argv)).resolves.toBe(1)
+		expect(console.error).toHaveBeenCalledWith(USAGE)
+		expect(run_chain.run_untraced).not.toHaveBeenCalled()
+	})
+
+	it('takes the branch with or without its wip/ prefix', async () => {
+		untraced_returns({ stages: [] })
+
+		await expect(wip_finish_cli.run([`wip/${NAME}`])).resolves.toBe(0)
+		expect(vi.mocked(run_chain.run_untraced).mock.calls[0]?.[1]).toBe(NAME)
+	})
+
+	it('runs the second half on --after-go', async () => {
+		untraced_returns({ stages: [] })
+
+		await wip_finish_cli.run([NAME, AFTER_GO])
+		expect(stage_names()[0]).toBe('lane:limit')
+	})
+})
+
+describe('wip_finish_cli.run — the report', () => {
+	it('prints the stages it ran and the next step', async () => {
+		untraced_returns({ stages: [] })
+
+		await expect(wip_finish_cli.run([NAME])).resolves.toBe(0)
+		expect(console.info).toHaveBeenCalledWith(
+			`wip:finish ${NAME} — ran metrics-totals → check:related → git:checkpoint`,
+		)
+		expect(console.info).toHaveBeenCalledWith(
+			expect.stringContaining(`next: report the build and wait for the owner's go`),
+		)
+	})
+
+	it('reports the stop and its next action, exiting 1', async () => {
+		const stage: ChainStage = { name: 'check:related', argv: [], next: () => 'fix the red check' }
+
+		untraced_returns({ stop: { stage, code: STOP_EXIT, next: stage.next }, stages: [] })
+
+		await expect(wip_finish_cli.run([NAME])).resolves.toBe(1)
+		expect(console.error).toHaveBeenCalledWith(
+			`wip:finish ${NAME} — stopped at check:related (exit 2)\nnext: fix the red check`,
+		)
+	})
+})

@@ -4,12 +4,14 @@
 // read it here; the key is `issue-body-keys.ts`'s `adopt_branch`.
 
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
+import { working_tree } from '#scripts/init/working-tree'
 import { issue_body_keys } from '#scripts/issue/issue-body-keys'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { SPLIT_ROUTE_LABEL } from '#scripts/issue/issue-labels'
 
 const ROW_VALUE = /^(?<branch>wip\/\S+) @ (?<sha>[0-9a-f]{7,40})$/u
 const NEWLINE = '\n'
+const MAIN_REF = 'origin/main'
 
 interface AdoptBranch {
 	branch: string
@@ -175,7 +177,22 @@ async function read_issue(issue_number: string): Promise<AdoptRead> {
 	return read(fetched.text ?? '')
 }
 
+// The files the body's row's commit changes against main, read with one diff in `directory` — what an
+// Issue taking in a wip branch declares at admission (joshuafolkken/kit#9766). None without a row or
+// when the diff cannot be read (the commit not fetched, no `origin/main`).
+function adopted_paths(body: string | undefined, directory: string): ReadonlyArray<string> {
+	const present = read(body ?? '')
+
+	if (present.kind !== 'row') return []
+
+	return working_tree.listing(
+		['diff', '--name-only', `${MAIN_REF}...${present.row.sha}`],
+		directory,
+	)
+}
+
 const issue_body_adopt_branch = {
+	adopted_paths,
 	ENVIRONMENT_KEY,
 	from_environment,
 	is_side_filing,

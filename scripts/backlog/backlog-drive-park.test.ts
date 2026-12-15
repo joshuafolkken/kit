@@ -206,4 +206,19 @@ describe('backlog_drive — a yielded child is not excluded', () => {
 		expect(offers[0]?.exclude).toStrictEqual([])
 		expect(result.state.exclude).toStrictEqual([])
 	})
+
+	it('relaunches a yielded child with no park or stall once a later offer returns it', async () => {
+		const { ports, calls } = harness({
+			finished: [FIRST_CHILD],
+			yielded: [FIRST_CHILD],
+			offers: [offer('wait'), offer('run', [FIRST_CHILD])],
+		})
+		const yielded = await backlog_drive.run_pass(state([FIRST_CHILD]), false, ports)
+		const relaunched = await backlog_drive.run_pass(yielded.state, true, ports)
+
+		expect(calls).toStrictEqual([`merge ${FIRST_CHILD}`, 'offer', 'offer', `launch ${FIRST_CHILD}`])
+		expect(relaunched.kind === 'continue' && relaunched.state.in_flight).toStrictEqual([
+			FIRST_CHILD,
+		])
+	})
 })

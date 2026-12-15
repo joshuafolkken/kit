@@ -203,6 +203,10 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 			examples: [
 				{ arguments: '', note: 'the last run tree, wall clock and cost by role' },
 				{ arguments: '--run', note: 'the same run-tree scope, named explicitly' },
+				{
+					arguments: '--session 4126b5b6-3996-4073-a25b-062f6156f1d5',
+					note: 'one session and its subagents, e.g. a no-filing session and its producers',
+				},
 				{ arguments: '--json', note: 'the same figures, machine-readable' },
 				{ arguments: PATH_DIR, note: "read another project's transcripts from this checkout" },
 				{
@@ -214,7 +218,12 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--run'],
 					description:
-						'(default) the whole run tree, wall clock led beside dollars. It is the only scope; any flag not listed here is a usage error (exit 1). History: `docs/maintainers/josh-commands-run-rationale.md` → "`josh cost` and `josh time` lost their report scopes".',
+						'(default) the whole run tree, wall clock led beside dollars; any flag not listed here is a usage error (exit 1). History: `docs/maintainers/josh-commands-run-rationale.md` → "`josh cost` and `josh time` lost their report scopes".',
+				},
+				{
+					names: ['--session <id>'],
+					description:
+						'the same report over one session and every subagent it delegated, instead of the run tree; beside `--run` it is a usage error (exit 1), and an id with no transcript exits 1.',
 				},
 				{
 					names: [PATH_DIR],
