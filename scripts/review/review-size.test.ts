@@ -3,6 +3,7 @@ import { change_base } from '#scripts/git/change-base'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { review_level } from './review-level'
 import { review_size } from './review-size'
 
 vi.mock('node:fs/promises', () => ({ readFile: vi.fn() }))
@@ -10,6 +11,7 @@ vi.mock('node:fs/promises', () => ({ readFile: vi.fn() }))
 const SOURCE = 'scripts/example.ts'
 const TEST = 'scripts/example.test.ts'
 const NEW_FILE = 'scripts/new.ts'
+const APPROVAL = '.josh/metrics-accepted/wip-example.json'
 const BASE = 'resolved-base'
 const ROOT = '/review-root'
 const UNQUOTED_PATH_OPTION = 'core.quotePath=false'
@@ -52,6 +54,17 @@ describe('review_size.read', () => {
 
 		expect(await review_size.read([SOURCE, NEW_FILE])).toBe(22)
 		expect(readFile).toHaveBeenCalledWith(`${ROOT}/${NEW_FILE}`)
+	})
+
+	// 2026-12-15: a finish's metrics approval pushed a tiny change to the medium review level.
+	it('leaves a metrics approval out, so a tiny change stays low', async () => {
+		vi.mocked(git_command.diff_numstat_since).mockResolvedValue(
+			`10\t10\t${SOURCE}\n30\t0\t${APPROVAL}`,
+		)
+		const total = await review_size.read([SOURCE, APPROVAL])
+
+		expect(total).toBe(20)
+		expect(review_level.level_for([SOURCE, APPROVAL], total)).toBe(review_level.REDUCED_LEVEL)
 	})
 })
 

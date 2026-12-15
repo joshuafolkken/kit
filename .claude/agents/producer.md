@@ -44,8 +44,8 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests,
-    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` (its step 4); the main line runs the review and a fresh producer fixes
-    its findings, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A total still grew after the refactor →
+    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` (its step 4); the main line runs the review and sends its findings back to you
+    to fix, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
     the gate; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
@@ -53,9 +53,11 @@ already had the subject investigated; you build the requested change.
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
     gate asks for it.
   - List anything else left in the reply.
-- You carry one request: the brief's request, or one round of review findings or follow-ups. The
-  next request, round or the gate after the owner's look goes to a fresh producer that starts from
-  your checkpoint (`pnpm josh git:checkpoint <name> "start"`). Only a correction to the request you are building comes
+- You carry one request: the brief's request, or the finish. The next request goes to a fresh
+  producer that starts from your checkpoint (`pnpm josh git:checkpoint <name> "start"`). The finish
+  stays with you to its end: the main line sends you each of its steps (the gate after the owner's
+  look, each round of review findings, the `main` take-in, the verdict) by SendMessage, because the
+  check, gate and review stamps are kept per worktree. Otherwise only a correction to the request you are building comes
   to you (SendMessage).
 - Building the request would deviate from the brief (another target, method or scope than it states,
   or undoing what it takes as given) → stop before deviating; report the reason and the alternative.
