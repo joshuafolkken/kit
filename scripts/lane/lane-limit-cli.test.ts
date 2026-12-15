@@ -2,6 +2,7 @@ import { session_cite } from '#scripts/issue/session-cite'
 import { describe, expect, it, vi } from 'vitest'
 import type { LimitChoice } from './lane-capacity'
 import { lane_limit_cli, type LimitPorts } from './lane-limit-cli'
+import type { CarriedLimit } from './lane-limit-override'
 
 // joshuafolkken/kit#3434: `josh lane:limit` changes a live run's lane limit. The ports stand in for the
 // carry record and the event stream, so each test reads the decision the command made.
@@ -26,12 +27,19 @@ interface RunOutput {
 	output: string
 }
 
+// A live run with no override carries the limit it started with — here the environment's.
+function carried_of(run: FakeRun): CarriedLimit | undefined {
+	if (run.override !== undefined) return { limit: run.override, source: 'override' }
+
+	return run.is_live ? { limit: ENVIRONMENT_LIMIT, source: 'launch' } : undefined
+}
+
 function ports_of(run: FakeRun): LimitPorts {
 	return {
 		read_limit: vi.fn(async (): Promise<LimitChoice> =>
 			run.override === undefined ? run.environment : { kind: 'limit', limit: run.override },
 		),
-		read_override: vi.fn(async () => run.override),
+		read_source: vi.fn(async () => carried_of(run)),
 		write_override: vi.fn(async (limit: number | undefined) => {
 			if (run.is_live) run.override = limit
 
@@ -193,8 +201,16 @@ describe('lane_limit_cli.run — the bare form', () => {
 		})
 	})
 
-	it('names the variable as the source with no override', async () => {
+	// joshuafolkken/kit#9771: a live run's own start limit, not the shell's variable, stands.
+	it('names the run start limit as the source on a live run with no override', async () => {
 		const result = await run_capturing('info', [], ports_of(live_run()))
+
+		expect(result.output).toBe('lane limit 6 (run start limit) · in use 3 · free 3')
+	})
+
+	it('names the variable as the source with no run', async () => {
+		const ports = ports_of({ ...live_run(), is_live: false })
+		const result = await run_capturing('info', [], ports)
 
 		expect(result.output).toBe('lane limit 6 (JOSH_LANE_LIMIT) · in use 3 · free 3')
 	})
@@ -214,7 +230,7 @@ describe('lane_limit_cli.run — the bare form', () => {
 		const issues = `${session_cite.issue('4211')} ${session_cite.issue('4212')}`
 
 		expect(result.output).toBe(
-			`lane limit 6 (JOSH_LANE_LIMIT) · in use 3 · free 3 · ${issues}: no lane state — counted in use`,
+			`lane limit 6 (run start limit) · in use 3 · free 3 · ${issues}: no lane state — counted in use`,
 		)
 	})
 })
