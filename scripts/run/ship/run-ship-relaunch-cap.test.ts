@@ -47,6 +47,17 @@ function stops(issue: string, count: number, reason = 'gate', cause = 'check'): 
 	)
 }
 
+const SIGNATURE = 'abc123 CodeQL, Unit Tests'
+
+// A followup ship stop carrying `signature`, or one with none.
+function signed(signature?: string, issue = ISSUE): RunEvent {
+	const text = `#${issue} followup failed (check) — pnpm josh ship --log ${issue}`
+
+	return signature === undefined
+		? event('ship-stop', text)
+		: { ...event('ship-stop', text), signature }
+}
+
 function parked(reason: string, cause: string, blocked?: string): ParkedStop {
 	return { reason, stop: { stage: reason, cause }, blocked }
 }
@@ -272,6 +283,59 @@ describe('run_ship_relaunch_cap — no pull_request run', () => {
 			'GitHub started no `pull_request` run',
 		)
 		expect_park_event('no pull_request run', { stage: 'followup', cause: 'no-runs' })
+	})
+})
+
+// joshuafolkken/kit#9738: a followup red on the same checks at the same head as the stop before it
+// parks at once, since the relaunch between them re-ran nothing in CI.
+describe('run_ship_relaunch_cap.is_repeat_of', () => {
+	it('is true for two equal signatures since dispatch', () => {
+		const events = [dispatched(ISSUE), signed(SIGNATURE), signed(SIGNATURE)]
+
+		expect(run_ship_relaunch_cap.is_repeat_of(events, ISSUE)).toBe(true)
+	})
+
+	it.each(['def456 CodeQL, Unit Tests', 'abc123 CodeQL'])(
+		'is false when the head or the checks differ: %s',
+		(previous) => {
+			const events = [dispatched(ISSUE), signed(previous), signed(SIGNATURE)]
+
+			expect(run_ship_relaunch_cap.is_repeat_of(events, ISSUE)).toBe(false)
+		},
+	)
+
+	it('is false on the first stop, across a dispatch, or with no signature', () => {
+		const repeat_of = run_ship_relaunch_cap.is_repeat_of
+		const across = [signed(SIGNATURE), dispatched(ISSUE), signed(SIGNATURE)]
+
+		expect(repeat_of([dispatched(ISSUE), signed(SIGNATURE)], ISSUE)).toBe(false)
+		expect(repeat_of(across, ISSUE)).toBe(false)
+		expect(repeat_of([dispatched(ISSUE), signed(), signed()], ISSUE)).toBe(false)
+	})
+
+	it("reads only the issue's own stops", () => {
+		const events = [
+			dispatched(ISSUE),
+			signed(SIGNATURE),
+			signed(SIGNATURE, OTHER),
+			signed(SIGNATURE),
+		]
+
+		expect(run_ship_relaunch_cap.is_repeat_of(events, ISSUE)).toBe(true)
+	})
+})
+
+describe('run_ship_relaunch_cap.park_at_once — same red checks at the same head', () => {
+	it('parks a same-checks stop on its own cause', async () => {
+		const stop = { stage: 'followup', cause: 'same-checks' }
+
+		expect(await run_ship_relaunch_cap.park_at_once(ISSUE, parked(stop.stage, stop.cause))).toBe(
+			true,
+		)
+		expect(String(comment_mock.mock.calls[0]?.[1])).toContain(
+			'on the same failed checks at the same head',
+		)
+		expect_park_event('same red checks at the same head', stop)
 	})
 })
 

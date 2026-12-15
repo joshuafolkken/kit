@@ -12,7 +12,11 @@ const LANE = vi.hoisted(() => ({ issue: ISSUE, directory: `/lanes/${ISSUE}` }))
 vi.mock('./run-ship-waiter', () => ({ run_ship_waiter: { offer: offer_mock } }))
 vi.mock('./run-ship-place', () => ({ run_ship_place: { await_place: place_mock } }))
 vi.mock('./run-ship-relaunch-cap', () => ({
-	run_ship_relaunch_cap: { is_over: is_over_mock, park: async (): Promise<boolean> => true },
+	run_ship_relaunch_cap: {
+		is_over: is_over_mock,
+		is_repeated: async (): Promise<boolean> => false,
+		park: async (): Promise<boolean> => true,
+	},
 }))
 vi.mock('./run-ship-probe', () => ({
 	run_ship_probe: {

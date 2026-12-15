@@ -27,7 +27,7 @@ vi.mock('./run-ship-probe', () => ({
 	},
 }))
 vi.mock('./run-ship-relaunch-cap', () => ({
-	run_ship_relaunch_cap: { is_over: async () => false },
+	run_ship_relaunch_cap: { is_over: async () => false, is_repeated: async () => false },
 }))
 
 const { run_ship_return } = await import('./run-ship-return')

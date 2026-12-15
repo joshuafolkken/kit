@@ -29,7 +29,7 @@ vi.mock('#scripts/git/changed-paths', () => ({
 vi.mock('node:timers/promises', () => ({ setTimeout: async (): Promise<void> => undefined }))
 vi.mock('./run-ship-place', () => ({ run_ship_place: { await_place: async () => undefined } }))
 vi.mock('./run-ship-relaunch-cap', () => ({
-	run_ship_relaunch_cap: { is_over: async () => false },
+	run_ship_relaunch_cap: { is_over: async () => false, is_repeated: async () => false },
 }))
 
 const { run_ship_return } = await import('./run-ship-return')
