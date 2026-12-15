@@ -306,6 +306,7 @@ function with_label(labels: ReadonlyArray<string>, body: string): ReadonlyArray<
 
 const issue_priority = {
 	CAUSE_PREFIX,
+	CRITICAL_BASIS,
 	LABELS,
 	LANE_PREFIX,
 	LOSS_HIGH_MINUTES,

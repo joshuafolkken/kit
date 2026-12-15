@@ -84,6 +84,7 @@ already had the subject investigated; you build the requested change.
     current `main` tip, so the branch carries `main` too).
   - Each git command runs alone from the worktree cwd (no `cd`, no `git -C`); bring `main` in with
     `pnpm josh main:merge`, never a raw `git fetch`.
+  - Part of the branch moves to an Issue → revert those files by hand and checkpoint; no new branch.
   - When each request is finished, or before you stop (context too long, an edit refused):
     checkpoint, then reply with an interim report for that request. Requests may still arrive
     batched. The owner lands the branch by hand per `docs/how-to/land-a-wip-branch.md`.

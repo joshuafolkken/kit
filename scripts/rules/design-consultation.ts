@@ -48,6 +48,9 @@ const HAND_BACK_FROM = /<agent-message from="([^"]+)">/u
 const NOTICE_CALL = /<tool-use-id>([^<]+)<\/tool-use-id>/u
 const AGENT_ID_LABEL = 'agentId: '
 const OPENER_SCHEMA = z.object({ message: z.object({ content: z.unknown() }) })
+const QUEUED_SCHEMA = z.object({
+	attachment: z.object({ type: z.literal('queued_command'), prompt: z.unknown() }),
+})
 const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
 	design_unit
 
@@ -129,25 +132,44 @@ function launch_call(reach: string, agent: string): string | undefined {
 		?.result_id
 }
 
-// The call whose report opened this turn: a task notification names the call, a hand-back its agent.
-function relayed_call(opener: string, reach: string): string | undefined {
-	const call = NOTICE_CALL.exec(opener)?.[1]
+// The text of each notice queued into this turn after its opener — the harness records one delivered
+// mid-turn as an `attachment` line (`queued_command`), not a `user` line.
+function queued_texts(turn: string): ReadonlyArray<string> {
+	return turn
+		.split('\n')
+		.map((line) => QUEUED_SCHEMA.safeParse(json_value.parse_or_undefined(line)).data)
+		.filter((queued) => queued !== undefined)
+		.map((queued) => time_reported_failure.result_text(queued.attachment.prompt))
+}
+
+// The call whose report a relayed message carries: a task notification names the call, a hand-back
+// its agent.
+function relayed_call(relay: string, reach: string): string | undefined {
+	const call = NOTICE_CALL.exec(relay)?.[1]
 	if (call !== undefined) return call
-	const agent = HAND_BACK_FROM.exec(opener)?.[1]
+	const agent = HAND_BACK_FROM.exec(relay)?.[1]
 
 	return agent === undefined ? undefined : launch_call(reach, agent)
 }
 
-// A dispatch counts for the turn it is made in, and for the turn its own report opens — found
-// anywhere in the tail, since the report may arrive after a later prompt from the person — never for
-// a later turn another notice opened (a new decision there owes its own dispatch).
+// The calls whose reports reached this turn: the one that opened it and each queued into it.
+function relayed_calls(turn: string, reach: string): ReadonlySet<string | undefined> {
+	const relays = [opener_text(turn), ...queued_texts(turn)]
+
+	return new Set(relays.map((relay) => relayed_call(relay, reach)))
+}
+
+// A dispatch counts for the turn it is made in, and for the turn its own report reaches — opening it
+// or queued into it, found anywhere in the tail, since the report may arrive after a later prompt from
+// the person — never for a later turn only other reports reach (a new decision there owes its own
+// dispatch).
 function is_dispatched(tail: string, design: string): boolean {
 	const turn = turn_filings.current_turn(tail)
-	const call = relayed_call(opener_text(turn), tail)
+	const calls = relayed_calls(turn, tail)
 
 	return (
 		blocks_of(turn).some((block) => is_design_dispatch(block, design)) ||
-		blocks_of(tail).some((block) => block.id === call && is_design_dispatch(block, design))
+		blocks_of(tail).some((block) => calls.has(block.id) && is_design_dispatch(block, design))
 	)
 }
 

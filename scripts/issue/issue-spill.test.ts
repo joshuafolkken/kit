@@ -169,6 +169,7 @@ describe('issue_spill.follow_up_body expected effect', () => {
 		'- 1 回あたりの得: 2 分',
 		'- 外れたときの損: 0 秒',
 		'- 出典: lane:stats',
+		'- 内訳と原因: `pnpm josh lane:breakdown 9708` → implement 6 分、原因は再ビルド',
 		'',
 	]
 	const timed = [
