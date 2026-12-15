@@ -43,11 +43,12 @@ already had the subject investigated; you build the requested change.
     the hook refuses. Refused in another form → reissue it alone; refused alone → stop and return
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
-    `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests,
-    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` (its step 4); the main line runs the review and sends its findings back to you
-    to fix, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A total still grew after the refactor →
-    checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
-    the gate; the report states the totals line and the reason. Leave the run only take-in, PR and
+    `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, then
+    `pnpm josh wip:finish <name>` (totals, related checks, checkpoint in one call) and report;
+    on the owner's look `pnpm josh wip:finish <name> --after-go` (gate `--whole-tree`, selfcheck,
+    brief; its step 4); the main line runs the review and sends its findings back to you
+    to fix, the interaction review too where its step 5 names it; a round 2 is both calls with `--round 2`; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
+    checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, rerun; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
   - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
