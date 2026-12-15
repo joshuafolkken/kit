@@ -5,6 +5,7 @@ import { lane_implement_signals_record } from '#scripts/lane/lane-implement-sign
 import type {
 	ChainRefusal,
 	ChainStageEntry,
+	ChainStageLedgerRecord,
 	ChainStageResult,
 } from '#scripts/lane/lane-ledger-schema-ship'
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
@@ -25,7 +26,8 @@ import { run_review } from './run-review'
 // list over the same runner (joshuafolkken/kit#5735).
 
 const SUCCESS_EXIT_CODE = 0
-const COMMAND = 'pnpm josh run:chain'
+const RUN_CHAIN = 'run:chain'
+const COMMAND = `pnpm josh ${RUN_CHAIN}`
 const MAIN_MERGE = 'main:merge'
 const SELFCHECK = 'review:selfcheck'
 const CHECK_RELATED = 'check:related'
@@ -89,6 +91,21 @@ interface TimedStage {
 
 type StageRunner = (argv: ReadonlyArray<string>) => Promise<JoshResult>
 type Print = (text: string) => void
+type StageRow = Omit<ChainStageLedgerRecord, 'issue'>
+type Groups = ReadonlyArray<ReadonlyArray<ChainStage>>
+
+// What a run writes beside its stages: a `chain-stage` ledger line per stage and the board phase each
+// group reaches. `run:chain` keeps both for its issue; `wip:finish`, which has no issue, keeps neither.
+interface RunTrace {
+	record_stage: (issue: string, row: StageRow) => Promise<void>
+	mark_reached: (groups: Groups, index: number, issue: string) => Promise<void>
+}
+
+interface StageIo {
+	print: Print
+	run: StageRunner
+	trace: RunTrace
+}
 
 // `mode` is the flags that chose the list (`--join` for the half after the review).
 function rerun(issue: string, from?: string, mode: ReadonlyArray<string> = []): string {
@@ -217,12 +234,14 @@ function stages_from(
 }
 
 // The stage names its command to a `test:related` it starts, for the ledger row
-// (joshuafolkken/kit#7965) — the command alone, not its arguments.
-async function josh_stage(argv: ReadonlyArray<string>): Promise<JoshResult> {
-	const [command = ''] = argv
-	const caller = test_related_caller.environment(`run:chain ${command}`)
+// (joshuafolkken/kit#7965) — `caller` and the command alone, not its arguments.
+function josh_runner(caller: string): StageRunner {
+	return async (argv) => {
+		const [command = ''] = argv
+		const environment = test_related_caller.environment(`${caller} ${command}`)
 
-	return await josh_command.josh_run(argv, { should_forward_stderr: true, environment: caller })
+		return await josh_command.josh_run(argv, { should_forward_stderr: true, environment })
+	}
 }
 
 async function held(stage: ChainStage, issue: string): Promise<ChainStop | undefined> {
@@ -268,14 +287,9 @@ function stage_result(stop: ChainStop | undefined): ChainStageResult {
 
 // One stage run and timed from its start through its hold, its `chain-stage` ledger line appended as it
 // ends, so a run killed or stopped part way still leaves the stages it finished (joshuafolkken/kit#8286).
-async function timed_stage(
-	stage: ChainStage,
-	issue: string,
-	print: Print,
-	run: StageRunner,
-): Promise<TimedStage> {
+async function timed_stage(stage: ChainStage, issue: string, io: StageIo): Promise<TimedStage> {
 	const started_ms = Date.now()
-	const stop = await run_stage(stage, issue, print, run)
+	const stop = await run_stage(stage, issue, io.print, io.run)
 	const ended_ms = Date.now()
 	const entry = {
 		name: stage.name,
@@ -286,12 +300,7 @@ async function timed_stage(
 	// Dated at its end, as it is appended, so a long stage never stops the ledger tail's backward scan.
 	const at = new Date(ended_ms).toISOString()
 
-	await lane_ledger_write_chain_stage.record_chain_stage({
-		issue: Number(issue),
-		...entry,
-		at,
-		result,
-	})
+	await io.trace.record_stage(issue, { ...entry, at, result })
 
 	return { entry, stop }
 }
@@ -317,20 +326,17 @@ function stage_groups(stages: ReadonlyArray<ChainStage>): ReadonlyArray<Readonly
 async function timed_group(
 	group: ReadonlyArray<ChainStage>,
 	issue: string,
-	print: Print,
-	run: StageRunner,
+	io: StageIo,
 ): Promise<ReadonlyArray<TimedStage>> {
 	const ran = await Promise.all(
 		group.map(async (stage) => {
 			const output: Array<string> = []
-			const timed = await timed_stage(
-				stage,
-				issue,
-				(text) => {
-					output.push(text)
-				},
-				run,
-			)
+
+			function print(text: string): void {
+				output.push(text)
+			}
+
+			const timed = await timed_stage(stage, issue, { ...io, print })
 
 			return { timed, output }
 		}),
@@ -338,7 +344,7 @@ async function timed_group(
 
 	const output = ran.flatMap((each) => each.output)
 
-	for (const text of output) print(text)
+	for (const text of output) io.print(text)
 
 	return ran.map((each) => each.timed)
 }
@@ -352,11 +358,7 @@ function phase_of(group: ReadonlyArray<ChainStage> | undefined): ChainPhase | un
 // The phase a group reaches, marked where it differs from the last phase an earlier group carried — a
 // phase-less group between two of one phase marks nothing; a run's first phase always writes, so a
 // rerun from a later stage still moves the row (joshuafolkken/kit#9422).
-async function mark_reached(
-	groups: ReadonlyArray<ReadonlyArray<ChainStage>>,
-	index: number,
-	issue: string,
-): Promise<void> {
+async function mark_reached(groups: Groups, index: number, issue: string): Promise<void> {
 	const phase = phase_of(groups[index])
 	const earlier = groups.slice(0, index).findLast((group) => phase_of(group) !== undefined)
 
@@ -370,20 +372,19 @@ async function mark_reached(
 // Each stage that ran, the stopped one included, so the run's `chain` line shows where a long run
 // spent its time (joshuafolkken/kit#7736). A group's stop is its first stopped stage in stage order,
 // the stop a one-at-a-time run would report.
-async function run_stages(
+async function run_traced(
 	stages: ReadonlyArray<ChainStage>,
 	issue: string,
-	print: Print,
-	run: StageRunner = run_chain_reuse.reusing(josh_stage),
+	io: StageIo,
 ): Promise<ChainRun> {
 	const timed: Array<ChainStageEntry> = []
 	const groups = stage_groups(stages)
 
 	for (const [index, group] of groups.entries()) {
 		// eslint-disable-next-line no-await-in-loop -- each phase is marked as its group starts
-		await mark_reached(groups, index, issue)
+		await io.trace.mark_reached(groups, index, issue)
 		// eslint-disable-next-line no-await-in-loop -- each group runs on the tree the earlier ones left
-		const ran = await timed_group(group, issue, print, run)
+		const ran = await timed_group(group, issue, io)
 		const stop = ran.find((stage) => stage.stop !== undefined)?.stop
 
 		timed.push(...ran.map((stage) => stage.entry))
@@ -393,25 +394,63 @@ async function run_stages(
 	return { stages: timed }
 }
 
-// The reports open with the invocation as typed (`run:chain <N>`), not an Issue citation.
-function stop_report(stop: ChainStop, issue: string): string {
-	const why = stop.notice ?? `exit ${String(stop.code)}`
-
-	return `run:chain ${issue} — stopped at ${stop.stage.name} (${why})\nnext: ${stop.next(issue)}`
+async function record_stage(issue: string, row: StageRow): Promise<void> {
+	await lane_ledger_write_chain_stage.record_chain_stage({ issue: Number(issue), ...row })
 }
 
-function done_report(stages: ReadonlyArray<ChainStage>, issue: string): string {
-	return `run:chain ${issue} — ran ${stages.map((stage) => stage.name).join(' → ')}`
+async function untraced(): Promise<void> {
+	// Nothing to keep: the run has no issue.
+}
+
+const LANE_TRACE: RunTrace = { record_stage, mark_reached }
+const NO_TRACE: RunTrace = { record_stage: untraced, mark_reached: untraced }
+
+async function run_stages(
+	stages: ReadonlyArray<ChainStage>,
+	issue: string,
+	print: Print,
+	run: StageRunner = run_chain_reuse.reusing(josh_runner(RUN_CHAIN)),
+): Promise<ChainRun> {
+	return await run_traced(stages, issue, { print, run, trace: LANE_TRACE })
+}
+
+// The same runner for a chain with no issue (`wip:finish`): `label` stands where the issue would, in
+// each stop's next action, and no ledger line or board phase is written.
+async function run_untraced(
+	stages: ReadonlyArray<ChainStage>,
+	label: string,
+	print: Print,
+	run: StageRunner,
+): Promise<ChainRun> {
+	return await run_traced(stages, label, { print, run, trace: NO_TRACE })
+}
+
+// The reports open with the invocation as typed (`run:chain <N>`, `wip:finish <name>`), not an Issue
+// citation.
+function stop_report(stop: ChainStop, issue: string, command: string = RUN_CHAIN): string {
+	const why = stop.notice ?? `exit ${String(stop.code)}`
+
+	return `${command} ${issue} — stopped at ${stop.stage.name} (${why})\nnext: ${stop.next(issue)}`
+}
+
+function done_report(
+	stages: ReadonlyArray<ChainStage>,
+	issue: string,
+	command: string = RUN_CHAIN,
+): string {
+	return `${command} ${issue} — ran ${stages.map((stage) => stage.name).join(' → ')}`
 }
 
 const run_chain = {
 	HANDOVER_NEXT,
 	SUCCESS_EXIT_CODE,
 	done_report,
+	josh_runner,
 	main_line_stages,
 	rerun,
 	review_stages,
 	run_stages,
+	run_untraced,
 	stages_from,
 	stop_report,
 }
