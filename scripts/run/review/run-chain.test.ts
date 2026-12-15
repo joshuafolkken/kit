@@ -1,6 +1,7 @@
 import { derive_check } from '#scripts/document/derive-check'
 import { lane_implement_signals_record } from '#scripts/lane/lane-implement-signals-record'
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
+import { lane_phase } from '#scripts/lane/lane-phase'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_chain, type ChainStage, type StageRunner } from './run-chain'
 import { run_review } from './run-review'
@@ -368,5 +369,43 @@ describe('run_chain — the concurrent stages beside the serial ones', () => {
 			`end ${CHECK_RELATED}`,
 			`start ${EXPORTS_UNUSED}`,
 		])
+	})
+})
+
+// `wip:finish` has no issue: its runs keep no ledger line and mark no board phase.
+describe('run_chain.run_untraced', () => {
+	const NAME = 'finish-speed'
+	const WIP_FINISH = 'wip:finish'
+
+	it('stops as run_stages does, writing no ledger line and no phase', async () => {
+		const record = vi.spyOn(lane_ledger_write_chain_stage, 'record_chain_stage')
+		const mark = vi.spyOn(lane_phase, 'mark_phase')
+		const runner = vi.fn<StageRunner>(async (argv) => ({
+			code: argv[0] === CHECK_RELATED ? STOP_EXIT : 0,
+			out: '',
+		}))
+		const chain = await run_chain.run_untraced(
+			run_chain.review_stages([], false),
+			NAME,
+			vi.fn(),
+			runner,
+		)
+
+		expect(chain.stop?.stage.name).toBe(CHECK_RELATED)
+		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([SELFCHECK, CHECK_RELATED])
+		expect(record).not.toHaveBeenCalled()
+		expect(mark).not.toHaveBeenCalled()
+	})
+
+	it('opens its reports with the command it is given', () => {
+		const stage = stage_named(SELFCHECK)
+		const stop = { stage, code: STOP_EXIT, next: (): string => 'fix' }
+
+		expect(run_chain.done_report([stage], NAME, WIP_FINISH)).toBe(
+			`${WIP_FINISH} ${NAME} — ran ${SELFCHECK}`,
+		)
+		expect(run_chain.stop_report(stop, NAME, WIP_FINISH)).toBe(
+			`${WIP_FINISH} ${NAME} — stopped at ${SELFCHECK} (exit ${String(STOP_EXIT)})\nnext: fix`,
+		)
 	})
 })
