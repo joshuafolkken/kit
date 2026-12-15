@@ -1,5 +1,6 @@
 import { issue_body_keys } from './issue-body-keys'
 import { issue_observation_gate } from './issue-observation-gate'
+import { issue_release_gate } from './issue-release-gate'
 import { issue_sample_gate } from './issue-sample-gate'
 import { markdown_section } from './markdown-section'
 import { measure_declaration } from './measure-declaration'
@@ -9,7 +10,8 @@ import { measure_declaration } from './measure-declaration'
 // back. The body now names the earliest time the work can start, and the pickup holds the issue until
 // then. One UTC spelling only — a date a reader has to guess the zone of is not a deadline.
 // A body may instead wait on samples recorded after a pull request merged (`issue-sample-gate.ts`);
-// this module answers for both, so every reader holds an issue back the same way.
+// this module answers for both, so every reader holds an issue back the same way — and for the
+// observation and release waits (`issue-observation-gate.ts`, `issue-release-gate.ts`) too.
 
 const BACKGROUND_HEADING = issue_body_keys.heading('background')
 const PREFIX = issue_body_keys.prefix('not_before')
@@ -36,6 +38,7 @@ const HEADING_MARKS = /^#{1,6}\s+/u
 const STRAY_HEADINGS = [
 	{ name: '実施可能日', declaration: `${PREFIX} YYYY-MM-DDTHH:MMZ` },
 	{ name: '実施可能条件', declaration: issue_sample_gate.DECLARATION },
+	{ name: '実施可能リリース', declaration: issue_release_gate.DECLARATION },
 ]
 
 // The value after the declaration under the background heading, or `undefined` when the body declares none.
@@ -78,7 +81,8 @@ function is_due(body: string | undefined, now: number = Date.now()): boolean {
 	return (
 		is_date_due(body, now) &&
 		issue_sample_gate.wait_of(body) === undefined &&
-		issue_observation_gate.wait_of(body) === undefined
+		issue_observation_gate.wait_of(body) === undefined &&
+		issue_release_gate.wait_of(body) === undefined
 	)
 }
 
@@ -95,6 +99,15 @@ function waiting_date(body: string | undefined, now: number = Date.now()): strin
 	return is_date_due(body, now) ? undefined : date_of(body)
 }
 
+// The observation or release wait's reason, or `undefined` when neither holds the issue.
+function gate_reason(body: string | undefined): string | undefined {
+	const release = issue_release_gate.wait_of(body)
+
+	return release === undefined
+		? issue_observation_gate.wait_of(body)?.reason
+		: issue_release_gate.reason_of(release)
+}
+
 // Why `backlog:next` holds an issue back, or `undefined` when it is due. The caller cites the issue.
 function waiting_reason(body: string | undefined, now: number = Date.now()): string | undefined {
 	const date = waiting_date(body, now)
@@ -103,9 +116,7 @@ function waiting_reason(body: string | undefined, now: number = Date.now()): str
 
 	const wait = issue_sample_gate.wait_of(body)
 
-	return wait === undefined
-		? issue_observation_gate.wait_of(body)?.reason
-		: issue_sample_gate.reason_of(wait)
+	return wait === undefined ? gate_reason(body) : issue_sample_gate.reason_of(wait)
 }
 
 function stray_heading_problems(body: string): ReadonlyArray<string> {
@@ -182,6 +193,7 @@ function problems(body: string, now: number = Date.now()): ReadonlyArray<string>
 		...date_problems,
 		...measurement_wait_problems(body, now),
 		...issue_sample_gate.problems(body),
+		...issue_release_gate.problems(body),
 	]
 }
 
