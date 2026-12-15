@@ -17,6 +17,7 @@ vi.mock('./run-ship-place', () => ({ run_ship_place: { await_place: vi.fn() } })
 vi.mock('./run-ship-relaunch-cap', () => ({
 	run_ship_relaunch_cap: {
 		is_over: async (): Promise<boolean> => false,
+		is_repeated: async (): Promise<boolean> => false,
 		park: async (): Promise<boolean> => true,
 	},
 }))

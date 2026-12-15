@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { agent_profile_schema } from '#scripts/agent/agent-profile-schema'
+import { git_spawn } from '#scripts/git/git-spawn'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_child_invocation, type ShipStop } from '#scripts/lane/lane-child-invocation'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
@@ -18,7 +19,7 @@ import { run_ship_probe } from './run-ship-probe'
 import { run_ship_relaunch_cap, type ParkedStop } from './run-ship-relaunch-cap'
 import { run_ship_stage, type Stage } from './run-ship-stage'
 import type { ShipArguments } from './run-ship-steps'
-import { run_ship_stop_cause } from './run-ship-stop-cause'
+import { run_ship_stop_cause, type Cause, type StoppedOutput } from './run-ship-stop-cause'
 import { run_ship_stop_context } from './run-ship-stop-context'
 import { run_ship_stop_text } from './run-ship-stop-text'
 import { run_ship_waiter } from './run-ship-waiter'
@@ -224,7 +225,20 @@ function parked(is_parked: boolean): ReturnOutcome {
 	return 'recorded'
 }
 
-// A stop no relaunch clears parks at once (joshuafolkken/kit#5775); any other parks past the cap.
+// The cause of a stop no relaunch clears, if it is one: a repeat of the stop before it
+// (joshuafolkken/kit#9738), or a cause the output names (joshuafolkken/kit#5775).
+async function at_once_cause(
+	issue: string,
+	stage: Stage,
+	failed: StoppedOutput,
+): Promise<Cause | undefined> {
+	if (await run_ship_relaunch_cap.is_repeated(issue)) return run_ship_stop_cause.CAUSE.SAME_CHECKS
+	if (!run_ship_stop_cause.parks_at_once(stage, failed)) return undefined
+
+	return run_ship_stop_cause.cause_of(stage, failed)
+}
+
+// A stop no relaunch clears parks at once; any other parks past the cap.
 async function park_outcome(
 	issue: string,
 	stage: Stage,
@@ -233,17 +247,17 @@ async function park_outcome(
 ): Promise<ReturnOutcome | undefined> {
 	const reason = run_ship_stage.stop_reason(stage, resume.conflicts)
 	const failed = { ...resume, ...output }
-	const is_at_once = run_ship_stop_cause.parks_at_once(stage, failed)
+	const at_once = await at_once_cause(issue, stage, failed)
 	const { park, park_at_once } = run_ship_relaunch_cap
 
-	if (is_at_once || (await run_ship_relaunch_cap.is_over(issue, reason))) {
-		const stop = { stage, cause: run_ship_stop_cause.cause_of(stage, failed) }
-		const parking = parking_of({ reason, stop }, output)
-
-		return parked(await (is_at_once ? park_at_once(issue, parking) : park(issue, parking)))
+	if (at_once === undefined && !(await run_ship_relaunch_cap.is_over(issue, reason))) {
+		return undefined
 	}
 
-	return undefined
+	const stop = { stage, cause: at_once ?? run_ship_stop_cause.cause_of(stage, failed) }
+	const parking = parking_of({ reason, stop }, output)
+
+	return parked(await (at_once === undefined ? park(issue, parking) : park_at_once(issue, parking)))
 }
 
 // The stop handed to a waiting session or a relaunched child: the resume, with the changed files and
@@ -292,16 +306,48 @@ async function keep_stop(issue: string, stop: ShipStop): Promise<void> {
 	)
 }
 
+async function read_head(): Promise<string | undefined> {
+	try {
+		return await git_spawn.read(['rev-parse', 'HEAD'])
+	} catch {
+		return undefined
+	}
+}
+
+// A followup check stop's head commit and failed checks, recorded on its `ship-stop` event so the next
+// stop tells a repeat from a new red (joshuafolkken/kit#9738). An unreadable head records none, so the
+// stop relaunches as before.
+async function signature_of(stage: Stage, failed: StoppedOutput): Promise<string | undefined> {
+	const checks = run_ship_stop_cause.failed_checks(stage, failed)
+	if (checks.length === 0) return undefined
+
+	const head = await read_head()
+
+	return head === undefined ? undefined : `${head} ${checks.join(', ')}`
+}
+
+async function emit_stop(
+	issue: string,
+	stage: Stage,
+	resume: ShipResume,
+	output: StageOutput,
+): Promise<void> {
+	const signature = await signature_of(stage, { ...resume, ...output })
+
+	await run_event_stream_emit.emit(
+		run_event_stream.EVENT_KIND.SHIP_STOP,
+		stop_text(issue, stage, resume, output),
+		signature === undefined ? {} : { signature },
+	)
+}
+
 async function stopped(
 	issue: string,
 	stage: Stage,
 	resume: ShipResume,
 	output: StageOutput,
 ): Promise<ReturnOutcome> {
-	await run_event_stream_emit.emit(
-		run_event_stream.EVENT_KIND.SHIP_STOP,
-		stop_text(issue, stage, resume, output),
-	)
+	await emit_stop(issue, stage, resume, output)
 	await keep_stop(issue, { stage, ...resume })
 
 	if (!lane_child_marker.is_child_of(process.cwd())) {

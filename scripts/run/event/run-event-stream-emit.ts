@@ -85,7 +85,7 @@ async function append_at(
 	return await append_with(target, { kind, text, at: at.toISOString() })
 }
 
-type EmitOptions = Pick<RunEvent, 'stop'> & { at?: Date }
+type EmitOptions = Pick<RunEvent, 'stop' | 'signature'> & { at?: Date }
 
 /**
  * Append one session-facing event, best-effort. A kind outside the enumeration is refused by `append`;

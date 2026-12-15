@@ -42,7 +42,7 @@ vi.mock('./run-ship-probe', () => ({
 	run_ship_probe: { read_review_stale: stale_mock, repository_directory: vi.fn() },
 }))
 vi.mock('./run-ship-relaunch-cap', () => ({
-	run_ship_relaunch_cap: { is_over: is_over_mock },
+	run_ship_relaunch_cap: { is_over: is_over_mock, is_repeated: async () => false },
 }))
 
 const { run_ship_return } = await import('./run-ship-return')
@@ -91,6 +91,7 @@ describe('run_ship_return.return_control', () => {
 		expect(emit_mock).toHaveBeenCalledWith(
 			'ship-stop',
 			`#${ISSUE} gate failed (check) — pnpm josh ship --log ${ISSUE}`,
+			{},
 		)
 	})
 
@@ -273,6 +274,7 @@ describe('run_ship_return.return_control on a merge conflict', () => {
 		expect(emit_mock).toHaveBeenCalledWith(
 			'ship-stop',
 			`#${ISSUE} conflict failed (conflict) — pnpm josh ship --log ${ISSUE}`,
+			{},
 		)
 		expect(String(relaunch_mock.mock.calls[0]?.[1])).toContain(conflicted)
 	})
@@ -321,6 +323,7 @@ describe('run_ship_return — the stop context in the relaunched prompt', () => 
 		expect(emit_mock).toHaveBeenCalledWith(
 			'ship-stop',
 			`#${ISSUE} review failed (attest) — pnpm josh ship --log ${ISSUE}`,
+			{},
 		)
 	})
 
@@ -349,6 +352,7 @@ describe('run_ship_return.hand_back on a section that kept its standard output a
 		expect(emit_mock).toHaveBeenCalledWith(
 			'ship-stop',
 			`#${ISSUE} followup failed (check) — pnpm josh ship --log ${ISSUE}`,
+			{},
 		)
 	})
 })
