@@ -1,0 +1,7 @@
+{
+	"reason": "Round-1 review low finding: decided wording adds 'each turn until it is in main' to the no-filing close rule (principles.md and its hook line), +33 on-demand bytes",
+	"date": "2026-12-15",
+	"growth": {
+		"ai_cost.on_demand_bytes": 33
+	}
+}
