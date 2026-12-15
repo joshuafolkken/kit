@@ -1,7 +1,7 @@
 import { metrics_totals } from '#scripts/gate/metrics-totals'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
-import { buffered_process, type BufferedProcessResult } from '#scripts/lib/buffered-process'
+import { buffered_process } from '#scripts/lib/buffered-process'
 import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
 
 // The stages of `josh wip:finish <name>` (`docs/how-to/land-a-wip-branch.md` → "Hand the branch to a
@@ -13,7 +13,6 @@ const COMMAND = 'pnpm josh wip:finish'
 const AFTER_GO = '--after-go'
 const ROUND = '--round'
 const SECOND_ROUND = '2'
-const INSTALL_ARGV: ReadonlyArray<string> = ['install', '--frozen-lockfile']
 const CHECK_RELATED = 'check:related'
 const CHECKPOINT = 'git:checkpoint'
 const LANE_LIMIT = 'lane:limit'
@@ -43,57 +42,39 @@ function rerun(mode: FinishMode, is_after_go: boolean = mode.is_after_go): strin
 	return `then rerun \`${invocation(mode, is_after_go)}\``
 }
 
-// A failed process's output printed; `true` when it failed.
-function printed_failure(result: BufferedProcessResult | undefined, print: Print): boolean {
+// `metrics_totals.totals_check` is the judgment `run:review` and the gate's metrics check make; its
+// output is printed when a total grew.
+async function has_grown(print: Print): Promise<boolean> {
+	const result = await metrics_totals.totals_check(PROJECT_ROOT)
+
 	if (result === undefined || !buffered_process.is_process_failed(result)) return false
 	print(result.output.trim())
 
 	return true
 }
 
-// A stage that runs no command: `is_stopped` is its check, a stop on `true` with `notice` and `next`.
-function held_stage(name: string, is_stopped: () => Promise<boolean>, stop: HoldStop): ChainStage {
+// The stage runs no command: its hold is the check.
+function metrics_stage(mode: FinishMode, print: Print): ChainStage {
+	const stop: HoldStop = {
+		notice: 'a metrics total grew past its approval',
+		next: () =>
+			`remove what the refactor can; for the growth that stays, checkpoint, run \`pnpm josh metrics --accept --reason "<why>"\`, checkpoint its record and state the totals line and the reason in the report, ${rerun(mode)}`,
+	}
+
 	return {
-		name,
+		name: 'metrics-totals',
 		argv: [],
 		next: stop.next,
-		hold: async () => ((await is_stopped()) ? stop : undefined),
+		hold: async () => ((await has_grown(print)) ? stop : undefined),
 	}
 }
 
-// The install, and `metrics_totals.totals_check` — the judgment `run:review` and the gate's metrics
-// check make.
-function held_stages(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
-	return [
-		held_stage(
-			'install',
-			async () =>
-				printed_failure(
-					await buffered_process.run_buffered_process(INSTALL_ARGV, { cwd: PROJECT_ROOT }),
-					print,
-				),
-			{
-				notice: `pnpm ${INSTALL_ARGV.join(' ')} failed`,
-				next: () => `settle the install failure in the branch's lockfile, ${rerun(mode)}`,
-			},
-		),
-		held_stage(
-			'metrics-totals',
-			async () => printed_failure(await metrics_totals.totals_check(PROJECT_ROOT), print),
-			{
-				notice: 'a metrics total grew past its approval',
-				next: () =>
-					`remove what the refactor can; for the growth that stays, checkpoint, run \`pnpm josh metrics --accept --reason "<why>"\`, checkpoint its record and state the totals line and the reason in the report, ${rerun(mode)}`,
-			},
-		),
-	]
-}
-
+// The dependencies are the producer's own install after the merge: this command needs them to run.
 // The related checks are the prepaid records the gate and the brief refuse without, so they run here,
 // before the owner's go.
 function before_go(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 	return [
-		...held_stages(mode, print),
+		metrics_stage(mode, print),
 		{ name: CHECK_RELATED, argv: [CHECK_RELATED], next: () => `fix the red check, ${rerun(mode)}` },
 		{
 			name: CHECKPOINT,

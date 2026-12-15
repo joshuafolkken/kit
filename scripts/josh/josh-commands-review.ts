@@ -78,7 +78,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 	'wip:finish': {
 		script: 'scripts/run/wip-finish/wip-finish-cli.ts',
 		description:
-			"Run a wip branch's finish steps in one call — install, metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action",
+			"Run a wip branch's finish steps in one call — metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action",
 		category: 'AI tools',
 		reference: [
 			'<name> [--after-go | --no-confirm] [--round <1|2>]',

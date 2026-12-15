@@ -44,7 +44,7 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, then
-    `pnpm josh wip:finish <name>` (install, totals, related checks, checkpoint in one call) and report;
+    `pnpm josh wip:finish <name>` (totals, related checks, checkpoint in one call) and report;
     on the owner's look `pnpm josh wip:finish <name> --after-go` (gate `--whole-tree`, selfcheck,
     brief; its step 4); the main line runs the review and sends its findings back to you
     to fix, the interaction review too where its step 5 names it; a round 2 is both calls with `--round 2`; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
