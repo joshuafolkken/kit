@@ -226,7 +226,7 @@ describe('stop_outcome on a decision table keyed on its recommendation cell', ()
 	})
 })
 
-// One column match finds the decision table and reads its column, so a suffixed header is both.
+// A suffixed header is an operational column: only the exact `DECISION_COLUMN` cell marks a design decision.
 const SUFFIXED_TABLE = '| 案 | 推奨と理由（効果・リスク） |\n| --- | --- |\n| A | 推奨 |'
 const SUFFIXED_SHOWN = assistant_line({ type: 'text', text: SUFFIXED_TABLE })
 
@@ -235,8 +235,8 @@ describe('stop_outcome on a decision table with a suffixed header', () => {
 		expect(undispatched_reason(SUFFIXED_TABLE, SUFFIXED_SHOWN)).not.toContain(design_stop.reason())
 	})
 
-	it('still refuses the suffixed table the first time it is shown', () => {
-		expect(undispatched_reason(SUFFIXED_TABLE, DECIDED_REPLY)).toContain(design_stop.reason())
+	it('does not refuse the suffixed table the first time it is shown', () => {
+		expect(undispatched_reason(SUFFIXED_TABLE, DECIDED_REPLY)).not.toContain(design_stop.reason())
 	})
 })
 

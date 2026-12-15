@@ -380,6 +380,9 @@ describe('reply_close.waiting_reason', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain('send only the two close lines, `エージェント指示:` then `次の一手:`')
+		expect(reason).toContain(
+			'user decisions pending: list their labels below `次の一手:`, no table',
+		)
 	})
 
 	it('passes the two close lines naming the wait', () => {

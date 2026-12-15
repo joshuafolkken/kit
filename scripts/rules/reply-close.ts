@@ -189,11 +189,6 @@ function names_column(cell: string, column: string): boolean {
 	return cell.includes(column)
 }
 
-// A table row with a cell that names the column.
-function has_column(line: string, column: string): boolean {
-	return TABLE_ROW_PATTERN.test(line) && row_cells(line).some((cell) => names_column(cell, column))
-}
-
 // Each data row's label with its cell in the column the header names; none when no header names it.
 function column_pairs(lines: Array<string>, column: string): Array<[string, string]> {
 	const header = lines.find((_line, index) => is_separator(lines[index + 1]))
@@ -403,7 +398,6 @@ const reply_close = {
 	build_reason,
 	close_note,
 	column_pairs,
-	has_column,
 	is_open,
 	is_premature,
 	is_quiet_notice,
