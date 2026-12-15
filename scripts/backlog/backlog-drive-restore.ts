@@ -71,6 +71,15 @@ function issues_of_kind(events: ReadonlyArray<RunEvent>, kind: string): Readonly
 		.filter((issue) => issue !== undefined)
 }
 
+// The issues this run settled as waiting for a person (`needs-human-merge` or `needs-human-review`):
+// the drive reads them no more, so `run:carry --end` collects the ones a person merged since
+// (joshuafolkken/kit#9757).
+function human_review_issues(events: ReadonlyArray<RunEvent>): ReadonlyArray<string> {
+	const current = run_event_retry.current_attempts(events)
+
+	return [...new Set(issues_of_kind(current, run_event_stream.EVENT_KIND.HUMAN_REVIEW))]
+}
+
 // The issues a person withdrew from this run and nobody launched again: the withdrawal leaves the issue
 // open for the next run, so this one keeps it out of the offer (joshuafolkken/kit#4365). A lane that
 // yielded stays in the run: its retained plan holds it back until the holder ends (`lane-yield.ts`).
@@ -193,6 +202,7 @@ export type { LeftOut }
 export const backlog_drive_restore = {
 	DONE_KINDS,
 	active_issues,
+	human_review_issues,
 	left_out,
 	mentioned_issues,
 	offer_exclude,
