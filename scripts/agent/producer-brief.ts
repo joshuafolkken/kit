@@ -72,9 +72,12 @@ const NEGATED_FINISH: ReadonlyArray<RegExp> = [
 		'u',
 	),
 ]
+// The standing rules these lines point at; the producer reads `.claude/agents/producer.md` as its
+// own definition, so the brief carries the action and the pointer, not the rule's prose.
+const NO_FILING_FILE = 'prompts/collaboration-workflow/no-filing.md'
+const PRODUCER_FILE = '.claude/agents/producer.md'
 const DEFERRED: ReadonlyArray<string> = [
-	'- Do not run the tests, `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',
-	'- A deferred test or its artifact (a golden, a snapshot) that is red or cannot run → report it as a finish item; do not fix it now.',
+	`- The tests, \`pnpm josh gate\` and the pre-commit review wait for the finish (\`${NO_FILING_FILE}\` → "finish"): build the change and check it by running it. A deferred test or golden red or unable to run → report it as a finish item; do not fix it now.`,
 ]
 
 // What a quote flag needs its words to say, the refusal where they do not, and the brief lines.
@@ -123,20 +126,12 @@ function tests_now(quote: string): ReadonlyArray<string> {
 	]
 }
 
-// The finish always carries its verdict to the run (`.claude/agents/producer.md` → the finish): a
-// depth picked by measuring before the finish missed the tests the finish adds (#9296).
-const CARRY_LINES: ReadonlyArray<string> = [
-	"Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once your brief says the owner has looked or needs no confirmation (「確認不要」); the review's findings (and the interaction review's, where the change touches the run tooling) go to a fresh producer to fix; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`.",
-	'- A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record, before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`; state the totals line and the reason in the finish report.',
-	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
-]
-
+// The finish always carries its verdict to the run (#9296: a depth picked by measuring before the
+// finish missed the tests the finish adds); its steps are the producer definition's "finish (carry)".
+// The finish steps come back to this producer, since the gate and review stamps are kept per worktree.
 function finish_carry(quote: string): ReadonlyArray<string> {
-	const [head = '', ...rest] = CARRY_LINES
-
 	return [
-		`- This is the finish — the user: "${words_of(quote)}". Run it as \`.claude/agents/producer.md\` states (the finish). ${head}`,
-		...rest,
+		`- This is the finish — the user: "${words_of(quote)}". Run the finish (carry) as \`${PRODUCER_FILE}\` states, through \`pnpm josh wip:verdict --record <name> --rounds <1|2>\`; end your turn with each report — the main line sends you each later finish step by SendMessage, the review's findings included.`,
 	]
 }
 
@@ -225,7 +220,7 @@ function ownership_lines(name: string, ownership: Ownership | undefined): Readon
 	if (ownership === undefined) return []
 
 	return [
-		`- Other producers work wip/${name} at once (\`prompts/collaboration-workflow/no-filing.md\` → "handoff"). Files you own: ${ownership.owns}. Files the others own: ${ownership.others}.`,
+		`- Other producers work wip/${name} at once (\`${NO_FILING_FILE}\` → "handoff"). Files you own: ${ownership.owns}. Files the others own: ${ownership.others}.`,
 		`- When wip/${name} moves, \`pnpm josh git:checkpoint ${name} "<what>"\` takes it in; never run \`git merge\` yourself.`,
 		'- Before touching a shared file nobody owns, stop and report it.',
 		'- The machine is shared: run only the checks you need.',
@@ -238,10 +233,8 @@ function brief(request: BriefRequest): string {
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
-		'- Build on this branch only. The main line picks the branches so everything is released soonest; another branch is never yours to open, but merge one in when the main line names it.',
-		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
-		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
-		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',
+		`- Build on this branch only; merge another in only when the main line names it (\`${NO_FILING_FILE}\` → "work-branches").`,
+		`- After each finished request: checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`), then report it, as \`${PRODUCER_FILE}\` states; delete a file with \`pnpm josh git:remove <path>\`.`,
 		...ownership_lines(name, request.ownership),
 		...quote_lines(request.quote),
 		'- Never push, merge into `main` or open a pull request. A hook refuses a step → take the route its message names, else stop that step and report its exact text.',
