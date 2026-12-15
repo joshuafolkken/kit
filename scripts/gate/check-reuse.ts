@@ -146,20 +146,18 @@ function write_green_labels(
 	}
 }
 
+// The labels of the checks that passed silently — the ones a green record may answer for.
+function quiet_labels(results: ReadonlyArray<GateStepResult>): Array<string> {
+	return results.filter((result) => is_quiet_pass(result)).map((result) => result.label)
+}
+
 function write_records(
 	results: ReadonlyArray<GateStepResult>,
 	tree: GateTree,
 	records: CheckRecords,
 	inputs_of: InputsOf,
 ): void {
-	const green = results.filter((result) => is_quiet_pass(result))
-
-	write_green_labels(
-		green.map((result) => result.label),
-		tree,
-		records,
-		inputs_of,
-	)
+	write_green_labels(quiet_labels(results), tree, records, inputs_of)
 }
 
 // Every scoped check that passed silently, recorded against the tree it read — a red gate's green
@@ -184,6 +182,7 @@ async function record_green_checks(
 
 const check_reuse = {
 	DEFAULT_RECORDS: default_records,
+	quiet_labels,
 	record_green_checks,
 	reusable_checks,
 	write_green_labels,
