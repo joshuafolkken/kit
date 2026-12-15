@@ -78,6 +78,8 @@ interface HandoffPorts extends LedgerPorts {
 	resolve_commit: (reference: string) => Promise<string | undefined>
 	// `--wip` on `#N`: writes the adopt row into #N's body; the problem when it could not.
 	write_adopt_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
+	// Whether the commit `sha` is on `origin/main`.
+	is_landed: (sha: string) => Promise<boolean>
 	// `--held`'s unlanded wip branches with their takers, for a `new` line's filing to wait on.
 	held_wip: (handoff: WorkflowHandoff) => Promise<WipEnvironment>
 	collect: (issue: string) => void
@@ -140,6 +142,7 @@ const LIVE_PORTS: HandoffPorts = {
 	write: (line) => process.stdout.write(`${line}\n`),
 	resolve_commit: run_handoff_wip.resolve_commit,
 	write_adopt_row: run_handoff_wip.write_row,
+	is_landed: run_handoff_held_wip.is_landed,
 	held_wip: async (handoff) => await run_handoff_held_wip.environment_of(handoff),
 }
 
@@ -336,6 +339,23 @@ async function from_input(input: StartInput, ports: HandoffPorts): Promise<numbe
 		: await launched(result.started, ports)
 }
 
+// The child's `--wip` / `--held` environment; the brief is read for the wip branches it names.
+async function wip_environment_of(
+	handoff: WorkflowHandoff,
+	brief: string,
+	ports: HandoffPorts,
+): Promise<WipEnvironment> {
+	return await run_handoff_wip.environment_of(
+		{ ...handoff, brief },
+		{
+			resolve: ports.resolve_commit,
+			write_row: ports.write_adopt_row,
+			is_landed: ports.is_landed,
+			held: async () => await ports.held_wip(handoff),
+		},
+	)
+}
+
 async function handed(
 	handoff: WorkflowHandoff,
 	provider: AgentProvider,
@@ -353,11 +373,7 @@ async function handed(
 
 	if (refusal !== undefined) return refuse(refusal, ports)
 
-	const wip = await run_handoff_wip.environment_of(handoff, {
-		resolve: ports.resolve_commit,
-		write_row: ports.write_adopt_row,
-		held: async () => await ports.held_wip(handoff),
-	})
+	const wip = await wip_environment_of(handoff, read.text, ports)
 
 	if ('problem' in wip) return refuse(wip.problem, ports)
 
