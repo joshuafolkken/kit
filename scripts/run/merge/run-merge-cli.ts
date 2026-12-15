@@ -394,8 +394,9 @@ async function on_withdrawn(ctx: MergeContext): Promise<MergeVerdict> {
 }
 
 // A child that gave its lane back on its `lane:plan` (`lane-yield.ts`): its lane is closed the same way,
-// but the issue stays in the run — `backlog:drive` does not exclude a `yielded` child, and its kept
-// plan holds it back until the holder ends.
+// or kept where it has unpushed commits (joshuafolkken/kit#9766), but the issue stays in the run —
+// `backlog:drive` does not exclude a `yielded` child, and its kept plan holds it back until the holder
+// ends, when it resumes on the same lane.
 async function on_yielded(ctx: MergeContext): Promise<MergeVerdict> {
 	return await on_collected(ctx, await run_merge_withdrawn.collect_yield(ctx.child))
 }

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { working_tree } from '#scripts/init/working-tree'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { issue_body_adopt_branch } from './issue-body-adopt-branch'
 
 const SHA = 'abc1234def'
@@ -9,6 +10,10 @@ const NO_SHA_LINE = '- 取り込むブランチ: wip/x'
 const HEAD_LINES = ['## 概要', '', 'text', '', '## 背景', '']
 const KIND_LINE = '- 種別: 非不具合'
 const BODY = [...HEAD_LINES, KIND_LINE, ''].join('\n')
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
 
 describe('issue_body_adopt_branch.read', () => {
 	it('reads none from a body without the row', () => {
@@ -37,6 +42,42 @@ describe('issue_body_adopt_branch.problems', () => {
 		expect(issue_body_adopt_branch.problems(`${BODY}\n${NO_SHA_LINE}`)).toHaveLength(1)
 		expect(issue_body_adopt_branch.problems(`${BODY}\n${JA_LINE}`)).toStrictEqual([])
 		expect(issue_body_adopt_branch.problems(BODY)).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9766: the row's commit declares the files it changes against main.
+describe('issue_body_adopt_branch.adopted_paths', () => {
+	const DIRECTORY = '/repo'
+
+	it("lists the files the row's commit changes against main with one diff", () => {
+		const listing = vi.spyOn(working_tree, 'listing').mockReturnValue(['a.ts'])
+
+		expect(issue_body_adopt_branch.adopted_paths(`${BODY}\n${JA_LINE}`, DIRECTORY)).toStrictEqual([
+			'a.ts',
+		])
+		expect(listing).toHaveBeenCalledExactlyOnceWith(
+			['diff', '--name-only', `origin/main...${SHA}`],
+			DIRECTORY,
+		)
+	})
+
+	it.each([
+		['no row', BODY],
+		['a malformed row', `${BODY}\n${NO_SHA_LINE}`],
+		['no body', undefined],
+	])('lists nothing and runs no diff for %s', (_case, body) => {
+		const listing = vi.spyOn(working_tree, 'listing')
+
+		expect(issue_body_adopt_branch.adopted_paths(body, DIRECTORY)).toStrictEqual([])
+		expect(listing).not.toHaveBeenCalled()
+	})
+
+	it('lists nothing when the diff cannot be read', () => {
+		vi.spyOn(working_tree, 'listing').mockReturnValue([])
+
+		expect(issue_body_adopt_branch.adopted_paths(`${BODY}\n${JA_LINE}`, DIRECTORY)).toStrictEqual(
+			[],
+		)
 	})
 })
 

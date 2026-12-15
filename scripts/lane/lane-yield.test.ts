@@ -86,21 +86,6 @@ describe('lane_yield.is_yielded', () => {
 	})
 })
 
-// joshuafolkken/kit#9751: a person's withdrawal does not re-queue, so its reason claims none.
-describe('lane_yield.person_reason', () => {
-	it('names the holder without a re-queue', () => {
-		const events = [LAUNCH, event(2, 'note', `#${ISSUE} yielded its lane: overlaps #5001`)]
-
-		expect(lane_yield.person_reason(events, ISSUE)).toBe(
-			'yielded to #5001, which held one of its planned files',
-		)
-	})
-
-	it('keeps the original reason when no holder can be read', () => {
-		expect(lane_yield.person_reason([LAUNCH], ISSUE)).toBe(lane_yield.YIELD_REASON)
-	})
-})
-
 describe('lane_yield.withdraw_reason', () => {
 	it('reads the holder from a linked note with repeated yielder citations', () => {
 		const text = `#${ISSUE} yielded its lane: [#${ISSUE}](https://github.com/x/y/issues/${ISSUE}) overlaps a file, which [#4925](https://github.com/x/y/issues/4925) declares or plans · at: entry`

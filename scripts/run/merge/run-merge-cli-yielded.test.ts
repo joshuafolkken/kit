@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const emit_mock = vi.hoisted(() => vi.fn())
 const do_merged_mock = vi.hoisted(() => vi.fn())
 const withdraw_mock = vi.hoisted(() => vi.fn())
+const has_unpushed_mock = vi.hoisted(() => vi.fn())
 const CHILD = vi.hoisted(() => '4926')
 const EVENTS = vi.hoisted(() => [
 	{ pos: 1, at: '2026-10-26T00:00:00.000Z', kind: 'child-launch', text: `#${CHILD} dispatched` },
@@ -32,7 +33,7 @@ vi.mock('#scripts/run/event/run-event-stream-emit', () => ({
 	},
 }))
 vi.mock('#scripts/lane/lane-withdraw-closed', () => ({
-	lane_withdraw_closed: { withdraw_lane: withdraw_mock },
+	lane_withdraw_closed: { withdraw_lane: withdraw_mock, has_unpushed: has_unpushed_mock },
 }))
 vi.mock('#scripts/lane/lane-registry', () => ({
 	lane_registry: { find_open_lane: vi.fn().mockResolvedValue({ issue: CHILD }) },
@@ -62,6 +63,7 @@ beforeEach(() => {
 	emit_mock.mockReset().mockResolvedValue(undefined)
 	do_merged_mock.mockReset().mockResolvedValue(undefined)
 	withdraw_mock.mockReset().mockResolvedValue({ note: 'yielded', is_retry: false })
+	has_unpushed_mock.mockReset().mockResolvedValue(false)
 	vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
@@ -80,7 +82,15 @@ describe('run_merge_cli.merge_child — a child that yielded its lane', () => {
 			{ issue: CHILD },
 			'yielded to #6207, which held one of its planned files; re-queues after #6207 merges',
 			'yield',
-			'yielded to #6207, which held one of its planned files',
 		)
+	})
+
+	// joshuafolkken/kit#9766: a lane with unpushed commits is kept, not closed, and still yielded.
+	it('keeps a lane with unpushed commits and still offers the next child', async () => {
+		has_unpushed_mock.mockResolvedValue(true)
+		const result = await run_merge_cli.merge_child(context())
+
+		expect(result).toStrictEqual({ outcome: 'yielded', token: '2039', code: 0, is_offer: true })
+		expect(withdraw_mock).not.toHaveBeenCalled()
 	})
 })
