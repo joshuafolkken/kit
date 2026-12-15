@@ -1,8 +1,8 @@
 {
-	"reason": "Stop hook design-consultation keys a repeated decision row on its label and its recommendation cell (review r3), on top of the label-gloss reply-close table and cited-label reading",
+	"reason": "Merge of origin/main (#9747 design_facts takes transcript_path; the repeated-table check reads the send-back-aware current_turn), on top of the label-gloss decision-row keying and reply-close table reading",
 	"date": "2026-12-15",
 	"growth": {
-		"scripts.code_lines": 105,
+		"scripts.code_lines": 106,
 		"ai_cost.on_demand_bytes": 1088,
 		"prose.long_paragraphs": 1,
 		"rules.lines": 1

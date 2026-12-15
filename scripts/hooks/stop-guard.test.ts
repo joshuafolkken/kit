@@ -8,6 +8,7 @@ import { session_language } from '#scripts/josh/session-language'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { telegram_test } from '#scripts/notify/telegram-test'
+import { design_stop } from '#scripts/rules/design-consultation'
 import { lane_background } from '#scripts/rules/lane-background'
 import { stop_rules } from '#scripts/rules/stop-rules'
 import { stop_rules_fixture } from '#scripts/rules/stop-rules-fixture'
@@ -218,6 +219,14 @@ describe('write_stop_decision — the design consultation is wired', () => {
 		const written = await decide_in(write_stop_decision, 'ja', DESIGN_DECISION, tail)
 
 		expect(written.join('')).not.toContain(DESIGN_REFUSAL)
+	})
+
+	it('hands the rule the transcript path, so a relayed call off the tail is still found', async () => {
+		const consulted = vi.spyOn(design_stop, 'is_consulted')
+
+		await decide_in(write_stop_decision, 'ja', DESIGN_DECISION, design_tail({ type: 'text' }))
+
+		expect(consulted).toHaveBeenCalledWith(expect.any(String), process.env, UNREAD_TRANSCRIPT)
 	})
 })
 
