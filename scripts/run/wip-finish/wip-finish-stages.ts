@@ -11,6 +11,7 @@ import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
 
 const COMMAND = 'pnpm josh wip:finish'
 const AFTER_GO = '--after-go'
+const NO_CONFIRM = '--no-confirm'
 const ROUND = '--round'
 const SECOND_ROUND = '2'
 const CHECK_RELATED = 'check:related'
@@ -25,14 +26,23 @@ interface FinishMode {
 	name: string
 	is_after_go: boolean
 	is_second_round: boolean
+	// The owner said no confirmation is needed: both halves in one run.
+	is_unconfirmed: boolean
 }
 
 function round_flags(mode: FinishMode): ReadonlyArray<string> {
 	return mode.is_second_round ? [ROUND, SECOND_ROUND] : []
 }
 
+// A first-half rerun keeps `--no-confirm`, so a stop in an unconfirmed run resumes both halves.
+function half_flags(mode: FinishMode, is_after_go: boolean): ReadonlyArray<string> {
+	if (is_after_go) return [AFTER_GO]
+
+	return mode.is_unconfirmed ? [NO_CONFIRM] : []
+}
+
 function invocation(mode: FinishMode, is_after_go: boolean): string {
-	const half = is_after_go ? [AFTER_GO] : []
+	const half = half_flags(mode, is_after_go)
 
 	return [COMMAND, mode.name, ...half, ...round_flags(mode)].join(' ')
 }
@@ -111,28 +121,23 @@ function after_go(mode: FinishMode): ReadonlyArray<ChainStage> {
 	]
 }
 
-// `is_unconfirmed` — the owner said no confirmation is needed: both halves in one run.
-function stages_of(
-	mode: FinishMode,
-	is_unconfirmed: boolean,
-	print: Print,
-): ReadonlyArray<ChainStage> {
+function stages_of(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 	if (mode.is_after_go) return after_go(mode)
 	const first = before_go(mode, print)
 
-	return is_unconfirmed ? [...first, ...after_go(mode)] : first
+	return mode.is_unconfirmed ? [...first, ...after_go(mode)] : first
 }
 
 // The step after a run that stopped nowhere.
-function done_next(mode: FinishMode, is_unconfirmed: boolean): string {
-	if (!is_unconfirmed && !mode.is_after_go) {
+function done_next(mode: FinishMode): string {
+	if (!mode.is_unconfirmed && !mode.is_after_go) {
 		return `report the build and wait for the owner's go, then run \`${invocation(mode, true)}\``
 	}
 
 	const rounds = mode.is_second_round ? SECOND_ROUND : '1'
 
 	// A review fix needs no second go: round 2 runs both halves at once and the fix is reported after.
-	return `run the review on that brief and \`pnpm josh review:attest\`; after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} --no-confirm ${ROUND} ${SECOND_ROUND}\`, reporting the fix after; else \`pnpm josh wip:verdict --record ${mode.name} --rounds ${rounds}\``
+	return `run the review on that brief and \`pnpm josh review:attest\`; after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${SECOND_ROUND}\`, reporting the fix after; else \`pnpm josh wip:verdict --record ${mode.name} --rounds ${rounds}\``
 }
 
 const wip_finish_stages = { done_next, stages_of }

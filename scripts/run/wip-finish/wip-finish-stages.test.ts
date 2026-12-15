@@ -6,24 +6,33 @@ const NAME = 'finish-speed'
 const CHECKPOINT = 'git:checkpoint'
 const GATE = 'gate'
 const BRIEF = 'review:brief'
-const FIRST_HALF = ['metrics-totals', 'check:related', CHECKPOINT]
+const CHECK_RELATED = 'check:related'
+const FIRST_HALF = ['metrics-totals', CHECK_RELATED, CHECKPOINT]
 const SECOND_HALF = ['lane:limit', GATE, 'review:selfcheck', BRIEF]
 const COMMAND = `pnpm josh wip:finish ${NAME}`
 const GROWN_OUTPUT = 'josh metrics: 1 total(s) grew'
 
 function mode_of(overrides: Partial<FinishMode> = {}): FinishMode {
-	return { name: NAME, is_after_go: false, is_second_round: false, ...overrides }
+	return {
+		name: NAME,
+		is_after_go: false,
+		is_second_round: false,
+		is_unconfirmed: false,
+		...overrides,
+	}
 }
 
-function names(mode: FinishMode, is_unconfirmed = false): ReadonlyArray<string> {
-	return wip_finish_stages.stages_of(mode, is_unconfirmed, vi.fn()).map((stage) => stage.name)
+function names(mode: FinishMode): ReadonlyArray<string> {
+	return wip_finish_stages.stages_of(mode, vi.fn()).map((stage) => stage.name)
 }
 
+// Every stage of the mode's run: a first-half mode is widened to both halves.
 function stage_of(
 	mode: FinishMode,
 	name: string,
 ): ReturnType<typeof wip_finish_stages.stages_of>[number] {
-	const stage = wip_finish_stages.stages_of(mode, true, vi.fn()).find((each) => each.name === name)
+	const all = mode.is_after_go ? mode : { ...mode, is_unconfirmed: true }
+	const stage = wip_finish_stages.stages_of(all, vi.fn()).find((each) => each.name === name)
 
 	if (stage === undefined) throw new Error(`no stage ${name}`)
 
@@ -46,11 +55,12 @@ describe('wip_finish_stages.stages_of', () => {
 	})
 
 	it('runs both halves in one list where no confirmation is needed', () => {
-		expect(names(mode_of(), true)).toStrictEqual([...FIRST_HALF, ...SECOND_HALF])
+		expect(names(mode_of({ is_unconfirmed: true }))).toStrictEqual([...FIRST_HALF, ...SECOND_HALF])
 	})
 
 	it('carries no install: the producer installs before the command can run', () => {
-		const argv = wip_finish_stages.stages_of(mode_of(), true, vi.fn()).flatMap((each) => each.argv)
+		const mode = mode_of({ is_unconfirmed: true })
+		const argv = wip_finish_stages.stages_of(mode, vi.fn()).flatMap((each) => each.argv)
 
 		expect(argv).not.toContain('install')
 	})
@@ -81,24 +91,28 @@ describe('wip_finish_stages — the next actions', () => {
 		)
 	})
 
+	it('keeps --no-confirm on a first-half rerun of an unconfirmed run', () => {
+		const mode = mode_of({ is_unconfirmed: true })
+
+		expect(stage_of(mode, CHECK_RELATED).next(NAME)).toContain(`rerun \`${COMMAND} --no-confirm\``)
+		expect(stage_of(mode, BRIEF).next(NAME)).toContain(`rerun \`${COMMAND} --after-go\``)
+	})
+
 	it('names the report and the go after the first half', () => {
-		expect(wip_finish_stages.done_next(mode_of(), false)).toBe(
+		expect(wip_finish_stages.done_next(mode_of())).toBe(
 			`report the build and wait for the owner's go, then run \`${COMMAND} --after-go\``,
 		)
 	})
 
 	it('names the review and the verdict of its round after the second half', () => {
-		const next = wip_finish_stages.done_next(
-			mode_of({ is_after_go: true, is_second_round: true }),
-			false,
-		)
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, is_second_round: true }))
 
 		expect(next).toContain('pnpm josh review:attest')
 		expect(next).toContain(`pnpm josh wip:verdict --record ${NAME} --rounds 2`)
 	})
 
 	it('sends a review fix straight into round 2 without a second go', () => {
-		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true }), false)
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true }))
 
 		expect(next).toContain(`at once run \`${COMMAND} --no-confirm --round 2\``)
 		expect(next).not.toContain("owner's go")
@@ -114,7 +128,7 @@ describe('wip_finish_stages — the metrics stage', () => {
 			elapsed_ms: 0,
 		})
 		const print = vi.fn()
-		const [stage] = wip_finish_stages.stages_of(mode_of(), false, print)
+		const [stage] = wip_finish_stages.stages_of(mode_of(), print)
 		const stop = await stage?.hold?.(NAME)
 
 		expect(print).toHaveBeenCalledWith(GROWN_OUTPUT)
@@ -128,7 +142,7 @@ describe('wip_finish_stages — the metrics stage', () => {
 			exit_code: 0,
 			elapsed_ms: 0,
 		})
-		const [stage] = wip_finish_stages.stages_of(mode_of(), false, vi.fn())
+		const [stage] = wip_finish_stages.stages_of(mode_of(), vi.fn())
 
 		await expect(stage?.hold?.(NAME)).resolves.toBeUndefined()
 	})

@@ -20,15 +20,10 @@ const ROUNDS: ReadonlySet<string> = new Set([FIRST_ROUND, SECOND_ROUND])
 const WIP_PREFIX = /^wip\//u
 const FAILURE_EXIT_CODE = 1
 
-interface FinishRequest {
-	mode: FinishMode
-	is_unconfirmed: boolean
-}
-
 type Values = NonNullable<ReturnType<typeof cli_flags.arguments_of<typeof OPTIONS>>>['values']
 
 // `--after-go` and `--no-confirm` exclude each other: the second runs both halves.
-function request_from(name: string, values: Values): FinishRequest | undefined {
+function request_from(name: string, values: Values): FinishMode | undefined {
 	const round = values.round ?? FIRST_ROUND
 	const is_after_go = values['after-go'] === true
 	const is_unconfirmed = values['no-confirm'] === true
@@ -36,13 +31,10 @@ function request_from(name: string, values: Values): FinishRequest | undefined {
 	if (!ROUNDS.has(round) || (is_after_go && is_unconfirmed)) return undefined
 	const is_second_round = round === SECOND_ROUND
 
-	return {
-		mode: { name: name.replace(WIP_PREFIX, ''), is_after_go, is_second_round },
-		is_unconfirmed,
-	}
+	return { name: name.replace(WIP_PREFIX, ''), is_after_go, is_second_round, is_unconfirmed }
 }
 
-function request_of(argv: ReadonlyArray<string>): FinishRequest | undefined {
+function request_of(argv: ReadonlyArray<string>): FinishMode | undefined {
 	const parsed = cli_flags.arguments_of(argv, OPTIONS)
 
 	if (parsed === undefined) return undefined
@@ -62,17 +54,16 @@ function print(text: string): void {
 }
 
 async function run(argv: ReadonlyArray<string>): Promise<number> {
-	const request = request_of(argv)
+	const mode = request_of(argv)
 
-	if (request === undefined) return refuse(USAGE)
-	const { mode, is_unconfirmed } = request
-	const stages = wip_finish_stages.stages_of(mode, is_unconfirmed, print)
+	if (mode === undefined) return refuse(USAGE)
+	const stages = wip_finish_stages.stages_of(mode, print)
 	const runner = run_chain.josh_runner(`${COMMAND} ${mode.name}`)
 	const chain = await run_chain.run_untraced(stages, mode.name, print, runner)
 
 	if (chain.stop !== undefined) return refuse(run_chain.stop_report(chain.stop, mode.name, COMMAND))
 	print(run_chain.done_report(stages, mode.name, COMMAND))
-	print(`next: ${wip_finish_stages.done_next(mode, is_unconfirmed)}`)
+	print(`next: ${wip_finish_stages.done_next(mode)}`)
 
 	return run_chain.SUCCESS_EXIT_CODE
 }
