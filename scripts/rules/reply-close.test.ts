@@ -384,10 +384,19 @@ describe('reply_close.waiting_reason', () => {
 		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true, 'ja')).toBeUndefined()
 	})
 
-	it('points the pending user decisions below the next-step line', () => {
+	it('points the pending user decisions to a table and their labels below the next-step line', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('with user decisions pending, list them below `次の一手:`')
+		expect(reason).toContain('show them all in a table')
+		expect(reason).toContain('list their labels below `次の一手:`')
+	})
+
+	it('passes a decision table above the close lines', () => {
+		const table = '| # | 何の話か |\n| --- | --- |\n| D1 | 採用 |'
+
+		expect(
+			reply_close.waiting_reason(`${table}\n\n${PENDING_DECISIONS}`, '', true, 'ja'),
+		).toBeUndefined()
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
