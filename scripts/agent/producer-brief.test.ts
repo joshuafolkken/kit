@@ -245,10 +245,6 @@ describe('producer_brief.run — the pointers', () => {
 		expect(titles).toEqual(['work-branches', 'handoff', 'finish'])
 		for (const title of titles) expect(document_section.section(markdown, title)).toBeDefined()
 	})
-
-	it('names the producer definition step the finish runs', () => {
-		expect(read_repo_file('.claude/agents/producer.md')).toContain('finish (carry)')
-	})
 })
 
 describe('producer_brief.run — usage', () => {

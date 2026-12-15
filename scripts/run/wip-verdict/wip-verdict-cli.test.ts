@@ -152,6 +152,17 @@ describe('wip_verdict_cli.run — the review', () => {
 		await expect_refused(NO_REVIEW)
 	})
 
+	it('names the cap route for a branch edited after the attested review', async () => {
+		vi.mocked(review_stamps.briefed_stamp.read).mockReturnValue({
+			...STAMP,
+			files: { 'a.ts': 'older' },
+		})
+
+		await expect_refused(
+			"past the 2-round cap that review is the owner's call; without it, revert the post-review fix",
+		)
+	})
+
 	it('refuses a review nobody attested', async () => {
 		vi.mocked(review_attest.is_attested_on).mockReturnValue(false)
 
@@ -280,7 +291,7 @@ describe('wip_verdict_cli.run — the review across a main merge', () => {
 		stub_merge({ miss })
 
 		await expect_refused(
-			`${NO_REVIEW} of this branch read this exact tree: brief, review and attest it — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low (${miss})`,
+			`${NO_REVIEW} of this branch read this exact tree: brief, review and attest it (${miss})`,
 		)
 	})
 
