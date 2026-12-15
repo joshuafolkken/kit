@@ -166,7 +166,7 @@ function update(raw_payload: string): string | undefined {
 // is `no-filing.md` → "handoff" (the scope line beside it points there), the close paragraph
 // `principles.md` → "concise-reply".
 function line_for(declared: string): string {
-	return `No-filing declared for this session (「${declared}」; 「${END}」 ends it); each reply's close paragraph opens with 起票せずに宣言中 — 「${declared}」 (\`principles.md\` → "concise-reply").`
+	return `No-filing declared for this session (「${declared}」; 「${END}」 ends it); each reply's close paragraph opens with 起票せずに宣言中 — 「${declared}」; a no-news notice reply is its two close lines alone, without it (\`principles.md\` → "concise-reply").`
 }
 
 const REQUEST_SCHEMA = z.object({ prompt: z.string() })
