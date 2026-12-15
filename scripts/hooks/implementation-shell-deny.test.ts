@@ -62,6 +62,8 @@ const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['pnpm josh overrides --diff HEAD --save', JOSH_OVERRIDES],
 	// joshuafolkken/kit#9219: outside a producer's own worktree, a consultation shell deletes nothing.
 	['pnpm josh git:remove src/unused.ts', '`josh git:remove`, a shared-state write'],
+	// wip:finish checkpoints the branch in one of its stages.
+	['pnpm josh wip:finish theme', '`josh wip:finish`, a shared-state write'],
 	// joshuafolkken/kit#6586 review round 1: the writes the first deny-list let through.
 	['gh api repos/owner/repo/issues/1 -iX DELETE', GH_API_WRITE],
 	['git reflog expire --all', GIT_REFLOG],

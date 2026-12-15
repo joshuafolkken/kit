@@ -19,8 +19,22 @@ const BODY = '## 背景\n\n単語一致の試作は撤回する候補。\n\n## �
 const COMMENT_ID = 'https://github.com/joshuafolkken/kit/issues/6531#issuecomment-2'
 const LATER = '変更: 判定は issue_sources を再利用する。'
 const SOURCES: ReadonlyArray<IssueSource> = [
-	{ id: 'body', order: 0, author: undefined, created_at: undefined, text: `${BODY}\tend` },
-	{ id: COMMENT_ID, order: 1, author: 'joshuafolkken', created_at: '2026-11-07', text: LATER },
+	{
+		id: 'body',
+		order: 0,
+		author: undefined,
+		created_at: undefined,
+		text: `${BODY}\tend`,
+		is_automated: false,
+	},
+	{
+		id: COMMENT_ID,
+		order: 1,
+		author: 'joshuafolkken',
+		created_at: '2026-11-07',
+		text: LATER,
+		is_automated: false,
+	},
 ]
 const REUSE_REPLY = {
 	verdict: 'answered',

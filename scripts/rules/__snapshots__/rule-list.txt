@@ -41,7 +41,7 @@
   - silent: the first since the last join or detach, a brief since, a `--touched` run, or not a lane child
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Piped verification** (`piped-verification`, `output-bounds.md`)
-  - fires: `pnpm josh pretool:guard` — a pass/fail josh check (`gate` / `check*` / `lint*` / `cspell*` / `test*` / `eval` / `overrides` / `ranges`) in front of a pipe — rewritten under `set -o pipefail` when every filter reads to the end (`tail`, a full-reading `grep`, `cut`, `sort`, `uniq`, `wc`, `tee`, an `awk` / `sed` that cannot exit early and carries no `<` / `>` / `&`), refused otherwise
+  - fires: `pnpm josh pretool:guard` — a pass/fail josh check (`gate` / `check*` / `lint*` / `cspell*` / `test*` / `eval` / `overrides` / `ranges` / `run:chain` / `wip:finish`) in front of a pipe — rewritten under `set -o pipefail` when every filter reads to the end (`tail`, a full-reading `grep`, `cut`, `sort`, `uniq`, `wc`, `tee`, an `awk` / `sed` that cannot exit early and carries no `<` / `>` / `&`), refused otherwise
   - silent: the exit code reaches the caller — a failure reads as a failure
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Early progress report** (`early-heartbeat`, `.claude/skills/workflow-commands/progress-watcher.md` → "Progress while the run is quiet")
@@ -236,7 +236,11 @@
   - fires: `pnpm josh stop:guard` — any session whose last reply recommends deciding, investigating or filing later with no `#N`, filing draft or reason not to track in that paragraph. Blocks the stop
   - silent: an owner in the same paragraph, inside a fence or quote, a named third-party `owner/repo`, or an unknown owner
   - not automated: which Issue owns the deferral, or why it is not tracked, is the model’s call
+- **Command in its own block** (`command-block`, `prompts/collaboration-workflow/principles.md` → "concise-reply")
+  - fires: `pnpm josh stop:guard` — a reply with a list item that is one inline code span (or a run word and the span), or a table row whose last cell is one, the span opening with `cd` / `gh` / `git` / `pnpm` followed by `&&` or at least three more words. Blocks the stop
+  - silent: a command in a fenced block, on a quote line or in prose, one cited with its result or explained in its item, a cell followed by another, a shorter span such as `pnpm josh gate`, or a headless session
+  - not automated: where each command block goes in the reply is the model’s to write
 - **Design decision goes to the design model** (`design-consultation`, `.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model")
-  - fires: `pnpm josh stop:guard` — a reply with an `Auto-decided:` line or a `推奨と理由` table, or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop
+  - fires: `pnpm josh stop:guard` — a reply with a line starting `Auto-decided:` (not `Auto-decided（運用）:`) or a table column named exactly `推奨と理由` (not `推奨と理由（運用）`), or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop
   - silent: a launched session, a delegated unit, a main line already on the design model, or neither signal
   - not automated: the question the design unit weighs is the model’s to write

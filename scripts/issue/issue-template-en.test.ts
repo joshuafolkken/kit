@@ -13,7 +13,8 @@ const DOCUMENT_ROOT = path.join(
 	'collaboration-workflow',
 )
 const ENCODING = 'utf8'
-const JAPANESE = readFileSync(path.join(DOCUMENT_ROOT, 'issue-template.md'), ENCODING)
+const JAPANESE_TEMPLATE = 'issue-template.md'
+const JAPANESE = readFileSync(path.join(DOCUMENT_ROOT, JAPANESE_TEMPLATE), ENCODING)
 const ENGLISH_TEMPLATE = 'issue-template.en.md'
 const ENGLISH = readFileSync(path.join(DOCUMENT_ROOT, ENGLISH_TEMPLATE), ENCODING)
 const TEMPLATE_FENCE = '````'
@@ -83,6 +84,16 @@ describe(ENGLISH_TEMPLATE, () => {
 
 		expect(named.filter((key) => key === undefined || !english_keys.has(key))).toStrictEqual([])
 		expect(named.length).toBeGreaterThan(0)
+	})
+})
+
+// 2026-12-15: a filer wrote a wait as a prose line, which nothing holds the Issue on.
+describe('the filer declares a wait', () => {
+	it.each([
+		[JAPANESE_TEMPLATE, JAPANESE, '散文の `待ち:` 行は待ちにならない'],
+		[ENGLISH_TEMPLATE, ENGLISH, 'a prose `待ち:` line is not a wait'],
+	])('%s says a prose wait line is not a wait', (_name, document, phrase) => {
+		expect(document).toContain(phrase)
 	})
 })
 

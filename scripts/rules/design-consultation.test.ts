@@ -48,6 +48,19 @@ function design_turn(...lines: ReadonlyArray<string>): string {
 	return tail_of(prompt_line(DESIGN_PROMPT), ...lines)
 }
 
+describe('has_signal for an Auto-decided line', () => {
+	it('fires at line start, behind a bullet or emphasis', () => {
+		expect(has_signal(`Done.\n- **${AUTO_DECIDED}**`, undefined, PERSON_TURN)).toBe(true)
+	})
+
+	it('is quiet for a mid-line quote and for the operational label', () => {
+		expect(has_signal(`The log line is ${AUTO_DECIDED}`, undefined, PERSON_TURN)).toBe(false)
+		expect(has_signal('Auto-decided（運用）: `retry` over `park`.', undefined, PERSON_TURN)).toBe(
+			false,
+		)
+	})
+})
+
 describe('has_signal', () => {
 	it('reads an Auto-decided line and a recommendation table in the reply', () => {
 		expect(has_signal(AUTO_DECIDED, undefined, PERSON_TURN)).toBe(true)
@@ -94,6 +107,25 @@ describe('has_signal on a repeated decision table', () => {
 	})
 })
 
+describe('has_signal on the recommendation column', () => {
+	it('is quiet on the operational column', () => {
+		const operational = '| 案 | 推奨と理由（運用） |\n| --- | --- |\n| A | 推奨 |'
+
+		expect(has_signal(operational, undefined, PERSON_TURN)).toBe(false)
+	})
+
+	it('still reads the design column, with or without padding', () => {
+		expect(has_signal(DECISION_TABLE, undefined, PERSON_TURN)).toBe(true)
+		expect(has_signal('|案|推奨と理由|', undefined, PERSON_TURN)).toBe(true)
+	})
+
+	it('does not read the name inside a cell’s prose as the header cell', () => {
+		const in_prose = '| 案 | 説明 |\n| --- | --- |\n| A | 推奨と理由は下に |'
+
+		expect(has_signal(in_prose, undefined, PERSON_TURN)).toBe(false)
+	})
+})
+
 describe('is_consulted on a dispatch', () => {
 	it.each([
 		[DESIGN_AGENT, FABLE],
@@ -118,6 +150,18 @@ describe('is_consulted on a dispatch', () => {
 
 		expect(is_consulted(tail, OPUS_DESIGN)).toBe(true)
 		expect(is_consulted(tail, NOT_LAUNCHED)).toBe(false)
+	})
+
+	it('counts a dispatch followed by a harness user line inside the turn', () => {
+		const skill_body = {
+			type: 'user',
+			isMeta: true,
+			timestamp: TIMESTAMP,
+			message: { content: 'skill' },
+		}
+		const tail = design_turn(dispatch_line(DESIGN_AGENT, FABLE), JSON.stringify(skill_body))
+
+		expect(is_consulted(tail, NOT_LAUNCHED)).toBe(true)
 	})
 
 	it('does not count a dispatch from an earlier turn', () => {
@@ -173,5 +217,12 @@ describe('reason', () => {
 	it('names the configured design model', () => {
 		expect(reason(NOT_LAUNCHED)).toContain('model: "fable"')
 		expect(reason(OPUS_DESIGN)).toContain(OPUS_ARGUMENT)
+	})
+
+	it('names the design marker and routes operational choices to the operational marker', () => {
+		const text = reason(NOT_LAUNCHED)
+
+		expect(text).toContain('a line starting `Auto-decided:`')
+		expect(text).toContain('is logged as `Auto-decided（運用）:` instead')
 	})
 })

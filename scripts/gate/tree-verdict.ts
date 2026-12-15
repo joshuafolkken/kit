@@ -39,7 +39,8 @@ function record_path(name: string): string {
 }
 
 // The tools and environment every declared check reads join the files and the base
-// (`verification-inputs.ts`), so a tool upgrade or a changed `NODE_ENV` runs the checks again.
+// (`verification-inputs.ts`), so a tool upgrade or a changed `NODE_ENV` runs the checks again. The
+// shared green-gate record (`shared-gate-record.ts`) is keyed on the same hash.
 function tree_hash(tree: GateTree): string {
 	const files = Object.entries(tree.files).map(([file, digest]) => `${file}\t${digest}`)
 	const inputs = verification_inputs.fingerprint(verification_inputs.DECLARED_LABELS)
@@ -105,7 +106,7 @@ async function record(
 	stamp_file.replace_stamp(target, { tree: tree_hash(before), exit_code, tail, at })
 }
 
-const tree_verdict = { is_replay, read, record, record_path, replay, reused_line }
+const tree_verdict = { is_replay, read, record, record_path, replay, reused_line, tree_hash }
 
 export type { TreeVerdict, VerdictEntry }
 export { tree_verdict }

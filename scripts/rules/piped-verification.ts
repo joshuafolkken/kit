@@ -51,10 +51,13 @@ const VERIFICATION_COMMANDS: ReadonlySet<string> = new Set([
 	'lint:related',
 	'overrides',
 	'ranges',
+	// The chained runs whose exit code is their checks' verdict.
+	'run:chain',
 	'test',
 	'test:e2e',
 	'test:related',
 	'test:unit',
+	'wip:finish',
 ])
 
 // **The canonical name of each check, and both spellings still match**: `pnpm josh ga | tail` masks a

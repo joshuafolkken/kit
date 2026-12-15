@@ -1,0 +1,179 @@
+import { metrics_totals } from '#scripts/gate/metrics-totals'
+import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
+import { PROJECT_ROOT } from '#scripts/init/init-paths'
+import { buffered_process } from '#scripts/lib/buffered-process'
+import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
+
+// The stages of `josh wip:finish <name>` (`docs/how-to/land-a-wip-branch.md` → "Hand the branch to a
+// run"), run by `run:chain`'s runner so a finish is one call, not one round trip per step. The owner's
+// go splits them: the first half ends at the report, `--after-go` runs the rest. Merging, the refactor
+// and the review itself stay with the producer — they are judgments, not commands.
+
+const COMMAND = 'pnpm josh wip:finish'
+const AFTER_GO = '--after-go'
+const NO_CONFIRM = '--no-confirm'
+const ROUND = '--round'
+const SECOND_ROUND = '2'
+const CHECK_RELATED = 'check:related'
+const CHECKPOINT = 'git:checkpoint'
+const LANE_LIMIT = 'lane:limit'
+const SELFCHECK = 'review:selfcheck'
+const BRIEF = 'review:brief'
+
+type Print = (text: string) => void
+
+interface FinishMode {
+	name: string
+	is_after_go: boolean
+	is_second_round: boolean
+	// The owner said no confirmation is needed: both halves in one run.
+	is_unconfirmed: boolean
+}
+
+function round_flags(mode: FinishMode): ReadonlyArray<string> {
+	return mode.is_second_round ? [ROUND, SECOND_ROUND] : []
+}
+
+// A first-half rerun keeps `--no-confirm`, so a stop in an unconfirmed run resumes both halves.
+function half_flags(mode: FinishMode, is_after_go: boolean): ReadonlyArray<string> {
+	if (is_after_go) return [AFTER_GO]
+
+	return mode.is_unconfirmed ? [NO_CONFIRM] : []
+}
+
+function invocation(mode: FinishMode, is_after_go: boolean): string {
+	const half = half_flags(mode, is_after_go)
+
+	return [COMMAND, mode.name, ...half, ...round_flags(mode)].join(' ')
+}
+
+// The rerun of the half the run is in, with the round it was given.
+function rerun(mode: FinishMode, is_after_go: boolean = mode.is_after_go): string {
+	return `then rerun \`${invocation(mode, is_after_go)}\``
+}
+
+// `metrics_totals.totals_check` is the judgment `run:review` and the gate's metrics check make; its
+// output is printed when a total grew.
+async function has_grown(print: Print): Promise<boolean> {
+	const result = await metrics_totals.totals_check(PROJECT_ROOT)
+
+	if (result === undefined || !buffered_process.is_process_failed(result)) return false
+	print(result.output.trim())
+
+	return true
+}
+
+// The stage runs no command: its hold is the check.
+function metrics_stage(mode: FinishMode, print: Print): ChainStage {
+	const stop: HoldStop = {
+		notice: 'a metrics total grew past its approval',
+		next: () =>
+			`remove what the refactor can; for the growth that stays, checkpoint, run \`pnpm josh metrics --accept --reason "<why>"\`, checkpoint its record and state the totals line and the reason in the report, ${rerun(mode)}`,
+	}
+
+	return {
+		name: 'metrics-totals',
+		argv: [],
+		next: stop.next,
+		hold: async () => ((await has_grown(print)) ? stop : undefined),
+	}
+}
+
+// The dependencies are the producer's own install after the merge: this command needs them to run.
+// The related checks are the prepaid records the gate and the brief refuse without, so they run here,
+// before the owner's go.
+function before_go(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
+	return [
+		metrics_stage(mode, print),
+		{ name: CHECK_RELATED, argv: [CHECK_RELATED], next: () => `fix the red check, ${rerun(mode)}` },
+		{
+			name: CHECKPOINT,
+			argv: [CHECKPOINT, mode.name, 'finish: related checks green'],
+			next: () =>
+				`resolve what the checkpoint names (conflicted files, or \`wip/${mode.name}\` moved), ${rerun(mode)}`,
+		},
+	]
+}
+
+function brief_argv(mode: FinishMode): ReadonlyArray<string> {
+	return [BRIEF, ...round_flags(mode)]
+}
+
+// Report-only: its line, or its problem line for an invalid `JOSH_LANE_LIMIT`, goes in the report and
+// its exit code never stops the finish — a rerun could not change it.
+async function relay_lane_limit(print: Print): Promise<undefined> {
+	const result = await buffered_process.run_buffered_process(['josh', LANE_LIMIT], {
+		cwd: PROJECT_ROOT,
+	})
+
+	print(result.output.trim())
+
+	return undefined
+}
+
+// The stage runs no command of the chain's: its hold relays the line and never stops.
+function lane_limit_stage(mode: FinishMode, print: Print): ChainStage {
+	return {
+		name: LANE_LIMIT,
+		argv: [],
+		next: () => rerun(mode, true),
+		hold: async () => {
+			await relay_lane_limit(print)
+		},
+	}
+}
+
+function after_go(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
+	return [
+		lane_limit_stage(mode, print),
+		{
+			name: 'gate',
+			argv: ['gate', whole_tree_reuse.WHOLE_TREE_FLAG],
+			next: () => `fix the red check and checkpoint, ${rerun(mode, false)}`,
+		},
+		{
+			name: SELFCHECK,
+			argv: [SELFCHECK],
+			next: () =>
+				`fix each hit and checkpoint, ${rerun(mode, false)}; a false positive that cannot pass goes in the finish report`,
+		},
+		{
+			name: BRIEF,
+			argv: brief_argv(mode),
+			next: () => `settle what it refused, ${rerun(mode, true)}`,
+		},
+	]
+}
+
+function stages_of(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
+	if (mode.is_after_go) return after_go(mode, print)
+	const first = before_go(mode, print)
+
+	return mode.is_unconfirmed ? [...first, ...after_go(mode, print)] : first
+}
+
+// The review, its attest and the verdict are the main line's: the producer only hands the brief over.
+const REVIEW_HANDOFF =
+	'report this brief to the main line, which runs the review and sends its findings back'
+
+// A review fix needs no second go: round 2 runs both halves at once and the fix is reported after.
+// Round 2 is the last: a fix after it leaves no record to make.
+function after_fix(mode: FinishMode): string {
+	if (mode.is_second_round) return 'this is the last round: commit and report a fix made after it'
+
+	return `after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${SECOND_ROUND}\`, reporting the fix after`
+}
+
+// The step after a run that stopped nowhere.
+function done_next(mode: FinishMode): string {
+	if (!mode.is_unconfirmed && !mode.is_after_go) {
+		return `report the build and wait for the owner's go, then run \`${invocation(mode, true)}\``
+	}
+
+	return `${REVIEW_HANDOFF}; ${after_fix(mode)}`
+}
+
+const wip_finish_stages = { done_next, stages_of }
+
+export { wip_finish_stages }
+export type { FinishMode }

@@ -1,0 +1,7 @@
+{
+	"reason": "New shared green-gate record module (shared-gate-record.ts) and its adoption path in gate-skip/verification-gate",
+	"date": "2026-12-15",
+	"growth": {
+		"scripts.code_lines": 97
+	}
+}

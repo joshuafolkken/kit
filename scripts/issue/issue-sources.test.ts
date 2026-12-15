@@ -27,6 +27,14 @@ const BODY_SOURCE = {
 	author: undefined,
 	created_at: undefined,
 	text: BODY,
+	is_automated: false,
+}
+const FIRST_SOURCE = {
+	id: FIRST_URL,
+	author: OWNER,
+	created_at: FIRST_TIME,
+	text: FIRST_TEXT,
+	is_automated: false,
 }
 
 function comment(overrides: Partial<IssueComment>): IssueComment {
@@ -59,11 +67,22 @@ describe('the trusted sources of an issue', () => {
 			kind: 'sources',
 			sources: [
 				BODY_SOURCE,
-				{ id: FIRST_URL, order: 1, author: OWNER, created_at: FIRST_TIME, text: FIRST_TEXT },
-				{ id: LATER_URL, order: 2, author: OWNER, created_at: LATER_TIME, text: LATER_TEXT },
+				{ ...FIRST_SOURCE, order: 1 },
+				{ ...FIRST_SOURCE, id: LATER_URL, order: 2, created_at: LATER_TIME, text: LATER_TEXT },
 			],
 			untrusted_count: 0,
 		})
+	})
+
+	// The park lets an answer through when only runs wrote its evidence (joshuafolkken/kit#5085).
+	it.each([
+		[{ is_automated: true }, true],
+		[{ is_automated: false }, false],
+		[{}, false],
+	])('carries a comment marked %j as is_automated %s', (overrides, expected) => {
+		const read = issue_sources.to_sources(content([comment(overrides)]))
+
+		expect(read.kind === 'sources' && read.sources.at(-1)?.is_automated).toBe(expected)
 	})
 
 	it('names a comment with no URL by its place among the comments', () => {
@@ -90,9 +109,7 @@ describe('an untrusted text', () => {
 
 		expect(issue_sources.to_sources(untrusted_body)).toEqual({
 			kind: 'sources',
-			sources: [
-				{ id: FIRST_URL, order: 0, author: OWNER, created_at: FIRST_TIME, text: FIRST_TEXT },
-			],
+			sources: [{ ...FIRST_SOURCE, order: 0 }],
 			untrusted_count: 1,
 		})
 	})

@@ -6,7 +6,6 @@ import type { RunNode } from './cost-run-nodes'
 import { cost_run_phase, type PhaseTotals } from './cost-run-phase'
 import { cost_run_roles, type RoleTotals, type SessionRow } from './cost-run-roles'
 import { cost_run_split, type RunSplit } from './cost-run-split'
-import { cost_run_tree } from './cost-run-tree'
 
 // The `--run` scope's report: a run tree summed by role, in dollars.
 //
@@ -16,8 +15,6 @@ import { cost_run_tree } from './cost-run-tree'
 // zero, the same rule the unattributed transcript count follows.
 
 const FAILURE_EXIT_CODE = 1
-const OK_EXIT_CODE = 0
-const JSON_INDENT = 2
 const NOT_MEASURED = 'not measured'
 const ROLE_PAD = 8
 const ISSUE_PAD = 6
@@ -26,7 +23,8 @@ const { format_minutes, format_share, format_tokens, format_usd } = figure_forma
 interface RunCostReport {
 	scope: string
 	session_count: number
-	run_count: number
+	// Runs in the store, or `undefined` for a session tree, which is not chosen from the clustered runs.
+	run_count: number | undefined
 	// Merges the run produced, or `undefined` when it could not be read — transcripts carry no record
 	// of a merge, so this is `not measured` unless a caller supplies it.
 	merged: number | undefined
@@ -45,16 +43,8 @@ interface RunCostReport {
 	split: RunSplit | undefined
 }
 
-// What a caller layers over the tree report: the lines it leads with, and the instant to split it at.
-interface ReportView {
-	lead: ReadonlyArray<string>
-	split_at_ms: number | undefined
-}
-
-const DEFAULT_VIEW: ReportView = { lead: [], split_at_ms: undefined }
-
 function build(
-	run_count: number,
+	run_count: number | undefined,
 	unattributed_count: number,
 	nodes: ReadonlyArray<RunNode>,
 	split_at_ms?: number,
@@ -85,7 +75,7 @@ function count_or_missing(count: number | undefined): string {
 function header_lines(report: RunCostReport): Array<string> {
 	return [
 		`run tree — ${String(report.session_count)} session(s), ${format_minutes(report.total_elapsed_ms)} active, ${format_usd(report.total_usd)}`,
-		`runs in store: ${String(report.run_count)} · merges: ${count_or_missing(report.merged)} · transcripts outside this run: ${String(report.unattributed_count)} · unreadable: ${String(report.unreadable_count)}`,
+		`runs in store: ${count_or_missing(report.run_count)} · merges: ${count_or_missing(report.merged)} · transcripts outside this run: ${String(report.unattributed_count)} · unreadable: ${String(report.unreadable_count)}`,
 	]
 }
 
@@ -146,12 +136,6 @@ function format_report(report: RunCostReport, lead: ReadonlyArray<string> = []):
 	return (lead.length === 0 ? body : [...lead, '', ...body]).join('\n')
 }
 
-function print_report(report: RunCostReport, is_json: boolean, lead: ReadonlyArray<string>): void {
-	console.info(
-		is_json ? JSON.stringify(report, undefined, JSON_INDENT) : format_report(report, lead),
-	)
-}
-
 // The empty message is `cost_transcript`'s, so the `--run` scope names the same directories the
 // session and issue scopes do when nothing was found.
 function report_empty(cwd: string): number {
@@ -162,26 +146,7 @@ function report_empty(cwd: string): number {
 	return FAILURE_EXIT_CODE
 }
 
-// The `--run` scope end to end: load the tree the command ran in, roll it up by role, print it. An
-// absent transcript store is reported in words, never priced at zero.
-function run(
-	cwd: string,
-	run_id: string | undefined,
-	is_json: boolean,
-	view: ReportView = DEFAULT_VIEW,
-): number {
-	const tree = cost_run_tree.load(cwd, run_id)
+const cost_run_report = { NOT_MEASURED, build, format_report, report_empty }
 
-	if (tree === undefined) return report_empty(cwd)
-
-	const report = build(tree.run_count, tree.unattributed_count, tree.nodes, view.split_at_ms)
-
-	print_report(report, is_json, view.lead)
-
-	return OK_EXIT_CODE
-}
-
-const cost_run_report = { NOT_MEASURED, build, format_report, run }
-
-export type { ReportView, RunCostReport }
+export type { RunCostReport }
 export { cost_run_report }

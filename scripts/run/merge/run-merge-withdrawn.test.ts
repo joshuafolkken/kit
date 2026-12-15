@@ -7,24 +7,21 @@ const events_mock = vi.hoisted(() => vi.fn())
 const find_lane_mock = vi.hoisted(() => vi.fn())
 const withdraw_lane_mock = vi.hoisted(() => vi.fn())
 const emit_mock = vi.hoisted(() => vi.fn())
-const park_mock = vi.hoisted(() => vi.fn())
-const release_mock = vi.hoisted(() => vi.fn())
+const has_unpushed_mock = vi.hoisted(() => vi.fn())
+const unmark_mock = vi.hoisted(() => vi.fn())
 const COLLECTED = vi.hoisted(() => ({ note: 'withdrawn note', is_retry: false }))
 
 vi.mock('#scripts/run/event/run-event-stream-emit', () => ({
 	run_event_stream_emit: { current_events: events_mock, emit: emit_mock },
 }))
-vi.mock('#scripts/run/park/run-stalled-park', () => ({
-	run_stalled_park: { apply: park_mock },
-}))
-vi.mock('#scripts/run/park/run-park-release', () => ({
-	run_park_release: { release: release_mock },
+vi.mock('#scripts/run/label/run-label', () => ({
+	run_label: { unmark: unmark_mock },
 }))
 vi.mock('#scripts/lane/lane-registry', () => ({
 	lane_registry: { find_open_lane: find_lane_mock },
 }))
 vi.mock('#scripts/lane/lane-withdraw-closed', () => ({
-	lane_withdraw_closed: { withdraw_lane: withdraw_lane_mock },
+	lane_withdraw_closed: { withdraw_lane: withdraw_lane_mock, has_unpushed: has_unpushed_mock },
 }))
 
 const { run_merge_withdrawn } = await import('./run-merge-withdrawn')
@@ -45,8 +42,8 @@ beforeEach(() => {
 	find_lane_mock.mockReset().mockResolvedValue(LANE)
 	withdraw_lane_mock.mockReset().mockResolvedValue(COLLECTED)
 	emit_mock.mockReset().mockResolvedValue(undefined)
-	park_mock.mockReset().mockResolvedValue(true)
-	release_mock.mockReset().mockResolvedValue(0)
+	has_unpushed_mock.mockReset().mockResolvedValue(false)
+	unmark_mock.mockReset().mockResolvedValue(undefined)
 })
 
 describe('run_merge_withdrawn.collect', () => {
@@ -102,69 +99,33 @@ describe('run_merge_withdrawn.collect_yield', () => {
 		expect(withdraw_lane_mock).not.toHaveBeenCalled()
 	})
 
-	it('records no event and parks nothing for a yield that closes (ac-44d2edfb)', async () => {
+	it('records no event for a yield that closes (ac-44d2edfb)', async () => {
 		await run_merge_withdrawn.collect_yield(CHILD)
 
 		expect(emit_mock).not.toHaveBeenCalled()
-		expect(park_mock).not.toHaveBeenCalled()
+		expect(unmark_mock).not.toHaveBeenCalled()
 	})
 })
 
-// joshuafolkken/kit#9594: a yielded lane kept for unpushed commits is recorded with its reason every
-// pass, and parked at the cap, so the drive stops adopting it.
-const KEPT = 'its branch has commits on no remote'
-const YIELD_NOTE = { ...WITHDRAW_EVENT, kind: 'note', text: `#${CHILD} yielded its lane: x` }
-const KEPT_NOTE = {
-	...WITHDRAW_EVENT,
-	kind: 'note',
-	text: `#${CHILD}${run_merge_withdrawn.KEPT_MARK}${KEPT}`,
-}
-// The notes of every kept collection before the one that parks.
-const KEPT_NOTES = Array.from({ length: run_merge_withdrawn.KEPT_CAP - 1 }, () => KEPT_NOTE)
-
+// joshuafolkken/kit#9766: a yielded lane with unpushed commits is kept and resumes — its `in-progress`
+// comes off, and nothing is closed, recorded or parked.
 describe('run_merge_withdrawn.collect_yield on a kept lane', () => {
 	beforeEach(() => {
-		withdraw_lane_mock.mockResolvedValue({ ...COLLECTED, kept: KEPT })
+		has_unpushed_mock.mockResolvedValue(true)
 	})
 
-	it('records a note with the reason it was kept (ac-50a3d415)', async () => {
-		events_mock.mockResolvedValue([YIELD_NOTE])
-		await run_merge_withdrawn.collect_yield(CHILD)
-
-		expect(emit_mock).toHaveBeenCalledExactlyOnceWith('note', KEPT_NOTE.text)
-		expect(park_mock).not.toHaveBeenCalled()
-	})
-
-	it('parks once the cap of kept notes is reached (ac-14b1f4f0)', async () => {
-		events_mock.mockResolvedValue([YIELD_NOTE, ...KEPT_NOTES])
+	it('takes the in-progress label off and leaves the lane open', async () => {
 		const collected = await run_merge_withdrawn.collect_yield(CHILD)
 
-		expect(park_mock).toHaveBeenCalledWith(CHILD, expect.stringContaining(KEPT), expect.any(String))
-		expect(release_mock).toHaveBeenCalledWith(CHILD)
+		expect(unmark_mock).toHaveBeenCalledExactlyOnceWith(CHILD)
+		expect(withdraw_lane_mock).not.toHaveBeenCalled()
 		expect(emit_mock).not.toHaveBeenCalled()
-		expect(collected.note).toContain('parked')
-	})
-})
-
-describe('run_merge_withdrawn.collect_yield — which kept notes count', () => {
-	beforeEach(() => {
-		withdraw_lane_mock.mockResolvedValue({ ...COLLECTED, kept: KEPT })
+		expect(collected).toStrictEqual({ note: expect.stringContaining('resumes'), is_retry: false })
 	})
 
-	it("does not restart the count at another issue's yield", async () => {
-		const other_yield = { ...YIELD_NOTE, text: '#1 yielded its lane: x' }
-
-		events_mock.mockResolvedValue([YIELD_NOTE, ...KEPT_NOTES, other_yield])
+	it('reads the lane branch for unpushed commits', async () => {
 		await run_merge_withdrawn.collect_yield(CHILD)
 
-		expect(park_mock).toHaveBeenCalledOnce()
-	})
-
-	it('counts only the kept notes since the newest yield', async () => {
-		events_mock.mockResolvedValue([...KEPT_NOTES, YIELD_NOTE])
-		await run_merge_withdrawn.collect_yield(CHILD)
-
-		expect(park_mock).not.toHaveBeenCalled()
-		expect(emit_mock).toHaveBeenCalledOnce()
+		expect(has_unpushed_mock).toHaveBeenCalledWith(LANE.branch)
 	})
 })
