@@ -72,7 +72,6 @@ const NO_FILING_ROUTE: ReadonlyArray<string> = [
 	'investigator and producer subagents, never edited by this session',
 	'the producer is dispatched with `isolation: "worktree"` and never edits this checkout',
 	'tests, the gate and the review wait for the finish unless asked for now',
-	'each such reply ends saying they have not run',
 	// 2026-12-02: the owner checks the running result before the gate and the review.
 	'a finished build or fix is reported to the person before the gate or the review, which start on their go, or at once where the person said no confirmation is needed (「確認不要」)',
 	'declare it for the whole session with 「このセッションは起票せずに」',
@@ -141,7 +140,8 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 		'requests whose files do not overlap may go to separate producers at the same time on the same branch',
 		// 2026-12-09: a fresh producer per request keeps each context short instead of auto-compacting.
 		'overlapping or ordered ones go in arrival order, each to a fresh producer started after the previous checkpoint',
-		'a fresh producer also takes each round of review findings or follow-ups',
+		// 2026-12-15: the stamps are kept per worktree, so the finish stays with one producer.
+		'continues the same finishing producer by SendMessage',
 		'only a correction to the request a producer is building goes to it by SendMessage',
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',

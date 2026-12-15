@@ -129,7 +129,6 @@ describe('no-filing finish', () => {
 	it.each([
 		'テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す',
 		'依頼に「テストと gate も」→ その場で実行する',
-		'締めで「テストと gate は未実行」と毎回明記する',
 		'後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない',
 		'brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い',
 	])('defines the deferral in no-filing.md: %s', (requirement) => {
@@ -248,7 +247,7 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる',
 		'記録の直後に run へ渡す',
 		'記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える',
-		'依頼・仕上げの指摘（1 巡ごと）・了承後の gate・同じブランチの続き → 1 件ごとに新しい `producer`',
+		'依頼・同じブランチの続き → 1 件ごとに新しい `producer`',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
 		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
 	])('states it in no-filing.md: %s', (requirement) => {
@@ -287,16 +286,19 @@ describe('a fresh producer per request', () => {
 	it.each([
 		'前の `producer` のチェックポイントの後に次を渡す',
 		'引き継ぎはブランチとチェックポイント（文脈を短く保ち、自動圧縮に頼らない）',
-		'SendMessage で返すのは作業中の `producer` へのその依頼の訂正だけ',
+		'ほかに SendMessage で返すのは作業中の `producer` へのその依頼の訂正だけ',
+		// 2026-12-15: the stamps are kept per worktree, so a fresh producer per finish step re-ran them.
+		'仕上げの各手順 → 仕上げる `producer` を SendMessage で続ける（検査・gate・レビューの印は worktree ごと）',
 	])('routes each request to a fresh producer in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	it.each([
-		'You carry one request: the brief',
+		"You carry one request: the brief's request, or the finish",
 		'goes to a fresh producer that starts from your checkpoint (`pnpm josh git:checkpoint <name> "start"`)',
-		'Only a correction to the request you are building comes to you (SendMessage)',
-		'the main line runs the review and a fresh producer fixes its findings',
+		'The finish stays with you to its end',
+		'Otherwise only a correction to the request you are building comes to you (SendMessage)',
+		'the main line runs the review and sends its findings back to you to fix',
 	])('tells the producer it carries one request: %s', (phrase) => {
 		expect(read_unwrapped(PRODUCER)).toContain(phrase)
 	})
