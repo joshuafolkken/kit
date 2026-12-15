@@ -108,8 +108,9 @@ step that now prevents it. A new failure → add an entry here and fix that step
   `node_modules/.bin/tsx`, which an add-on lacks (ENOENT) → from the add-on root, `pnpm add -D
   --config.@joshuafolkken:registry=https://registry.npmjs.org/ @joshuafolkken/kit@latest && git
   stash -u && pnpm josh adopt` (the new kit migrates at the exact version, installs, raises the peer
-  floor, syncs, gates and opens the PR), then `pnpm josh followup "<title> #<N>"`, `git stash
-  drop`, `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)).
+  floor, syncs, gates and opens the PR), then merge its PR as
+  [`josh adopt`](../../../docs/josh-commands.md#josh-adopt) says (branch switch, evidence body,
+  `followup`), `git stash drop`, `pnpm josh release`.
   `pnpm josh version --upgrade` fails there at the same tsx step and upgrades the global kit too.
   Prevented by: `scripts/version/upgrade-shell-command.ts` → the steps after the install run as
   `pnpm josh version:peer-floor <package>` / `pnpm josh version:gh-packages`, resolved in the tree the install
