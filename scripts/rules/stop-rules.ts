@@ -353,17 +353,22 @@ function waiting_reason(context: StopContext): string | undefined {
 	return notes.filter((note) => note !== undefined).join(' ')
 }
 
+// Another refusal of the reply carries the close instruction too, so one rewrite fixes both.
+function with_close_note(context: StopContext, reason: string): string {
+	if (is_close_exempt(context)) return reason
+	const { message, prompt, session_lang } = context
+
+	return `${reason}${reply_close.note_of(message, prompt, session_lang, is_work_pending(context))}`
+}
+
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
 // length, then its close. The loop-breaker lets the rewrite stop unchecked, so a wait,
 // language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
 	const reason = waiting_reason(context) ?? language_reason(context) ?? concise_reason(context)
 	if (reason === undefined) return close_reason(context)
-	const { message, prompt, session_lang } = context
 
-	return is_close_exempt(context)
-		? reason
-		: `${reason}${reply_close.note_of(message, prompt, session_lang, is_work_pending(context))}`
+	return with_close_note(context, reason)
 }
 
 function needs_release(context: StopContext): boolean {
@@ -384,9 +389,10 @@ function deferral_reason(context: StopContext): string | undefined {
 // refused for another reason is not rewritten, but the drift still ends: `block_envelope` appends the
 // session-language note to every refusal, so the turn it continues is written in the session language.
 function reply_reason(context: StopContext): string | undefined {
-	if (needs_filing(context)) return FILING_OFFER_REASON
+	if (needs_filing(context)) return with_close_note(context, FILING_OFFER_REASON)
 	const deferral = deferral_reason(context)
-	if (deferral !== undefined || context.headless_agent) return deferral
+	if (deferral !== undefined) return with_close_note(context, deferral)
+	if (context.headless_agent) return undefined
 
 	return prose_reason(context)
 }

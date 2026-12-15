@@ -56,8 +56,8 @@ version_commands.run_check(config) // version (show)
 // process.exit(version_commands.run_upgrade(config)) // version --upgrade
 ```
 
-`create_version_command_config` derives the lockfile-repair (`fix-gh-packages`) path from the
-package name. The optional `self_directory` enables the running-binary line; an optional
+`create_version_command_config` derives the versions endpoint from the package name when omitted.
+The optional `self_directory` enables the running-binary line; an optional
 `resolve_warning` hook supplies a package-specific PATH-shadowing warning. The export resolves
 compiled `.js` + `.d.ts` (built from `scripts/version/index.ts`), so consumers can keep
 `@joshuafolkken/kit/version` **external** — node loads the `.js` at runtime and resolves `execa` /

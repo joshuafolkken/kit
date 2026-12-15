@@ -3,7 +3,6 @@ import { create_version_command_config, derive_versions_endpoint } from './versi
 
 const KIT = '@joshuafolkken/kit'
 const KIT_ENDPOINT = '/users/joshuafolkken/packages/npm/kit/versions?per_page=1'
-const KIT_FIX_PATH = 'node_modules/@joshuafolkken/kit/scripts/gh/fix-gh-packages.ts'
 const APP_KIT = '@joshuafolkken/app-kit'
 const APP_KIT_ENDPOINT = '/users/joshuafolkken/packages/npm/app-kit/versions?per_page=1'
 const GAME_KIT = '@joshuafolkken/game-kit'
@@ -33,24 +32,6 @@ describe('create_version_command_config required inputs', () => {
 
 		expect(config.package_name).toBe(KIT)
 		expect(config.versions_endpoint).toBe(KIT_ENDPOINT)
-	})
-
-	it('derives the fix-gh-packages path from the package name', () => {
-		const config = create_version_command_config({
-			package_name: KIT,
-			versions_endpoint: KIT_ENDPOINT,
-		})
-
-		expect(config.fix_gh_packages_path).toBe(KIT_FIX_PATH)
-	})
-
-	it('points the fix-gh-packages path at kit for a non-kit consumer package', () => {
-		const config = create_version_command_config({
-			package_name: GAME_KIT,
-			versions_endpoint: '/users/joshuafolkken/packages/npm/game-kit/versions?per_page=1',
-		})
-
-		expect(config.fix_gh_packages_path).toBe(KIT_FIX_PATH)
 	})
 })
 
@@ -100,16 +81,8 @@ describe('create_version_command_config upstreams', () => {
 		})
 
 		expect(config.upstreams).toStrictEqual([
-			{
-				package_name: APP_KIT,
-				versions_endpoint: APP_KIT_ENDPOINT,
-				fix_gh_packages_path: KIT_FIX_PATH,
-			},
-			{
-				package_name: KIT,
-				versions_endpoint: KIT_ENDPOINT,
-				fix_gh_packages_path: KIT_FIX_PATH,
-			},
+			{ package_name: APP_KIT, versions_endpoint: APP_KIT_ENDPOINT },
+			{ package_name: KIT, versions_endpoint: KIT_ENDPOINT },
 		])
 	})
 })

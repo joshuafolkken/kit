@@ -69,6 +69,6 @@ async function close_merged(merged: MergedChild): Promise<void> {
 	})
 }
 
-const run_merge_close = { close_merged }
+const run_merge_close = { close_merged, with_notes_on_stderr }
 
 export { run_merge_close }

@@ -127,6 +127,10 @@
 
 `要` はマージ前に人が見る・決める場合だけ。マージ後に見て後続の Issue で直せる表示変更は `不要` とし、`## 背景` に `マージ後の確認: <見る所>` と書く（受け入れ条件の外）。目視だけを理由にした `要` と人の目視を求める受け入れ条件は `scripts/issue/visual-check-lint.ts` が拒否する（`マージ前の目視の理由:` を宣言した本文を除く）。完了ゲート側の扱い → `.claude/skills/verify-ui/SKILL.md` → "When there is no screenshot command"。
 
+### 受け入れ条件とリリース後の条件
+
+`## 受け入れ条件` の `リリース後`・`変更後のリリース` を含む行は、その PR では満たせないので `scripts/issue/release-wait-lint.ts` が拒否する（フェンス内は除く）。待ち条件つきの後続 Issue に分ける（`measurement.md`、上の `実施可能条件`）か、その PR が証明できる条件に書き直す。
+
 ### 優先度の基準
 
 `scripts/issue/issue-priority.ts` が判定する。`kickoff new critical` / `high` と打った優先度があれば本文は判定しない:

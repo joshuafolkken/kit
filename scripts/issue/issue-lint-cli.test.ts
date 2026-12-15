@@ -77,6 +77,15 @@ describe('issue:lint enforcement declaration', () => {
 	})
 })
 
+// joshuafolkken/kit#9721: a criterion only a later release can meet is refused at filing.
+describe('issue:lint release-wait criterion', () => {
+	it('refuses a criterion that waits on a release', () => {
+		const body = `${VALID_BODY}## 現象\n\n## 期待結果\n\n## 受け入れ条件\n\n- [ ] リリース後に測る\n`
+
+		expect(issue_lint_cli.problems(body).join('\n')).toContain('a criterion waits on a release')
+	})
+})
+
 describe('issue:lint fenced headings', () => {
 	it('rejects required headings that appear only inside a fenced example', async () => {
 		const directory = make_directory('issue-lint-fenced-heading-')

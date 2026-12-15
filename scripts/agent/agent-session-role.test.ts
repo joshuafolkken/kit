@@ -78,7 +78,7 @@ const NO_FILING_ROUTE: ReadonlyArray<string> = [
 	'declare it for the whole session with 「このセッションは起票せずに」',
 	'end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too)',
 	'each closing note also shows the declaration',
-	// A no-news reply to an automated notice repeats none of the closing notes.
+	// A no-news reply to an automated notice is its two close lines, with none of the other notes.
 	reply_close.QUIET_NOTICE_EXEMPTION,
 	// joshuafolkken/kit#9305: the no-filing summary points to its full procedure.
 	'`prompts/collaboration-workflow/no-filing.md`',

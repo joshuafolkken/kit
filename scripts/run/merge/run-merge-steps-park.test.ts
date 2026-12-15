@@ -32,6 +32,7 @@ vi.mock('#scripts/followup/git-followup-issue-close', () => ({
 }))
 
 vi.mock('#scripts/lane/lane-reap', () => ({ lane_reap: { reap_child: vi.fn() } }))
+vi.mock('./run-merge-cleanup', () => ({ run_merge_cleanup: { clean: vi.fn() } }))
 
 const close_epics_mock = vi.hoisted(() => vi.fn())
 

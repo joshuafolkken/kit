@@ -160,12 +160,12 @@ describe('kit project configuration', () => {
 		expect(exclusions(aikido)).toEqual(source['minimumReleaseAgeExclude'])
 	})
 
-	// `tsx` runs every `josh` command, so a fresh release of it waits out the window like any other
-	// dependency; only vite, whose security fixes ship same-day, skips it (kit #3602).
-	it('excludes only vite from the release-age window', () => {
+	// `tsx` and `vite` wait out the window like any other dependency: an excluded package is adopted
+	// hours after release while its dependencies still wait, which stops `josh latest` (kit #3602, #9714).
+	it('excludes nothing from the release-age window', () => {
 		const source = yaml_document.parse_yaml(read_kit_file(WORKSPACE_FILE))
 
-		expect(source['minimumReleaseAgeExclude']).toStrictEqual(['vite'])
+		expect(source['minimumReleaseAgeExclude']).toStrictEqual([])
 	})
 
 	it('matches the Safe Chain minimum age to the workspace window', () => {

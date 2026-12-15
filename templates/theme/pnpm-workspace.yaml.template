@@ -2,7 +2,6 @@ allowBuilds:
   esbuild: true
 
 # The kit release a theme export publishes is younger than the minimumReleaseAge window `josh init`
-# adds; vite is kit's own exclusion, listed here because init keeps an existing key whole.
+# adds; listed here because init keeps an existing key whole.
 minimumReleaseAgeExclude:
-  - vite
   - '@joshuafolkken/kit'
