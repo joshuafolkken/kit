@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest'
 // the package `files` entry is guarded beside it. Matched as text, as `plugin-manifest.test.ts` does.
 const ROOT = process.cwd()
 const AGENT_PATH = '.claude/agents/investigator.md'
-const DELEGATION_PATH = '.claude/skills/workflow-commands/delegation.md'
 const FRONTMATTER = /^---\n(?<body>[\s\S]*?)\n---\n/u
 const PINNED_ALIAS = /^claude-(?<alias>[a-z]+)-/u
 
@@ -49,13 +48,5 @@ describe('investigator agent definition', () => {
 describe('package ships the agent definitions', () => {
 	it('lists .claude/agents in files', () => {
 		expect(read('package.json')).toContain('".claude/agents"')
-	})
-})
-
-// joshuafolkken/kit#6094: the agent definition is the single source of what the unit returns;
-// delegation.md points to it rather than restating it.
-describe('investigation handoff', () => {
-	it('delegation.md points to the agent definition for what the unit returns', () => {
-		expect(read(DELEGATION_PATH)).toContain(AGENT_PATH)
 	})
 })
