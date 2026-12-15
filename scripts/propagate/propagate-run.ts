@@ -42,9 +42,11 @@ const STEP_ORDER: ReadonlyArray<string> = [
 // pull request opened over that fails CI's frozen install — the step installs before it updates
 // (`propagate_steps`), so the lockfile is re-resolved even when `josh latest` rolls its update back.
 // The related checks and the gate that follow then verify the tree as it will be committed.
-const ADOPT_STEP_ORDER: ReadonlyArray<string> = STEP_ORDER.flatMap((step) =>
-	step === STEP_SYNC ? [step, STEP_LATEST] : step,
-)
+// Without the return to the default branch: adopt runs in one repository and does not move on to
+// another, and `josh followup`, the next command, merges the pull request of the branch it is on.
+const ADOPT_STEP_ORDER: ReadonlyArray<string> = STEP_ORDER.filter(
+	(step) => step !== STEP_RETURN,
+).flatMap((step) => (step === STEP_SYNC ? [step, STEP_LATEST] : step))
 const PROPAGATED_REASON = 'opened a pull request'
 
 type RunOutcome = 'propagated' | 'failed' | 'skipped'
