@@ -40,10 +40,12 @@ const LATEST_SCRIPT = 'pnpm install --no-frozen-lockfile && pnpm josh latest'
 
 // The commands the release-independent spawning steps run inside the target's own directory. The
 // upgrade and the sync are not here: both are per toolkit, so they are built from the plan instead.
+const LINT_RELATED_COMMAND: ReadonlyArray<string> = ['pnpm', 'josh', 'lint:related']
+const TEST_RELATED_COMMAND: ReadonlyArray<string> = ['pnpm', 'josh', 'test:related']
 const STEP_COMMANDS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	[propagate_run.STEP_LATEST]: ['sh', '-c', LATEST_SCRIPT],
-	[propagate_run.STEP_LINT_RELATED]: ['pnpm', 'josh', 'lint:related'],
-	[propagate_run.STEP_TEST_RELATED]: ['pnpm', 'josh', 'test:related'],
+	[propagate_run.STEP_LINT_RELATED]: LINT_RELATED_COMMAND,
+	[propagate_run.STEP_TEST_RELATED]: TEST_RELATED_COMMAND,
 	[propagate_run.STEP_VERIFY]: ['sh', '-c', VERIFY_SCRIPT],
 }
 
@@ -366,28 +368,20 @@ function return_step(target: PropagateTarget, step: string): StepResult {
 // pull request that touches `package.json` without a hand-written body. `run_target` stops at the
 // first failing step, so the pull-request step is reached only after every one of them exited zero —
 // what the evidence states. Capturing their output instead would stop the long gate streaming.
-const EVIDENCE_STEPS: ReadonlyArray<string> = [
-	propagate_run.STEP_LINT_RELATED,
-	propagate_run.STEP_TEST_RELATED,
-	propagate_run.STEP_VERIFY,
+// Each as a person types it: the gate as its script, the related checks as their argv joined.
+const EVIDENCE_COMMANDS: ReadonlyArray<string> = [
+	LINT_RELATED_COMMAND.join(' '),
+	TEST_RELATED_COMMAND.join(' '),
+	VERIFY_SCRIPT,
 ]
-const SHELL = 'sh'
 const PASSED = 'exit 0'
 const FENCE = '```'
 const BODY_DIRECTORY_PREFIX = 'josh-propagate-body-'
 const BODY_FILE_NAME = 'body.md'
 
-// A step's command as a person types it: a shell step's script, any other step's argv joined.
-function evidence_command(step: string): string {
-	const command = STEP_COMMANDS[step] ?? []
-
-	return command.slice(command[0] === SHELL ? -1 : 0).join(' ')
-}
-
 // The pull request's body after the `closes #N` line `josh git` writes itself.
 function evidence_body(): string {
-	const commands = EVIDENCE_STEPS.map((step) => evidence_command(step))
-	const cited = commands.map((command) => `\`${command}\``).join(NAME_SEPARATOR)
+	const cited = EVIDENCE_COMMANDS.map((command) => `\`${command}\``).join(NAME_SEPARATOR)
 
 	return [
 		live_evidence.EVIDENCE_HEADING,
@@ -395,7 +389,7 @@ function evidence_body(): string {
 		`Ran in this repository before the pull request was opened; a failing one stops the run before it: ${cited}.`,
 		'',
 		`${FENCE}text`,
-		...commands.map((command) => `${command} — ${PASSED}`),
+		...EVIDENCE_COMMANDS.map((command) => `${command} — ${PASSED}`),
 		FENCE,
 	].join('\n')
 }
