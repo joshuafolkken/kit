@@ -20,6 +20,9 @@ vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 vi.mock('#scripts/lane/lane-reap', () => ({ lane_reap: { reap_child: vi.fn() } }))
 vi.mock('#scripts/epic/epic-close', () => ({ epic_close: { close_completed_epics: vi.fn() } }))
+const clean_mock = vi.hoisted(() => vi.fn<(child: string) => Promise<void>>())
+
+vi.mock('./run-merge-cleanup', () => ({ run_merge_cleanup: { clean: clean_mock } }))
 
 const { run_merge_steps } = await import('./run-merge-steps')
 
@@ -44,6 +47,7 @@ const CARRY: RunCarry = {
 
 const SYNC = 'main:sync'
 const CLOSE = 'lane:close'
+const CLEAN = 'clean'
 const RECORD = `record ${CONTEXT.child}`
 const CHECKED_AT = new Date('2026-10-24T00:00:00.000Z')
 const SYNCED_AT = new Date('2026-10-24T00:00:15.000Z')
@@ -73,6 +77,10 @@ function stub_carry(carry: RunCarry): void {
 beforeEach(() => {
 	steps.length = 0
 	recorded_at.length = 0
+	clean_mock.mockReset().mockImplementation(async () => {
+		await Promise.resolve()
+		steps.push(CLEAN)
+	})
 	vi.spyOn(lane_close, 'resolve_lane').mockResolvedValue({
 		existing: undefined,
 		targets: { directory: LANE_DIRECTORY, branch: `${CONTEXT.child}-lane` },
@@ -123,12 +131,12 @@ describe('run_merge_steps.do_merged — a main:sync that keeps failing', () => {
 })
 
 describe('run_merge_steps.do_merged — the order of a merged child’s steps', () => {
-	it('syncs, counts and puts the merge on record before the lane closes', async () => {
+	it('syncs, counts and puts the merge on record before the lane closes, then cleans up', async () => {
 		stub_carry(CARRY)
 
 		await run_merge_steps.do_merged(CONTEXT, record)
 
-		expect(steps).toStrictEqual([SYNC, 'count', RECORD, CLOSE])
+		expect(steps).toStrictEqual([SYNC, 'count', RECORD, CLOSE, CLEAN])
 	})
 
 	it('mirrors the count it applied onto the epic', async () => {

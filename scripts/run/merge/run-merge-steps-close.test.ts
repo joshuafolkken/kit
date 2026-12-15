@@ -15,6 +15,7 @@ vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 }))
 vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 vi.mock('#scripts/lane/lane-reap', () => ({ lane_reap: { reap_child: vi.fn() } }))
+vi.mock('./run-merge-cleanup', () => ({ run_merge_cleanup: { clean: vi.fn() } }))
 vi.mock('#scripts/epic/epic-close', () => ({ epic_close: { close_completed_epics: vi.fn() } }))
 
 const { run_merge_steps } = await import('./run-merge-steps')
