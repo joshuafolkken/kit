@@ -52,6 +52,7 @@ describe('producer_brief.run — the default brief', () => {
 		'a report with uncommitted changes is refused (SubagentStop hook)',
 		'Delete a file with `pnpm josh git:remove <path>`',
 		DEFERRED_LINE,
+		'Do not run the tests, the scoped checks (`lint:related`, `test:related`, `check:related`)',
 		FINISH_ITEM_LINE,
 		'Never push, merge into `main` or open a pull request',
 		'stop that step and report its exact text',
