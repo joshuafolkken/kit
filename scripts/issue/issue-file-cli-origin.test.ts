@@ -26,6 +26,9 @@ const HERE = 'joshuafolkken/kit'
 const OWNER = 'joshuafolkken'
 const LANE_ISSUE = '8474'
 const LANE_ISSUE_NUMBER = 8474
+const BODY_FILE_FLAG = '--body-file'
+const LABEL_FLAG = '--label'
+const LANE_LABEL = 'run:lane'
 const ISSUE_URL = `https://github.com/${HERE}/issues/2900`
 const BODY = [
 	'## 概要\n\n要約\n',
@@ -58,7 +61,7 @@ vi.spyOn(console, 'error').mockImplementation(() => undefined)
 const sent_schema = z.object({ body: z.string() })
 
 async function filed_body(): Promise<string> {
-	const argv = ['Split child', '--body-file', body_path, '--label', 'run:lane', '--prepare']
+	const argv = ['Split child', BODY_FILE_FLAG, body_path, LABEL_FLAG, LANE_LABEL, '--prepare']
 
 	expect(await issue_file_cli.run(argv)).toBe(0)
 
@@ -98,5 +101,17 @@ describe('issue_file_cli.run --prepare — the origin of a prepared child', () =
 
 		expect(issue_publication_state.is_pending(body)).toBe(true)
 		expect(issue_publication_state.origin_of(body)).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#9737: a lane child files its own deferral (`observation-filing.md` → "Who files
+// from a lane"), so `issue:file` refuses no lane filing.
+describe('issue_file_cli.run --found-during — a lane child deferral', () => {
+	it('files the deferral from inside a lane (ac-676895a3)', async () => {
+		is_child_of.mockReturnValue(true)
+		const argv = ['Deferred criterion', BODY_FILE_FLAG, body_path, '--found-during', LANE_ISSUE]
+
+		expect(await issue_file_cli.run([...argv, LABEL_FLAG, LANE_LABEL])).toBe(0)
+		expect(exec_gh_api).toHaveBeenCalled()
 	})
 })

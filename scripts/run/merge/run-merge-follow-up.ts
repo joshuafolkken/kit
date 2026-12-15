@@ -6,8 +6,8 @@ import { issue_read } from '#scripts/issue/issue-read'
 import { error_text } from '#scripts/lib/error-message'
 
 // A merged child's follow-up lines no `FILED` event of its own carries (joshuafolkken/kit#9063): a
-// measurement's lane child writes them in its evidence comment and the parent files each
-// (`issue-measured-follow-up.ts`), so `run:merge` names the ones still unfiled. It only names them —
+// measurement's lane child writes them in its evidence comment and files them itself or leaves them to
+// the parent (`issue-measured-follow-up.ts`), so `run:merge` names the ones still unfiled. It only names them —
 // no filing — and a failed read skips the check with one line, never failing the merge. Both go to
 // stderr: `backlog:drive` keeps only the last stdout line of `run:merge` and forwards stderr.
 

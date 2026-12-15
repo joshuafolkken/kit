@@ -138,19 +138,26 @@ describe('run_park_body.parent_action', () => {
 	})
 })
 
-// joshuafolkken/kit#7771: a child cannot file, so an option naming issue:file is the parent's filing.
+// joshuafolkken/kit#7771: an option naming issue:file under the parent permission is the parent's
+// filing. joshuafolkken/kit#9737: a lane child files its own deferral, so the same command under the
+// child's permission is accepted and is no parent filing.
 describe('run_park_body filing options', () => {
 	const FILING = '（`issue:file --route interrupt --blocks-finder`）'
 	const WAITED = `${FILING}${ORDER_REASON}`
 
-	it('refuses a filing option not written as the parent permission (ac-bd1ba775)', () => {
-		expect(run_park_body.problem_of(single_option('A', `なし${FILING}`))).toContain(
-			'option 1 names issue:file, which a child cannot run; write "- 必要な権限: 親（issue:file …）"',
+	it('accepts the child own deferral filing and still refuses the child own close (ac-676895a3)', () => {
+		const filing = single_option('A', 'なし（`issue:file --found-during 9737`）')
+
+		expect(run_park_body.problem_of(filing)).toBeUndefined()
+		expect(run_park_body.filing_action(filing, 1)).toBe(false)
+		expect(run_park_body.problem_of(single_option('A', 'なし（issue:close）'))).toContain(
+			'option 1 names issue:close, which a child cannot run',
 		)
 	})
 
 	it.each([
 		[`親${WAITED}`, true],
+		[`なし${FILING}`, false],
 		[PARENT_EDIT, false],
 		['なし', false],
 	])('accepts %j and answers filing_action %j', (permission, expected) => {
