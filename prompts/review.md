@@ -70,7 +70,7 @@ merge is refused: `prompts/collaboration-workflow/report-format.md` → "PR 本�
 
 ## Review level (decided by `pnpm josh review:brief --level-only`, never by judgement)
 
-Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets no review (no reviewer, self-check or interaction review; the gate and CI check it — `scripts/review/review-level-here.ts`), `medium` up to 2 rounds. Documentation, prompts and tests only get `low`; executable changes also get `low` at 20 added/deleted lines or fewer, including tests. Larger executable diffs, binary files and unreadable sizes stay `medium`. Model overrides still apply.
+Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets no review (no reviewer, self-check or interaction review; the gate and CI check it — `scripts/review/review-level-here.ts`), `medium` up to 2 rounds. Only an all-inert change, or a whole diff of 20 added/deleted lines or fewer, gets `low`; larger diffs — documentation, prompts and tests included — binary files and unreadable sizes stay `medium`. Model overrides still apply.
 
 ---
 
