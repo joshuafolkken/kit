@@ -366,6 +366,7 @@ pnpm josh wip:verdict --record review-fix --rounds 1
 <!-- /usage -->
 
 A review attested before a merge of `main` still counts when the merge touched only files unrelated to the branch's change. It is asked again when main changed a file that reads the branch's change or one the branch also changed, or the branch was edited after the merge.
+
 A review again takes a new code brief, which voids the interaction attest: the interaction review is then run again after it, whatever the merge moved. Where the code review stands, the interaction review is asked again only when the merge moved run tooling and its brief predates the merge.
 
 The steps and what the run reuses: [`land-a-wip-branch.md`](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
