@@ -9,9 +9,10 @@ const AUTO_PERMISSION = 'なし'
 // An option needing the parent's own action (filing, closing, editing an Issue): adopting it is not
 // taking it, so the lane must not resume before the parent has (joshuafolkken/kit#7001).
 const PARENT_PERMISSION = '親'
-// A child cannot file an Issue, so an option naming `issue:file` is the parent's filing
-// (joshuafolkken/kit#7771): written with the parent permission, and adopted only once the Issue it
-// files exists.
+// An option naming `issue:file` under the parent permission is the parent's filing
+// (joshuafolkken/kit#7771), adopted only once the Issue it files exists. A lane child files its own tier A,
+// interrupt and deferral Issues (`observation-filing.md` → "Who files from a lane"), so the same command
+// under any other permission is the child's own and is not refused (joshuafolkken/kit#9737).
 const FILING_COMMAND = 'issue:file'
 // An option closing the Issue without implementing names `issue:close` (joshuafolkken/kit#7805): the
 // parent's `backlog:triage --adopt` closes it as not planned and returns the lane instead of a requeue.
