@@ -31,6 +31,9 @@ const SCOPE_RULE = 'session scope'
 // A Stop payload names no tool; the stop itself is the call that was refused.
 const STOP_TOOL = 'Stop'
 const COMMAND_FIELDS: ReadonlyArray<string> = ['command', 'file_path', 'pattern', 'url', 'prompt']
+// The sub-rule a session-scope refusal names (joshuafolkken/kit#5793), so its count can be broken down.
+const MATCHED_OPENING = ' Matched rule: '
+const MATCHED_PATTERN = new RegExp(`${MATCHED_OPENING}(.+?)\\.(?:\\s|$)`, 'u')
 
 const input_schema = z.record(z.string(), z.unknown())
 
@@ -51,6 +54,8 @@ interface HookLedgerEntry {
 	at: string
 	hook: string
 	rule: string
+	// The `Matched rule:` a refusal names, '' where it names none.
+	matched: string
 	tool: string
 	role: string
 	// Absent where the branch names no Issue.
@@ -74,6 +79,10 @@ function rule_of(reason: string): string {
 	const guard = time_transcript_line.guard_from_refusal(reason)
 
 	return guard === '' ? opening.slice(0, RULE_HEAD) : guard
+}
+
+function matched_of(reason: string): string {
+	return MATCHED_PATTERN.exec(reason)?.[1] ?? ''
 }
 
 // The call's opening: the shell line, the file or the pattern — whichever field the tool carries.
@@ -112,6 +121,7 @@ function entry_of(
 		at: now.toISOString(),
 		hook: refusal.hook,
 		rule: rule_of(refusal.reason),
+		matched: matched_of(refusal.reason),
 		tool: payload.tool_name === '' ? STOP_TOOL : payload.tool_name,
 		role: environment[agent_session_role.KEY] ?? '',
 		issue: git_branch.issue_from_branch(branch),
@@ -188,11 +198,14 @@ function blocked_reason(envelope: string): string | undefined {
 
 const hook_ledger = {
 	LEDGER_EXTENSION,
+	MATCHED_OPENING,
+	STOP_TOOL,
 	append_line,
 	blocked_reason,
 	command_of,
 	directory_of,
 	ledger_directory,
+	matched_of,
 	record,
 	record_reason,
 	rule_of,

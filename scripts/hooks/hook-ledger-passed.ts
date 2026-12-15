@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { lane_transcript_calls, type ToolCall } from '#scripts/lane/lane-transcript-calls'
 import { bounded_pool } from '#scripts/lib/bounded-pool'
 import { error_text } from '#scripts/lib/error-message'
+import { implementation_cut } from '#scripts/rules/implementation-cut'
+import { hook_ledger } from './hook-ledger'
 import type { LedgerLine } from './hook-ledger-read'
 
 // The refusals `josh hook:ledger` reads as wrong: the refused call itself went through, unchanged, as
@@ -15,6 +17,12 @@ import type { LedgerLine } from './hook-ledger-read'
 // refusal asked for), is the refusal obeyed.
 
 const SESSION_READS = 8
+// A rule whose refused call is meant to go through unchanged: the implementation-phase cut passes the
+// reissued edit inside its window by design (`implementation-cut.ts` → `REISSUE_WINDOW_MS`), so that
+// pass is no wrong refusal.
+const REISSUED_BY_DESIGN: ReadonlySet<string> = new Set([
+	hook_ledger.rule_of(implementation_cut.IMPLEMENTATION_CUT_REASON),
+])
 
 // A session whose transcript is gone, or was never named, reads as no calls.
 async function calls_of(session: string): Promise<ReadonlyArray<ToolCall>> {
@@ -56,7 +64,10 @@ async function passed_in(
 ): Promise<ReadonlyArray<LedgerLine>> {
 	const calls = await calls_of(session)
 
-	return lines.filter((line) => line.session === session && went_through(line, calls))
+	return lines.filter(
+		(line) =>
+			line.session === session && !REISSUED_BY_DESIGN.has(line.rule) && went_through(line, calls),
+	)
 }
 
 // Transcripts are read a few at a time, so a long period neither holds every session's calls at once
