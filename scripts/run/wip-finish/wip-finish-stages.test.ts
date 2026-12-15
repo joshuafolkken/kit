@@ -107,7 +107,7 @@ describe('wip_finish_stages — the next actions', () => {
 	it('names the review and the verdict of its round after the second half', () => {
 		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, is_second_round: true }))
 
-		expect(next).toContain('pnpm josh review:attest')
+		expect(next).toContain('`review:attest`')
 		expect(next).toContain(`pnpm josh wip:verdict --record ${NAME} --rounds 2`)
 	})
 
