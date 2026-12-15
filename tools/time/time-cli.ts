@@ -4,7 +4,7 @@ import { transcript_cwd } from '#scripts/cost-runtime/transcript-cwd'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { cost_run_report } from '#tools/cost/cost-run-report'
 import { cost_run_tree, type RunTree } from '#tools/cost/cost-run-tree'
-import { time_role_waits } from './time-role-waits'
+import { time_role_waits, type RoleWaits } from './time-role-waits'
 import { time_run_state } from './time-run-state'
 import { time_run_state_collect } from './time-run-state-collect'
 
@@ -95,7 +95,12 @@ function load_tree(cwd: string, session_id: string | undefined): RunTree | undef
 }
 
 // The tree report is `cost-run-report.ts`'s, kept for `josh time` after `josh cost`'s readerless
-// run-tree scopes were retired (#2016); the wait split by role follows it.
+// run-tree scopes were retired (#2016). A session tree adds the wait split by role; the run tree
+// does not, because the split parses every transcript a second time and the run tree is the whole store.
+function role_waits_of(tree: RunTree, options: Options): Array<RoleWaits> | undefined {
+	return options.session_id === undefined ? undefined : time_role_waits.build(tree)
+}
+
 function report_text(tree: RunTree, options: Options, lead: ReadonlyArray<string>): string {
 	const report = cost_run_report.build(
 		tree.run_count,
@@ -103,14 +108,13 @@ function report_text(tree: RunTree, options: Options, lead: ReadonlyArray<string
 		tree.nodes,
 		options.split_at_ms,
 	)
-	const role_waits = time_role_waits.build(tree)
+	const role_waits = role_waits_of(tree, options)
 
 	if (options.is_json) return JSON.stringify({ ...report, role_waits }, undefined, JSON_INDENT)
 
-	return [
-		cost_run_report.format_report(report, lead),
-		...time_role_waits.format_lines(role_waits),
-	].join('\n')
+	const waits = role_waits === undefined ? [] : time_role_waits.format_lines(role_waits)
+
+	return [cost_run_report.format_report(report, lead), ...waits].join('\n')
 }
 
 function report_missing(cwd: string, session_id: string | undefined): number {

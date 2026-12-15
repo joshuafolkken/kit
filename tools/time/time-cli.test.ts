@@ -59,6 +59,7 @@ const SPLIT_FLAG = '--split-at'
 const MERGED_AT = '2026-10-16T21:33:19Z'
 const RETIRED_FLAGS = ['--issue', '--epic', '--last', '--period', '--top'] as const
 const SESSION_FLAG = '--session'
+const WAIT_BLOCK = 'By role and wait'
 
 describe('time_cli.parse_options', () => {
 	it('defaults to the run tree and the text report', () => {
@@ -126,6 +127,14 @@ describe('time_cli.run — the run tree', () => {
 		expect(output()).toContain('run tree')
 	})
 
+	// The wait split parses every transcript again, so the whole-store run tree goes without it.
+	it('leaves the wait block out of the run tree', async () => {
+		write_session_under(CWD)
+
+		expect(await time_cli.run([], CWD)).toBe(0)
+		expect(output()).not.toContain(WAIT_BLOCK)
+	})
+
 	// An empty store is reported in words, never as a zero-cost run.
 	it('reports the empty run tree in words when nothing was found', async () => {
 		expect(await time_cli.run([], CWD)).toBe(1)
@@ -158,7 +167,7 @@ describe('time_cli.run — the session tree', () => {
 		expect(await time_cli.run([SESSION_FLAG, SESSION], CWD)).toBe(0)
 		expect(output()).toContain(`session tree: ${SESSION}`)
 		expect(output()).toContain('runs in store: not measured')
-		expect(output()).toContain('By role and wait')
+		expect(output()).toContain(WAIT_BLOCK)
 	})
 
 	it('fails in words when the session has no transcript', async () => {
