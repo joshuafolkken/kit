@@ -258,8 +258,22 @@ const CLOSE_SECTION = {
 	file: 'prompts/collaboration-workflow/principles.md',
 	heading: 'concise-reply',
 }
+const CLOSE_RULES = [
+	'main 未反映: <X>',
+	'記載漏れはない',
+	'main 未反映は前回のまま',
+	'起票された直し',
+	'`エージェント指示: 記載漏れはない`',
+	reply_close.JA_AGENT_LABEL,
+	reply_close.JA_NEXT_LABEL,
+]
 const DECLARATION_RULES = 'prompts/collaboration-workflow/no-filing.md'
 const LINE_BUDGET = 300
+
+function close_section(): string | undefined {
+	return document_section.section(readFileSync(CLOSE_SECTION.file, 'utf8'), CLOSE_SECTION.heading)
+		?.text
+}
 
 describe('no-filing declaration — the closing note', () => {
 	it('prints the declaration verbatim with the closing-note pointer on every prompt', () => {
@@ -274,17 +288,8 @@ describe('no-filing declaration — the closing note', () => {
 		expect(line.length).toBeLessThan(LINE_BUDGET)
 	})
 
-	it('keeps the close paragraph rules in the section the line points at', () => {
-		const section = document_section.section(
-			readFileSync(CLOSE_SECTION.file, 'utf8'),
-			CLOSE_SECTION.heading,
-		)?.text
-
-		expect(section).toContain('main 未反映: <X>')
-		expect(section).toContain('記載漏れはない')
-		expect(section).toContain('main 未反映は前回のまま')
-		expect(section).toContain(reply_close.JA_AGENT_LABEL)
-		expect(section).toContain(reply_close.JA_NEXT_LABEL)
+	it.each(CLOSE_RULES)('keeps the close rule in the section the line names: %s', (rule) => {
+		expect(close_section()).toContain(rule)
 	})
 
 	it.each([
