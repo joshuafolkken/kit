@@ -1,0 +1,7 @@
+{
+	"reason": "one SonarQube missing-analysis signature and its test guard (+2 code lines)",
+	"date": "2026-12-15",
+	"growth": {
+		"scripts.code_lines": 2
+	}
+}
