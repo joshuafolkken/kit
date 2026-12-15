@@ -99,9 +99,33 @@ function brief_argv(mode: FinishMode): ReadonlyArray<string> {
 	return [BRIEF, ...round_flags(mode)]
 }
 
-function after_go(mode: FinishMode): ReadonlyArray<ChainStage> {
+// Report-only: its line, or its problem line for an invalid `JOSH_LANE_LIMIT`, goes in the report and
+// its exit code never stops the finish — a rerun could not change it.
+async function relay_lane_limit(print: Print): Promise<undefined> {
+	const result = await buffered_process.run_buffered_process(['josh', LANE_LIMIT], {
+		cwd: PROJECT_ROOT,
+	})
+
+	print(result.output.trim())
+
+	return undefined
+}
+
+// The stage runs no command of the chain's: its hold relays the line and never stops.
+function lane_limit_stage(mode: FinishMode, print: Print): ChainStage {
+	return {
+		name: LANE_LIMIT,
+		argv: [],
+		next: () => rerun(mode, true),
+		hold: async () => {
+			await relay_lane_limit(print)
+		},
+	}
+}
+
+function after_go(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 	return [
-		{ name: LANE_LIMIT, argv: [LANE_LIMIT], next: () => rerun(mode, true) },
+		lane_limit_stage(mode, print),
 		{
 			name: 'gate',
 			argv: ['gate', whole_tree_reuse.WHOLE_TREE_FLAG],
@@ -122,10 +146,10 @@ function after_go(mode: FinishMode): ReadonlyArray<ChainStage> {
 }
 
 function stages_of(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
-	if (mode.is_after_go) return after_go(mode)
+	if (mode.is_after_go) return after_go(mode, print)
 	const first = before_go(mode, print)
 
-	return mode.is_unconfirmed ? [...first, ...after_go(mode)] : first
+	return mode.is_unconfirmed ? [...first, ...after_go(mode, print)] : first
 }
 
 // The review, its attest and the verdict are the main line's: the producer only hands the brief over.

@@ -1,4 +1,5 @@
 import { metrics_totals } from '#scripts/gate/metrics-totals'
+import { buffered_process } from '#scripts/lib/buffered-process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
 
@@ -8,7 +9,8 @@ const GATE = 'gate'
 const BRIEF = 'review:brief'
 const CHECK_RELATED = 'check:related'
 const FIRST_HALF = ['metrics-totals', CHECK_RELATED, CHECKPOINT]
-const SECOND_HALF = ['lane:limit', GATE, 'review:selfcheck', BRIEF]
+const LANE_LIMIT = 'lane:limit'
+const SECOND_HALF = [LANE_LIMIT, GATE, 'review:selfcheck', BRIEF]
 const COMMAND = `pnpm josh wip:finish ${NAME}`
 const GROWN_OUTPUT = 'josh metrics: 1 total(s) grew'
 
@@ -159,5 +161,22 @@ describe('wip_finish_stages — the metrics stage', () => {
 		const [stage] = wip_finish_stages.stages_of(mode_of(), vi.fn())
 
 		await expect(stage?.hold?.(NAME)).resolves.toBeUndefined()
+	})
+})
+
+// The lane limit goes in the report: an invalid `JOSH_LANE_LIMIT` (exit 1) never stops the finish.
+describe('wip_finish_stages — the lane:limit stage', () => {
+	it.each([0, 1])('relays the output and goes on when lane:limit exits %i', async (exit_code) => {
+		const output = 'josh lane:limit: JOSH_LANE_LIMIT is not a positive integer'
+		const run = vi
+			.spyOn(buffered_process, 'run_buffered_process')
+			.mockResolvedValue({ output, exit_code, elapsed_ms: 0 })
+		const print = vi.fn()
+		const [stage] = wip_finish_stages.stages_of(mode_of({ is_after_go: true }), print)
+
+		await expect(stage?.hold?.(NAME)).resolves.toBeUndefined()
+		expect(stage?.argv).toStrictEqual([])
+		expect(run.mock.calls[0]?.[0]).toStrictEqual(['josh', LANE_LIMIT])
+		expect(print).toHaveBeenCalledWith(output)
 	})
 })
