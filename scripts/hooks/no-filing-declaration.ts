@@ -164,7 +164,7 @@ function update(raw_payload: string): string | undefined {
 }
 
 function line_for(declared: string): string {
-	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply with one close paragraph: 起票せずに宣言中 — 「${declared}」, \`${reply_close.JA_AGENT_LABEL}\` — an agent-instruction gap this turn revealed is updated through the producer first, then the line names it as 「main 未反映: <X>」 and ends with 「記載漏れはない」 —, then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions listed last, since a line right after a list item joins that item (${reply_close.QUIET_NOTICE_EXEMPTION})`
+	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply with one close paragraph: 起票せずに宣言中 — 「${declared}」, \`${reply_close.JA_AGENT_LABEL}\` — an agent-instruction gap this turn revealed is updated through the producer first, then the line names it as 「main 未反映: <X>」 and ends with 「記載漏れはない」, each turn until it is in main —, then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions listed last, since a line right after a list item joins that item (${reply_close.QUIET_NOTICE_EXEMPTION})`
 }
 
 const REQUEST_SCHEMA = z.object({ prompt: z.string() })
