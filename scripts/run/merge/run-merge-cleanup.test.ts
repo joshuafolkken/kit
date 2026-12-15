@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	worktree_list: vi.fn<() => Promise<string>>(),
 	ls_remote_branch: vi.fn<() => Promise<string>>(),
 	reference_delete_at: vi.fn<() => Promise<string>>(),
+	fetch_branch: vi.fn<(branch: string) => Promise<string>>(),
 }))
 
 vi.mock('#scripts/issue/issue-body-adopt-branch', () => ({
@@ -27,7 +28,7 @@ vi.mock('#scripts/git/git-ancestor', () => ({
 	git_ancestor: { is_ancestor: mocks.is_ancestor },
 }))
 vi.mock('#scripts/git/git-command', () => ({
-	git_command: { get_default_branch: vi.fn(async () => 'main') },
+	git_command: { get_default_branch: vi.fn(async () => 'main'), fetch_branch: mocks.fetch_branch },
 }))
 vi.mock('#scripts/git/git-worktree', () => ({
 	git_worktree: {
@@ -38,8 +39,10 @@ vi.mock('#scripts/git/git-worktree', () => ({
 }))
 
 const { run_merge_cleanup } = await import('./run-merge-cleanup')
+const { session_cite } = await import('#scripts/issue/session-cite')
 
 const CHILD = '9720'
+const SKIPPED = `${session_cite.issue(CHILD)}: post-merge cleanup skipped —`
 const BRANCH = 'wip/post-merge-cleanup'
 const REFERENCE = `refs/heads/${BRANCH}`
 const LOCAL_TIP = 'a'.repeat(40)
@@ -66,6 +69,7 @@ beforeEach(() => {
 	mocks.worktree_list.mockReset().mockResolvedValue(OTHER_TREE)
 	mocks.ls_remote_branch.mockReset().mockResolvedValue(`${REMOTE_TIP}\t${REFERENCE}`)
 	mocks.reference_delete_at.mockReset().mockResolvedValue('')
+	mocks.fetch_branch.mockReset().mockResolvedValue('')
 	vi.spyOn(console, 'error').mockReturnValue()
 })
 
@@ -98,7 +102,30 @@ describe('run_merge_cleanup.clean — what a merged no-filing branch leaves behi
 		expect(mocks.reference_delete_at).not.toHaveBeenCalled()
 		expect(mocks.read_remote).not.toHaveBeenCalled()
 	})
+})
 
+describe('run_merge_cleanup.clean — a skip is never silent', () => {
+	it('says on stderr that it skipped when the fetched default branch lacks the local tip', async () => {
+		mocks.is_ancestor.mockResolvedValue(false)
+
+		await run_merge_cleanup.clean(CHILD)
+
+		expect(console.error).toHaveBeenCalledExactlyOnceWith(
+			`${SKIPPED} the tip ${LOCAL_TIP} of ${REFERENCE} is not in ${ORIGIN_MAIN}`,
+		)
+	})
+
+	it('stays silent when the Issue has no adopt-branch row', async () => {
+		mocks.read_issue.mockResolvedValue({ kind: 'none' })
+
+		await run_merge_cleanup.clean(CHILD)
+
+		expect(console.error).not.toHaveBeenCalled()
+		expect(mocks.fetch_branch).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_merge_cleanup.clean — what it leaves in place', () => {
 	it('keeps a local branch a work tree still has checked out', async () => {
 		mocks.worktree_list.mockResolvedValue(`${OTHER_TREE}\n${HOLDING_TREE}`)
 
@@ -131,6 +158,35 @@ describe('run_merge_cleanup.clean — order', () => {
 		expect(sweep_order).toBeLessThan(local_order)
 		expect(sweep_order).toBeLessThan(remote_order)
 	})
+
+	// The merge just landed on origin; a held or failed `main:sync` leaves `origin/main` behind it.
+	it('fetches the default branch before it checks the tip against it', async () => {
+		await run_merge_cleanup.clean(CHILD)
+
+		const [fetch_order = 0] = mocks.fetch_branch.mock.invocationCallOrder
+		const [ancestor_order = 0] = mocks.is_ancestor.mock.invocationCallOrder
+
+		expect(mocks.fetch_branch).toHaveBeenCalledWith('main')
+		expect(fetch_order).toBeGreaterThan(0)
+		expect(fetch_order).toBeLessThan(ancestor_order)
+	})
+
+	it('sweeps and deletes once the fetch brings in the merge a stale default branch lacked', async () => {
+		let fetched = false
+
+		mocks.fetch_branch.mockImplementation(async () => {
+			fetched = true
+
+			return ''
+		})
+		mocks.is_ancestor.mockImplementation(async () => fetched)
+
+		await run_merge_cleanup.clean(CHILD)
+
+		expect(mocks.sweep_run).toHaveBeenCalledWith(LOCAL_TIP, ORIGIN_MAIN)
+		expect(mocks.reference_delete_at).toHaveBeenCalledWith(REFERENCE, LOCAL_TIP)
+		expect(mocks.read_remote).toHaveBeenCalledWith(REMOTE_DELETE)
+	})
 })
 
 describe('run_merge_cleanup.clean — the merge it runs beside', () => {
@@ -140,6 +196,17 @@ describe('run_merge_cleanup.clean — the merge it runs beside', () => {
 		await expect(run_merge_cleanup.clean(CHILD)).resolves.toBeUndefined()
 		expect(console.error).toHaveBeenCalledOnce()
 		expect(mocks.reference_delete_at).not.toHaveBeenCalled()
+	})
+
+	it('logs the skipped line and resolves when the fetch fails, touching nothing', async () => {
+		mocks.fetch_branch.mockRejectedValue(new Error('could not read from remote'))
+
+		await expect(run_merge_cleanup.clean(CHILD)).resolves.toBeUndefined()
+		expect(console.error).toHaveBeenCalledExactlyOnceWith(`${SKIPPED} could not read from remote`)
+		expect(mocks.is_ancestor).not.toHaveBeenCalled()
+		expect(mocks.sweep_run).not.toHaveBeenCalled()
+		expect(mocks.reference_delete_at).not.toHaveBeenCalled()
+		expect(mocks.read_remote).not.toHaveBeenCalled()
 	})
 
 	it("keeps the sweep's report off stdout, which carries only the verdict", async () => {
