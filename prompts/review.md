@@ -135,6 +135,10 @@ is. **The default exit is branch 3; branch 2 has to be earned.**
    note, naming the finding and why it was dropped, is required. Record it `dropped`, never `fixed`
    (`docs/how-to/land-a-wip-branch.md` step 6).
 
+A wip landing → `pnpm josh wip:verdict` refuses a fix-in-place after the last attested review and a
+`filed` or `dropped` High or Medium; the route past the cap is `docs/how-to/land-a-wip-branch.md`
+steps 5 and 6. An Issue run is unaffected: its reviewed tree is taken at `review:record`.
+
 Two or more findings remain after branch 1 → `pnpm josh disposition --batch <file>` prints each one's branch and
 the drop notes for the PR body (`docs/josh-commands-backlog.md` → `josh disposition`).
 

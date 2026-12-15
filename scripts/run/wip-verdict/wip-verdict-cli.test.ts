@@ -280,7 +280,7 @@ describe('wip_verdict_cli.run — the review across a main merge', () => {
 		stub_merge({ miss })
 
 		await expect_refused(
-			`${NO_REVIEW} of this branch read this exact tree: brief, review and attest it (${miss})`,
+			`${NO_REVIEW} of this branch read this exact tree: brief, review and attest it — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low (${miss})`,
 		)
 	})
 

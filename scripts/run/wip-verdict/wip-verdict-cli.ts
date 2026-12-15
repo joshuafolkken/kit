@@ -35,7 +35,7 @@ const OPTIONS = {
 } as const
 const GATE_DUE = `run \`pnpm josh gate ${whole_tree_reuse.WHOLE_TREE_FLAG}\` on this tree first`
 const REVIEW_DUE =
-	'no attested review of this branch read this exact tree: brief, review and attest it'
+	"no attested review of this branch read this exact tree: brief, review and attest it — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding `dropped` if Low"
 const INTERACTION_DUE =
 	'this change needs the interaction review and none was attested after the last code brief: run `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
 const INTERACTION_AGAIN =
