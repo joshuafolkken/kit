@@ -269,6 +269,7 @@ describe('no-filing declaration — the closing note', () => {
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
 		expect(line).toContain(`「${no_filing_declaration.END}」 ends it`)
 		expect(line).toContain(`\`principles.md\` → "${CLOSE_SECTION.heading}"`)
+		expect(line).toContain('a no-news notice reply is its two close lines alone, without it')
 		expect(line).not.toContain('have not run')
 		expect(line.length).toBeLessThan(LINE_BUDGET)
 	})
