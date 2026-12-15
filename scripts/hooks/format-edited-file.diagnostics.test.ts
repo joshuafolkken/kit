@@ -34,6 +34,15 @@ describe('format_edited_file — the unfixed diagnostics', () => {
 		expect(returned).toContain('no-var')
 	})
 
+	// The header points at the named lines, not at a scoped re-check that waits on the core budget.
+	it('tells the model to fix the named lines without running lint:related', async () => {
+		const returned = await returned_for('header.ts', PROBLEM)
+
+		expect(returned).toContain('fix the named lines in this file now')
+		expect(returned).toContain('do not run `lint:related` for it')
+		expect(returned).not.toContain('rather than at the gate')
+	})
+
 	// The ordinary edit — eslint fixed everything — must add nothing, so the harness parses nothing.
 	it('returns nothing when eslint reports no unfixed problems', async () => {
 		const payload = payload_for(write_fixture('clean.ts'))

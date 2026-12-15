@@ -33,8 +33,9 @@ already had the subject investigated; you build the requested change.
   user's own request for them now (the `pnpm josh producer:brief --tests-now-quote` line); the main
   line's own wish is not one (`prompts/collaboration-workflow/no-filing.md` → "finish").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
+  No scoped check (`lint:related`, `test:related`, `check:related`) during the build either.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too;
-  run `pnpm josh gate` only when your brief says the owner has looked or needs no
+  run `wip:finish --after-go` only when your brief says the owner has looked or needs no
   confirmation (「確認不要」).
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
@@ -44,9 +45,10 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, then
-    `pnpm josh wip:finish <name>` (totals, related checks, checkpoint in one call) and report;
-    on the owner's look `pnpm josh wip:finish <name> --after-go` (gate `--whole-tree`, selfcheck,
-    brief; its step 4); the main line runs the review and sends its findings back to you
+    report. This round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate
+    `lint:related`, `test:related` or `gate` run. The bare call (totals, related checks, checkpoint)
+    before the report; `--after-go` (gate `--whole-tree`, selfcheck, brief; its step 4) on the
+    owner's look; the main line runs the review and sends its findings back to you
     to fix, the interaction review too where its step 5 names it; a round 2 is both calls with `--round 2`; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, rerun; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
