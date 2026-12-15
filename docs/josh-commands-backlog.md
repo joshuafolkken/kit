@@ -1149,7 +1149,7 @@ is adoptable. An option whose `必要な権限` starts with `親` is carried out
 `- 順序の理由: <kind> — <理由>` line is refused as a serial carve-off (`run:park` refuses writing it).
 `親（issue:close）` needs no `--done`; the adopt closes it, lane returned.
 `親（lane:fold <N> --into #<M>）` needs no `--done`; the adopt runs `lane:fold` into `#M`, not requeued — one naming no `--into` is refused before any write.
-A park body naming `issue:file`, `issue:close` or `lane:fold` under any other permission is refused. Recovery guidance prints only when a read is due.
+A park body naming `issue:close`, `lane:fold` or `josh latest` under any other permission is refused; `issue:file` under another permission is the child's own filing (`observation-filing.md` → "Who files from a lane"). Recovery guidance prints only when a read is due.
 
 A lane park records its tree (`- Tree: <HEAD> · changes <n>`). If the latest park and the one before
 the last `--adopt` share it, the option was never taken: `--adopt` parks `run:stalled` (`park loop`, no

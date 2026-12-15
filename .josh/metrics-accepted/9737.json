@@ -1,0 +1,7 @@
+{
+	"reason": "One-line single source for who files from a lane (observation-filing.md) plus pointers, settling #9737's code/doc disagreement",
+	"date": "2026-12-15",
+	"growth": {
+		"ai_cost.on_demand_bytes": 571
+	}
+}

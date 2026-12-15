@@ -88,8 +88,8 @@ describe('issue_evidence_exit.run', () => {
 	})
 })
 
-// joshuafolkken/kit#9063: a lane child files no Issue, so the follow-ups its evidence names are
-// printed as the parent's filing lines.
+// joshuafolkken/kit#9063: the follow-ups a lane child's evidence names are printed as the parent's
+// filing lines, for the ones the child leaves unfiled (joshuafolkken/kit#9737).
 describe('issue_evidence_exit.run follow-up lines', () => {
 	it('prints the parent filing line for each follow-up line once the evidence is posted', async () => {
 		const follow_up_file = path.join(work, 'follow-up.md')
