@@ -2,6 +2,6 @@
 	"reason": "re-admits a yield-cap park once its holder merges and skips kept yields in the cap count (#9773)",
 	"date": "2026-12-15",
 	"growth": {
-		"scripts.code_lines": 61
+		"scripts.code_lines": 62
 	}
 }

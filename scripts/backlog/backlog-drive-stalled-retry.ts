@@ -28,12 +28,12 @@ import { backlog_yield_cap } from './backlog-yield-cap'
 // park whose check shows its cause gone — through `run:add --retry`, at most `RETRY_CAP` times per
 // issue, counted off the whole stream so a restarted drive counts the retries before it. A recorded
 // ship stop is checked by its stage; a park with no stop by its cause: `run:merge`'s three wait for the
-// next sweep, a yield-cap park for its window or its holder's merge. A worker's escalation park is resumed one `josh.worker`
-// profile up (`backlog-drive-escalate.ts`). A park with no check of its own, or one restated at the cap,
-// is re-offered once a native blocker closed after it — the one triage recorded — and every other
-// blocker is closed, whichever drive merged it (joshuafolkken/kit#7861). Any other park, or a protected
-// label, stays for a person; one at the cap is restated once with `CAP_NOTE` and its cause, which its
-// board row shows.
+// next sweep, a yield-cap park for its window or its holder's merge. A worker's escalation park is
+// resumed one `josh.worker` profile up (`backlog-drive-escalate.ts`). A park with no check of its own,
+// or one restated at the cap, is re-offered once a native blocker closed after it — the one triage
+// recorded — and every other blocker is closed, whichever drive merged it (joshuafolkken/kit#7861).
+// Any other park, or a protected label, stays for a person; one at the cap is restated once with
+// `CAP_NOTE` and its cause, which its board row shows.
 
 const { CAP_NOTE, RETRY_CAP } = run_event_retry
 const RESUME_REFUSED = 'escalated one profile up, but run:add refused the resume'
@@ -214,13 +214,15 @@ function is_holder_done(park: RunEvent, history: ReadonlyArray<RunEvent>): boole
 	)
 }
 
-async function retry_released(issue: number): Promise<void> {
-	if (await is_still_stalled(issue)) await retry_cleared(issue)
+// A refused retry restates the park, which then postdates the merge, so no sweep asks again.
+async function retry_released(issue: number, park: RunEvent): Promise<void> {
+	if (!(await is_still_stalled(issue))) return
+	if (!(await retry_cleared(issue))) await restate(park, park.text)
 }
 
 async function retry_park(issue: number, park: RunEvent, context: SweepContext): Promise<void> {
 	if (is_holder_done(park, context.history)) {
-		await retry_released(issue)
+		await retry_released(issue, park)
 
 		return
 	}

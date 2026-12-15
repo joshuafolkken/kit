@@ -351,21 +351,21 @@ describe('backlog_drive_stalled_retry.sweep — a yield-cap park (ac-1737b91a)',
 })
 
 // joshuafolkken/kit#9773: the yields waited on #HOLDER, so its merge ends the park without a person.
+const HOLDER = PARKED - 1
+const yielded: RunEvent = {
+	pos: 0,
+	kind: run_event_stream.EVENT_KIND.NOTE,
+	text: `#${String(PARKED)} yielded its lane: held by #${String(HOLDER)} · at: entry`,
+	at: new Date(0).toISOString(),
+}
+
+function merged(at: number): RunEvent {
+	const text = `#${String(HOLDER)} merged`
+
+	return { pos: 2, kind: run_event_stream.EVENT_KIND.MERGE, text, at: new Date(at).toISOString() }
+}
+
 describe('backlog_drive_stalled_retry.sweep — a yield-cap park whose holder merged (ac-43b76ae4)', () => {
-	const HOLDER = PARKED - 1
-	const yielded: RunEvent = {
-		pos: 0,
-		kind: run_event_stream.EVENT_KIND.NOTE,
-		text: `#${String(PARKED)} yielded its lane: held by #${String(HOLDER)} · at: entry`,
-		at: new Date(0).toISOString(),
-	}
-
-	function merged(at: number): RunEvent {
-		const text = `#${String(HOLDER)} merged`
-
-		return { pos: 2, kind: run_event_stream.EVENT_KIND.MERGE, text, at: new Date(at).toISOString() }
-	}
-
 	it.each([
 		['inside its window and at the retry cap', backlog_yield_cap.TRIP_CAUSE],
 		['restated with the cap note', `${CAP_NOTE} — ${backlog_yield_cap.TRIP_CAUSE}`],
@@ -388,6 +388,30 @@ describe('backlog_drive_stalled_retry.sweep — a yield-cap park whose holder me
 		await next_sweep()
 
 		expect(josh_command.josh_run).not.toHaveBeenCalled()
+	})
+})
+
+describe('backlog_drive_stalled_retry.sweep — a holder-merged park not retried', () => {
+	it('restates the park run:add refuses, so the next sweep does not ask again', async () => {
+		const trip = yield_park(due_at() + 1)
+
+		vi.mocked(josh_command.josh_run).mockResolvedValue({ code: 1, out: 'refused' })
+		vi.spyOn(console, 'error').mockReturnValue()
+		mock_stream([trip], [yielded, trip, merged(Date.parse(trip.at) + 1)])
+		await next_sweep()
+
+		expect(run_event_stream_emit.emit).toHaveBeenCalledExactlyOnceWith(PARK, trip.text, {})
+	})
+
+	it('leaves a park whose run:stalled label is already gone', async () => {
+		const trip = yield_park(due_at() + 1)
+
+		vi.mocked(run_add_issue.read).mockResolvedValue(issue([]))
+		mock_stream([trip], [yielded, trip, merged(Date.parse(trip.at) + 1)])
+		await next_sweep()
+
+		expect(josh_command.josh_run).not.toHaveBeenCalled()
+		expect(run_event_stream_emit.emit).not.toHaveBeenCalled()
 	})
 })
 
