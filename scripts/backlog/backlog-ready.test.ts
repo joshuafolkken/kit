@@ -99,8 +99,8 @@ describe('backlog_ready.read_ready', () => {
 // joshuafolkken/kit#3027: a zero here would leave the drive launching nothing and reporting nothing.
 describe('backlog_ready.drive_free_lane_count', () => {
 	it('throws on an unreadable lane limit instead of reading it as no free lane', async () => {
-		// A live run's `lane:limit` override outranks the variable, so the test reads none.
-		vi.spyOn(lane_limit_override, 'read_override').mockResolvedValue(undefined)
+		// A live run's carried limit outranks the variable, so the test reads none.
+		vi.spyOn(lane_limit_override, 'read_carried').mockResolvedValue(undefined)
 		vi.stubEnv('JOSH_LANE_LIMIT', 'abc')
 
 		await expect(backlog_ready.drive_free_lane_count()).rejects.toThrow('JOSH_LANE_LIMIT')
@@ -133,7 +133,7 @@ const OPEN = ['3865', '3867', '3868', '3871', '3881'].map((issue, index) =>
 // joshuafolkken/kit#3893: the board said "no free lane" beside a `lane:limit` that printed free 1.
 describe('backlog_ready.free_lanes_beside', () => {
 	beforeEach(() => {
-		vi.spyOn(lane_limit_override, 'read_override').mockResolvedValue(undefined)
+		vi.spyOn(lane_limit_override, 'read_carried').mockResolvedValue(undefined)
 		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue(OPEN)
 		vi.spyOn(lane_spent, 'idle_lanes').mockReturnValue([])
 	})
@@ -202,7 +202,7 @@ describe('backlog_ready.lane_use', () => {
 // joshuafolkken/kit#4107: idle kept lanes filling every port seat must not shut out their resumes.
 describe('backlog_ready.drive_limit_room', () => {
 	beforeEach(() => {
-		vi.spyOn(lane_limit_override, 'read_override').mockResolvedValue(undefined)
+		vi.spyOn(lane_limit_override, 'read_carried').mockResolvedValue(undefined)
 		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue(OPEN)
 	})
 

@@ -5,7 +5,7 @@ import { session_cite } from '#scripts/issue/session-cite'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { lane_capacity, type LaneAnswer, type LimitChoice } from './lane-capacity'
 import { lane_limit_history } from './lane-limit-history'
-import { lane_limit_override } from './lane-limit-override'
+import { lane_limit_override, type CarriedLimit } from './lane-limit-override'
 import { lane_state } from './lane-state'
 
 // `josh lane:limit [<limit>] [--reset]` — change a live `backlogrun`'s lane limit without stopping it.
@@ -26,7 +26,12 @@ const FAILURE_EXIT_CODE = 1
 const MAX_POSITIONALS = 1
 const NO_LIMIT = 0
 const LIMIT_NAME = '<limit>'
-const OVERRIDE_SOURCE = 'lane:limit override'
+// Where the shown limit came from; a live run with no override shows the limit it started with.
+const SOURCE_NAMES = {
+	override: 'lane:limit override',
+	launch: 'run start limit',
+	environment: lane_capacity.LANE_LIMIT_KEY,
+} as const
 const USAGE = 'Usage: josh lane:limit [<limit>] [--reset]'
 const NO_RUN_MESSAGE = `No run is in progress: lane:limit changes a live run's limit. Set ${lane_capacity.LANE_LIMIT_KEY} for the next run.`
 
@@ -40,7 +45,7 @@ type LimitRequest =
 
 interface LimitPorts {
 	read_limit: () => Promise<LimitChoice>
-	read_override: () => Promise<number | undefined>
+	read_source: () => Promise<CarriedLimit | undefined>
 	write_override: (limit: number | undefined) => Promise<boolean>
 	emit_raise: (text: string) => Promise<void>
 	record_limit: () => Promise<void>
@@ -49,7 +54,7 @@ interface LimitPorts {
 
 interface LimitStatus {
 	limit: number
-	override: number | undefined
+	source: CarriedLimit['source'] | undefined
 	use: LaneUse
 }
 
@@ -59,7 +64,7 @@ const USAGE_REFUSAL: LimitRequest = { kind: 'refuse', message: USAGE }
 
 const DEFAULT_PORTS: LimitPorts = {
 	read_limit: async () => await lane_capacity.lane_limit(),
-	read_override: lane_limit_override.read_override,
+	read_source: async () => await lane_limit_override.read_carried_source(),
 	write_override: lane_limit_override.write_override,
 	emit_raise: lane_limit_override.emit_raise,
 	record_limit: async () => {
@@ -125,7 +130,7 @@ function seats_text(answer: LaneAnswer, use: LaneUse): string {
 }
 
 function status_line(status: LimitStatus): string {
-	const source = status.override === undefined ? lane_capacity.LANE_LIMIT_KEY : OVERRIDE_SOURCE
+	const source = SOURCE_NAMES[status.source ?? 'environment']
 	const { occupied, seated } = status.use
 	const answer = lane_capacity.lane_answer(status.limit, occupied, seated)
 
@@ -137,9 +142,11 @@ async function show(ports: LimitPorts): Promise<number> {
 
 	if (choice.kind === 'problem') return refuse(choice.problem)
 
-	const override = await ports.read_override()
+	const carried = await ports.read_source()
 
-	console.info(status_line({ limit: choice.limit, override, use: await ports.lane_use() }))
+	console.info(
+		status_line({ limit: choice.limit, source: carried?.source, use: await ports.lane_use() }),
+	)
 
 	return SUCCESS_EXIT_CODE
 }
