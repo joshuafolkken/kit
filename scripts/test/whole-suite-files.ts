@@ -56,7 +56,6 @@ const IMPORTED_BY_EVERY_TEST: ReadonlyArray<string> = [
 	'tools/test/test-guard-record.ts',
 	'tools/test/test-module-elapsed.ts',
 	'tools/test/test-repository-guard.ts',
-	'tools/test/unit-duration-record.ts',
 	'tools/test/unit-guard-environment.ts',
 	'tools/test/unit-projects.ts',
 	'tools/test/vitest-config-workers.ts',
