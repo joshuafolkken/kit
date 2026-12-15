@@ -60,8 +60,8 @@ function boundary_suite(directory: string): void {
 	})
 }
 
-// The add-on's factory with its board named as kit names it on a live board, `josh-` and its display
-// name, else its value: what the demo's snaps show in the header. The name is read from the add-on's own
+// The add-on's factory with its board named as kit names it on a live board when its display name is
+// free, `josh-` and its display name, else its value: what the demo's snaps show in the header. The name is read from the add-on's own
 // definition, never from the loaded add-ons, so it does not depend on whether the add-on is built.
 function demo_factory_of(addon: ThemeAddon): ThemeFactory {
 	return run_board_theme_board_name.named_as(addon.factory, addon.def.display ?? addon.value)
