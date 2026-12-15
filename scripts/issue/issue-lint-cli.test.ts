@@ -138,7 +138,7 @@ describe('issue:lint classification failures', () => {
 
 const SHORTENING_BODY = `${VALID_BODY}- 種別: 非不具合\n- 目的: 時間短縮\n${REQUIRED_SECTIONS}`
 const EXPECTED_EFFECT_SECTION =
-	'## 期待効果\n\n- 効く率: 19%\n- 1 回あたりの得: 2.0 分\n- 外れたときの損: CI 1 回\n- 出典: `pnpm josh lane:stats` → 2.0\n'
+	'## 期待効果\n\n- 効く率: 19%\n- 1 回あたりの得: 2.0 分\n- 外れたときの損: CI 1 回\n- 出典: `pnpm josh lane:stats` → 2.0\n- 内訳と原因: `pnpm josh lane:breakdown 3902` → ci-wait 2.0 分\n'
 
 async function lint_body(body: string): Promise<number> {
 	const directory = make_directory('issue-lint-expected-effect-')

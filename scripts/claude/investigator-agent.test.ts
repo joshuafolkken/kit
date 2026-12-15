@@ -58,4 +58,11 @@ describe('investigation handoff', () => {
 	it('delegation.md points to the agent definition for what the unit returns', () => {
 		expect(read(DELEGATION_PATH)).toContain(AGENT_PATH)
 	})
+
+	// A measurement on network data splits into a fetch and an offline `scratch:run` analysis; the
+	// split lives in output-bounds.md and the agent definition points to it.
+	it('points a network-data measurement to the fetch and analysis split', () => {
+		expect(read(AGENT_PATH)).toContain('output-bounds.md` → "記録ファイルと使い捨てスクリプト"')
+		expect(read('prompts/collaboration-workflow/output-bounds.md')).toContain('取得と解析に分ける')
+	})
 })
