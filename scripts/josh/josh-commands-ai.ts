@@ -526,7 +526,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	// A live run's lane limit: `.env` is read so the bare form reports the
-	// `JOSH_LANE_LIMIT` a person set there when no override stands.
+	// `JOSH_LANE_LIMIT` a person set there when no run carries a limit.
 	'lane:limit': {
 		script: 'scripts/lane/lane-limit-cli.ts',
 		tsx_arguments: OPTIONAL_ENV_FILE_FLAGS,
