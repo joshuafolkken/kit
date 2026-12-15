@@ -1353,7 +1353,7 @@ pnpm josh reserved-run 1 --memory 3000 -- <command>   # hold 3,000 MB beside the
 
 <!-- /usage -->
 
-The budget is [`josh gate`](josh-commands.md#josh-gate)'s; the pre-push install and audit use it.
+The budget is [`josh gate`](josh-commands.md#josh-gate)'s; the pre-push install and `josh audit` use it.
 
 - `<weight> [--memory <MB>] -- <command...>`: the cores (a number of at least `1`, fractional allowed, e.g. `1.7`), optionally the memory, then the command.
 - Memory: `--memory`, else the wrapped tool's `MEMORY_MB` times its `--concurrency` / `--maxWorkers`, `sh -c` read too (`scripts/gate/command-memory.ts`); a command it does not know reserves none.

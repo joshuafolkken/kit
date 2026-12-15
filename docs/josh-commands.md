@@ -550,7 +550,7 @@ pnpm josh start --yes --github --profile basic   # unattended, including the Git
 
 **Prerequisites:** the [gh CLI](https://cli.github.com/), signed in, and a Git author identity for a run that commits ([Tell Git who you are](./setup/prerequisites.md#4-tell-git-who-you-are)); without either it stops before changing anything.
 
-The `full` profile's pre-push hook runs `josh audit`, which needs `osv-scanner`. A run that pushes fetches the pinned scanner before its first step (as `pnpm josh audit:provision --force` does); where the fetch fails and no scanner is on `PATH`, it stops before changing anything and prints the cause.
+`josh start` needs no `osv-scanner`: `josh audit` runs in `josh latest` and in CI, not in a git hook.
 
 **Steps**, printed as `[n/N]` while they run:
 
@@ -914,7 +914,7 @@ The scanner is looked up on `PATH`, then in the `josh audit:provision` cache (`n
 
 - A clean scan is recorded against the lockfile's digest in the common git directory, so every work tree shares it.
 - While that record is under 24 hours old, the audit prints one `✔ audit skipped` line and exits 0 without scanning. A changed lockfile or an expired record is scanned as before.
-- The scan claims one core in the machine-wide budget itself, so the pre-push hook calls `pnpm josh audit` directly.
+- The scan claims one core in the machine-wide budget itself, so `josh latest` calls `pnpm josh audit` directly; CI runs the scan too.
 
 ### `josh overrides`
 
