@@ -30,6 +30,7 @@ const BODY: IssueSource = {
 	author: undefined,
 	created_at: undefined,
 	text: '既存の session_language を再利用する。',
+	is_automated: false,
 }
 const SKELETON =
 	'Auto-decided: reuse existing code (Reuse session_language) over adding i18next because'
