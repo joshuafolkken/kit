@@ -39,8 +39,10 @@ vi.mock('#scripts/git/git-worktree', () => ({
 }))
 
 const { run_merge_cleanup } = await import('./run-merge-cleanup')
+const { session_cite } = await import('#scripts/issue/session-cite')
 
 const CHILD = '9720'
+const SKIPPED = `${session_cite.issue(CHILD)}: post-merge cleanup skipped —`
 const BRANCH = 'wip/post-merge-cleanup'
 const REFERENCE = `refs/heads/${BRANCH}`
 const LOCAL_TIP = 'a'.repeat(40)
@@ -109,7 +111,7 @@ describe('run_merge_cleanup.clean — a skip is never silent', () => {
 		await run_merge_cleanup.clean(CHILD)
 
 		expect(console.error).toHaveBeenCalledExactlyOnceWith(
-			`#${CHILD}: post-merge cleanup skipped — the tip ${LOCAL_TIP} of ${REFERENCE} is not in ${ORIGIN_MAIN}`,
+			`${SKIPPED} the tip ${LOCAL_TIP} of ${REFERENCE} is not in ${ORIGIN_MAIN}`,
 		)
 	})
 
@@ -200,9 +202,7 @@ describe('run_merge_cleanup.clean — the merge it runs beside', () => {
 		mocks.fetch_branch.mockRejectedValue(new Error('could not read from remote'))
 
 		await expect(run_merge_cleanup.clean(CHILD)).resolves.toBeUndefined()
-		expect(console.error).toHaveBeenCalledExactlyOnceWith(
-			`#${CHILD}: post-merge cleanup skipped — could not read from remote`,
-		)
+		expect(console.error).toHaveBeenCalledExactlyOnceWith(`${SKIPPED} could not read from remote`)
 		expect(mocks.is_ancestor).not.toHaveBeenCalled()
 		expect(mocks.sweep_run).not.toHaveBeenCalled()
 		expect(mocks.reference_delete_at).not.toHaveBeenCalled()
