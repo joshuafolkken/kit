@@ -387,7 +387,7 @@ describe('reply_close.waiting_reason', () => {
 	it('points the pending user decisions to a table and their labels below the next-step line', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('in a table')
+		expect(reason).toContain('show them all in a table')
 		expect(reason).toContain('list their labels below `次の一手:`')
 	})
 

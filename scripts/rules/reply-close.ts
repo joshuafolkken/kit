@@ -155,8 +155,8 @@ function is_quiet_form(text: string): boolean {
 	return has_close(lines) && lines.every((line) => is_quiet_line(line))
 }
 
-// The reply a wait turn allows: the quiet form, under a table of the pending user decisions not yet
-// shown in one — a decision is always shown in a table, even a single one, on any turn.
+// The reply a wait turn allows: the quiet form, under the table of the pending user decisions — they
+// are shown in a table on every turn, even a single one.
 function is_waiting_form(message: string): boolean {
 	const lines = message.trim().split('\n')
 	const start = lines.findIndex(
@@ -223,7 +223,7 @@ function waiting_reason(
 	if (!is_waiting || !is_checked(message, prompt) || is_waiting_form(message)) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming what you wait for; with user decisions pending, put any not yet in a table in one above those lines (its label in the leftmost column) and list their labels below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming what you wait for; with user decisions pending, show them all in a table above those lines (their labels in its leftmost column) and list their labels below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {
