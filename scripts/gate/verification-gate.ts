@@ -16,6 +16,7 @@ import { gate_tree, type GateTree } from './gate-tree'
 import { project_checks } from './project-checks'
 import { project_gate_steps } from './project-gate-steps'
 import { scoped_green, type ScopedSources } from './scoped-green'
+import { shared_gate_record } from './shared-gate-record'
 import { whole_tree_reuse } from './whole-tree-reuse'
 
 // The completion gate's four checks are independent and share no mutable state, so they run
@@ -71,6 +72,11 @@ async function record_green_gate(
 		if (JSON.stringify(after) !== JSON.stringify(before)) return
 
 		review_stamps.gate_stamp.write(after, { target, base })
+
+		// A planted `target` is a suite's record; only the live one is shared (`shared-gate-record.ts`).
+		if (target === undefined) {
+			shared_gate_record.write({ files: after, base }, check_reuse.quiet_labels(results))
+		}
 	} catch {
 		/* no record is the safe answer */
 	}

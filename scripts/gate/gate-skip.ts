@@ -1,6 +1,7 @@
 import { file_map_stamp, type FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { review_brief } from '#scripts/review/review-brief'
 import { review_stamps } from '#scripts/review/review-stamps'
+import { shared_gate_record } from './shared-gate-record'
 
 // Reuse a verified answer for the same tree to avoid repeating the gate's work.
 //
@@ -100,14 +101,7 @@ function record_miss(recorded: FileMapStamp | undefined, tree: Record<string, st
 	return `${NO_MATCHING_RECORD} (${changed} changed, record covers ${covered}, ${differing} differ)`
 }
 
-function gate_reuse(
-	tree: Record<string, string>,
-	base: string | undefined,
-	source?: string,
-): GateReuse {
-	if (base === undefined) return { miss: NO_BASE }
-	if (Object.keys(tree).length === 0) return { miss: NO_CHANGE }
-
+function local_reuse(tree: Record<string, string>, base: string, source?: string): GateReuse {
 	const recorded = review_stamps.gate_stamp.read(source)
 	const stamp = review_brief.matching_stamp(recorded, tree)
 
@@ -116,6 +110,30 @@ function gate_reuse(
 	const miss = stamp_miss(stamp, base)
 
 	return miss === undefined ? { stamp } : { miss }
+}
+
+// A local miss falls back to a green gate another work tree took on the same content
+// (`shared-gate-record.ts`), adopted into this checkout's records. A planted `source` is a suite's
+// record, never the live one, so it neither reads nor writes the shared record.
+function reuse_or_shared(tree: Record<string, string>, base: string, source?: string): GateReuse {
+	const reuse = local_reuse(tree, base, source)
+
+	if (source !== undefined || 'stamp' in reuse) return reuse
+
+	const stamp = shared_gate_record.adopt({ files: tree, base })
+
+	return stamp === undefined ? reuse : { stamp }
+}
+
+function gate_reuse(
+	tree: Record<string, string>,
+	base: string | undefined,
+	source?: string,
+): GateReuse {
+	if (base === undefined) return { miss: NO_BASE }
+	if (Object.keys(tree).length === 0) return { miss: NO_CHANGE }
+
+	return reuse_or_shared(tree, base, source)
 }
 
 // joshuafolkken/kit#5234: the kind of a miss, read off the sentence `gate_reuse` wrote, so a ledger
