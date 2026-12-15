@@ -297,7 +297,7 @@ describe('a fresh producer per request', () => {
 		"You carry one request: the brief's request, or the finish",
 		'goes to a fresh producer that starts from your checkpoint (`pnpm josh git:checkpoint <name> "start"`)',
 		'The finish stays with you to its end',
-		'Only a correction to the request you are building comes to you (SendMessage)',
+		'Otherwise only a correction to the request you are building comes to you (SendMessage)',
 		'the main line runs the review and sends its findings back to you to fix',
 	])('tells the producer it carries one request: %s', (phrase) => {
 		expect(read_unwrapped(PRODUCER)).toContain(phrase)
