@@ -6,13 +6,21 @@ const BODY_TEXT = '## 期待結果\n\n- run:park は判定を書き込み前に�
 const COMMENT_ID = 'https://github.com/joshuafolkken/kit/issues/6531#issuecomment-1'
 const COMMENT_TEXT = '採用: 既存の issue_sources を再利用する。'
 const SOURCES: ReadonlyArray<IssueSource> = [
-	{ id: 'body', order: 0, author: undefined, created_at: undefined, text: BODY_TEXT },
+	{
+		id: 'body',
+		order: 0,
+		author: undefined,
+		created_at: undefined,
+		text: BODY_TEXT,
+		is_automated: false,
+	},
 	{
 		id: COMMENT_ID,
 		order: 1,
 		author: 'joshuafolkken',
 		created_at: '2026-11-06T03:34:01Z',
 		text: COMMENT_TEXT,
+		is_automated: false,
 	},
 ]
 const BODY_QUOTE = 'run:park は判定を書き込み前に実行する。'

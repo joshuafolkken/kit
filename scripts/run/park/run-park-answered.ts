@@ -1,5 +1,7 @@
 import { answer_judge } from '#scripts/agent/answer-judge'
 import type { AnswerVerdict, Evidence } from '#scripts/agent/answer-verdict'
+import { backlog_drive_after_merge } from '#scripts/backlog/backlog-drive-after-merge'
+import { backlog_triage_adopted } from '#scripts/backlog/backlog-triage-adopted'
 import { issue_sources, type SourcesRead } from '#scripts/issue/issue-sources'
 import { session_cite } from '#scripts/issue/session-cite'
 import { session_language } from '#scripts/josh/session-language'
@@ -78,14 +80,46 @@ function handoff_note(verdict: Answered): string {
 		: `The Issue already answers this question (${verdict.decision}). The pick is the parent's action, so it parked as a hand-off; check the pick follows that decision before adopting it.`
 }
 
+function automated_note(verdict: Answered): string {
+	const { lang } = session_language.resolve_session_lang()
+
+	return session_language.is_japanese(lang)
+		? `答えの根拠（${verdict.decision}）はランの書いたコメントだけで、人の決定ではないため park しました。採用前にその決定を確かめてください。`
+		: `The answer (${verdict.decision}) rests only on comments a run wrote, not on a person's decision, so it parked; confirm that decision before adopting it.`
+}
+
+// `issue-read.ts` marks a comment a run or a bot wrote; a relayed user message is not one. Two run
+// comments bind: the drive's decision comment (the drive leaves an Issue carrying it to a person) and
+// the parent's `backlog:triage --adopt` line, a decision on this park's question.
+function is_binding_run_text(text: string): boolean {
+	return (
+		text.startsWith(backlog_drive_after_merge.DECISION_HEADING) ||
+		backlog_triage_adopted.is_adopt_text(text)
+	)
+}
+
+function is_unbinding(evidence: Evidence): boolean {
+	const { source } = evidence
+
+	return source.is_automated && !is_binding_run_text(source.text)
+}
+
+function is_run_authored(verdict: Answered): boolean {
+	const { evidence } = verdict
+
+	return evidence.length > 0 && evidence.every((item) => is_unbinding(item))
+}
+
 // An answer the child cannot act on — its pick needs the parent (filing, closing, folding) — parks
 // as a hand-off carrying the Issue's decision, so the parent adopts it knowingly (joshuafolkken/kit#8726).
+// **An answer only runs wrote is no person's decision**: a child's own `Auto-decided` comment must not
+// stop the park that asks the person (joshuafolkken/kit#5085).
 // **A pick asking the parent to relaunch the lane is no hand-off once answered**: this child is that
 // relaunch, so parking again only loops the parent through the same `lane:launch` (joshuafolkken/kit#9361).
 function answered_check(issue_number: string, verdict: Answered, question: string): ParkCheck {
-	const is_handoff = run_park_body.parent_pick(question) && !run_park_body.relaunch_pick(question)
-
-	if (is_handoff) return { note: handoff_note(verdict) }
+	if (run_park_body.relaunch_pick(question)) return { exit_code: answered(issue_number, verdict) }
+	if (is_run_authored(verdict)) return { note: automated_note(verdict) }
+	if (run_park_body.parent_pick(question)) return { note: handoff_note(verdict) }
 
 	return { exit_code: answered(issue_number, verdict) }
 }

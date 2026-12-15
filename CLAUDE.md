@@ -29,7 +29,7 @@ Classify each decision point and act; stop **only** where the user's judgment is
 - **Tier B — genuine toss-up, or any non-simplest shape.** Stop, ask with candidates and trade-offs.
 - **Tier C — irreversible / shared-state / out-of-scope actions** (merge, branch delete, force push, destructive ops, repo settings, out-of-scope work, bypassing a check, `devEngines` / overrides edits): explicit user instruction only, never auto-decided. Deleting a git-tracked file is reversible, so it is not a destructive op — inspect the target first and surface any contradiction. After a dependency-update command, load the `dependency-update` skill before reporting on the pins.
 
-Log auto-decisions: an Issue comment in an Issue workflow, else (no-filing work included) a one-line "Auto-decided: `<choice>` over `<alt>` because `<reason>`" in the reply.
+Log auto-decisions: an Issue comment in Issue workflows, else a reply line "Auto-decided: `<choice>` over `<alt>` because `<reason>`" (ops: `Auto-decided（運用）:`).
 
 ## Critical Conventions (non-standard — always apply)
 

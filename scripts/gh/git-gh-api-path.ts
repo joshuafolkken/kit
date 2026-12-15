@@ -129,12 +129,24 @@ function release_by_tag_api_path(tag: string, repo?: string): string {
 	return `${repo_api_path(repo)}/releases/tags/${encodeURIComponent(tag)}`
 }
 
+// The latest published GitHub Release — not a draft nor a prerelease. REST answers 404 when there is none.
+function latest_release_api_path(repo?: string): string {
+	return `${repo_api_path(repo)}/releases/latest`
+}
+
+// How `head` relates to `base`; one commit per page, as the issue gates read only the status.
+function compare_api_path(base: string, head: string, repo?: string): string {
+	return `${repo_api_path(repo)}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}?per_page=1`
+}
+
 const git_gh_api_path = {
 	FULL_PAGE_SIZE,
 	FULL_PAGE_QUERY,
 	repo_api_path,
 	tag_ref_api_path: tag_reference_api_path,
 	release_by_tag_api_path,
+	latest_release_api_path,
+	compare_api_path,
 	issues_api_path,
 	issue_api_path,
 	issue_labels_api_path,

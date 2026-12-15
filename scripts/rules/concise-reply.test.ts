@@ -98,3 +98,11 @@ describe('concise_reply.build_reason', () => {
 		expect(reason).not.toContain(SECTION_HEADING)
 	})
 })
+
+describe('concise_reply.build_reason command placement', () => {
+	it('carries the rule that a command never sits in a table cell or a list item', () => {
+		expect(concise_reply.build_reason(OVER)).toContain(
+			'表のセル・箇条書きの項目にコマンドを埋め込まず',
+		)
+	})
+})

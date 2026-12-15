@@ -1,0 +1,10 @@
+{
+	"reason": "wip/command-block-rule import (+283 approved) plus the run:park adopt-line fix auto-decided on the Issue: the is_adopt_text predicate and is_binding_run_text helper (+8)",
+	"date": "2026-12-15",
+	"growth": {
+		"scripts.code_lines": 292,
+		"rules.lines": 8,
+		"ai_cost.on_demand_bytes": 3435,
+		"prose.long_paragraphs": 2
+	}
+}
