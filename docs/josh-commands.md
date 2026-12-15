@@ -646,11 +646,11 @@ pnpm josh adopt --dry-run   # report the steps without touching anything
 
 The consumer-side counterpart of [`josh propagate`](josh-commands-automation.md#josh-propagate).
 
-Steps: working-tree check, `pnpm add -D <toolkit>@latest` per toolkit (kit not yet acquired from npm: the registry migration, then the install, at the exact release `latest` names), `pnpm josh sync`, `pnpm install`, `pnpm josh latest`, [`josh gate`](#josh-gate), open issue, `pnpm josh git`, return to the default branch.
+Steps: working-tree check, `pnpm add -D <toolkit>@latest` per toolkit (kit not yet acquired from npm: the registry migration, then the install, at the exact release `latest` names), `pnpm josh sync`, `pnpm install`, `pnpm josh latest`, [`josh gate`](#josh-gate), open issue, `pnpm josh git` (its body carries the `## 実機証跡` of the checks that ran; the checkout stays on the pull request branch).
 
 A toolkit the repository also declares under `peerDependencies` (an add-on) installs as usual and then has its peer floor raised to the version the install left (`peer-floor-raise.ts` runs `pnpm pkg set 'peerDependencies["<toolkit>"]=>=<installed>'`), so both rise to it.
 
-**Output / exit codes:** exits `0` on a skip; a failing step exits non-zero, and one before `pnpm josh git` opens no pull request. Merging is [`josh followup`](josh-commands-automation.md#josh-followup)'s job.
+**Output / exit codes:** exits `0` on a skip; a failing step exits non-zero, and one before `pnpm josh git` opens no pull request. Merging is [`josh followup`](josh-commands-automation.md#josh-followup)'s job: run `pnpm josh followup "<title> #<N>"` next, with no branch switch or body edit.
 
 ---
 

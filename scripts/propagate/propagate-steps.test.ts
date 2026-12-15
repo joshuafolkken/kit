@@ -3,8 +3,10 @@ import { GATE_TARGETS } from '#scripts/gate/verification-gate'
 import { GH_REQUEST_TIMEOUT_MESSAGE, git_gh_exec, type GhApiRequest } from '#scripts/gh/git-gh-exec'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { OTHER_CHANGE_LABEL } from '#scripts/issue/issue-labels'
+import { reproduction_measure } from '#scripts/issue/reproduction-measure'
 import { GATE_COMMAND } from '#scripts/josh/josh-command-types'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
+import { live_evidence } from '#scripts/review/live-evidence'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { propagate_git } from './propagate-git'
 import { propagate_git_failure } from './propagate-git-failure'
@@ -504,5 +506,38 @@ describe('propagate_run.STEP_ORDER', () => {
 	// for that, and the consumer would silently stop receiving releases.
 	it('returns the consumer to its default branch last', () => {
 		expect(propagate_run.STEP_ORDER.at(-1)).toBe(propagate_run.STEP_RETURN)
+	})
+})
+
+// `josh followup` refuses a pull request that touches `package.json` without a live-evidence section,
+// so the body the pull-request step passes must carry one that its own check accepts.
+describe('propagate_steps.evidence_body', () => {
+	it('passes the live-evidence check josh followup runs', () => {
+		const body = propagate_steps.evidence_body()
+
+		expect(reproduction_measure.has_command_output(body, live_evidence.EVIDENCE_HEADING)).toBe(true)
+	})
+
+	it('names every check that ran before the pull request, the gate included', () => {
+		const body = propagate_steps.evidence_body()
+
+		expect(body).toContain('`pnpm josh lint:related`')
+		expect(body).toContain('`pnpm josh test:related`')
+		expect(body).toContain(`\`${propagate_steps.VERIFY_SCRIPT}\``)
+	})
+
+	// `josh git` writes the `closes #N` line itself; a second one in the body would repeat it.
+	it('leaves the closes line to josh git', () => {
+		expect(propagate_steps.evidence_body()).not.toContain('closes #')
+	})
+})
+
+describe('propagate_steps.pull_request_command', () => {
+	it('passes the body file to josh git ahead of the title', () => {
+		const title = 'Upgrade kit #42'
+		const body_file = '/Users/example/body.md'
+		const command = propagate_steps.pull_request_command(title, body_file)
+
+		expect(command).toEqual(['pnpm', 'josh', 'git', '-y', '--body-file', body_file, title])
 	})
 })
