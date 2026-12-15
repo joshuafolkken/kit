@@ -131,7 +131,8 @@ function done_next(mode: FinishMode, is_unconfirmed: boolean): string {
 
 	const rounds = mode.is_second_round ? SECOND_ROUND : '1'
 
-	return `run the review on that brief and \`pnpm josh review:attest\`; after a fix, checkpoint, report it and on the owner's go run \`${COMMAND} ${mode.name} ${ROUND} ${SECOND_ROUND}\`; else \`pnpm josh wip:verdict --record ${mode.name} --rounds ${rounds}\``
+	// A review fix needs no second go: round 2 runs both halves at once and the fix is reported after.
+	return `run the review on that brief and \`pnpm josh review:attest\`; after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} --no-confirm ${ROUND} ${SECOND_ROUND}\`, reporting the fix after; else \`pnpm josh wip:verdict --record ${mode.name} --rounds ${rounds}\``
 }
 
 const wip_finish_stages = { done_next, stages_of }

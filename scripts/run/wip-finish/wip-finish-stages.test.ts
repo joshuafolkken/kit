@@ -96,6 +96,13 @@ describe('wip_finish_stages — the next actions', () => {
 		expect(next).toContain('pnpm josh review:attest')
 		expect(next).toContain(`pnpm josh wip:verdict --record ${NAME} --rounds 2`)
 	})
+
+	it('sends a review fix straight into round 2 without a second go', () => {
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true }), false)
+
+		expect(next).toContain(`at once run \`${COMMAND} --no-confirm --round 2\``)
+		expect(next).not.toContain("owner's go")
+	})
 })
 
 // The totals check is `run:review`'s own judgment: a growth stops with its output and the accept step.

@@ -6,7 +6,6 @@ import type { RunNode } from './cost-run-nodes'
 import { cost_run_phase, type PhaseTotals } from './cost-run-phase'
 import { cost_run_roles, type RoleTotals, type SessionRow } from './cost-run-roles'
 import { cost_run_split, type RunSplit } from './cost-run-split'
-import { cost_run_tree } from './cost-run-tree'
 
 // The `--run` scope's report: a run tree summed by role, in dollars.
 //
@@ -16,8 +15,6 @@ import { cost_run_tree } from './cost-run-tree'
 // zero, the same rule the unattributed transcript count follows.
 
 const FAILURE_EXIT_CODE = 1
-const OK_EXIT_CODE = 0
-const JSON_INDENT = 2
 const NOT_MEASURED = 'not measured'
 const ROLE_PAD = 8
 const ISSUE_PAD = 6
@@ -45,14 +42,6 @@ interface RunCostReport {
 	// The tree split at `--split-at`, by role on each side, or `undefined` when no instant was named.
 	split: RunSplit | undefined
 }
-
-// What a caller layers over the tree report: the lines it leads with, and the instant to split it at.
-interface ReportView {
-	lead: ReadonlyArray<string>
-	split_at_ms: number | undefined
-}
-
-const DEFAULT_VIEW: ReportView = { lead: [], split_at_ms: undefined }
 
 function build(
 	run_count: number | undefined,
@@ -147,12 +136,6 @@ function format_report(report: RunCostReport, lead: ReadonlyArray<string> = []):
 	return (lead.length === 0 ? body : [...lead, '', ...body]).join('\n')
 }
 
-function print_report(report: RunCostReport, is_json: boolean, lead: ReadonlyArray<string>): void {
-	console.info(
-		is_json ? JSON.stringify(report, undefined, JSON_INDENT) : format_report(report, lead),
-	)
-}
-
 // The empty message is `cost_transcript`'s, so the `--run` scope names the same directories the
 // session and issue scopes do when nothing was found.
 function report_empty(cwd: string): number {
@@ -163,26 +146,7 @@ function report_empty(cwd: string): number {
 	return FAILURE_EXIT_CODE
 }
 
-// The `--run` scope end to end: load the tree the command ran in, roll it up by role, print it. An
-// absent transcript store is reported in words, never priced at zero.
-function run(
-	cwd: string,
-	run_id: string | undefined,
-	is_json: boolean,
-	view: ReportView = DEFAULT_VIEW,
-): number {
-	const tree = cost_run_tree.load(cwd, run_id)
+const cost_run_report = { NOT_MEASURED, build, format_report, report_empty }
 
-	if (tree === undefined) return report_empty(cwd)
-
-	const report = build(tree.run_count, tree.unattributed_count, tree.nodes, view.split_at_ms)
-
-	print_report(report, is_json, view.lead)
-
-	return OK_EXIT_CODE
-}
-
-const cost_run_report = { NOT_MEASURED, build, format_report, report_empty, run }
-
-export type { ReportView, RunCostReport }
+export type { RunCostReport }
 export { cost_run_report }
