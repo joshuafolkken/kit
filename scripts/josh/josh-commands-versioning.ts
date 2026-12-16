@@ -120,6 +120,19 @@ const VERSIONING_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	// Run by publish.yml's `pack`: `create-release` holds `contents: write`, so it runs this one-file
+	// build of `release:github` with plain node instead of installing (#9793).
+	'release:bundle': {
+		script: 'scripts/release/github-release-bundle.ts',
+		description: 'Build release:github into one file that plain node runs',
+		category: 'Versioning',
+		reference: ['<out-file>', 'automation', ['none']],
+		usage: {
+			examples: [
+				{ arguments: '"$RUNNER_TEMP/github-release.mjs"', note: 'run by publish.yml in pack' },
+			],
+		},
+	},
 	// Run by publish.yml, kit's and the one sync distributes: josh runs it through kit's own tsx, which
 	// a kit that publishes may not have as a dependency of its own (#7303).
 	'release:tag': {
