@@ -94,6 +94,35 @@ describe('theme_launch_steps.run_steps', () => {
 	})
 })
 
+describe('theme_launch_steps.run_steps — npm trust already set', () => {
+	// The registry's answer seen 2026-12-16 after the npmjs.com form had set the same publisher.
+	it('counts the 409 of a configuration already set as done and goes on to release', () => {
+		const conflict = [
+			'npm error code E409',
+			'npm error 409 Conflict - POST https://registry.npmjs.org/-/package/…/trust',
+			'- a trusted publisher configuration that a token could also match already exists',
+		].join('\n')
+
+		vi.mocked(execaSync)
+			.mockReturnValueOnce(npm_result(0))
+			.mockReturnValueOnce(npm_result(1, conflict))
+		theme_launch_steps.run_steps(['trust', 'release'], CONTEXT)
+
+		expect(vi.mocked(start_exec.run_local).mock.calls[0]?.[1]).toEqual(['josh', 'release'])
+	})
+
+	it('runs npm trust with stdin and stdout on the terminal, for its browser 2FA', () => {
+		vi.mocked(execaSync).mockReturnValue(npm_result(0))
+		theme_launch_steps.run_steps(['trust'], CONTEXT)
+
+		expect(execaSync).toHaveBeenLastCalledWith(
+			'npm',
+			expect.arrayContaining(['trust', 'github']),
+			expect.objectContaining({ stdio: ['inherit', 'inherit', ['pipe', 'inherit']] }),
+		)
+	})
+})
+
 describe('theme_launch_steps.run_steps — the kit peer floor', () => {
 	it('installs kit without --save-peer and writes an open >= peer floor', () => {
 		theme_launch_steps.run_steps(['kit_release'], CONTEXT)
@@ -133,35 +162,6 @@ describe('theme_launch_steps.run_steps — npm trust fails', () => {
 			/no GitHub repository\.url, which npm trust needs/u,
 		)
 		expect(execaSync).not.toHaveBeenCalled()
-	})
-})
-
-describe('theme_launch_steps.run_steps — npm trust already set', () => {
-	// The registry's answer seen 2026-12-16 after the npmjs.com form had set the same publisher.
-	it('counts the 409 of a configuration already set as done and goes on to release', () => {
-		const conflict = [
-			'npm error code E409',
-			'npm error 409 Conflict - POST https://registry.npmjs.org/-/package/…/trust',
-			'- a trusted publisher configuration that a token could also match already exists',
-		].join('\n')
-
-		vi.mocked(execaSync)
-			.mockReturnValueOnce(npm_result(0))
-			.mockReturnValueOnce(npm_result(1, conflict))
-		theme_launch_steps.run_steps(['trust', 'release'], CONTEXT)
-
-		expect(vi.mocked(start_exec.run_local).mock.calls[0]?.[1]).toEqual(['josh', 'release'])
-	})
-
-	it('runs npm trust with stdin and stdout on the terminal, for its browser 2FA', () => {
-		vi.mocked(execaSync).mockReturnValue(npm_result(0))
-		theme_launch_steps.run_steps(['trust'], CONTEXT)
-
-		expect(execaSync).toHaveBeenLastCalledWith(
-			'npm',
-			expect.arrayContaining(['trust', 'github']),
-			expect.objectContaining({ stdio: ['inherit', 'inherit', ['pipe', 'inherit']] }),
-		)
 	})
 })
 
