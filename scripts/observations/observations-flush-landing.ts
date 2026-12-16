@@ -81,6 +81,17 @@ async function is_landing(pull: OpenPull): Promise<boolean> {
 	return (await git_pr_checks.read_merge_progress(pull.head_ref)) !== 'failed'
 }
 
+// **A resumed flush is recut unless its pull request merged or may still land** (joshuafolkken/kit#9821):
+// a failed merge gate, or no open pull request at all, leaves a commit cut from a stale base that
+// would only be republished to conflict again.
+async function needs_recut(branch_name: string): Promise<boolean> {
+	const progress = await git_pr_checks.read_merge_progress(branch_name)
+	if (progress !== 'waiting') return progress === 'failed'
+	const pulls = await git_gh_command.pr_list_open_with_head_prefix(branch_name)
+
+	return pulls.every((pull) => pull.head_ref !== branch_name)
+}
+
 function landing_flush_message(pulls: ReadonlyArray<OpenPull>): string {
 	return `deferred — an earlier flush pull request is still landing with auto-merge on: ${pulls.map((pull) => describe_pull(pull)).join(', ')}. A new flush branch would conflict with it at the ledger's tail, so the appended observations stay in this working tree for the next flush.`
 }
@@ -109,6 +120,7 @@ const observations_flush_landing = {
 	landing_flush_message,
 	MERGE_FAILED_REASON,
 	MERGE_TIMEOUT_REASON,
+	needs_recut,
 	refuse_open_flush,
 	request_auto_merge,
 	stuck_flush_message,

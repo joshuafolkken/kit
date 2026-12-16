@@ -1,0 +1,7 @@
+{
+	"reason": "Recut of a resumed observation flush: needs_recut, refresh step, recut snapshot, append-only apply and force-with-lease push mode (#9821)",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 55
+	}
+}
