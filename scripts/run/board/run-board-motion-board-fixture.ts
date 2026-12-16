@@ -10,8 +10,11 @@ import {
 
 // joshuafolkken/kit#8936: every theme and no theme, on one stress board, in every scene, replayed
 // through the real frame loop on a terminal that takes just under one refresh a write; every frame keeps
-// the motion check's rules. Each board of `MATRIX` has its own `run-board-motion-<columns>x<rows>.test.ts`
-// so the shards and workers run the boards side by side; a theme added to `THEMES` joins every board.
+// the motion check's rules. Five boards of `MATRIX` each have their own
+// `run-board-motion-<columns>x<rows>.test.ts`, so the shards and workers run them side by side: 80x24 (no
+// lane, narrow panel), 199x60 (the demo's board), 240x40 (the one wide panel), 130x24 (the one nine-row
+// panel) and 115x60 (one lane, tall). 108x30 and 200x50 add no layout trait of their own to the motion
+// rules; the stress test still lays out every `MATRIX` board. A theme added to `THEMES` joins every board.
 
 const { MATRIX, THEMES } = run_board_theme_stress_fixture
 const { SCENES, motion_run } = run_board_motion_fixture
