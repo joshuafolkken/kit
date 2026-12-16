@@ -72,6 +72,8 @@ describe('metrics_totals.totals_refusal', () => {
 
 // joshuafolkken/kit#7599: `--accept-metrics "<why>"` records a growth at run:review's open.
 const REASON = 'a new command'
+const REVIEW = 'run:review'
+const RECORD_FAILED = 'no issue to record under'
 
 function spy_info(): ReturnType<typeof vi.spyOn> {
 	return vi.spyOn(console, 'info').mockImplementation(() => undefined)
@@ -97,10 +99,41 @@ describe('metrics_totals.totals_refusal with an accept reason — a grown total'
 	it('refuses with the accept output when the record fails', async () => {
 		run_mock
 			.mockResolvedValueOnce({ exit_code: 1, output: GROWN })
-			.mockResolvedValueOnce({ exit_code: 1, output: 'no issue to record under\n' })
+			.mockResolvedValueOnce({ exit_code: 1, output: `${RECORD_FAILED}\n` })
 
 		await expect(metrics_totals.totals_refusal(DIRECTORY, REASON)).resolves.toBe(
-			`${metrics_totals.ACCEPT_REFUSAL_HEADING}\nno issue to record under`,
+			`${metrics_totals.accept_refusal_heading(REVIEW)}\n${RECORD_FAILED}`,
+		)
+	})
+})
+
+// joshuafolkken/kit#9796: wip:finish reuses the recording and names itself, not run:review.
+const WIP_FINISH = 'wip:finish'
+
+describe('metrics_totals.totals_refusal — the calling command', () => {
+	it('names the calling command in the failed-record heading', async () => {
+		run_mock
+			.mockResolvedValueOnce({ exit_code: 1, output: GROWN })
+			.mockResolvedValueOnce({ exit_code: 1, output: `${RECORD_FAILED}\n` })
+
+		await expect(metrics_totals.totals_refusal(DIRECTORY, REASON, WIP_FINISH)).resolves.toBe(
+			`wip:finish refused: --accept-metrics could not record the growth — \`josh metrics --accept\` answered:\n${RECORD_FAILED}`,
+		)
+	})
+
+	it('keeps the run:review heading', () => {
+		expect(metrics_totals.accept_refusal_heading(REVIEW)).toBe(
+			'run:review refused: --accept-metrics could not record the growth — `josh metrics --accept` answered:',
+		)
+	})
+
+	it('names the calling command in the unused note', async () => {
+		const info = spy_info()
+
+		await metrics_totals.totals_refusal(DIRECTORY, REASON, WIP_FINISH)
+
+		expect(info).toHaveBeenCalledWith(
+			'wip:finish: --accept-metrics unused — no metrics total grew, so nothing was recorded',
 		)
 	})
 })
@@ -114,7 +147,8 @@ describe('metrics_totals.totals_refusal with an accept reason — no growth', ()
 		expect(run_mock).toHaveBeenCalledWith(metrics_totals.METRICS_RERECORD_COMMAND, {
 			cwd: DIRECTORY,
 		})
-		expect(info).toHaveBeenCalledWith(metrics_totals.ACCEPT_UNUSED_NOTE)
+		expect(info).toHaveBeenCalledWith(metrics_totals.accept_unused_note(REVIEW))
+		expect(metrics_totals.accept_unused_note(REVIEW)).toMatch(/^run:review: /u)
 	})
 
 	it('says nothing outside kit, where no metrics ran', async () => {

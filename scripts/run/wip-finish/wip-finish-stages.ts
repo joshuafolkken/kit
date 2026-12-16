@@ -78,7 +78,7 @@ async function has_grown(print: Print): Promise<boolean> {
 // `--accept-metrics`: `run:chain`'s own recording (`metrics_totals.totals_refusal`); the checkpoint
 // stage after it commits the record. Only a failed record stops.
 async function is_accept_refused(reason: string, print: Print): Promise<boolean> {
-	const refusal = await metrics_totals.totals_refusal(PROJECT_ROOT, reason)
+	const refusal = await metrics_totals.totals_refusal(PROJECT_ROOT, reason, 'wip:finish')
 
 	if (refusal === undefined) return false
 	print(refusal)

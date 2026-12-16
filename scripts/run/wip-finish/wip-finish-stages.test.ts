@@ -168,12 +168,12 @@ describe('wip_finish_stages — the metrics stage', () => {
 describe('wip_finish_stages — the metrics stage with --accept-metrics', () => {
 	const REASON = 'the approved rule text'
 
-	it('records the growth under the reason and goes on', async () => {
+	it('records the growth under the reason, naming wip:finish, and goes on', async () => {
 		const refusal = vi.spyOn(metrics_totals, 'totals_refusal').mockResolvedValue(undefined)
 		const [stage] = wip_finish_stages.stages_of(mode_of({ accept_reason: REASON }), vi.fn())
 
 		await expect(stage?.hold?.(NAME)).resolves.toBeUndefined()
-		expect(refusal).toHaveBeenCalledWith(expect.any(String), REASON)
+		expect(refusal).toHaveBeenCalledWith(expect.any(String), REASON, 'wip:finish')
 	})
 
 	it('stops with the output of a record that failed', async () => {
