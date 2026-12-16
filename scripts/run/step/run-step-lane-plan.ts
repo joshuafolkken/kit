@@ -29,13 +29,23 @@ async function command_for(issue_number: string, issue: number): Promise<string>
 const EXPECT_HINT =
 	'Before the first gate, declare each total this Issue grows (`scripts.code_lines`, `ai_cost.on_demand_bytes`, …) so `metrics-totals` does not stop on it: pnpm josh metrics --expect <total>=<growth> --reason "<why>"'
 
+// Of 42 preflight stops in 7 days, 23 were `acceptance-map` and 8 `unpinned:no-reason`: both were
+// known only from the chain rules or from the stop itself (joshuafolkken/kit#9830).
+const ACCEPTANCE_HINT =
+	'Before the first run:chain, fill the ship body draft’s `## 受け入れ条件の対応` with one row per acceptance criterion, or `ship` stops on `acceptance-map`'
+const UNPINNED_HINT =
+	'If a changed place stays unpinned by a test, have its reason ready for the first run: pnpm josh run:chain <N> --unpinned-ok "<reason>"'
+
 // `josh metrics` is kit-only, so a consumer's lane is never told to run it.
 function expect_lines(): ReadonlyArray<string> {
-	return project_checks.is_kit_repository(process.cwd()) ? [EXPECT_HINT] : []
+	const common = [ACCEPTANCE_HINT, UNPINNED_HINT]
+
+	return project_checks.is_kit_repository(process.cwd()) ? [...common, EXPECT_HINT] : common
 }
 
 // The lines to print under `implement` — the command and `lane_plan_auto`'s `--imports` hint while the
-// plan is not cleared, then (kit only) the metrics declaration hint — or none when not a lane child.
+// plan is not cleared, then the two preflight hints and (kit only) the metrics declaration hint — or
+// none when not a lane child.
 async function lines_for(
 	issue_number: string,
 	is_lane_child: boolean,
@@ -49,6 +59,6 @@ async function lines_for(
 	return [await command_for(issue_number, issue), lane_plan_auto.IMPORTS_HINT, ...expect_lines()]
 }
 
-const run_step_lane_plan = { EXPECT_HINT, lines_for }
+const run_step_lane_plan = { ACCEPTANCE_HINT, EXPECT_HINT, UNPINNED_HINT, lines_for }
 
 export { run_step_lane_plan }
