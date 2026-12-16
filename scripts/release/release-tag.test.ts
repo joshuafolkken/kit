@@ -6,6 +6,9 @@ import { release_tag } from './release-tag'
 const VERSION = '1.342.0'
 const HTTP_OK = 200
 const ONE_MINUTE_SECONDS = 60
+const TAGGED_LINE = '🏷 Tag v1.342.0 created'
+const NEVER_APPEARED = 'never appeared'
+const CANCEL_ISSUE = '#1481'
 
 describe('release_tag.tag_name', () => {
 	it('matches the tag auto-tag.yml creates', () => {
@@ -55,7 +58,7 @@ describe('release_tag.format_result', () => {
 	it('names the tag as created without calling the release published', () => {
 		const text = release_tag.format_result(VERSION, true)
 
-		expect(text).toBe('🏷 Tag v1.342.0 created')
+		expect(text).toBe(TAGGED_LINE)
 		expect(text).not.toContain('published')
 	})
 
@@ -64,8 +67,79 @@ describe('release_tag.format_result', () => {
 	it('reports a missing tag as a failure, not as a slow success', () => {
 		const text = release_tag.format_result(VERSION, false)
 
-		expect(text).toContain('never appeared')
+		expect(text).toContain(NEVER_APPEARED)
 		expect(text).toContain('nothing was published')
+	})
+})
+
+const RUN_URL = 'https://github.com/joshuafolkken/kit/actions/runs/1'
+const ENDED_IN_FAILURE = 'ended in failure'
+
+function text_for(conclusion: string, failed_jobs: Array<string>): string {
+	return release_tag.format_result(VERSION, false, { conclusion, url: RUN_URL, failed_jobs })
+}
+
+describe('release_tag.format_result by CI conclusion', () => {
+	it('keeps the #1481 guidance for a cancelled run', () => {
+		expect(text_for('cancelled', [])).toContain(CANCEL_ISSUE)
+	})
+
+	it('names the red CI, failed jobs, run URL and the rerun for a failed run', () => {
+		const text = text_for('failure', ['Checks', 'Unit Tests (1/6)'])
+
+		expect(text).toContain(ENDED_IN_FAILURE)
+		expect(text).toContain('Checks, Unit Tests (1/6)')
+		expect(text).toContain(RUN_URL)
+		expect(text).toContain('pnpm josh release')
+		expect(text).not.toContain(CANCEL_ISSUE)
+	})
+
+	it('omits the failed-jobs line when no job name could be read', () => {
+		const text = text_for('failure', [])
+
+		expect(text).toContain(ENDED_IN_FAILURE)
+		expect(text).not.toContain('Failed jobs')
+	})
+
+	it('says only that the tag is missing when no run was found', () => {
+		const text = release_tag.format_result(VERSION, false)
+
+		expect(text).toContain(NEVER_APPEARED)
+		expect(text).not.toContain(CANCEL_ISSUE)
+		expect(text).not.toContain('failure')
+	})
+})
+
+describe('release_tag.report', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('reads no CI run when the tag exists', async () => {
+		const read = vi.spyOn(git_gh_exec, 'exec_gh_api')
+
+		expect(await release_tag.report(VERSION, true)).toBe(TAGGED_LINE)
+		expect(read).not.toHaveBeenCalled()
+	})
+
+	it('reports the failed run and its failed jobs', async () => {
+		vi.spyOn(git_gh_exec, 'exec_gh_api')
+			.mockResolvedValueOnce('{"id":7,"conclusion":"failure","url":"https://example.test/run/7"}')
+			.mockResolvedValueOnce('["Checks"]')
+
+		const text = await release_tag.report(VERSION, false)
+
+		expect(text).toContain('Failed jobs: Checks.')
+		expect(text).toContain('https://example.test/run/7')
+	})
+
+	it('falls back to the neutral text when the read fails', async () => {
+		vi.spyOn(git_gh_exec, 'exec_gh_api').mockRejectedValue(new Error('gh down'))
+
+		const text = await release_tag.report(VERSION, false)
+
+		expect(text).toContain(NEVER_APPEARED)
+		expect(text).not.toContain('#1481')
 	})
 })
 
