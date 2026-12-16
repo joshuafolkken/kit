@@ -73,6 +73,9 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   stash -u && pnpm josh adopt` (the new kit migrates at the exact version if needed, installs,
   raises the peer floor, syncs, gates, opens the PR), then `pnpm josh followup "<title> #<N>"`,
   `git stash drop`, `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)).
+  Never chain `release` after `followup` with `&&`: followup's "Human merge required" exits 0 →
+  expect it (the sync almost always changes `.github/`), merge the PR on GitHub, re-run the
+  followup, then `release` ([sync](../../../docs/sync.md); magi PR #3 released nothing).
   `pnpm josh version --upgrade` fails at the same tsx step and upgrades the global kit too.
   Prevented by: `scripts/version/upgrade-shell-command.ts` → `needs_migration` skips a kit from npm
   (`scripts/registry-migration/npm-acquisition.ts` → `is_installed_from_npm`); the steps after the

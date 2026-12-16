@@ -83,7 +83,9 @@ Pitfalls: [kit session](theme-export-pitfalls.md).
   every fix that entry names, else it updates kit first.
 - After that release → in the add-on, `pnpm josh main:sync` (adopt refuses a dirty tree, another
   branch or a behind `main`), `pnpm josh adopt`, `pnpm josh followup "<title> #<N>"` with the title
-  it prints, then `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt));
+  it prints, then `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)),
+  never chained with `&&`: followup's "Human merge required" exits 0 → merge the PR on GitHub,
+  re-run followup, then `release` ([upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md));
   an add-on on an older kit bootstraps first ([upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md)).
   Never `josh latest` + `josh release` by hand: that skips sync, gate, PR and merge, and `release`
   reads only `origin/<default>`. Every add-on at once: from kit, `pnpm josh propagate --dry-run`, then
