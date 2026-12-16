@@ -1,3 +1,4 @@
+import { git_ancestor } from '#scripts/git/git-ancestor'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { measure_declaration, type MeasureDeclaration } from '#scripts/issue/measure-declaration'
 import { premise_judge, type PremiseRun } from '#scripts/issue/premise-judge'
@@ -10,6 +11,9 @@ import { lane_registry } from './lane-registry'
 // line (`measure-declaration.ts` → `premise_prefix`) through the trusted-measure boundary `backlog:drive` uses, prints each
 // value, and stops the lane before the first edit when one does not hold. An issue with no premise line
 // runs nothing, so its answer is unchanged.
+
+// The main worktree's HEAD, resolved from any linked worktree (git's `main-worktree/` ref prefix).
+const MAIN_WORKTREE_HEAD = 'main-worktree/HEAD'
 
 interface Measured {
 	unmet: boolean
@@ -43,23 +47,34 @@ function measured(premise: PremiseRun): Measured {
 }
 
 // joshuafolkken/kit#9846: filing measures in the main checkout, so a premise reading a file only it has
-// (an untracked record) fails in the lane worktree. The lane, cut from `origin/main`, measures first — the
-// main checkout may lag it — and only a command that failed there is re-run in the main checkout. A value
-// out of the bound is kept: a lagging main checkout could pass a premise that no longer holds (#7022). A
-// timeout is not re-run.
-function measured_in(declaration: MeasureDeclaration, source: TrustedBody, root: string): Measured {
+// (an untracked record) fails in the lane worktree. The lane, cut from `origin/main`, measures first, and
+// only a command that failed there is re-run in the main checkout, and only when that checkout's HEAD
+// contains the lane's: a lagging one could pass a premise that no longer holds (#7022), so a value out of
+// the bound is kept as well. A timeout is not re-run.
+function measured_in(
+	declaration: MeasureDeclaration,
+	source: TrustedBody,
+	root: string | undefined,
+): Measured {
 	const lane = premise_judge.run_of(declaration, source)
 
-	if (lane.kind !== 'failed' || lane.timed_out) return measured(lane)
+	if (root === undefined || lane.kind !== 'failed' || lane.timed_out) return measured(lane)
 
 	return measured(premise_judge.run_of(declaration, source, root))
+}
+
+// The main checkout a failed premise is re-run in, or `undefined` when its HEAD lacks the lane's.
+async function fallback_root(): Promise<string | undefined> {
+	const is_current = await git_ancestor.is_ancestor('HEAD', MAIN_WORKTREE_HEAD)
+
+	return is_current ? await lane_registry.main_repository_root() : undefined
 }
 
 // The premise's value goes on stderr; one that does not hold is returned for the stop.
 function checked(
 	declaration: MeasureDeclaration,
 	source: TrustedBody,
-	root: string,
+	root: string | undefined,
 ): string | undefined {
 	const result = measured_in(declaration, source, root)
 	const line = `${measure_declaration.format(declaration)} measured ${result.value}`
@@ -81,7 +96,7 @@ async function failed_premises(
 	const read = await trusted_measure.read_trusted_body(String(issue))
 
 	if (read.kind === 'refused') return listed === undefined ? [] : [`not re-run: ${read.reason}`]
-	const root = await lane_registry.main_repository_root()
+	const root = await fallback_root()
 
 	return measure_declaration
 		.premises(read.body)

@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { auto_ok_cli } from '#scripts/auto-ok/auto-ok-cli'
+import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_common_directory } from '#scripts/git/git-common-directory'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { cutoff_of } from '#scripts/git/listing-cutoff'
@@ -32,10 +33,12 @@ const MAIN_ROOT = make_directory(path.join(ROOT, 'main-'))
 const MAIN_ONLY_COMMAND = 'cat main-only-record.txt'
 const MAIN_ONLY = `## 背景\n\n- 前提: \`${MAIN_ONLY_COMMAND}\` <= 5\n`
 const real_run_command = trusted_measure.run_command
+const LANE_FAILED = { kind: 'failed', message: 'no such file' } as const
 
 const fetch_opted_in = vi.spyOn(auto_ok_cli, 'fetch_opted_in')
 const read_trusted_body = vi.spyOn(trusted_measure, 'read_trusted_body')
 const run_command = vi.spyOn(trusted_measure, 'run_command')
+const is_ancestor = vi.spyOn(git_ancestor, 'is_ancestor')
 const error = vi.spyOn(console, 'error')
 const info = vi.spyOn(console, 'info')
 
@@ -74,6 +77,7 @@ beforeEach(() => {
 		make_directory(path.join(ROOT, 'repository-')),
 	)
 	vi.spyOn(lane_registry, 'main_repository_root').mockResolvedValue(MAIN_ROOT)
+	is_ancestor.mockResolvedValue(true)
 	error.mockImplementation(vi.fn())
 	info.mockImplementation(vi.fn())
 	run_command.mockReturnValue({ kind: 'ok', output: '3' })
@@ -87,28 +91,6 @@ describe('lane:plan premise directory', () => {
 
 		expect(run_command).toHaveBeenCalledOnce()
 		expect(run_command).toHaveBeenCalledWith(COMMAND, expect.anything(), undefined)
-	})
-
-	it('re-runs a premise that failed in the lane in the main checkout', async () => {
-		run_command
-			.mockReturnValueOnce({ kind: 'failed', message: 'no such file' })
-			.mockReturnValueOnce({ kind: 'ok', output: '3' })
-
-		const code = await plan_with(HOLDS)
-
-		expect(code).toBe(0)
-		expect(run_command).toHaveBeenLastCalledWith(COMMAND, expect.anything(), MAIN_ROOT)
-	})
-
-	it('stops on a value out of the bound in the lane, never re-measured in the main checkout', async () => {
-		run_command
-			.mockReturnValueOnce({ kind: 'ok', output: '9' })
-			.mockReturnValueOnce({ kind: 'ok', output: '3' })
-
-		const code = await plan_with(HOLDS)
-
-		expect(code).toBe(lane_plan_check.PREMISE_EXIT_CODE)
-		expect(run_command).toHaveBeenCalledOnce()
 	})
 
 	it('never re-runs a premise that timed out in the lane', async () => {
@@ -127,6 +109,39 @@ describe('lane:plan premise directory', () => {
 
 		expect(code).toBe(0)
 		expect(printed()).toContain(`premise: \`${MAIN_ONLY_COMMAND}\` <= 5 measured 3`)
+	})
+})
+
+// A main checkout that lags `origin/main` could pass a premise that no longer holds (#7022), so it
+// re-measures only a lane failure, and only when its HEAD contains the lane's.
+describe('lane:plan premise re-measure in the main checkout', () => {
+	it('re-runs a premise that failed in the lane in the main checkout', async () => {
+		run_command.mockReturnValueOnce(LANE_FAILED).mockReturnValueOnce({ kind: 'ok', output: '3' })
+
+		const code = await plan_with(HOLDS)
+
+		expect(code).toBe(0)
+		expect(run_command).toHaveBeenLastCalledWith(COMMAND, expect.anything(), MAIN_ROOT)
+	})
+
+	it('stops on a value out of the bound in the lane, never re-measured in the main checkout', async () => {
+		run_command.mockReturnValueOnce({ kind: 'ok', output: '9' })
+
+		const code = await plan_with(HOLDS)
+
+		expect(code).toBe(lane_plan_check.PREMISE_EXIT_CODE)
+		expect(run_command).toHaveBeenCalledOnce()
+	})
+
+	it('keeps a lane failure when the main checkout lags the lane', async () => {
+		is_ancestor.mockResolvedValue(false)
+		run_command.mockReturnValueOnce(LANE_FAILED)
+
+		const code = await plan_with(HOLDS)
+
+		expect(code).toBe(lane_plan_check.PREMISE_EXIT_CODE)
+		expect(run_command).toHaveBeenCalledOnce()
+		expect(is_ancestor).toHaveBeenCalledWith('HEAD', 'main-worktree/HEAD')
 	})
 })
 
