@@ -1,8 +1,8 @@
 {
-	"reason": "Telegram notice prose follows JOSH_SESSION_LANG (a Japanese word table beside the English one for idle, shortfall, park-requeue, stranded, person-stop headings and dated wait) and every notice links #N via text_link entities; the rule line in overview.md states it",
+	"reason": "Telegram notice prose follows JOSH_SESSION_LANG (a Japanese word table beside the English one) and every notice links #N via text_link entities; round-1 review fix carries the owner/repo slug (repo_slug) to send so josh notify and josh followup notices link too",
 	"date": "2026-12-16",
 	"growth": {
-		"scripts.code_lines": 210,
+		"scripts.code_lines": 217,
 		"ai_cost.on_demand_bytes": 169
 	}
 }
