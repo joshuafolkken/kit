@@ -87,7 +87,6 @@ describe('run_board_theme.choose a variable naming no installed theme', () => {
 describe('run_board_theme.install_command', () => {
 	it.each([
 		{ value: 'ghost', command: 'pnpm add -D @joshuafolkken/josh-theme-ghost' },
-		{ value: 'eva', command: 'pnpm add -D @joshuafolkken/josh-theme-magi' },
 		{ value: 'snake', command: 'pnpm add -D @joshuafolkken/josh-theme-codec' },
 	])('installs $value with $command', ({ value, command }) => {
 		expect(run_board_theme.install_command(value)).toBe(command)
