@@ -121,7 +121,7 @@ const WEIGHTED_COMMANDS: ReadonlyArray<string> = [
 function declared_weight(command: string): number | undefined {
 	const weight = COMMAND_MAP[command]?.core_weight
 
-	return typeof weight === 'function' ? weight() : weight
+	return typeof weight === 'function' ? weight([]) : weight
 }
 
 describe('josh_logic.run_command — the core budget a command reserves', () => {

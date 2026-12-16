@@ -8,10 +8,10 @@ import {
 	LINT_RULE_DIRECTORY,
 	LINT_RULE_PATHS_CACHE_FILE,
 	LINT_RULE_PATHS_CACHE_FLAGS,
-	LINT_RULE_WORKERS,
 } from '#scripts/josh/josh-command-types'
 import { FAIL_EXIT_CODE, type BufferedProcessResult } from '#scripts/lib/buffered-process'
 import { lint_parallel } from './lint-parallel'
+import { lint_rule_arguments, type LintRuleOptions } from './lint-rule-arguments'
 
 // `josh lint:rule` — one eslint rule, or a temporary config, over the whole repository in one run
 // whose violations stay in a file. Checking a new rule against existing code was a hand-typed serial
@@ -29,26 +29,8 @@ import { lint_parallel } from './lint-parallel'
 const ARGV_START = 2
 // eslint's exit for a configuration or internal error; 1 only means problems were found.
 const ESLINT_FATAL_EXIT_CODE = 2
-const PATHS_FLAG = '--paths'
 const USAGE =
 	'lint:rule: usage: lint:rule <rule> [--config <path>] [--output <path>] [--paths <path>...]'
-
-type OptionKey = 'config' | 'output'
-
-const OPTION_KEYS: Readonly<Partial<Record<string, OptionKey>>> = {
-	'--config': 'config',
-	'--output': 'output',
-}
-
-interface ParsedOptions {
-	config?: string | undefined
-	output?: string | undefined
-	paths?: ReadonlyArray<string> | undefined
-}
-
-interface LintRuleOptions extends ParsedOptions {
-	rule: string
-}
 
 interface LintScope {
 	targets: ReadonlyArray<string>
@@ -75,57 +57,6 @@ interface RuleMessage {
 	line: number
 	column: number
 	message: string
-}
-
-// Each flag with the values that follow it, so `--paths` takes every path a shell glob expands to.
-function option_groups(rest: ReadonlyArray<string>): ReadonlyArray<ReadonlyArray<string>> {
-	const groups: Array<Array<string>> = []
-
-	for (const token of rest) {
-		const current = groups.at(-1)
-		if (current === undefined || token.startsWith('-')) groups.push([token])
-		else current.push(token)
-	}
-
-	return groups
-}
-
-function add_paths(options: ParsedOptions, values: ReadonlyArray<string>): boolean {
-	if (values.length === 0) return false
-	options.paths = [...(options.paths ?? []), ...values]
-
-	return true
-}
-
-// `--config` and `--output` take exactly one value.
-function set_option(options: ParsedOptions, flag: string, values: ReadonlyArray<string>): boolean {
-	const key = OPTION_KEYS[flag]
-	const [value, ...extra] = values
-	if (key === undefined || value === undefined || extra.length > 0) return false
-	options[key] = value
-
-	return true
-}
-
-function apply_group(options: ParsedOptions, group: ReadonlyArray<string>): boolean {
-	const [flag = '', ...values] = group
-
-	return flag === PATHS_FLAG ? add_paths(options, values) : set_option(options, flag, values)
-}
-
-function parse_options(rest: ReadonlyArray<string>): ParsedOptions | undefined {
-	const options: ParsedOptions = {}
-	const is_applied = option_groups(rest).every((group) => apply_group(options, group))
-
-	return is_applied ? options : undefined
-}
-
-function parse_arguments(command_arguments: ReadonlyArray<string>): LintRuleOptions | undefined {
-	const [rule, ...rest] = command_arguments
-	if (rule === undefined || rule.startsWith('-')) return undefined
-	const options = parse_options(rest)
-
-	return options === undefined ? undefined : { rule, ...options }
 }
 
 function lint_scope(options: LintRuleOptions): LintScope {
@@ -163,7 +94,7 @@ function eslint_arguments(options: LintRuleOptions, json_file: string): Readonly
 		'eslint',
 		...targets,
 		'--concurrency',
-		String(LINT_RULE_WORKERS),
+		String(lint_rule_arguments.workers(options)),
 		'--rule',
 		JSON.stringify({ [options.rule]: 'error' }),
 		'--format',
@@ -276,7 +207,7 @@ async function run_lint_rule(
 	command_arguments: ReadonlyArray<string>,
 	root: string = process.cwd(),
 ): Promise<number> {
-	const options = parse_arguments(command_arguments)
+	const options = lint_rule_arguments.parse_arguments(command_arguments)
 	if (options !== undefined) return await run_parsed(options, root)
 
 	process.stderr.write(`${USAGE}\n`)
@@ -288,6 +219,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	process.exitCode = await run_lint_rule(process.argv.slice(ARGV_START))
 }
 
-const lint_rule = { eslint_arguments, parse_arguments, run_lint_rule }
+const lint_rule = {
+	eslint_arguments,
+	parse_arguments: lint_rule_arguments.parse_arguments,
+	run_lint_rule,
+}
 
 export { lint_rule }

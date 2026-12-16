@@ -238,8 +238,11 @@ async function run_entry(
 	return await run_script_entry(entry, entry.script ?? '', subcommand_arguments)
 }
 
-function declared(value: number | (() => number) | undefined): number | undefined {
-	return typeof value === 'function' ? value() : value
+function declared(
+	value: number | ((command_arguments: ReadonlyArray<string>) => number) | undefined,
+	command_arguments: ReadonlyArray<string>,
+): number | undefined {
+	return typeof value === 'function' ? value(command_arguments) : value
 }
 
 // Every command passes here, so reserving declared weight covers direct calls as well as gates.
@@ -250,7 +253,7 @@ async function dispatch_entry(
 	entry: CommandEntry,
 	subcommand_arguments: Array<string>,
 ): Promise<number> {
-	const weight = declared(entry.core_weight)
+	const weight = declared(entry.core_weight, subcommand_arguments)
 
 	if (weight === undefined) return await run_entry(entry, subcommand_arguments)
 	const asked = performance.now()
@@ -262,7 +265,11 @@ async function dispatch_entry(
 
 			return await run_entry(entry, subcommand_arguments)
 		},
-		{ memory_mb: declared(entry.memory_mb), command, is_unit: entry.is_unit_claim },
+		{
+			memory_mb: declared(entry.memory_mb, subcommand_arguments),
+			command,
+			is_unit: entry.is_unit_claim,
+		},
 	)
 }
 

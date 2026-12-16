@@ -1,3 +1,4 @@
+import type { CommandEntry } from '#scripts/josh/josh-command-types'
 import { unit_worker_share } from '#scripts/test/unit-worker-share'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gate_plan } from './gate-plan'
@@ -56,5 +57,22 @@ describe('gate_plan unit weights — the live lanes read by default', () => {
 		expect(gate_plan.scoped_unit_weight(SUITE_FILES, MEASURED_CORES, 0)).toBe(
 			gate_plan.scoped_unit_weight(SUITE_FILES, MEASURED_CORES, 0, LANES),
 		)
+	})
+})
+
+// joshuafolkken/kit#9854: dispatch hands a declared load the command's arguments, which must not land
+// in `direct_unit_weight`'s machine parameters.
+describe('gate_plan.DIRECT_UNIT_CLAIM — the weight read with the command arguments', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('claims the direct unit weight whatever arguments the command was given', () => {
+		vi.spyOn(unit_worker_share, 'live_run_count').mockReturnValue(0)
+		vi.spyOn(unit_worker_share, 'live_lane_count').mockReturnValue(1)
+		const entry: Pick<CommandEntry, 'core_weight'> = gate_plan.DIRECT_UNIT_CLAIM
+		const weight = typeof entry.core_weight === 'function' ? entry.core_weight(['--shard=1/3']) : 0
+
+		expect(weight).toBe(gate_plan.direct_unit_weight())
 	})
 })
