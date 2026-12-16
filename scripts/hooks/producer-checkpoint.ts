@@ -8,7 +8,7 @@ import { implementation_shell } from './implementation-shell'
 // replaced when its context runs long or an edit is refused, and an uncommitted worktree cannot be
 // handed to the next one. So inside its own worktree it may run `josh git:checkpoint` (stage, commit
 // a `WIP checkpoint:` subject with lefthook skipped, point `wip/<name>` at it; `git-checkpoint.ts`)
-// and merge the work branch or main in. Nothing leaves the tree: push, `gh`, a global option that
+// and merge the work branch in; main comes in through `josh wip:finish`. Nothing leaves the tree: push, `gh`, a global option that
 // moves git elsewhere, or any other write keeps the refusal (`implementation-shell.ts`), and the ship
 // refuses a checkpoint tip (`git-checkpoint-tip.ts`). It deletes a file with `josh git:remove`, which
 // checks its one target itself (`git-remove.ts`); `rm` and `git rm` keep the refusal (joshuafolkken/kit#9219).
