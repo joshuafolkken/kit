@@ -520,7 +520,7 @@ The bounds, per lane:
 - implement — that marker to the first `run:chain`'s start;
 - local checks — every `run:chain` stage but the review stages and `ship`, summed;
 - review — the review stages summed, plus the first review round's wait: the last pre-review `run:chain`'s end to the first `--join` run's start;
-- push → merge — the first `ship` chain stage's start to the last merge, and apart under it the `ci-wait` stages inside that span.
+- push → merge — the first `ship` chain stage's start to the last merge, split under it without overlap: the `ci-wait` stages, then `followup` beyond them (unlike `lane:breakdown`'s followup, its CI wait left out), then the other `josh ship` steps beyond both, and the rest no row covers as `unmeasured` — the parts and `unmeasured` sum to the span.
 
 A period is read with the ledger's window read (`lane_ledger_tail.read_since`), so the ledger older than `--since` is never held in memory; named Issues read the ledger and its archive.
 

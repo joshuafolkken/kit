@@ -1,8 +1,0 @@
-{
-	"reason": "Surfacing a failed drain flush adds the PR lookup and the warning (+20 code lines); listing backlog:offer among .env loaders lengthens the existing Workflow bullet",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 20,
-		"prose.long_paragraphs": 1
-	}
-}

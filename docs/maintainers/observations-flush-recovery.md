@@ -24,9 +24,13 @@ The source ledger remains untouched until landing is confirmed. After landing, o
 portion returns to its base contents; later appends and new files remain. An independent edit
 stops recovery. Reconciliation is saved before source cleanup so an interruption can be retried.
 
-Completed snapshots remain at `state.json.completed-<branch suffix>`.
-If the subsequent `main:sync` conflicts with a new append, compare the published PR and completed
-snapshot before resolving it. Do not reset away the writer's additions.
+Once the flush lands, its `state.json`, the `attempt-*` directories and its local flush branch are
+removed. The same cleanup sweeps earlier `state.json.completed-*` snapshots, their branches, and
+every other local `observations/*` branch whose commits another ref holds; a branch holding the only
+copy of a commit stays.
+
+If the subsequent `main:sync` conflicts with a new append, compare the published PR before resolving
+it. Do not reset away the writer's additions.
 
 ## The observations archive recovery stash
 
