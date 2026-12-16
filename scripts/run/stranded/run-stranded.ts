@@ -1,4 +1,5 @@
 import { process_identity } from '#scripts/josh/process-identity'
+import { session_language } from '#scripts/josh/session-language'
 import { run_carry, type CarryRead, type RunCarry } from '#scripts/run/carry/run-carry'
 import type { RunWake } from '#scripts/run/wake/run-wake'
 
@@ -99,10 +100,21 @@ function is_stranded(input: StrandedInput): boolean {
 	return input.supervisor === GONE
 }
 
+// The frame around the carry summary, per session language; the summary itself stays English.
+const STRANDED_FRAME = {
+	en: (summary: string): string =>
+		`Run stranded — ${summary}. The owner is gone, no successor holds the budget, and no supervisor is watching.`,
+	ja: (summary: string): string =>
+		`ランが取り残された — ${summary}。所有者は不在で、予算を引き継いだ後継も、見張る supervisor もいない。`,
+}
+
 // The one line a person reads in the notification and on the stream: which run is stranded, and why. The
-// carry record's own summary carries the counts; this frames it as the strand it is.
-function describe(carry: RunCarry): string {
-	return `Run stranded — ${run_carry.describe_carry(carry)}. The owner is gone, no successor holds the budget, and no supervisor is watching.`
+// carry record's own summary carries the counts; this frames it as the strand it is. The stream keeps
+// the English default; the notification passes the session language.
+function describe(carry: RunCarry, lang = 'en'): string {
+	const frame = session_language.is_japanese(lang) ? STRANDED_FRAME.ja : STRANDED_FRAME.en
+
+	return frame(run_carry.describe_carry(carry))
 }
 
 function verdict_of(is_run_stranded: boolean): StrandedVerdict {

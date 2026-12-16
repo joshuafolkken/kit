@@ -1,4 +1,4 @@
-import type { CarryRead, RunCarry } from '#scripts/run/carry/run-carry'
+import { run_carry, type CarryRead, type RunCarry } from '#scripts/run/carry/run-carry'
 import type { RunWake } from '#scripts/run/wake/run-wake'
 import { describe, expect, it } from 'vitest'
 import { run_stranded, type StrandedInput } from './run-stranded'
@@ -103,5 +103,26 @@ describe('run_stranded.supervisor_liveness', () => {
 	// nothing watching is exactly the state a strand needs.
 	it('is gone when there is no supervisor record at all', () => {
 		expect(run_stranded.supervisor_liveness(undefined, () => true)).toBe(run_stranded.GONE)
+	})
+})
+
+// The frame follows the session language; the carry summary inside it stays English.
+describe('run_stranded.describe', () => {
+	it('frames the carry summary in English by default and for en', () => {
+		const record = carry({})
+		const summary = run_carry.describe_carry(record)
+		const english = `Run stranded — ${summary}. The owner is gone, no successor holds the budget, and no supervisor is watching.`
+
+		expect(run_stranded.describe(record)).toBe(english)
+		expect(run_stranded.describe(record, 'en')).toBe(english)
+	})
+
+	it('frames the same summary in Japanese for ja', () => {
+		const record = carry({})
+		const summary = run_carry.describe_carry(record)
+
+		expect(run_stranded.describe(record, 'ja')).toBe(
+			`ランが取り残された — ${summary}。所有者は不在で、予算を引き継いだ後継も、見張る supervisor もいない。`,
+		)
 	})
 })

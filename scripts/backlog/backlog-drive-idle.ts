@@ -12,6 +12,7 @@ import { run_board_seat } from '#scripts/run/board/run-board-seat'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import type { DrivePorts, DriveState, OfferRead, PassResult } from './backlog-drive'
+import { backlog_drive_idle_words, type IdleWords } from './backlog-drive-idle-words'
 import { backlog_ready } from './backlog-ready'
 
 // The one notification an idle backlogrun sends (joshuafolkken/kit#4015): a watch with no child running
@@ -22,11 +23,13 @@ import { backlog_ready } from './backlog-ready'
 // **Once per idle episode**: the loop asks every offer interval while it watches, so the marker on the stream
 // (`emit_once_since_with`, reset by a `child-launch`) holds every repeat back, and the pool is read only
 // for an episode that is new.
+//
+// **The stream keeps English, the sent body the session language**: each notice is composed from one
+// reading twice — the English words onto the stream, the session's words into Telegram
+// (`backlog-drive-idle-words.ts`).
 
 const WATCH_VERDICT = 'watch'
 const BLOCKED_ANSWER = 'blocked'
-const STALLED_HEADING = `Stalled mechanically (${RUN_STALLED_LABEL}):`
-const IDLE_HEAD = 'No child running and nothing left to dispatch.'
 const IDLE_RECOVERY =
 	'Act on each issue under its heading, fix and release the stalled ones, or start the next run with `backlogrun`.'
 const SHORTFALL_RECOVERY =
@@ -40,7 +43,8 @@ interface IdlePorts {
 	read_issues: () => Promise<ReadonlyArray<OpenIssueData> | undefined>
 	// The oldest unreleased merge's age in ms, `undefined` when none waits or the read failed.
 	read_release_age: () => Promise<number | undefined>
-	emit: (compose: () => Promise<string>) => Promise<string | undefined>
+	// Appends the reading's English text once per episode; the reading it appended, else `undefined`.
+	emit: (read: () => Promise<IdleReading>) => Promise<IdleReading | undefined>
 	send: (body: string) => Promise<boolean>
 	now_ms: () => number
 }
@@ -144,32 +148,33 @@ function person_lines(issues: ReadonlyArray<OpenIssueData>): Array<string> {
 		.flatMap((stop) => section(stop.idle_heading ?? stop.key, waiting_lines(issues, stop)))
 }
 
-function remaining_lines(reading: IdleReading): Array<string> {
-	if (reading.issues === undefined) return ['Remaining issues: unreadable']
+function remaining_lines(reading: IdleReading, words: IdleWords): Array<string> {
+	if (reading.issues === undefined) return [words.unreadable]
 
 	const lines = [
 		...person_lines(reading.issues),
-		...section(STALLED_HEADING, labelled_lines(reading.issues, RUN_STALLED_LABEL)),
-		...section('Waiting on a date:', dated_lines(reading.issues, reading.now_ms)),
+		...section(words.stalled_heading, labelled_lines(reading.issues, RUN_STALLED_LABEL)),
+		...section(words.dated_heading, dated_lines(reading.issues, reading.now_ms)),
 	]
 
-	return lines.length === 0 ? ['Nothing parked or dated is left.'] : lines
+	return lines.length === 0 ? [words.nothing_left] : lines
 }
 
-function release_lines(age_ms: number | undefined): Array<string> {
+function release_lines(age_ms: number | undefined, words: IdleWords): Array<string> {
 	if (age_ms === undefined || age_ms <= RELEASE_AGE_LIMIT_MS) return []
 
-	return [`Release owed: oldest unreleased merge ${release_plan.format_age(age_ms)} ago.`]
+	return [words.release_owed(release_plan.format_age(age_ms))]
 }
 
-function describe(reading: IdleReading): string {
-	const merged = `Merged this run: ${String(reading.merged)}`
-
+function describe(
+	reading: IdleReading,
+	words = backlog_drive_idle_words.ENGLISH_IDLE_WORDS,
+): string {
 	return [
-		IDLE_HEAD,
-		merged,
-		...release_lines(reading.release_age_ms),
-		...remaining_lines(reading),
+		words.idle_head,
+		words.merged(reading.merged),
+		...release_lines(reading.release_age_ms, words),
+		...remaining_lines(reading, words),
 	].join('\n')
 }
 
@@ -194,10 +199,24 @@ async function release_age_or_none(ports: IdlePorts): Promise<number | undefined
 	}
 }
 
-async function emit_idle(compose: () => Promise<string>): Promise<string | undefined> {
+// The pool is read only inside the marker's compose, so a repeat never reads it; the reading is kept
+// for the localized body the caller sends.
+async function emit_idle(read: () => Promise<IdleReading>): Promise<IdleReading | undefined> {
 	const { IDLE_NOTICE, CHILD_LAUNCH } = run_event_stream.EVENT_KIND
+	const readings: Array<IdleReading> = []
+	const appended = await run_event_stream_emit.emit_once_since_with(
+		IDLE_NOTICE,
+		CHILD_LAUNCH,
+		async () => {
+			const reading = await read()
 
-	return await run_event_stream_emit.emit_once_since_with(IDLE_NOTICE, CHILD_LAUNCH, compose)
+			readings.push(reading)
+
+			return describe(reading)
+		},
+	)
+
+	return appended === undefined ? undefined : readings[0]
 }
 
 async function send_idle(body: string): Promise<boolean> {
@@ -216,16 +235,16 @@ const DEFAULT_PORTS: IdlePorts = {
 // dropped rather than raised into the watch.
 async function notify(state: DriveState, ports: IdlePorts = DEFAULT_PORTS): Promise<void> {
 	try {
-		const body = await ports.emit(async () =>
-			describe({
-				merged: state.exclude.length,
-				issues: await ports.read_issues(),
-				now_ms: ports.now_ms(),
-				release_age_ms: await release_age_or_none(ports),
-			}),
-		)
+		const reading = await ports.emit(async () => ({
+			merged: state.exclude.length,
+			issues: await ports.read_issues(),
+			now_ms: ports.now_ms(),
+			release_age_ms: await release_age_or_none(ports),
+		}))
 
-		if (body !== undefined) await ports.send(body)
+		if (reading !== undefined) {
+			await ports.send(describe(reading, backlog_drive_idle_words.session_words()))
+		}
 	} catch {
 		// Reporting is best-effort: an idle notice we could not read or send is dropped.
 	}
@@ -237,8 +256,12 @@ interface ShortfallPorts {
 	send: (body: string) => Promise<boolean>
 }
 
-function describe_shortfall(running: number, free: number): string {
-	return `${run_board_seat.NO_CANDIDATE}: ${String(free)} lane(s) free, ${String(running)} running.`
+function describe_shortfall(
+	running: number,
+	free: number,
+	words = backlog_drive_idle_words.ENGLISH_IDLE_WORDS,
+): string {
+	return `${run_board_seat.NO_CANDIDATE}: ${words.shortfall(free, running)}`
 }
 
 async function emit_shortfall(compose: () => Promise<string>): Promise<string | undefined> {
@@ -277,15 +300,25 @@ async function shortfall(
 	if (free === 0) return
 
 	try {
-		const body = await ports.emit(async () => describe_shortfall(state.in_flight.length, free))
+		const running = state.in_flight.length
+		const appended = await ports.emit(async () => describe_shortfall(running, free))
+		const words = backlog_drive_idle_words.session_words()
 
-		if (body !== undefined) await ports.send(body)
+		if (appended !== undefined) await ports.send(describe_shortfall(running, free, words))
 	} catch {
 		// Reporting is best-effort: a shortfall notice we could not read or send is dropped.
 	}
 }
 
-const backlog_drive_idle = { describe, describe_shortfall, noticed, notify, read_pool, shortfall }
+const backlog_drive_idle = {
+	describe,
+	describe_shortfall,
+	emit_idle,
+	noticed,
+	notify,
+	read_pool,
+	shortfall,
+}
 
 export { backlog_drive_idle }
 export type { IdlePorts, ShortfallPorts }

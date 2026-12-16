@@ -18,6 +18,9 @@ Rationale behind `prompts/collaboration-workflow/overview.md`.
   English. A comment a script posts is read by the developer, so its prose follows
   `JOSH_SESSION_LANG` through `session_language` (`scripts/josh/session-language.ts`); only the
   headings, markers, ledger lines and decision phrases other code matches stay English.
+- A Telegram body a script composes (the idle, shortfall, park and strand notices) is read by the
+  developer too, so its sentences follow `JOSH_SESSION_LANG`. The event stream keeps the English
+  text of the same notice, like other script output, and so does the stderr `Recovery:` line.
 - `JOSH_SESSION_LANG` is a personal setting, so it lives in the gitignored `.env`; it differs per
   consumer and per developer, and `josh sync` never overwrites it.
 - The `UserPromptSubmit` hook injects the value once per turn whenever the variable is set — an
