@@ -9,6 +9,8 @@ const EMPTY: DefectReport = {
 	unknown: 0,
 	undeclared: 0,
 	added_within_week: new Map(),
+	by_escape: new Map(),
+	soon_after_merge: { within: 0, dated: 0 },
 }
 const RUN_AREA = 'scripts/run'
 const LANE_AREA = 'scripts/lane'
@@ -23,6 +25,7 @@ const PERIOD: Period = {
 describe('defect:report output', () => {
 	it('prints every grouping, largest first', () => {
 		const printed = defect_report_format.format({
+			...EMPTY,
 			by_pr: new Map([
 				[4150, 1],
 				[4201, 3],
@@ -45,7 +48,9 @@ describe('defect:report output', () => {
 		expect(printed).toMatch(/within 7 days of the merge:\n {2}#4201 {2}1$/u)
 		expect(printed).not.toContain('defect rate by area')
 	})
+})
 
+describe('defect:report empty output', () => {
 	it('prints none for an empty grouping', () => {
 		expect(defect_report_format.format(EMPTY)).toContain('by pull request:\n  (none)')
 		expect(defect_report_format.format(EMPTY)).toContain('traced to a pull request: 0 (0%)')
@@ -56,6 +61,35 @@ describe('defect:report output', () => {
 
 		expect(printed).toMatch(
 			/defect rate by area — defects \/ merges in the last 7 days:\n {2}scripts\/run {2}3 \/ 10 {2}30%\n {2}scripts\/lane {2}0 \/ 4 {2}0%$/u,
+		)
+	})
+})
+
+describe('defect:report escape section', () => {
+	it('shares each reason among the defects naming one, and the unnamed among all', () => {
+		const printed = defect_report_format.format({
+			...EMPTY,
+			by_escape: new Map([
+				['no escape line', 6],
+				['other', 1],
+				['no test or check for the path', 3],
+			]),
+		})
+
+		expect(printed).toContain(
+			'by escape reason — share of the defects that name one:\n  no test or check for the path  3 (75%)\n  other  1 (25%)\n  no escape line  6 (60%)\n',
+		)
+	})
+
+	it('prints none without defects, and the share filed soon after the cause merged', () => {
+		const printed = defect_report_format.format({
+			...EMPTY,
+			soon_after_merge: { within: 3, dated: 4 },
+		})
+
+		expect(printed).toContain('by escape reason — share of the defects that name one:\n  (none)')
+		expect(printed).toContain(
+			"traced defects filed within 7 days of their cause pull request's merge: 3 / 4 (75%)",
 		)
 	})
 })

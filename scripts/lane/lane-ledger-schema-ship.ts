@@ -84,6 +84,18 @@ const chain_stage_schema = z.object({
 	at: z.string(),
 	elapsed_ms: z.number(),
 })
+const chain_stop_reason_schema = z.enum(['exit', 'hold'])
+// One stop of a run whose concurrent group stopped at more than one stage: the same fields the line
+// carries for its first stop.
+const chain_stop_schema = z.object({
+	stage: z.string(),
+	reason: chain_stop_reason_schema,
+	exit_code: z.number(),
+	refusal: z.enum(CHAIN_REFUSALS).optional(),
+	cause: z.enum(CHAIN_STOP_CAUSES),
+})
+// `stops` is every stop of the stopped group in stage order, its first the one `stage` names; absent on
+// a finished run and on a line written before it was recorded.
 const chain_schema = z.object({
 	kind: z.literal(KIND.CHAIN),
 	at: z.string(),
@@ -91,10 +103,11 @@ const chain_schema = z.object({
 	elapsed_ms: z.number(),
 	join: z.boolean(),
 	stage: z.string().optional(),
-	reason: z.enum(['exit', 'hold']).optional(),
+	reason: chain_stop_reason_schema.optional(),
 	exit_code: z.number().optional(),
 	refusal: z.enum(CHAIN_REFUSALS).optional(),
 	cause: z.enum(CHAIN_STOP_CAUSES).optional(),
+	stops: z.array(chain_stop_schema).optional(),
 	stages: z.array(chain_stage_schema).optional(),
 })
 // One `josh run:chain` stage on `issue`, appended as it ends so a run killed or stopped part way still
