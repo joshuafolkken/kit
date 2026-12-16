@@ -1,6 +1,7 @@
 import { setImmediate as turn } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_live_sound } from './run-board-live-sound'
+import { run_board_sound_desk } from './sound/run-board-sound-desk'
 import { run_board_sound_prepare_ask } from './sound/run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
 import type { Readied } from './sound/run-board-sound-showing'
@@ -226,5 +227,14 @@ describe('run_board_live_sound.trill_of — a board a preparer renders for', () 
 		run_board_live_sound.leave_with(undefined, [])
 
 		expect(preparer.closes).toBe(1)
+	})
+
+	// joshuafolkken/kit#9785: a later file in a shared worker otherwise sounds through the real player.
+	it('leaves no trill on the host desk once the fixture is torn down', () => {
+		offered()
+		live_trill()
+		fixture.tear_down()
+
+		expect(run_board_sound_desk.desk_of().trills.size).toBe(0)
 	})
 })
