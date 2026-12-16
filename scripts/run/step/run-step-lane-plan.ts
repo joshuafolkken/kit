@@ -44,7 +44,8 @@ function expect_lines(): ReadonlyArray<string> {
 }
 
 // The lines to print under `implement` — the command and `lane_plan_auto`'s `--imports` hint while the
-// plan is not cleared, then (kit only) the metrics declaration hint — or none when not a lane child.
+// plan is not cleared, then the two preflight hints and (kit only) the metrics declaration hint — or
+// none when not a lane child.
 async function lines_for(
 	issue_number: string,
 	is_lane_child: boolean,

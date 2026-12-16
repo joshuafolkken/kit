@@ -84,7 +84,7 @@ describe('run_step_lane_plan.lines_for and the metrics declaration', () => {
 		expect(run_step_lane_plan.EXPECT_HINT).toContain('pnpm josh metrics --expect')
 	})
 
-	it('names only the declaration once the plan is cleared', async () => {
+	it('names only the hints, not the lane:plan command, once the plan is cleared', async () => {
 		uncleared_mock.mockReturnValue(false)
 
 		expect(await run_step_lane_plan.lines_for(ISSUE, true)).toStrictEqual([
