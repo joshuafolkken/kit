@@ -1,9 +1,9 @@
 {
-	"reason": "approved batch: wip:finish --accept-metrics, adopt-branch short sha, codex parity message, producer:brief --request-quote and their doc lines",
+	"reason": "round-2 review fixes: shell-quoted --accept-metrics reason, --after-go with --accept-metrics refused, their tests",
 	"date": "2026-12-16",
 	"growth": {
 		"ai_cost.on_demand_bytes": 452,
-		"scripts.code_lines": 58,
+		"scripts.code_lines": 67,
 		"rules.lines": 1
 	}
 }
