@@ -36,6 +36,10 @@ const JA_CLOSE = `${JA_AGENT}、${JA_NEXT}（やり残しがなければ \`${JA_
 const EN_CLOSE = `${EN_AGENT}, then ${EN_NEXT} (\`${EN_NEXT_LABEL} ${EN_NONE}\` when nothing is left)`
 const JA_PENDING_CLOSE = `${JA_AGENT}、${JA_NEXT}`
 const EN_PENDING_CLOSE = `${EN_AGENT}, then ${EN_NEXT}`
+// While a delegated subagent is out the agent line is written only when something changed; the reply
+// once every delegated subagent is back carries it always.
+const JA_DELEGATED_CLOSE = `${JA_NEXT}（${JA_AGENT} はその上に、新しい記載漏れか新しく抱えた直しがあるときだけ）`
+const EN_DELEGATED_CLOSE = `${EN_NEXT}, with ${EN_AGENT} above it only when something changed (a new gap or a new held change)`
 // A line with no letter or digit — blank, or left blank by the code, links and paths `reply_prose`
 // takes out — separates paragraphs, so a close followed by bare URLs still ends the reply.
 const CONTENT_PATTERN = /[\p{L}\p{N}]/u
@@ -45,9 +49,13 @@ const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
 const QUIET_NOTICE_LIMIT = 60
 // A list item under the close lines names one pending decision (`is_quiet_form`).
 const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
-// The exemption as the prompt-time lines that ask for the standing closing notes state it.
-const QUIET_NOTICE_EXEMPTION =
-	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
+// A table row, read for the cells of a decision table (`column_pairs`).
+const TABLE_ROW_PATTERN = /^\s*\|/u
+// The row under a table's header (`| --- | :-: |`); the row above it is the header, not a decision.
+const TABLE_SEPARATOR_PATTERN = /^\s*\|[\s:|-]+$/u
+const TABLE_CELL = '|'
+// Emphasis and code markup around a label cell (`**D1**`, `` `D1` ``), dropped before it is compared.
+const LABEL_MARKUP_PATTERN = /[*_`]/gu
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
@@ -57,12 +65,12 @@ const BURIED_NOTE =
 // joshuafolkken/kit#9004: the nothing-left close is false while work this session launched still runs.
 const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
-// joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out holds only
-// answers no pending report can change; the hook cannot tell those apart, so it asks once and the
-// loop-breaker passes the one-line rewrite. A refused reply is already on screen, so the remedy never
-// sends it again: a resend shows the person the same reply twice.
-const SETTLED = 'answers no pending report can change'
-const WAITING_OPENING = `⛔ reply wait: a delegated report is out, so this reply holds only ${SETTLED}`
+// joshuafolkken/kit#9638: a turn a notice opened while a subagent delegated since the person's last
+// prompt is still out holds its close lines alone — the summary waits until every report from that
+// prompt is back. The loop-breaker passes the rewrite. A refused reply is already on screen, so the
+// remedy never sends it again: a resend shows the person the same reply twice.
+const WAITING_OPENING =
+	"⛔ reply wait: a delegated report is out, so this reply waits until every report from the person's last prompt is back"
 // joshuafolkken/kit#9662: a numbered row the person must act on, left off the close, is missed.
 const OMITTED_OPENING =
 	'⛔ reply close: your close paragraph leaves out numbered rows of your reply that wait on the user'
@@ -73,6 +81,30 @@ const NUMBERED_ROW_PATTERN = /^\s*(?:\|\s*)?(\d+)(?:[.)）]\s|\s*\|)/u
 const PENDING_ROW_PATTERN = /推奨|判断|承認|操作|recommend|decision|\bdecide\b|approve|approval/iu
 const NO_WAIT_PATTERN = /不要|なし|済み|\bnone\b|\bnot needed\b|\bdone\b/iu
 const NUMBER_PATTERN = /\d+/gu
+
+// What the stop knows of the session's work, read by the close checks. `is_pending` — a background task
+// this session launched has not finished, or its completion notice is undelivered, so a next-step line
+// saying nothing is left is false. `requires_agent` — false while a subagent delegated since the
+// person's last prompt is out: the agent line is then written only when something changed.
+interface CloseFacts {
+	is_pending: boolean
+	requires_agent: boolean
+}
+
+const SETTLED: CloseFacts = { is_pending: false, requires_agent: true }
+
+type CloseKind = 'delegated' | 'pending' | 'settled'
+
+const JA_CLOSE_FORMS: Record<CloseKind, string> = {
+	delegated: JA_DELEGATED_CLOSE,
+	pending: JA_PENDING_CLOSE,
+	settled: JA_CLOSE,
+}
+const EN_CLOSE_FORMS: Record<CloseKind, string> = {
+	delegated: EN_DELEGATED_CLOSE,
+	pending: EN_PENDING_CLOSE,
+	settled: EN_CLOSE,
+}
 
 function is_next(line: string): boolean {
 	return NEXT_LABEL.test(stop_decision.bare_line(line))
@@ -90,9 +122,11 @@ function is_nothing_left(line: string): boolean {
 	return NONE_VALUE.test(value) || NOTHING_LEFT_CLAIM.test(value)
 }
 
-// The close paragraph holds both close lines; a reply missing either is open.
-function has_close(paragraph: ReadonlyArray<string>): boolean {
-	return paragraph.some((line) => is_next(line)) && paragraph.some((line) => is_agent(line))
+// The close paragraph holds the next-step line, and the agent line unless `requires_agent` is false.
+function has_close(paragraph: ReadonlyArray<string>, requires_agent: boolean): boolean {
+	if (paragraph.every((line) => !is_next(line))) return false
+
+	return !requires_agent || paragraph.some((line) => is_agent(line))
 }
 
 function paragraphs_of(message: string): ReadonlyArray<ReadonlyArray<string>> {
@@ -144,24 +178,62 @@ function claims_nothing_left(message: string): boolean {
 	return message.split('\n').some((line) => is_nothing_left(line))
 }
 
-// The no-news reply: the two close lines, short each, with any pending user decisions listed under
-// them, one short list item each — the whole reply is bounded, so a table, code block, long list or
-// prose is not it.
-function is_quiet_form(text: string): boolean {
+// The no-news reply: the close lines (the agent line only when `requires_agent`), short each, with any
+// pending user decisions listed under them, one short list item each — the whole reply is bounded, so
+// a table, code block, long list or prose is not it.
+function is_quiet_form(text: string, requires_agent: boolean): boolean {
 	const lines = text.split('\n')
 
-	return has_close(lines) && lines.every((line) => is_quiet_line(line))
+	return has_close(lines, requires_agent) && lines.every((line) => is_quiet_line(line))
+}
+
+function is_separator(line: string | undefined): boolean {
+	return line !== undefined && TABLE_SEPARATOR_PATTERN.test(line)
+}
+
+function is_data_row(line: string, next: string | undefined): boolean {
+	return TABLE_ROW_PATTERN.test(line) && !is_separator(line) && !is_separator(next)
+}
+
+// A table row's cells, the leading one first, each without its markup and padding.
+function row_cells(line: string): Array<string> {
+	return line
+		.split(TABLE_CELL)
+		.slice(1)
+		.map((cell) => cell.replaceAll(LABEL_MARKUP_PATTERN, '').trim())
+}
+
+// The data rows' cells — a data row is a table row that is neither a header nor its separator.
+function data_cells(lines: Array<string>): Array<Array<string>> {
+	return lines
+		.filter((line, index) => is_data_row(line, lines[index + 1]))
+		.map((line) => row_cells(line))
+}
+
+// A header cell names a column when it holds the column's name, a suffixed header (`<column> (effect,
+// risk)`) included. The one match for both finding a decision table and reading its column.
+function names_column(cell: string, column: string): boolean {
+	return cell.includes(column)
+}
+
+// Each data row's label with its cell in the column the header names; none when no header names it.
+function column_pairs(lines: Array<string>, column: string): Array<[string, string]> {
+	const header = lines.find((_line, index) => is_separator(lines[index + 1]))
+	const at = row_cells(header ?? '').findIndex((cell) => names_column(cell, column))
+	if (at === -1) return []
+
+	return data_cells(lines).map((cells) => [cells[0] ?? '', cells[at] ?? ''])
 }
 
 // **A no-news reply to an automated notice is its close alone**: the reply that notice follows already
 // gave the standing notes, so the numbered-row check does not apply to it. `is_notice_turn` is
 // `last_prompt.is_notice_turn` — false on a turn the person opened, which keeps every rule. A
 // nothing-left claim anywhere in it, or a next-step line saying none, while work is pending
-// (`is_pending`) is still checked (joshuafolkken/kit#9004).
-function is_quiet_notice(message: string, is_notice_turn: boolean, is_pending: boolean): boolean {
-	if (!is_notice_turn || (is_pending && claims_nothing_left(message))) return false
+// (`facts.is_pending`) is still checked (joshuafolkken/kit#9004).
+function is_quiet_notice(message: string, is_notice_turn: boolean, facts: CloseFacts): boolean {
+	if (!is_notice_turn || (facts.is_pending && claims_nothing_left(message))) return false
 
-	return is_quiet_form(message.trim())
+	return is_quiet_form(message.trim(), facts.requires_agent)
 }
 
 // `prompt` is the person's last prompt — `undefined` when it could not be read, and then nothing is
@@ -170,15 +242,14 @@ function is_checked(message: string, prompt: string | undefined): boolean {
 	return prompt !== undefined && stop_decision.decision_of(message) === undefined
 }
 
-function is_open(message: string, prompt: string | undefined): boolean {
+function is_open(message: string, prompt: string | undefined, requires_agent = true): boolean {
 	if (!is_checked(message, prompt)) return false
 	const paragraph = last_paragraph(message)
 
-	return paragraph.length > 0 && !has_close(paragraph)
+	return paragraph.length > 0 && !has_close(paragraph, requires_agent)
 }
 
-// `is_pending` — a background task this session launched has not finished, or its completion notice
-// is undelivered, so a next-step line saying nothing is left is false.
+// `is_pending` as in `CloseFacts`.
 function is_premature(message: string, prompt: string | undefined, is_pending: boolean): boolean {
 	if (!is_pending || !is_checked(message, prompt)) return false
 
@@ -197,19 +268,21 @@ function none_word(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NONE : EN_NONE
 }
 
-// `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
-// An answer a pending report could change waits for it, so a reply other than its two short close
-// lines is sent back; the rewrite repeats nothing already shown.
+// `is_waiting` — the turn a notice opened while a subagent delegated since the person's last prompt has
+// not returned. A reply other than its short close lines — the next-step line, the agent line only when
+// something changed — with the pending user decisions' labels listed under them, is sent back; the
+// rewrite repeats nothing already shown — the decision table goes on the reply to the user's next message.
 function waiting_reason(
 	message: string,
 	prompt: string | undefined,
 	is_waiting: boolean,
 	lang: string,
 ): string | undefined {
-	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
+	const is_held = is_waiting && is_checked(message, prompt)
+	if (!is_held || is_quiet_form(message.trim(), false)) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming what you wait for; with user decisions pending, list them below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only \`${label}\` naming the wait, \`${agent_label(lang)}\` above it only on a new gap or held change; pending decisions: labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {
@@ -217,15 +290,21 @@ function next_form(lang: string): string {
 }
 
 // joshuafolkken/kit#9004: while work is pending the nothing-left value is false, so it is not offered.
-function close_form(lang: string, is_pending = false): string {
-	const is_japanese = session_language.is_japanese(lang)
-	if (is_pending) return is_japanese ? JA_PENDING_CLOSE : EN_PENDING_CLOSE
+// While a delegated subagent is out the agent line is asked for only when something changed.
+function close_kind(facts: CloseFacts): CloseKind {
+	if (!facts.requires_agent) return 'delegated'
 
-	return is_japanese ? JA_CLOSE : EN_CLOSE
+	return facts.is_pending ? 'pending' : 'settled'
 }
 
-function close_note(lang: string, is_pending = false): string {
-	return ` End its last paragraph with ${close_form(lang, is_pending)}.`
+function close_form(lang: string, facts: CloseFacts): string {
+	const forms = session_language.is_japanese(lang) ? JA_CLOSE_FORMS : EN_CLOSE_FORMS
+
+	return forms[close_kind(facts)]
+}
+
+function close_note(lang: string, facts: CloseFacts = SETTLED): string {
+	return ` End its last paragraph with ${close_form(lang, facts)}.`
 }
 
 function pending_note(lang: string): string {
@@ -279,10 +358,10 @@ function note_of(
 	message: string,
 	prompt: string | undefined,
 	lang: string,
-	is_pending: boolean,
+	facts: CloseFacts,
 ): string {
-	if (is_open(message, prompt)) return close_note(lang, is_pending)
-	if (is_premature(message, prompt, is_pending)) return pending_note(lang)
+	if (is_open(message, prompt, facts.requires_agent)) return close_note(lang, facts)
+	if (is_premature(message, prompt, facts.is_pending)) return pending_note(lang)
 	const omitted = checked_omissions(message, prompt)
 
 	return omitted.length > 0 ? omission_note(omitted, lang) : ''
@@ -292,12 +371,12 @@ function note_of(
 // already shown, so the repair is the close paragraph alone.
 function build_reason(
 	lang: string,
+	facts: CloseFacts = SETTLED,
 	root?: string,
 	is_close_buried = false,
-	is_pending = false,
 ): string {
 	const buried = is_close_buried ? BURIED_NOTE : ''
-	const head = `${REASON_OPENING}.${buried} Reply with only the close paragraph, ending with ${close_form(lang, is_pending)} — do not repeat your previous reply.`
+	const head = `${REASON_OPENING}.${buried} Reply with only the close paragraph, ending with ${close_form(lang, facts)} — do not repeat your previous reply.`
 	const body = concise_reply.section_text(root)
 
 	return body === undefined ? head : `${head}\n\n${body}`
@@ -311,10 +390,13 @@ function reason_of(
 	message: string,
 	prompt: string | undefined,
 	lang: string,
-	is_pending: boolean,
+	facts: CloseFacts,
 ): string | undefined {
-	if (is_open(message, prompt)) return build_reason(lang, undefined, is_buried(message), is_pending)
-	if (is_premature(message, prompt, is_pending)) return build_pending_reason(lang)
+	if (is_open(message, prompt, facts.requires_agent)) {
+		return build_reason(lang, facts, undefined, is_buried(message))
+	}
+
+	if (is_premature(message, prompt, facts.is_pending)) return build_pending_reason(lang)
 	const omitted = checked_omissions(message, prompt)
 
 	return omitted.length > 0 ? build_omission_reason(omitted, lang) : undefined
@@ -331,9 +413,9 @@ const ROW: MeasuredRule = {
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decisions under them allowed) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
+			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line, or an `エージェント指示:` / `Agent instructions:` line once no subagent delegated since the person’s last prompt is out, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its close lines (`次の一手:`, `エージェント指示:` optional) of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a subagent delegated since the person’s last prompt has not returned. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decisions listed under them, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a close without the `エージェント指示:` line while a subagent delegated since the person’s last prompt is out (written then only when something changed), a numbered row left off the close of a reply that is only the close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decision labels listed under them and no table, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
@@ -343,14 +425,15 @@ const reply_close = {
 	JA_NEXT_LABEL,
 	OMITTED_OPENING,
 	PENDING_OPENING,
-	QUIET_NOTICE_EXEMPTION,
 	QUIET_NOTICE_LIMIT,
 	REASON_OPENING,
 	ROW,
+	SETTLED,
 	WAITING_OPENING,
 	build_pending_reason,
 	build_reason,
 	close_note,
+	column_pairs,
 	is_open,
 	is_premature,
 	is_quiet_notice,
@@ -361,3 +444,4 @@ const reply_close = {
 }
 
 export { reply_close }
+export type { CloseFacts }

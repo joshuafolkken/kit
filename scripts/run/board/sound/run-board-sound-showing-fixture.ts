@@ -3,6 +3,7 @@ import type { Theme } from '#scripts/run/board/theme/run-board-theme-defs'
 import type { ShowingParts } from '#scripts/run/board/theme/run-board-theme-opening-ms'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { vi } from 'vitest'
+import { run_board_sound_desk } from './run-board-sound-desk'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prepare } from './run-board-sound-prepare'
 import {
@@ -148,8 +149,12 @@ function set_up(): void {
 	switch_.is_on = true
 }
 
+// The host desk's trills are emptied too: a board started here with no player of its own heard its
+// trill on the desk every later test file in a shared worker draws from, and a key skipping an
+// opening there would then sound through the real player.
 function tear_down(): void {
 	book.reset()
+	run_board_sound_desk.desk_of().trills.clear()
 	run_board_sound_wav.withhold(() => false)
 	vi.restoreAllMocks()
 }

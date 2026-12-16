@@ -335,7 +335,7 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Print the standing part of a no-filing producer brief for wip/<name>',
 		category: 'Workflow',
 		reference: [
-			'<name> [--tests-now-quote <words> | --finish-quote <words>] [--owns <files> --others <files>]',
+			'<name> [--tests-now-quote <words> | --finish-quote <words>] [--owns <files> --others <files>] [--request-quote <words>]…',
 			'automation',
 			['none'],
 		],
@@ -362,6 +362,11 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--owns <files>', '--others <files>'],
 					description:
 						'given together for several producers on the branch: the files this one owns and the files the others own; the brief adds the merge, shared-file and shared-machine lines.',
+				},
+				{
+					names: ['--request-quote <words>'],
+					description:
+						"repeatable: the user's request words, numbered Q1, Q2, … in the brief; the deliverable must satisfy each, and the report and the hand-off brief's acceptance criteria name each Qn and any part not met.",
 				},
 			],
 		},

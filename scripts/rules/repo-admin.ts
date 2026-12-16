@@ -1,6 +1,6 @@
 import { bash_triggers } from './bash-triggers'
-import { direct_pr_create } from './direct-pr-create'
 import { gh_api } from './gh-api'
+import { gh_argv } from './gh-argv'
 import { git_argv } from './git-argv'
 import { pr_merge } from './pr-merge'
 import { shell_segments } from './shell-segments'
@@ -78,7 +78,7 @@ const VERB_POSITIONS: ReadonlyMap<string, number> = new Map([
 // The verb of an administration subcommand, or `undefined` for every other call. Read off the
 // positional words, so a repository selector before the group (`gh -R o/r secret set`) is skipped.
 function admin_verb(args: ReadonlyArray<string>): string | undefined {
-	const words = direct_pr_create.positional_words(args, direct_pr_create.API_VALUE_TAKING_FLAGS)
+	const words = gh_argv.positional_words(args, gh_argv.API_VALUE_TAKING_FLAGS)
 	const position =
 		VERB_POSITIONS.get(words[0] ?? '') ??
 		VERB_POSITIONS.get(words.slice(0, SUB_ACTION_POSITION).join(' '))

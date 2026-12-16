@@ -211,11 +211,20 @@ function running_numbers(read: BusyRead): Array<number> {
 	return read.kind === 'busy' ? read.issues.map((issue) => issue.number) : []
 }
 
-// The running issues' claims, then the parked ones' — a path both declare names the running holder.
-function held_claims(declared: Declared, context: SeparateContext): Map<string, number> {
+// The running issues' claims, then the parked ones' — a path both declare names the running holder. A
+// parked issue that is also a candidate claims first, so any other holder of its path names it: the
+// candidate skips only its own claim (`others_claims`), never one it shadowed (joshuafolkken/kit#9766).
+function held_claims(
+	declared: Declared,
+	context: SeparateContext,
+	candidates: ReadonlyArray<EpicChild>,
+): Map<string, number> {
+	const numbers = new Set(candidates.map((child) => child.number))
 	const parked = context.parked ?? []
+	const own = parked.filter((issue) => numbers.has(issue))
+	const others = parked.filter((issue) => !numbers.has(issue))
 
-	return claims_of(declared, [...parked, ...running_numbers(context.read)])
+	return claims_of(declared, [...own, ...others, ...running_numbers(context.read)])
 }
 
 function paths_of(child: EpicChild, declared: Declared, repo: string): ReadonlySet<string> {
@@ -302,8 +311,14 @@ interface Walk {
 	notes: Array<string>
 }
 
+// The claims a candidate is weighed against: never its own, which a kept yielded issue — parked holder
+// and candidate at once — would otherwise wait on forever (joshuafolkken/kit#9766).
+function others_claims(claims: ReadonlyMap<string, number>, child: EpicChild): Map<string, number> {
+	return new Map([...claims].filter(([, holder]) => holder !== child.number))
+}
+
 function visit(walk: Walk, child: EpicChild, paths: ReadonlySet<string>): void {
-	const clash = clash_of(walk.claims, paths)
+	const clash = clash_of(others_claims(walk.claims, child), paths)
 
 	if (clash === undefined) {
 		walk.offered.push(child)
@@ -347,7 +362,7 @@ function separate(
 	context: SeparateContext,
 ): SoloSelection {
 	const walk: Walk = {
-		claims: held_claims(declared, context),
+		claims: held_claims(declared, context, selection.offered),
 		lanes: context.lanes ?? new Map(),
 		parked: new Set(context.parked),
 		offered: [],

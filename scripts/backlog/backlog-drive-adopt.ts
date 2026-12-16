@@ -1,5 +1,6 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
+import { lane_yield } from '#scripts/lane/lane-yield'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import type { DrivePorts, DriveState } from './backlog-drive'
@@ -16,12 +17,17 @@ import { backlog_drive_restore } from './backlog-drive-restore'
 // unmerged is recorded.
 
 // The open lanes on a child this run launched and never settled — what the drive adopts while it runs
-// and `run:carry --end` collects once it has stopped.
+// and `run:carry --end` collects once it has stopped. A lane whose newest launch yielded is not one:
+// `run:merge` kept it to resume, and the relaunch's launch ends the yield (joshuafolkken/kit#9766).
 async function active_lanes(): Promise<ReadonlyArray<LaneInfo>> {
-	const active = backlog_drive_restore.active_issues(await run_event_stream_emit.current_events())
+	const events = await run_event_stream_emit.current_events()
+	const active = backlog_drive_restore.active_issues(events)
 	const lanes = await lane_registry.list_lanes()
 
-	return lanes.filter((lane) => !lane.is_stranded && active.has(lane.issue))
+	return lanes.filter(
+		(lane) =>
+			!lane.is_stranded && active.has(lane.issue) && !lane_yield.is_yielded(events, lane.issue),
+	)
 }
 
 function adopted_note(issue: string): string {

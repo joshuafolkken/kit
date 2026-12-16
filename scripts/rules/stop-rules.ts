@@ -8,7 +8,7 @@ import { design_stop } from './design-consultation'
 import { filing_offer } from './filing-offer'
 import { lane_background } from './lane-background'
 import { lane_park } from './lane-park'
-import { reply_close } from './reply-close'
+import { reply_close, type CloseFacts } from './reply-close'
 import { reply_language } from './reply-language'
 import { stop_decision, type StopDecision } from './stop-decision'
 
@@ -86,6 +86,8 @@ interface StopContext {
 	filed: boolean
 	// This turn owes no design hand-off — `design_stop.is_consulted`.
 	design_consulted: boolean
+	// The reply's decision table repeats one an earlier turn showed — `design_stop.is_decision_repeated`.
+	decision_repeated: boolean
 	// The owner of the repository the session runs in, or `undefined` when it cannot be read.
 	session_owner: string | undefined
 	// This session is a headless `backlogrun` parent with lanes still in flight and no cut handed its
@@ -106,6 +108,9 @@ interface StopContext {
 	// A backgrounded subagent this run launched has not finished — `lane_background.pending_agent_ids`.
 	// Apart from `background_pending`, since only a subagent is sure to end.
 	agent_pending: boolean
+	// A subagent delegated since the person's last prompt has not returned — `pending_agent_ids` over
+	// `last_prompt.since_person`, read back to that prompt past the tail when it is off it.
+	delegated_out: boolean
 	// A backgrounded command this run launched has not finished — `lane_background.pending_command_ids`.
 	// Apart from `agent_pending`, since the two are waited on differently.
 	command_pending: boolean
@@ -246,7 +251,7 @@ function language_reason(context: StopContext): string | undefined {
 	return build_language_reason(context.session_lang)
 }
 
-// **A reply's narrative over the limit is sent back once to be shortened** — `concise-reply.ts`.
+// **A reply's narrative over the limit is refused once, asking for no resend** — `concise-reply.ts`.
 function concise_reason(context: StopContext): string | undefined {
 	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
 
@@ -256,13 +261,6 @@ function concise_reason(context: StopContext): string | undefined {
 // **A command in a table cell or list item is sent back once** — `command-block.ts`.
 function command_reason(context: StopContext): string | undefined {
 	return command_block.has_inline_command(context.message) ? command_block.REASON : undefined
-}
-
-// The length named inside another refusal whose rewrite the loop-breaker lets stop unchecked.
-function length_note(context: StopContext): string | undefined {
-	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
-
-	return concise_reply.build_note(context.message)
 }
 
 // The sessions no person answers: one kit launched under `claude -p` (a lane child, a woken session), a
@@ -326,13 +324,22 @@ function is_work_pending(context: StopContext): boolean {
 	)
 }
 
+// What the close checks read: pending work makes a nothing-left close false, and while a subagent
+// delegated since the person's last prompt is out the agent line is written only when something
+// changed. Not every pending task: a background command may never end, and the reply once every
+// delegated report is back must carry the agent line.
+function close_facts(context: StopContext): CloseFacts {
+	return { is_pending: is_work_pending(context), requires_agent: !context.delegated_out }
+}
+
 // **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply
 // has no person closing the session, a held stop's decision refusal already asks for the close, and a
 // one-line no-news reply to an automated notice follows a reply that already closed — unless it says
 // nothing is left while work is pending.
 function is_close_exempt(context: StopContext): boolean {
-	const is_pending = is_work_pending(context)
-	if (reply_close.is_quiet_notice(context.message, context.notice_turn, is_pending)) return true
+	if (reply_close.is_quiet_notice(context.message, context.notice_turn, close_facts(context))) {
+		return true
+	}
 
 	return is_unattended(context) || needs_decision(context)
 }
@@ -341,35 +348,36 @@ function close_reason(context: StopContext): string | undefined {
 	if (is_close_exempt(context)) return undefined
 	const { message, prompt, session_lang } = context
 
-	return reply_close.reason_of(message, prompt, session_lang, is_work_pending(context))
+	return reply_close.reason_of(message, prompt, session_lang, close_facts(context))
 }
 
-// joshuafolkken/kit#9638: a notice turn while a delegated subagent is still out replies one line, so
-// the summary comes once, after every report is back. An unattended session has no reader to spare.
+// joshuafolkken/kit#9638: a notice turn while a subagent delegated since the person's last prompt is
+// still out replies its close lines alone, so the summary comes once, after every report from that
+// prompt is back. An unattended session has no reader to spare.
 // The loop-breaker lets its one-line rewrite stop unchecked, so a drifted language is named in the
-// same refusal, and so is an over-long one; the refused reply is already shown and never sent again.
+// same refusal; the refused reply is already shown and never sent again.
 function waiting_reason(context: StopContext): string | undefined {
 	if (is_unattended(context)) return undefined
 	const { message, prompt, session_lang } = context
-	const is_waiting = context.notice_turn && context.agent_pending
+	const is_waiting = context.notice_turn && context.delegated_out
 	const waiting = reply_close.waiting_reason(message, prompt, is_waiting, session_lang)
 	if (waiting === undefined) return undefined
-	const notes = [waiting, language_reason(context), length_note(context)]
+	const notes = [waiting, language_reason(context)]
 
 	return notes.filter((note) => note !== undefined).join(' ')
 }
 
-// Another refusal of the reply carries the close instruction too, so one rewrite fixes both.
+// Another refusal of the reply carries the close instruction too, so one follow-up answers both.
 function with_close_note(context: StopContext, reason: string): string {
 	if (is_close_exempt(context)) return reason
 	const { message, prompt, session_lang } = context
 
-	return `${reason}${reply_close.note_of(message, prompt, session_lang, is_work_pending(context))}`
+	return `${reason}${reply_close.note_of(message, prompt, session_lang, close_facts(context))}`
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
-// length, its inline commands, then its close. The loop-breaker lets the rewrite stop unchecked, so a wait,
-// language or length refusal asks for the close too — only the next-step line while work is pending.
+// length, its inline commands, then its close. The loop-breaker lets the follow-up stop unchecked, so a
+// wait, language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
 	const reason =
 		waiting_reason(context) ??
@@ -413,9 +421,12 @@ function design_reason(context: StopContext): string | undefined {
 	if (context.design_consulted) return undefined
 	const { message, prompt } = context
 
-	return design_stop.has_signal(message, prompt, context.notice_turn)
-		? design_stop.reason()
-		: undefined
+	const turn = {
+		is_notice_turn: context.notice_turn,
+		is_decision_repeated: context.decision_repeated,
+	}
+
+	return design_stop.has_signal(message, prompt, turn) ? design_stop.reason() : undefined
 }
 
 // Sent back once; past the loop-breaker the run has said nothing is awaited, and nothing is sent.

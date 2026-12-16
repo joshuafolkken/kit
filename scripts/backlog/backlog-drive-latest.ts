@@ -7,7 +7,7 @@ import { development_engines_verdict } from '#scripts/version/development-engine
 import { backlog_drive_launch } from './backlog-drive-launch'
 
 // A park recommending the parent's `josh latest` (joshuafolkken/kit#9441): a new advisory reddened a
-// lane's pre-push audit mid-run, and a lane may not update dependencies (`latest-lane-guard.ts`). The
+// lane's `josh audit` mid-run, and a lane may not update dependencies (`latest-lane-guard.ts`). The
 // driver updates a clean primary checkout and stashes the update under `backlogrun: josh latest for
 // #<N>`, which only that Issue's relaunch pops. A dirty primary, a moved protected pin or a failed
 // update (stashed aside as `backlogrun: failed josh latest for #<N>`) stays a person's; an audit still

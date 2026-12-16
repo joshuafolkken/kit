@@ -4,11 +4,22 @@ import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
 import { session_cite } from '#scripts/issue/session-cite'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_code_tree } from './review-code-tree'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_interaction, type InteractionStatus } from './review-interaction'
+import { review_level_here } from './review-level-here'
 import { review_record_store_fixture } from './review-record-store-fixture'
+
+// The review level is read off this checkout's own change; every case but the level-`low` one pins it
+// above `low`, so the suite does not depend on the tree it runs in.
+beforeEach(() => {
+	vi.spyOn(review_level_here, 'is_low').mockResolvedValue(false)
+})
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
 
 const make_directory = temporary_directory('suite')
 const TEST_DIR = make_directory('review-interaction-')
@@ -83,6 +94,12 @@ describe('review_interaction.status_of', () => {
 		const root = root_with('recorded', `${line}\n`)
 
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('ok')
+	})
+
+	it('is `not-required` at level `low`, which owes no interaction pass', async () => {
+		vi.spyOn(review_level_here, 'is_low').mockResolvedValue(true)
+
+		expect(await review_interaction.status_of(ISSUE, DUE, unrecorded())).toBe(NOT_REQUIRED)
 	})
 })
 

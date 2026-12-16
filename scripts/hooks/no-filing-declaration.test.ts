@@ -231,12 +231,9 @@ function pointed_section(): string | undefined {
 }
 
 describe('no-filing declaration — the progress rule', () => {
-	it.each(["report this session's own work", 'not the board'])(
-		'asks for the session report: %s',
-		(text) => {
-			expect(PROGRESS_RULE).toContain(text)
-		},
-	)
+	it("asks for the session's own work", () => {
+		expect(PROGRESS_RULE).toContain("a progress-only question gets this session's own work")
+	})
 
 	it('points at a document section that holds the bucket format', () => {
 		const section = pointed_section()
@@ -251,28 +248,55 @@ describe('no-filing declaration — the progress rule', () => {
 
 	it('returns the board only when the person explicitly asks for it', () => {
 		expect(PROGRESS_RULE).toContain(
-			'not the board unless the person explicitly asks for 「ボード」: then run `pnpm josh run:board --chat`; relay output verbatim in one code block.',
+			'「ボード」 asked for → `pnpm josh run:board --chat`, verbatim in one code block.',
 		)
 	})
 })
 
+// The line carries the session's facts; the close paragraph's rules live once, in the section it names.
+const CLOSE_SECTION = {
+	file: 'prompts/collaboration-workflow/principles.md',
+	heading: 'concise-reply',
+}
+const CLOSE_RULES = [
+	'main 未反映: <X>',
+	'記載漏れはない',
+	'main 未反映は前回のまま',
+	'起票された直し',
+	'`エージェント指示: 記載漏れはない`',
+	reply_close.JA_AGENT_LABEL,
+	reply_close.JA_NEXT_LABEL,
+]
+const DECLARATION_RULES = 'prompts/collaboration-workflow/no-filing.md'
+const LINE_BUDGET = 300
+
+function close_section(): string | undefined {
+	return document_section.section(readFileSync(CLOSE_SECTION.file, 'utf8'), CLOSE_SECTION.heading)
+		?.text
+}
+
 describe('no-filing declaration — the closing note', () => {
-	it('prints the declaration verbatim with the closing-note instruction on every prompt', () => {
+	it('prints the declaration verbatim with the closing-note pointer on every prompt', () => {
 		const transcript_path = declared()
 		const line = prompt_line(submitted(transcript_path, PLAIN))
 
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
-		expect(line).toContain('one close paragraph')
-		expect(line).toContain(`\`${reply_close.JA_AGENT_LABEL}\` — an agent-instruction gap`)
-		expect(line).toContain(
-			`then \`${reply_close.JA_NEXT_LABEL}\`, then the pending decisions listed last`,
-		)
-		expect(line).toContain(
-			'then the line names it as 「main 未反映: <X>」 and ends with 「記載漏れはない」, each turn until it is in main; a quiet notice reply leaves 「main 未反映」 out; the line follows the gap check (`principles.md` → "concise-reply")',
-		)
+		expect(line).toContain(`「${no_filing_declaration.END}」 ends it`)
+		expect(line).toContain(`\`principles.md\` → "${CLOSE_SECTION.heading}"`)
+		expect(line).toContain('a no-news notice reply is its two close lines alone, without it')
 		expect(line).not.toContain('have not run')
-		expect(line).toContain('leaves producer authority in place')
-		expect(line).toContain(reply_close.QUIET_NOTICE_EXEMPTION)
+		expect(line.length).toBeLessThan(LINE_BUDGET)
+	})
+
+	it.each(CLOSE_RULES)('keeps the close rule in the section the line names: %s', (rule) => {
+		expect(close_section()).toContain(rule)
+	})
+
+	it.each([
+		'`producer` の権限は残す',
+		'「起票せずにモードを終了」・resume・`/clear` → 宣言が終わる',
+	])('keeps what a declaration permits in the no-filing procedure: %s', (rule) => {
+		expect(readFileSync(DECLARATION_RULES, 'utf8')).toContain(rule)
 	})
 
 	it.each([

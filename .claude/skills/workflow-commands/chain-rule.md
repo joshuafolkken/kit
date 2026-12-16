@@ -100,6 +100,7 @@ These are the gate → review → PR → merge facts other documents cite; this 
 - **The brief names the checkout, and a review that read another one is refused** — `pnpm josh
   review:brief` prints the checkout root, branch, HEAD and a nonce; the review runs `pnpm josh
   review:attest <nonce>` from the tree it read, and `pnpm josh review:attest --check` must answer `ok`
-  before anything acts on the verdict.
+  before anything acts on the verdict. Another brief in that checkout before the attest → the nonce
+  is replaced and refused (`scripts/review/review-attest-cli.ts` → `UNKNOWN_NONCE_LINE`).
 
 `prompts/collaboration-workflow/plan-comment.md` keeps Step 3.

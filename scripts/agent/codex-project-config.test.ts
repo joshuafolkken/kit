@@ -13,6 +13,9 @@ const CLAUDE_SKILLS = path.join(ROOT, '.claude', 'skills')
 const CODEX_CONFIG = path.join(ROOT, '.codex', 'config.toml')
 const CODEX_HOOKS = path.join(ROOT, '.codex', 'hooks.json')
 const CLAUDE_SETTINGS = path.join(ROOT, '.claude', 'settings.json')
+// The fix a stale copy needs, named where it fails: the generator is run by hand, never by the build.
+const STALE_HOOKS =
+	'.codex/hooks.json is stale against .claude/settings.json — regenerate it with `pnpm exec tsx scripts/build/build-codex-hooks.ts` and commit the result'
 
 function read(file_path: string): string {
 	return readFileSync(file_path, 'utf8')
@@ -114,9 +117,7 @@ describe('Codex hooks in a lane', () => {
 // committed copy has to be exactly what the generator prints for the current Claude settings.
 describe('Codex and Claude hook parity', () => {
 	it('is the file the generator derives from the Claude settings', () => {
-		expect(read(CODEX_HOOKS), 'regenerate with `tsx scripts/build/build-codex-hooks.ts`').toBe(
-			codex_hooks.codex_hooks_text(read(CLAUDE_SETTINGS)),
-		)
+		expect(read(CODEX_HOOKS), STALE_HOOKS).toBe(codex_hooks.codex_hooks_text(read(CLAUDE_SETTINGS)))
 	})
 })
 

@@ -1,4 +1,4 @@
-import type { CarryRead, RunCarry } from '#scripts/run/carry/run-carry'
+import { run_carry, type CarryRead, type RunCarry } from '#scripts/run/carry/run-carry'
 import type { RunWake } from '#scripts/run/wake/run-wake'
 import { describe, expect, it } from 'vitest'
 import { run_stranded, type StrandedInput } from './run-stranded'
@@ -103,5 +103,41 @@ describe('run_stranded.supervisor_liveness', () => {
 	// nothing watching is exactly the state a strand needs.
 	it('is gone when there is no supervisor record at all', () => {
 		expect(run_stranded.supervisor_liveness(undefined, () => true)).toBe(run_stranded.GONE)
+	})
+})
+
+// The frame and the carry summary inside it follow the session language.
+describe('run_stranded.describe', () => {
+	it('frames the carry summary in English by default and for en', () => {
+		const record = carry({})
+		const summary = run_carry.describe_carry(record)
+		const english = `Run stranded — ${summary}. The owner is gone, no successor holds the budget, and no supervisor is watching.`
+
+		expect(run_stranded.describe(record)).toBe(english)
+		expect(run_stranded.describe(record, 'en')).toBe(english)
+	})
+
+	it('frames the Japanese summary in Japanese for ja', () => {
+		const record = carry({ done: [1, 2] })
+
+		expect(run_stranded.describe(record, 'ja')).toBe(
+			`ランが取り残された — backlogrun（開始 ${STARTED_AT}）: マージ 0、起票 0、連続失敗 0、連続障害 0、通過したカット 0、完了した Issue 1, 2。所有者は不在で、予算を引き継いだ後継も、見張る supervisor もいない。`,
+		)
+	})
+})
+
+describe('run_carry.describe_carry — the session language', () => {
+	it('keeps English by default and for en, as stdout reads it', () => {
+		const record = carry({ done: [1, 2] })
+		const english = `backlogrun started ${STARTED_AT}; 0 merged, 0 filed, 0 failed in a row, 0 outage(s) in a row, 0 cut(s) crossed, issues 1, 2 done`
+
+		expect(run_carry.describe_carry(record)).toBe(english)
+		expect(run_carry.describe_carry(record, 'en')).toBe(english)
+	})
+
+	it('writes the summary in Japanese for ja', () => {
+		expect(run_carry.describe_carry(carry({}), 'ja')).toBe(
+			`backlogrun（開始 ${STARTED_AT}）: マージ 0、起票 0、連続失敗 0、連続障害 0、通過したカット 0`,
+		)
 	})
 })

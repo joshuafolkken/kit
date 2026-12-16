@@ -28,15 +28,6 @@ function is_inert(path: string): boolean {
 	)
 }
 
-function is_reduced_path(relative: string): boolean {
-	return (
-		is_inert(relative) ||
-		relative.endsWith('.md') ||
-		['docs/', 'prompts/', 'tests/'].some((prefix) => relative.startsWith(prefix)) ||
-		/\.(?:test|spec)\.[cm]?[jt]sx?$/u.test(relative)
-	)
-}
-
 function is_tiny(changed_lines: number | undefined): boolean {
 	return changed_lines !== undefined && changed_lines >= 0 && changed_lines <= TINY_CHANGE_LINES
 }
@@ -46,19 +37,21 @@ function level_for(paths: ReadonlyArray<string>, changed_lines?: number): Review
 
 	if (changed.length === 0) return DEFAULT_LEVEL
 
-	if (changed.every((relative) => is_reduced_path(relative))) return REDUCED_LEVEL
+	// `low` is no review at all, so only an inert change or a tiny one earns it: a large rewrite of a
+	// prompt, a document or a test instructs or verifies as much as code does.
+	if (changed.every((relative) => is_inert(relative))) return REDUCED_LEVEL
 
 	return is_tiny(changed_lines) ? REDUCED_LEVEL : DEFAULT_LEVEL
 }
 
 // The paths that forced the default level, so the answer can say why rather than only what.
 function deciding_paths(paths: ReadonlyArray<string>): Array<string> {
-	return paths.map((path) => path.trim()).filter((path) => path !== '' && !is_reduced_path(path))
+	return paths.map((path) => path.trim()).filter((path) => path !== '' && !is_inert(path))
 }
 
 function format_reason(paths: ReadonlyArray<string>, level: ReviewLevel): string {
 	if (level === REDUCED_LEVEL) {
-		return 'every changed path is inert, documentation, a prompt or a test; or the entire diff is at most 20 added/deleted lines'
+		return 'every changed path is inert, or the entire diff is at most 20 added/deleted lines'
 	}
 
 	const deciding = deciding_paths(paths)

@@ -1,8 +1,0 @@
-{
-	"reason": "New refusal in run:handoff for a brief naming an unlanded wip branch without --wip/--held (code + tests), plus its one-line doc in land-a-wip-branch.md and board-theme SKILL.md",
-	"date": "2026-12-15",
-	"growth": {
-		"scripts.code_lines": 53,
-		"ai_cost.on_demand_bytes": 90
-	}
-}

@@ -36,6 +36,9 @@ describe('is_masked_verification', () => {
 		PIPED_CHECK_RELATED,
 		// joshuafolkken/kit#8708: the collect of a bounded check replays that check's exit code.
 		'pnpm josh wait --result /tmp/bounded-check/x | tail -5',
+		// The chained runs: their exit code is the verdict of the checks they ran.
+		'pnpm josh wip:finish finish-speed --no-confirm 2>&1 | tail -60',
+		'pnpm josh run:chain 42 | tail -20',
 	])('reads %j as a masked verification', (command) => {
 		expect(piped_verification.is_masked_verification(command)).toBe(true)
 	})

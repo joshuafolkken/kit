@@ -86,7 +86,8 @@ add-on's, so the checks run in kit on `wip/<name>-remove`, each with, before any
    `ADDONS`, and main's sources (`git archive main package.json scripts`, extracted under
    `.josh/tmp/scratch/`): the aliases, the intro and the raw `def.sound.palette` deep-equal
    (`isDeepStrictEqual`; kit renames the palette with a digest), and `typing(<letter_ms>, <dir>)` /
-   `typed_end(<dir>)` byte-equal with main's WAVs, written to a scratch directory.
+   `typed_end(<dir>)` byte-equal with main's WAVs — `<letter_ms>` the row's `intro.letter_ms`,
+   `<dir>` a scratch directory each side writes its WAVs to.
 
 A check that fails → theme export B, "Anything missing".
 

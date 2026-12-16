@@ -131,19 +131,34 @@ async function session_role_facts(): Promise<
 }
 
 // What the tail says about the turn's prompt: the person's last one, whether a notice opened the turn,
-// and whether the person opened it with a question. **Read past the tail when the prompt is off it**: a
+// whether the person opened it with a question, and whether a subagent delegated since that prompt is
+// still out. **Read past the tail when the prompt is off it**: a
 // session's first turn writes large harness lines (skill listing, request blobs) after the prompt, and
 // a prompt read as missing exempted that reply from every prompt-keyed rule — the reply close included.
 function prompt_facts(
 	tail: string,
 	transcript_path: string,
-): Pick<StopContext, 'answers_question' | 'notice_turn' | 'prompt'> {
+): Pick<StopContext, 'answers_question' | 'delegated_out' | 'notice_turn' | 'prompt'> {
 	const text = last_prompt.prompt_reach(tail, transcript_path)
 
 	return {
 		prompt: last_prompt.person_prompt(text),
 		notice_turn: last_prompt.is_notice_turn(text),
 		answers_question: stop_decision.is_question(last_prompt.turn_prompt(text)),
+		delegated_out: lane_background.pending_agent_ids(last_prompt.since_person(text)).length > 0,
+	}
+}
+
+// Whether the turn owes the design hand-off, and whether the reply's decision table only repeats one an
+// earlier turn showed. `transcript_path` widens the search for a relayed dispatch past the tail.
+function design_facts(
+	message: string,
+	tail: string,
+	transcript_path: string,
+): Pick<StopContext, 'decision_repeated' | 'design_consulted'> {
+	return {
+		design_consulted: design_stop.is_consulted(tail, process.env, transcript_path),
+		decision_repeated: design_stop.is_decision_repeated(message, tail),
 	}
 }
 
@@ -163,7 +178,7 @@ async function build_context(
 		stop_hook_active: payload_tail.stop_hook_active,
 		cut_pending: is_cut_stop(tail),
 		filed: was_filed(tail),
-		design_consulted: design_stop.is_consulted(tail, process.env, transcript_path),
+		...design_facts(payload_tail.message, tail, transcript_path),
 		session_owner: repo_party.current_owner(),
 		...(await session_role_facts()),
 		headless_refusals: stop_rules.count_headless_refusals(tail),

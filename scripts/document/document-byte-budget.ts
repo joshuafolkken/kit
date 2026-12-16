@@ -233,6 +233,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// before handing it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
 	// concise-reply took the agent-instruction gap check and the command-block placement (2026-12-15);
 	// raised one block (residency.md → "at-ceiling").
+	// concise-reply's pending-decision table (shown above the close each reply) met main's
+	// design-consultant table line in one merge; the document sat at its ceiling, so raised one block.
 	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 32_768 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points

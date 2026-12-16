@@ -105,6 +105,7 @@ What else a consumer should know about the files above. Each item is the behavio
 - **`verify-ui` is the skill behind the UI verification gate.** It captures the affected routes through your toolkit's screenshot command (`josh-app shot`), and where none exists it says so and leaves the gate open. Rationale: `docs/maintainers/sync-rationale.md` → "The verify-ui skill".
 - **The `workflow-commands` and `dependency-update` skills hold the workflow procedures** the AI documents point to. A skill directory copy merges and never prunes: a file removed upstream stays until you delete it, and a file you add beside `SKILL.md` survives every sync. Rationale: `docs/maintainers/sync-rationale.md` → "Skills that hold what the AI documents used to inline".
 - **The same file wires the session hooks** — `audit:provision`, `session:lang`, `pretool:guard`, `format:edited` and `stop:guard` ([josh-commands.md](./josh-commands.md)). Switch a guard off with `JOSH_BATCH_GUARD=off`, `JOSH_INVESTIGATION_GUARD=off` or `JOSH_RULE_GUARD=off` at launch, never in `.env`. Rationale: `docs/maintainers/sync-rationale.md` → "The hooks in .claude/settings.json".
+  - `audit:provision` at session start pins the owner and records the model; the scanner is fetched by the first `josh audit` that needs it.
 
 ### `pnpm-workspace.yaml` (merged)
 

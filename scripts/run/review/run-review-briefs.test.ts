@@ -140,25 +140,27 @@ describe('run_review_briefs — a carried code review', () => {
 		[[], []],
 		[[INTERACTION], [[INTERACTION_FLAG]]],
 	])('opens no code brief for the slots %j and drops its findings', async (slots, opened) => {
-		await expect(run_review_briefs.open_briefs({ is_code_only: false, slots })).resolves.toBe(
-			SUCCESS_EXIT_CODE,
-		)
+		await expect(
+			run_review_briefs.open_briefs({ is_code_only: false, is_low: false, slots }),
+		).resolves.toBe(SUCCESS_EXIT_CODE)
 		expect(brief_run_to.mock.calls.map(([argv]) => argv)).toStrictEqual(opened)
 		expect(remove_stamp).toHaveBeenCalledWith(CODE_FINDINGS)
 	})
 })
 
+const BOTH_SLOTS = { is_code_only: false, is_low: false, slots: [CODE, INTERACTION] }
+
 describe('run_review_briefs.open_briefs', () => {
 	it("prints code's brief on stdout for the --code-only open, writing no file", async () => {
 		await expect(
-			run_review_briefs.open_briefs({ is_code_only: true, slots: [CODE] }),
+			run_review_briefs.open_briefs({ is_code_only: true, is_low: false, slots: [CODE] }),
 		).resolves.toBe(SUCCESS_EXIT_CODE)
 		expect(brief_run).toHaveBeenCalledWith([])
 		expect(write_text_stamp).not.toHaveBeenCalled()
 	})
 
 	it('writes the code brief, drops its old findings and prints its path and prompt', async () => {
-		await run_review_briefs.open_briefs({ is_code_only: false, slots: [CODE] })
+		await run_review_briefs.open_briefs({ is_code_only: false, is_low: false, slots: [CODE] })
 
 		expect(write_text_stamp).toHaveBeenCalledWith(CODE_PATH, `${CODE_BRIEF}\n`)
 		expect(remove_stamp).toHaveBeenCalledWith(CODE_FINDINGS)
@@ -168,7 +170,7 @@ describe('run_review_briefs.open_briefs', () => {
 	})
 
 	it('writes the interaction brief after the code brief', async () => {
-		await run_review_briefs.open_briefs({ is_code_only: false, slots: [CODE, INTERACTION] })
+		await run_review_briefs.open_briefs(BOTH_SLOTS)
 
 		expect(brief_run_to.mock.calls.map(([argv]) => argv)).toStrictEqual([[], [INTERACTION_FLAG]])
 	})
@@ -176,9 +178,7 @@ describe('run_review_briefs.open_briefs', () => {
 	it('writes no interaction brief after a code brief that refused', async () => {
 		brief_run_to.mockResolvedValue(FAILURE_EXIT_CODE)
 
-		await expect(
-			run_review_briefs.open_briefs({ is_code_only: false, slots: [CODE, INTERACTION] }),
-		).resolves.toBe(FAILURE_EXIT_CODE)
+		await expect(run_review_briefs.open_briefs(BOTH_SLOTS)).resolves.toBe(FAILURE_EXIT_CODE)
 		expect(brief_run_to).toHaveBeenCalledTimes(1)
 		expect(write_text_stamp).not.toHaveBeenCalled()
 	})

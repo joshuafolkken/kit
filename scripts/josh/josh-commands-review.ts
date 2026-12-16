@@ -6,6 +6,7 @@ const MACHINE_READABLE = 'the verdict and the reason, machine-readable'
 const JSON_FLAG = '--json'
 const RECORD = '--record'
 const FULL_CHANGE = '--full-change'
+const ROUND_FLAG = '--round <1|2>'
 
 // The review and delegation commands, split out of `josh-commands-ai.ts` when each command's usage
 // moved onto its entry (#4185). `AI_COMMANDS` spreads this in at the same place, so the map keeps its
@@ -72,6 +73,47 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	// A no-filing finish's command steps folded into one call, as `run:chain` folds the run's: each step
+	// was a round trip of its own between the main line and the finishing producer.
+	'wip:finish': {
+		script: 'scripts/run/wip-finish/wip-finish-cli.ts',
+		description:
+			"Run a wip branch's finish steps in one call — metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action",
+		category: 'AI tools',
+		reference: [
+			'<name> [--after-go | --no-confirm] [--round <1|2>] [--accept-metrics <why>]',
+			'automation',
+			['processes', 'files', 'git'],
+		],
+		usage: {
+			examples: [
+				{ arguments: 'finish-speed', note: 'up to the report before the owner’s go' },
+				{ arguments: 'finish-speed --after-go', note: 'on the owner’s go: gate to the brief' },
+				{ arguments: 'finish-speed --no-confirm --round 2', note: 'at once after a review fix' },
+			],
+			flags: [
+				{ names: ['<name>'], description: 'the `wip/<name>` branch (prefix optional).' },
+				{
+					names: ['--after-go'],
+					description:
+						'the half after the owner’s go: `lane:limit`, the gate, the selfcheck and the brief.',
+				},
+				{
+					names: ['--no-confirm'],
+					description: 'both halves in one run, where the owner said no confirmation is needed.',
+				},
+				{
+					names: [ROUND_FLAG],
+					description: 'the review round; `2` passes `--round 2` to `review:brief`.',
+				},
+				{
+					names: ['--accept-metrics <why>'],
+					description:
+						'records a grown metrics total under this reason instead of stopping; the checkpoint stage commits the record. Not with `--after-go`, which has no metrics stage.',
+				},
+			],
+		},
+	},
 	'wip:verdict': {
 		script: 'scripts/run/wip-verdict/wip-verdict-cli.ts',
 		description: "Record a finished wip branch's gate and review verdicts for the run taking it in",
@@ -130,7 +172,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 						"the reviewer's markdown review, by absolute path (josh runs from the package root, so a relative path is refused), linted against the rubric's output format in the same call; a violation and a grammar refusal are reported together, and nothing is written while either stands.",
 				},
 				{
-					names: ['--round <1|2>'],
+					names: [ROUND_FLAG],
 					description: 'the rubric shape `--review` is linted against; round 1 by default.',
 				},
 			],

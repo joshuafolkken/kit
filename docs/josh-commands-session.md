@@ -268,16 +268,18 @@ It is the write-side counterpart of `read:files`.
 Report where a run's wall clock went: model wait, tool execution, human wait.
 
 ```bash
-pnpm josh time                                   # the last run tree, wall clock and cost by role
-pnpm josh time --run                             # the same run-tree scope, named explicitly
-pnpm josh time --json                            # the same figures, machine-readable
-pnpm josh time --path <dir>                      # read another project's transcripts from this checkout
-pnpm josh time --split-at 2026-10-16T21:33:19Z   # the same tree compared by role before and after a merge
+pnpm josh time                                                  # the last run tree, wall clock and cost by role
+pnpm josh time --run                                            # the same run-tree scope, named explicitly
+pnpm josh time --session 4126b5b6-3996-4073-a25b-062f6156f1d5   # one session and its subagents, e.g. a no-filing session and its producers
+pnpm josh time --json                                           # the same figures, machine-readable
+pnpm josh time --path <dir>                                     # read another project's transcripts from this checkout
+pnpm josh time --split-at 2026-10-16T21:33:19Z                  # the same tree compared by role before and after a merge
 ```
 
 **Options:**
 
-- `--run` — (default) the whole run tree, wall clock led beside dollars. It is the only scope; any flag not listed here is a usage error (exit 1). History: `docs/maintainers/josh-commands-run-rationale.md` → "`josh cost` and `josh time` lost their report scopes".
+- `--run` — (default) the whole run tree, wall clock led beside dollars; any flag not listed here is a usage error (exit 1). History: `docs/maintainers/josh-commands-run-rationale.md` → "`josh cost` and `josh time` lost their report scopes".
+- `--session <id>` — the same report over one session and every subagent it delegated, instead of the run tree; beside `--run` it is a usage error (exit 1), and an id with no transcript exits 1.
 - `--path <dir>` — aim the read at another project (absolute path); keeps the `cwd` behavior when absent.
 - `--json` — the run tree, machine-readable.
 - `--split-at <ISO time>` — add a before → after block by role (time share, cost share, req/session), each session on the side of its first request; an unparseable time is a usage error (exit 1).

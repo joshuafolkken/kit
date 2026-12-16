@@ -10,6 +10,7 @@ import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { z } from 'zod'
 import { hook_context, type HookContext } from './hook-context'
+import { hook_ledger } from './hook-ledger'
 import { implementation_shell } from './implementation-shell'
 import { no_filing_declaration } from './no-filing-declaration'
 import { producer_checkpoint } from './producer-checkpoint'
@@ -21,7 +22,7 @@ const HANDOFF =
 const UNKNOWN =
 	' Cannot verify the write targets of this shell or patch input. Use explicit Edit/Write paths for operational records, or hand implementation to a worker lane; a producer deletes one file in its own worktree with `pnpm josh git:remove <path>`.'
 
-const MATCHED = ' Matched rule: '
+const MATCHED = hook_ledger.MATCHED_OPENING
 
 function edit_refusal(tool_input: unknown): string | undefined {
 	return step_zero_notice.edited_paths(tool_input).length === 0 ? 'no edited path' : undefined

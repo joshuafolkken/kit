@@ -3,13 +3,9 @@ import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { gate_skip, type GateReuse } from './gate-skip'
 import type { GateTree } from './gate-tree'
 
-// What the two git hooks share when they decline to re-run a check `pnpm josh gate` already passed on
-// this tree.
-//
-// The pre-push hook got this behavior first and the pre-commit type check is
-// the second reader of the same record. Everything that is the same in both lives here rather than in
-// each of them: the escape hatch, the pre-filter in front of the record, and the one `git status`
-// reading both narrow themselves from. **The record comparison itself is not here either** — it is
+// What a git hook shares when it declines to re-run a check `pnpm josh gate` already passed on this
+// tree: the escape hatch, the pre-filter in front of the record, and the one `git status` reading it
+// narrows itself from. **The record comparison itself is not here either** — it is
 // `gate_skip.reusable_green_gate`, so a hook cannot answer "is this tree
 // still the recorded one" differently from the gate printing its answer beside it.
 //
@@ -22,12 +18,12 @@ import type { GateTree } from './gate-tree'
 // The `josh` targets that decline a check on the strength of this record.
 //
 // **It is declared beside the mechanism rather than beside the reader.** `josh layers` reports which
-// checks run in more than one layer, and two of the rows it prints are not the repetition they look
-// like: the pre-commit type check and the pre-push unit run are skipped outright where a green gate
-// already covers the tree. A reader that carried its own copy of this list would go on printing a
-// retired name the day a hook is rewired, which is the drift `hook-gate-reuse.test.ts` pins by
-// comparing this list against the files that actually import this module.
-const GATE_REUSING_TARGETS: ReadonlyArray<string> = ['pre-commit-type-check', 'pre-push-unit']
+// checks run in more than one layer, and a row it prints is not the repetition it looks like: the
+// pre-commit type check is skipped outright where a green gate already covers the tree. A reader that
+// carried its own copy of this list would go on printing a retired name the day a hook is rewired,
+// which is the drift `hook-gate-reuse.test.ts` pins by comparing this list against the files that
+// actually import this module.
+const GATE_REUSING_TARGETS: ReadonlyArray<string> = ['pre-commit-type-check']
 
 // `git status --porcelain` prints `XY PATH` per difference — `X` the index against HEAD, `Y` the
 // working tree against the index — so column 1 is the one that says whether the staged content is
@@ -72,12 +68,6 @@ async function read_status_lines(): Promise<ReadonlyArray<string> | undefined> {
 	}
 }
 
-// The pre-push condition: nothing differs from HEAD at all, untracked files included, so the commit
-// being pushed is byte-for-byte the tree the record was taken from.
-function is_worktree_clean(lines: ReadonlyArray<string> | undefined): boolean {
-	return lines?.length === 0
-}
-
 // The pre-commit condition: the commit carries the **index**, so what must match the recorded working
 // tree is the index rather than HEAD. Staged-only entries (`M `, `A `, `R `) pass; an unstaged edit
 // (` M`), a partially staged file (`MM`) and an untracked file (`??`) each mean the commit is a tree no
@@ -91,7 +81,7 @@ interface HookReuse {
 	// from `gate-tree.ts` rather than read a second way here.
 	tree: GateTree
 	// The hook-specific narrowing: whether what this git operation carries is the tree the record
-	// describes. `is_worktree_clean` for a push, `is_index_matching_worktree` for a commit.
+	// describes: `is_index_matching_worktree` for a commit.
 	is_tree_carried: boolean
 	// The reason a refusal on that narrowing reports, in the hook's own words.
 	carry_miss: string
@@ -139,7 +129,6 @@ const hook_gate_reuse = {
 	hook_reuse,
 	is_force_requested,
 	is_index_matching_worktree,
-	is_worktree_clean,
 	miss_kind,
 	read_status_lines,
 }

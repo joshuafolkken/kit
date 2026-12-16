@@ -200,63 +200,86 @@ function has_bare_reference(message: string): boolean {
 	return bare_references(message).length > 0
 }
 
-// One bare reference rewritten as a number-link: `[#N](url)` for a same-repo mention, or
-// `[owner/repo#N](url)` for a qualified one — the label is the reference exactly as it was written, so
-// the reader sees the number they would have, now clickable. The URL is `issue-cite`'s own assembly,
-// reused rather than restated so the two agree on the shape of a link.
-function reference_link(reference: LineReference, default_slug: string): string {
-	const slug = reference.prefix === '' ? default_slug : reference.prefix
-	const number = reference.text.slice(1)
-
-	return `[${reference.prefix}${reference.text}](${issue_cite.issue_url(slug, number)})`
+// Where one bare reference sits in the whole message and the URL it links to: `start` is the first
+// character of its `owner/repo` prefix (or of its `#N`), `end` is one past its last digit — JS string
+// indices, so UTF-16 code units, the unit a Telegram `text_link` entity's offset is counted in.
+interface LinkSpan {
+	end: number
+	start: number
+	url: string
 }
 
-// One eligible line with every bare reference rewritten, left to right: a reference spans its
-// `owner/repo` prefix through its `#N`, so the slice before it ends where the prefix begins and the
-// cursor resumes after the `#N`.
-function linkify_line(line: string, slug: string): string {
-	let result = ''
-	let cursor = 0
+// One bare reference on a line, placed at the line's offset in the message. A qualified mention links
+// to its own repository, a same-repo one to `default_slug`; the URL is `issue-cite`'s own assembly,
+// reused rather than restated so the two agree on the shape of a link.
+function reference_span(reference: LineReference, offset: number, default_slug: string): LinkSpan {
+	const slug = reference.prefix === '' ? default_slug : reference.prefix
+	const start = offset + reference.index - reference.prefix.length
+	const end = offset + reference.index + reference.text.length
 
-	for (const reference of line_references(line)) {
-		const start = reference.index - reference.prefix.length
+	return { end, start, url: issue_cite.issue_url(slug, reference.text.slice(1)) }
+}
 
-		result += line.slice(cursor, start) + reference_link(reference, slug)
-		cursor = reference.index + reference.text.length
+// A line is linked only outside a fenced block and off a quote line, and never the fence delimiter
+// itself — the same three exclusions `bare_references` reads, so what is left bare is exactly what the
+// predicate would not have flagged.
+function line_spans(
+	line: string,
+	offset: number,
+	slug: string,
+	is_in_fence: boolean,
+): ReadonlyArray<LinkSpan> {
+	if (is_in_fence || FENCE_MARKER.test(line) || QUOTE_LINE.test(line)) return []
+
+	return line_references(line).map((reference) => reference_span(reference, offset, slug))
+}
+
+// Every bare reference in the message as a span against `slug` (`owner/repo`), in order. Fence state
+// is carried across lines, since a fenced block spans them. The one scan both `linkify` and a send
+// boundary that links by position (Telegram's `text_link` entities) read, so the two cannot drift.
+function link_spans(message: string, slug: string): ReadonlyArray<LinkSpan> {
+	const spans: Array<LinkSpan> = []
+	let fence = ''
+	let offset = 0
+
+	for (const line of message.split('\n')) {
+		fence = fence_after(line, fence)
+		spans.push(...line_spans(line, offset, slug, fence !== ''))
+		offset += line.length + 1
 	}
 
-	return result + line.slice(cursor)
+	return spans
 }
 
-// A line is rewritten only outside a fenced block and off a quote line, and never the fence delimiter
-// itself — the same three exclusions `bare_references` reads, so what `linkify` leaves bare is exactly
-// what the predicate would not have flagged.
-function rewrite_line(line: string, slug: string, is_in_fence: boolean): string {
-	if (is_in_fence || FENCE_MARKER.test(line) || QUOTE_LINE.test(line)) return line
-
-	return linkify_line(line, slug)
+// Whether `slug` is a well-formed `owner/repo` — the shape a span's URL needs from its default slug.
+function is_owner_repo(slug: string): boolean {
+	return OWNER_REPO.test(slug)
 }
 
 // Session-facing text with every bare `#N` rewritten to a number-link against `slug` (`owner/repo`),
 // so a command's stdout a run copies into its reply carries links rather than the bare references that
-// fed the duplicate reply. Fence state is carried across lines, since a fenced block spans them.
+// fed the duplicate reply. The label is the reference exactly as it was written — `#N` or
+// `owner/repo#N` — so the reader sees the number they would have, now clickable.
 function linkify(message: string, slug: string): string {
-	const out: Array<string> = []
-	let fence = ''
+	let result = ''
+	let cursor = 0
 
-	for (const line of message.split('\n')) {
-		fence = fence_after(line, fence)
-		out.push(rewrite_line(line, slug, fence !== ''))
+	for (const span of link_spans(message, slug)) {
+		result += `${message.slice(cursor, span.start)}[${message.slice(span.start, span.end)}](${span.url})`
+		cursor = span.end
 	}
 
-	return out.join('\n')
+	return result + message.slice(cursor)
 }
 
 const issue_citation = {
 	bare_references,
 	has_bare_reference,
+	is_owner_repo,
+	link_spans,
 	linkify,
 	prose_lines,
 }
 
 export { issue_citation }
+export type { LinkSpan }

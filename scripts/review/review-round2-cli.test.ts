@@ -106,6 +106,7 @@ describe('review_round2_cli.read_comment_only', () => {
 const OPEN: Closure = { is_closed: false, reason: 'round 1 left a Medium open' }
 const BRANCH_ISSUE = 77
 const LOW_SKIP_JSON = '"round2":"skip","code":"low"'
+const INERT_SKIP_JSON = '"round2":"skip","code":"inert"'
 
 interface PlantedDecision {
 	decide: MockInstance<typeof review_round2.decide>
@@ -155,7 +156,8 @@ describe('review_round2_cli.run', () => {
 		expect(decide).toHaveBeenCalledWith(expect.objectContaining({ base: BASE }))
 	})
 
-	it('skips the second round for a documentation fix on a closed low review', async () => {
+	// Documentation is no longer the low level on its own (#9781), so its fix skips as inert instead.
+	it('skips the second round as inert for a documentation fix on a closed review', async () => {
 		plant_decision({ is_closed: true, reason: '' })
 		const document = 'docs/guide.md'
 
@@ -167,7 +169,7 @@ describe('review_round2_cli.run', () => {
 		})
 		await review_round2_cli.run(['--json'])
 
-		expect(console.info).toHaveBeenCalledWith(expect.stringContaining(LOW_SKIP_JSON))
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining(INERT_SKIP_JSON))
 	})
 })
 

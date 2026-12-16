@@ -25,8 +25,10 @@ const NONCE_PATTERN = /^[0-9a-f]{8,64}$/u
 const NOT_REQUIRED_LINE =
 	'No review target is recorded for this checkout, so there is nothing to attest.'
 
+// A nonce's record is never expired, only replaced or cleared: each `review:brief` drops the previous
+// nonce of its slot (a code brief the interaction slot too), and a finish step clears them all.
 const UNKNOWN_NONCE_LINE =
-	'No review target is recorded under that nonce. It belongs to another machine, or the brief that printed it has expired — ask the run for a fresh `pnpm josh review:brief`.'
+	'No review target is recorded under that nonce: it was replaced or cleared by a later brief or finish step in the checkout that printed it, or it belongs to another machine. Compose one `pnpm josh review:brief` and attest its nonce before composing another — ask the run for a fresh brief.'
 
 function attested_line(verdict: AttestVerdict): string {
 	return `Attested: the review read the checkout it was briefed on.\n${verdict.expected === undefined ? '' : review_checkout.describe_checkout(verdict.expected)}`

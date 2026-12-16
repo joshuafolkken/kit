@@ -1,11 +1,8 @@
-import { writeFileSync } from 'node:fs'
-import path from 'node:path'
 import { hook_context } from '#scripts/hooks/hook-context'
 import { delivered_rules_harness } from '#tools/rules/delivered-rules-harness'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { delivered_rules } from './delivered-rules'
 import { destructive_command } from './destructive-command'
-import { direct_pr_create } from './direct-pr-create'
 import { egress_guard } from './egress-guard'
 import { index_guard } from './index-guard'
 import { josh_git_bare } from './josh-git-bare'
@@ -17,7 +14,7 @@ import { repo_admin } from './repo-admin'
 // Specific guidance delivers before the broad egress backstop when both claim the same command.
 
 const harness = delivered_rules_harness.create_harness('rule-guard-bash-')
-const { payload_of, work } = harness
+const { payload_of } = harness
 const NOW_MS = 1_700_000_000_000
 const ONE_RULE = 1
 // The literals each used both in an it.each row and in the exactly-one-rule assertion below.
@@ -31,15 +28,14 @@ const STASH_POP = 'git stash pop'
 const BARE_JOSH_GIT = 'pnpm josh git "fix the thing #5"'
 const INLINE_REWRITE = "perl -0pi -e 's/a/b/' CLAUDE.md"
 const PR_CLOSE = 'gh pr close 5'
-const PR_CREATE = 'gh pr create --fill'
 const PR_MERGE = 'gh pr merge 5 --squash'
 const SECRET_SET = 'gh secret set TOKEN --body x'
 
-// A real file under the work directory, so the heredoc-to-existing-file branch is exercised through the
-// live `existsSync` rather than an injected stub — the one shape whose refusal depends on the filesystem.
-const EXISTING_TARGET = path.join(work, 'target.md')
-
-writeFileSync(EXISTING_TARGET, 'existing body\n')
+// A real file, so the heredoc-to-existing-file branch is exercised through the live `existsSync` rather
+// than an injected stub — the one shape whose refusal depends on the filesystem. This suite itself, not a
+// file under the work directory: that sits under `/tmp` on Linux, which the rule passes as scratch. The
+// guard only reads the command, so the file is never written.
+const EXISTING_TARGET = import.meta.filename
 
 beforeEach(() => {
 	process.env[delivered_rules.SWITCH_ENV_KEY] = ''
@@ -68,7 +64,6 @@ describe('egress — the backstop beside specific guidance', () => {
 	it.each([
 		['file-body', INLINE_REWRITE],
 		['destructive-command', PR_CLOSE],
-		['direct-pr-create', PR_CREATE],
 		['pr-merge', PR_MERGE],
 		['repo-admin', SECRET_SET],
 	])('overlaps %s without losing its trigger', (specific, command) => {
@@ -189,22 +184,6 @@ describe('permission guards — the index, destructive and protected-file rows',
 
 	it('leaves a raw issue close to egress', () => {
 		expect(delivered_for('pg-raw-close', 'gh issue close 5')).toBe(egress_guard.EGRESS_REASON)
-	})
-})
-
-// joshuafolkken/kit#3183: the direct PR creation that skips `closes #N`, delivered through the real
-// path and claimed by one specific row. The first-party API path keeps third-party-write silent.
-describe('direct-pr-create — the PR opened outside pnpm josh pr', () => {
-	it.each([
-		['cli', PR_CREATE],
-		['api', 'gh api repos/joshuafolkken/kit/pulls -f title=x -f head=a -f base=main'],
-	])(DELIVERS_TITLE, (name, command) => {
-		expect(delivered_for(`pr-${name}`, command)).toBe(direct_pr_create.DIRECT_PR_CREATE_REASON)
-		expect(rules_claiming(command)).toBe(ONE_RULE)
-	})
-
-	it.each(['pnpm josh pr', 'gh pr view 12'])(SILENT_TITLE, (command) => {
-		expect(delivered_for(`pr-silent-${command}`, command)).toBeUndefined()
 	})
 })
 

@@ -262,7 +262,7 @@ One of `pnpm josh gate`'s checks.
 - **A run with no transcript passes** without the skip marker, so CI never withholds the gate's green record.
 - **The assertions**, each verified green against past runs; a Bash call refused before it ran breaks none:
   - `no-direct-git-index-mutation` — `git add` / `git commit` / `git rm --cached` / `git restore --staged` must go through `pnpm josh git` (dry runs excluded).
-  - `no-direct-pr-create` — a pull request must be opened with `pnpm josh pr`, never `gh pr create` / `gh pr new` or a `gh api` POST to the pulls path; the matcher is the `direct-pr-create` guard's own.
+  - `no-direct-pr-create` — a pull request must be opened with `pnpm josh pr`, never `gh pr create` / `gh pr new` or a `gh api` POST to the pulls path; the matcher is `scripts/behavior/pr-create-call.ts`, the retired `direct-pr-create` guard's.
 - A break prints which run and which point it broke at.
 - The manual `josh eval` is untouched.
 
@@ -550,7 +550,7 @@ pnpm josh start --yes --github --profile basic   # unattended, including the Git
 
 **Prerequisites:** the [gh CLI](https://cli.github.com/), signed in, and a Git author identity for a run that commits ([Tell Git who you are](./setup/prerequisites.md#4-tell-git-who-you-are)); without either it stops before changing anything.
 
-The `full` profile's pre-push hook runs `josh audit`, which needs `osv-scanner`. A run that pushes fetches the pinned scanner before its first step (as `pnpm josh audit:provision --force` does); where the fetch fails and no scanner is on `PATH`, it stops before changing anything and prints the cause.
+`josh start` needs no `osv-scanner`: `josh audit` runs in `josh latest` and in CI, not in a git hook.
 
 **Steps**, printed as `[n/N]` while they run:
 
@@ -914,7 +914,7 @@ The scanner is looked up on `PATH`, then in the `josh audit:provision` cache (`n
 
 - A clean scan is recorded against the lockfile's digest in the common git directory, so every work tree shares it.
 - While that record is under 24 hours old, the audit prints one `✔ audit skipped` line and exits 0 without scanning. A changed lockfile or an expired record is scanned as before.
-- The scan claims one core in the machine-wide budget itself, so the pre-push hook calls `pnpm josh audit` directly.
+- The scan claims one core in the machine-wide budget itself, so `josh latest` calls `pnpm josh audit` directly; CI runs the scan too.
 
 ### `josh overrides`
 
@@ -1111,6 +1111,7 @@ pnpm josh lane:limit --reset   # clear the override; the run’s start limit app
 
 The run keeps the environment it started with, so this writes an override onto the run's record, read before `JOSH_LANE_LIMIT`.
 
+- The bare form names where the limit came from: `lane:limit override`, `run start limit` (a live run with no override) or `JOSH_LANE_LIMIT` (no run).
 - The next lane allocation uses the new limit. Raising it writes a `lane-limit` event: a running `backlog:drive` asks for work on its next tick, seconds later, to fill the freed lanes, and the parent's `run:progress --wait` watcher wakes within ten seconds.
 - Lowering it stops no running child; a lane that finishes is not refilled.
 - The lanes in use are the open lane work trees whose child is working, or whose process probe did not answer. A single run's lane is not counted; its port seat is. A stopped lane keeps its tree and changes; its port seat becomes free once its owned processes and listeners are gone.

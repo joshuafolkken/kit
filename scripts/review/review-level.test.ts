@@ -31,19 +31,23 @@ describe('review_level.level_for', () => {
 		expect(review_level.level_for([EDITOR_SETTING, CODE])).toBe(review_level.DEFAULT_LEVEL)
 	})
 
-	it.each([
+	const INSTRUCTING_PATHS = [
 		RULES_DOCUMENT,
 		'AGENTS.md',
 		'prompts/review.md',
 		'.claude/skills/x/SKILL.md',
 		'docs/sync.md',
-		'docs/example.txt',
 		'tests/fixtures/example.ts',
-		'prompts/example.txt',
 		'scripts/example.test.ts',
-		'tests/example.spec.ts',
-	])('reduces the level for %s', (path) => {
-		expect(review_level.level_for([path])).toBe(review_level.REDUCED_LEVEL)
+	]
+
+	// `low` is no review: a large prompt, document or test rewrite still gets one (#9781).
+	it.each(INSTRUCTING_PATHS)('keeps the default level for a large change to %s', (path) => {
+		expect(review_level.level_for([path], 500)).toBe(review_level.DEFAULT_LEVEL)
+	})
+
+	it.each(INSTRUCTING_PATHS)('reduces the level for a tiny change to %s', (path) => {
+		expect(review_level.level_for([path], 5)).toBe(review_level.REDUCED_LEVEL)
 	})
 })
 

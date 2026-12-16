@@ -84,7 +84,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh observation:record` | `<key> <depth> <where> <what> [--checkout <path>]` | automation | files | Record an observation sighting and answer whether it is now filed |
 | `josh observations:flush` | — | automation | git, network | Commit the observation ledger as a pull request of its own, and merge it |
 | `josh pr` · `josh gp` | `<message>` | developer | network | Create PR only (skip commit and push) |
-| `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words>] [--owns <files> --others <files>]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
+| `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words>] [--owns <files> --others <files>] [--request-quote <words>]…` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
 | `josh review:findings` · `josh rvf` | `[--period <days>]` | developer | files | Count review findings by category from the observation ledger |
 | `josh review:record` | `--issue <N> [--interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files | Record a review round’s findings, or check a round was recorded |
 | `josh review:stops` · `josh rvs` | `[--period <days>]` | developer | none | List the review findings that stopped a josh ship over a period, by kind, file:line and first sentence |
@@ -132,7 +132,6 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh check-commit-message` | `[<message-file>]` | automation | none | Git hook: validate commit message |
 | `josh pre-commit-lint` | `<cspell\|prettier\|eslint> [paths...]` | automation | files | Git hook: run cspell, prettier or eslint over staged files from a content cache |
 | `josh pre-commit-type-check` | — | automation | processes | Git hook: type-check, reusing a green gate recorded on the committed tree |
-| `josh pre-push-unit` | — | automation | processes | Git hook: run unit tests, reusing a green gate recorded on the pushed tree |
 | `josh prevent-main-commit` | — | automation | none | Git hook: block commits to main |
 | `josh reserved-run` | `<weight> [--memory <MB>] -- <command...>` | automation | processes | Git hook: run a command while holding a place in the machine-wide core budget |
 | `josh secretlint-scan` | `[paths...]` | automation | none | Git hook: scan staged files for secrets |
@@ -195,7 +194,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh issue:plan` | `<issue> --body-file <path> [--title <title>] [--planned] [--no-notify] [--repo <owner/name>]` | automation | network | Record a plan: normalize the title, fill a blank body or comment, apply run:planned |
 | `josh issue:premise-unmet` | `<issue> --evidence-file <path>` | automation | network, files | Exit an issue whose declared close condition holds: post the verdict, close it as not planned, release the hold |
 | `josh issue:priority` | `<issue> [--critical\|--high\|--normal --reason <text>]` | automation | network | Raise an issue to the priority its body declares or reaches, or set the one a person instructs |
-| `josh issue:read` | `<issue...> [--repo <owner/repo>]` | automation | network | Print each issue's title, body and every comment on it, in one call |
+| `josh issue:read` | `<issue...> [--repo <owner/repo>] [--json <fields>]` | automation | network | Print each issue's title, body and every comment on it, in one call |
 | `josh issue:release` | `<issue> [--wait]` | automation | network | Link an Issue to the repository's open release Issue as its blocker (or, with --wait, as waiting on it), filing one when none is open |
 | `josh issue:release-class` | `<issue> <enhancement\|other-change>` | automation | network | Write the issue body's one release classification line, replacing any earlier one |
 | `josh issue:rework-candidates` | `--since <days>` | automation | network | List closed enhancements that rework delivered work, each with the merged pull request or closed Issue it cites — read-only |
@@ -300,5 +299,6 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh tree:sweep` | — | automation | git, files | List the producer work trees under .claude/worktrees/agent-* that can go; --apply removes them |
 | `josh upstream:interrupt` | `<finder> <title> --repo <owner/repo> --body-file <path> [--blocks-finder]` | automation | git, network, notifications | Stop for a defect in another package in one call: stash, file the upstream issue, backlink it on the finder, send the confirmation |
 | `josh wait` | `[--pid <pid> \| --process <pattern> \| --file <path> \| --result <dir>]` | automation | processes, files | Wait until a pid or process ends or a file exists, or one ship:wait chunk (done \| pending) |
+| `josh wip:finish` | `<name> [--after-go \| --no-confirm] [--round <1\|2>] [--accept-metrics <why>]` | automation | processes, files, git | Run a wip branch's finish steps in one call — metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action |
 | `josh wip:verdict` | `--record <name> --rounds <1\|2> [--interaction <n>=<disposition>...] [<finding>...]` | automation | files | Record a finished wip branch's gate and review verdicts for the run taking it in |
 | `josh ws:local` | `<url> [--seconds <n>] [--keys <key,key…>]` | automation | network | Join a served board's socket on this machine, send draw, and print each message's arrival, size and kind; other hosts are refused |

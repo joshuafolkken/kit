@@ -135,6 +135,8 @@ const JOSH_SHARED_WRITES: ReadonlySet<string> = new Set([
 	'stash:push',
 	'sync',
 	'uninstall',
+	// Runs `git:checkpoint` as one of its stages.
+	'wip:finish',
 ])
 
 function is_gh_api_write(args: ReadonlyArray<string>): boolean {

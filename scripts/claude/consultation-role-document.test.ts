@@ -85,13 +85,14 @@ describe('decisions and re-shown tables', () => {
 		'ユーザーが選ぶ・指す・確かめる一覧（選択肢・提案・判断待ち・残作業・指摘・確認用の表）',
 		'表は行ごとに一番左の列に番号を置き、番号の付いた項目の下の表は枝番にする（`A11` の下は `A11-1`・`A11-2`）',
 		'ユーザーは番号で答えられる（1 行だけの確認・質問も）',
-		'列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告でも）',
+		'続く列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告・自動通知のターンでも）',
 	])('states it in principles.md: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
 
 	it.each([
-		'答える・見送ると言うまで、推奨を添えて毎回 F に載せる',
+		'答える・見送ると言うまで、毎回 F の表に載せる（1 件でも表）',
+		'推奨と理由を必ず埋める',
 		'「あとでまとめて答える」は確認ではなく、どれも外さない',
 		'見て・動かして確かめる A は、載せるたびに確かめる材料を添える',
 		'演出は作業を報告したときの確認用の表（行に枝番、列を落とさない。',
@@ -179,8 +180,8 @@ describe('parallel no-filing producers', () => {
 	it.each([
 		'依頼の指すもの（どの部品・どの値か）が一つに決まらない → 作る前に `investigator` にコードから候補を挙げさせ',
 		'同時に動かす `producer` の数は利用者が決める',
-		// 2026-12-05 (F26): the user set the default to six.
-		'セッションで示されていない → 同時に 6 体まで。利用者が示した上限はこれに代わる',
+		// 2026-12-05 (F26): the user set the default to six; 2026-12-15: less the running backlog lanes.
+		'セッションで示されていない → 同時に 6 体から走っているバックログのレーンの数（`pnpm josh lane:limit` の `in use`）を引いた数まで。利用者が示した上限はこれに代わる',
 		'複数を同時に渡す前に数を返信で示し、上限を守る',
 		'その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `pnpm josh git:checkpoint <name> "<what>"` が取り込むこと（`git merge` は自分で打たない）',
 		// 2026-12-05 (F28): the brief prints these lines instead of the main line hand-writing them.
@@ -210,7 +211,8 @@ describe('no-filing finish before the hand-off', () => {
 	it.each([
 		'「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる',
 		'`producer:brief <name> --finish-quote "<言葉>"`',
-		'`gate` と `review:selfcheck` が緑（手順 4）→ コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
+		'`wip:finish <name> --after-go` で `gate` と `review:selfcheck` が緑（手順 4）',
+		'コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す（直したら了承を待たずに `--round 2` で 2 周目へ進み、修正は後で報告する',
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',
@@ -228,8 +230,8 @@ describe('no-filing finish before the hand-off', () => {
 
 	// 2026-12-02: the owner checks the running result before the gate and the review.
 	it.each([
-		'実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも。関連する変更は 1 か所に集め、1 つのコマンドでまとめて確かめられるようにする）、了承で始める。「仕上げまで」でも省かない',
-		'→ 報告と了承 → `gate` と `review:selfcheck` が緑',
+		'実装・修正（不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも。関連する変更は 1 か所に集め、1 つのコマンドでまとめて確かめられるようにする）、了承で始める。「仕上げまで」でも省かない',
+		'→ 報告と了承 → `wip:finish <name> --after-go` で `gate` と `review:selfcheck` が緑',
 	])('reports a finished build before the gate and the review: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
@@ -248,12 +250,12 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	const RETIRED: ReadonlyArray<string> = ['検証せず渡', 'unverified', '--carry', 'split:assess']
 
 	it.each([
-		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる',
+		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: `pnpm josh wip:finish <name>`（install の後に。増加の確認・関連チェック・チェックポイントを 1 回で。増加は理由付きで記録し報告に載せる）',
 		'記録の直後に run へ渡す',
 		'記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える',
 		'依頼・同じブランチの続き → 1 件ごとに新しい `producer`',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
-		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
+		'`wip:finish --after-go` が出す `lane limit … · in use N` の行で `in use` が 1 以上 → その行を仕上げの報告に載せる（ランは止まらない。上限はいつでも利用者が下げられる）',
 	])('states it in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
@@ -347,7 +349,7 @@ describe('no-filing handoff brief', () => {
 // joshuafolkken/kit#9444: a finish skipped the run's first verification stage and the take-in stopped on it.
 describe('review:selfcheck in the finish', () => {
 	it.each([
-		'run `pnpm josh gate --whole-tree`, then `pnpm josh review:selfcheck`',
+		'run `pnpm josh wip:finish <name> --after-go`: `pnpm josh lane:limit`, `pnpm josh gate --whole-tree`, `pnpm josh review:selfcheck`',
 		'A red selfcheck does not go on to step 6',
 		'it is not carried to the run that takes the branch in',
 	])('states it once in land-a-wip-branch.md: %s', (requirement) => {
@@ -355,7 +357,9 @@ describe('review:selfcheck in the finish', () => {
 	})
 
 	it('points the producer at that step', () => {
-		expect(read_unwrapped(PRODUCER)).toContain('`pnpm josh review:selfcheck` (its step 4)')
+		expect(read_unwrapped(PRODUCER)).toContain(
+			'`pnpm josh review:selfcheck`, `review:brief`; its step 4',
+		)
 	})
 })
 

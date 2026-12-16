@@ -14,6 +14,9 @@ const mark_stopped = vi.hoisted(() => vi.fn())
 const record_round_one = vi.hoisted(() => vi.fn())
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
 		read_stamp_text,

@@ -45,14 +45,24 @@ describe('issue_numbers_of', () => {
 })
 
 describe('fetches_comments', () => {
-	it.each([COMMENTS, 'gh issue view 1319 --comments', ISSUE_READ, RUN_ENTRY, RUN_PREP])(
-		'reads %j as a comment fetch',
-		(command) => {
-			expect(prior_comment_read.fetches_comments(command)).toBe(true)
-		},
-	)
+	it.each([
+		COMMENTS,
+		'gh issue view 1319 --comments',
+		ISSUE_READ,
+		RUN_ENTRY,
+		RUN_PREP,
+		'pnpm josh issue:read 1319 --json body,comments',
+	])('reads %j as a comment fetch', (command) => {
+		expect(prior_comment_read.fetches_comments(command)).toBe(true)
+	})
 
-	it.each([VIEW, API, GATE])('leaves %j alone', (command) => {
+	it.each([
+		VIEW,
+		API,
+		GATE,
+		'pnpm josh issue:read 1319 --json body,labels',
+		"pnpm josh issue:read 1319 --json 'body,labels'",
+	])('leaves %j alone', (command) => {
 		expect(prior_comment_read.fetches_comments(command)).toBe(false)
 	})
 })

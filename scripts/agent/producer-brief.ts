@@ -16,8 +16,11 @@ const FINISH_FLAG = '--finish-quote'
 // together (`prompts/collaboration-workflow/no-filing.md` → "handoff").
 const OWNS_FLAG = '--owns'
 const OTHERS_FLAG = '--others'
+// The user's request words, repeatable: the brief numbers them Q1, Q2, … so the deliverable, its report
+// and the hand-off brief's acceptance criteria are held to each (`no-filing.md` → "handoff").
+const REQUEST_FLAG = '--request-quote'
 const FLAG_AND_VALUE = 2
-const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>"] [${OWNS_FLAG} "<files>" ${OTHERS_FLAG} "<files>"]`
+const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>"] [${OWNS_FLAG} "<files>" ${OTHERS_FLAG} "<files>"] [${REQUEST_FLAG} "<the user's words>"]…`
 const REFUSAL =
 	`josh producer:brief: ${QUOTE_FLAG} does not carry the user's own request for the tests and the ` +
 	'gate now (「テストと gate も」, "tests and the gate too") — pass their words bare. The main ' +
@@ -72,9 +75,12 @@ const NEGATED_FINISH: ReadonlyArray<RegExp> = [
 		'u',
 	),
 ]
+// The standing rules these lines point at; the producer reads `.claude/agents/producer.md` as its
+// own definition, so the brief carries the action and the pointer, not the rule's prose.
+const NO_FILING_FILE = 'prompts/collaboration-workflow/no-filing.md'
+const PRODUCER_FILE = '.claude/agents/producer.md'
 const DEFERRED: ReadonlyArray<string> = [
-	'- Do not run the tests, `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',
-	'- A deferred test or its artifact (a golden, a snapshot) that is red or cannot run → report it as a finish item; do not fix it now.',
+	`- Do not run the tests, the scoped checks (\`lint:related\`, \`test:related\`, \`check:related\`), \`pnpm josh gate\` or the pre-commit review: they wait for the finish (\`${NO_FILING_FILE}\` → "finish"). Build the change and check it by running it. A deferred test or golden red or unable to run → report it as a finish item; do not fix it now.`,
 ]
 
 // What a quote flag needs its words to say, the refusal where they do not, and the brief lines.
@@ -98,6 +104,7 @@ interface BriefRequest {
 	name: string
 	quote: Quoted | undefined
 	ownership: Ownership | undefined
+	requests: ReadonlyArray<string>
 }
 
 type Flags = ReadonlyMap<string, string>
@@ -123,20 +130,12 @@ function tests_now(quote: string): ReadonlyArray<string> {
 	]
 }
 
-// The finish always carries its verdict to the run (`.claude/agents/producer.md` → the finish): a
-// depth picked by measuring before the finish missed the tests the finish adds (#9296).
-const CARRY_LINES: ReadonlyArray<string> = [
-	"Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once your brief says the owner has looked or needs no confirmation (「確認不要」); the main line sends you each later finish step by SendMessage, the review's findings (and the interaction review's, where the change touches the run tooling) included, so end your turn with each report — the next step resumes you; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`.",
-	'- A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record, before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`; state the totals line and the reason in the finish report.',
-	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
-]
-
+// The finish always carries its verdict to the run (#9296: a depth picked by measuring before the
+// finish missed the tests the finish adds); its steps are the producer definition's "finish (carry)".
+// The finish steps come back to this producer, since the gate and review stamps are kept per worktree.
 function finish_carry(quote: string): ReadonlyArray<string> {
-	const [head = '', ...rest] = CARRY_LINES
-
 	return [
-		`- This is the finish — the user: "${words_of(quote)}". Run it as \`.claude/agents/producer.md\` states (the finish). ${head}`,
-		...rest,
+		`- This is the finish — the user: "${words_of(quote)}". Run the finish (carry) as \`${PRODUCER_FILE}\` states, through \`pnpm josh wip:verdict --record <name> --rounds <1|2>\`; end your turn with each report — the main line sends you each later finish step by SendMessage, the review's findings included.`,
 	]
 }
 
@@ -175,14 +174,24 @@ function is_owned_pair(flags: Flags): boolean {
 	)
 }
 
-// The flags after the name; undefined for an odd count, an unknown or repeated flag, both quote
-// flags, or an ownership flag without its partner.
-function flags_of(rest: ReadonlyArray<string>): Flags | undefined {
-	if (rest.length % FLAG_AND_VALUE !== 0) return undefined
-	const pairs = pairs_of(rest)
-	const flags: Flags = new Map(pairs)
+function is_request(pair: FlagPair): boolean {
+	return pair[0] === REQUEST_FLAG
+}
 
-	return is_each_once(pairs, flags) && is_owned_pair(flags) ? flags : undefined
+// The request quotes in their order; undefined when one is blank.
+function requests_of(pairs: ReadonlyArray<FlagPair>): ReadonlyArray<string> | undefined {
+	const words = pairs.filter((pair) => is_request(pair)).map(([, value]) => words_of(value))
+
+	return words.includes('') ? undefined : words
+}
+
+// The flags but the repeatable request quote; undefined for an unknown or repeated flag, both quote
+// flags, or an ownership flag without its partner.
+function flags_of(pairs: ReadonlyArray<FlagPair>): Flags | undefined {
+	const named = pairs.filter((pair) => !is_request(pair))
+	const flags: Flags = new Map(named)
+
+	return is_each_once(named, flags) && is_owned_pair(flags) ? flags : undefined
 }
 
 function quote_of(flags: Flags): Quoted | undefined {
@@ -201,12 +210,23 @@ function ownership_of(flags: Flags): Ownership | undefined {
 	return { owns: words_of(owns), others: words_of(others) }
 }
 
+// The flags and the request quotes after a valid name; undefined for an odd count or a bad flag.
+function parts_of(rest: ReadonlyArray<string>): Omit<BriefRequest, 'name'> | undefined {
+	if (rest.length % FLAG_AND_VALUE !== 0) return undefined
+	const pairs = pairs_of(rest)
+	const flags = flags_of(pairs)
+	const requests = requests_of(pairs)
+	if (flags === undefined || requests === undefined) return undefined
+
+	return { quote: quote_of(flags), ownership: ownership_of(flags), requests }
+}
+
 function request_of(argv: ReadonlyArray<string>): BriefRequest | undefined {
 	const [name = '', ...rest] = argv
-	const flags = flags_of(rest)
-	if (flags === undefined || !git_checkpoint.is_name(name)) return undefined
+	const parts = parts_of(rest)
+	if (parts === undefined || !git_checkpoint.is_name(name)) return undefined
 
-	return { name, quote: quote_of(flags), ownership: ownership_of(flags) }
+	return { name, ...parts }
 }
 
 // The refusal for a quote that does not say what its flag needs; none where it does.
@@ -225,10 +245,20 @@ function ownership_lines(name: string, ownership: Ownership | undefined): Readon
 	if (ownership === undefined) return []
 
 	return [
-		`- Other producers work wip/${name} at once (\`prompts/collaboration-workflow/no-filing.md\` → "handoff"). Files you own: ${ownership.owns}. Files the others own: ${ownership.others}.`,
+		`- Other producers work wip/${name} at once (\`${NO_FILING_FILE}\` → "handoff"). Files you own: ${ownership.owns}. Files the others own: ${ownership.others}.`,
 		`- When wip/${name} moves, \`pnpm josh git:checkpoint ${name} "<what>"\` takes it in; never run \`git merge\` yourself.`,
 		'- Before touching a shared file nobody owns, stop and report it.',
 		'- The machine is shared: run only the checks you need.',
+	]
+}
+
+// The user's request words, numbered: each is a criterion the deliverable is held to.
+function request_lines(requests: ReadonlyArray<string>): ReadonlyArray<string> {
+	if (requests.length === 0) return []
+
+	return [
+		"- The user's request words — the deliverable must satisfy each Qn; the report and the hand-off brief's acceptance criteria name each Qn and the part of it, if any, that is not met:",
+		...requests.map((words, index) => `  - Q${String(index + 1)}「${words}」`),
 	]
 }
 
@@ -238,10 +268,9 @@ function brief(request: BriefRequest): string {
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
-		'- Build on this branch only. The main line picks the branches so everything is released soonest; another branch is never yours to open, but merge one in when the main line names it.',
-		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
-		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
-		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',
+		...request_lines(request.requests),
+		`- Build on this branch only; merge another in only when the main line names it (\`${NO_FILING_FILE}\` → "work-branches").`,
+		`- After each finished request: checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`), then report it, as \`${PRODUCER_FILE}\` states; delete a file with \`pnpm josh git:remove <path>\`.`,
 		...ownership_lines(name, request.ownership),
 		...quote_lines(request.quote),
 		'- Never push, merge into `main` or open a pull request. A hook refuses a step → take the route its message names, else stop that step and report its exact text.',

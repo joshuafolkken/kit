@@ -2,8 +2,8 @@ import { run_board_motion_board_fixture } from '#scripts/run/board/run-board-mot
 import { run_board_theme_host_demo_compare_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-demo-compare-fixture'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type { ThemeFactory } from '#scripts/run/board/theme/host/run-board-theme-host-types'
+import { run_board_theme_board_name } from '#scripts/run/board/theme/run-board-theme-board-name'
 import { run_board_theme_demo_fixture } from '#scripts/run/board/theme/run-board-theme-demo-fixture'
-import { run_board_theme_display } from '#scripts/run/board/theme/run-board-theme-display'
 import type { ThemeRegistry } from '#scripts/run/board/theme/run-board-theme-run'
 import { describe, expect, it } from 'vitest'
 import type { ThemeAddon } from './run-board-theme-addon-api'
@@ -60,10 +60,11 @@ function boundary_suite(directory: string): void {
 	})
 }
 
-// The add-on's factory with its board named as kit names it on a live board: what the demo's snaps
-// show in the header, so a demo comparison draws it this way.
+// The add-on's factory with its board named as kit names it on a live board when its display name is
+// free, `josh-` and its display name, else its value: what the demo's snaps show in the header. The name is read from the add-on's own
+// definition, never from the loaded add-ons, so it does not depend on whether the add-on is built.
 function demo_factory_of(addon: ThemeAddon): ThemeFactory {
-	return run_board_theme_display.named(addon.factory, addon.value)
+	return run_board_theme_board_name.named_as(addon.factory, addon.def.display ?? addon.value)
 }
 
 // The demo comparators, handed the snaps the add-on carries (`snaps_of` its gzipped JSON lines).

@@ -5,6 +5,7 @@ import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { review_attest } from './review-attest'
 import { review_finding_spec } from './review-finding-spec'
+import { review_level_here } from './review-level-here'
 import { review_reviewed_tree } from './review-reviewed-tree'
 
 // `josh review:record --from-slot` — record the findings a reviewer wrote with `josh review:submit`,
@@ -161,12 +162,26 @@ async function is_carried_slot(argv: ReadonlyArray<string>): Promise<boolean> {
 	return await review_reviewed_tree.is_carried_here()
 }
 
+// Level `low` launches no reviewer, so its empty code slot records a zero-finding round.
+async function is_unreviewed_low(argv: ReadonlyArray<string>): Promise<boolean> {
+	if (!argv.includes(FROM_SLOT) || argv.includes(INTERACTION_FLAG)) return false
+
+	return slot_text(false) === undefined && (await review_level_here.is_low())
+}
+
 // `josh review:record`: a refused expansion exits 1 before anything is recorded.
 async function run(argv: ReadonlyArray<string>, record: Recorder): Promise<number> {
 	if (await is_carried_slot(argv)) {
 		console.info(CARRIED_NOTE)
 
 		return SUCCESS_EXIT_CODE
+	}
+
+	if (await is_unreviewed_low(argv)) {
+		return await record(
+			argv.filter((argument) => argument !== FROM_SLOT),
+			new Date(),
+		)
 	}
 
 	const expansion = expand(argv)

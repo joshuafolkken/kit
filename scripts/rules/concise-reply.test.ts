@@ -8,7 +8,7 @@ const OVER = 'あ'.repeat(concise_reply.PROSE_LIMIT + 1)
 const AT_LIMIT = 'あ'.repeat(concise_reply.PROSE_LIMIT)
 const SECTION_CITATION = '"concise-reply"'
 const SECTION_HEADING = '## concise-reply'
-const KEEP_DECISION = 'Keep its `Recommended:`'
+const KEEP_DECISION = 'Attach only its `Recommended:` / `Alternative:` lines'
 
 describe('concise_reply.is_over', () => {
 	it('is true for narrative over the limit', () => {
@@ -54,6 +54,18 @@ describe('concise_reply.is_over', () => {
 	})
 })
 
+// The Stop hook runs after the reply is shown, so the refusal never asks for a second copy.
+describe('concise_reply.build_reason — no resend', () => {
+	it('asks for no resend of the shown reply or its tables, one line now and shorter prose later', () => {
+		const reason = concise_reply.build_reason(OVER)
+
+		expect(reason).toContain('already on screen: do not resend it, its tables or its lists')
+		expect(reason).toContain('Reply with one line')
+		expect(reason).toContain('keep the prose of your later replies within the limit')
+		expect(reason).not.toMatch(/shortened reply|cut the prose/u)
+	})
+})
+
 describe('concise_reply.build_reason', () => {
 	it('opens with the constant rule-value credits, and names the count and the section', () => {
 		const reason = concise_reply.build_reason(OVER)
@@ -63,14 +75,7 @@ describe('concise_reply.build_reason', () => {
 		expect(reason).toContain(SECTION_CITATION)
 	})
 
-	it('asks for the shortened reply once, its tables and lists kept', () => {
-		const reason = concise_reply.build_reason(OVER)
-
-		expect(reason).toContain('Send the shortened reply once')
-		expect(reason).toContain('keep its tables and lists and cut the prose')
-	})
-
-	it('asks a reply carrying a decision to keep its decision lines', () => {
+	it('asks a reply carrying a decision to attach only its decision lines', () => {
 		const decided = `${OVER}\nRecommended: ship it`
 
 		expect(concise_reply.build_reason(decided)).toContain(KEEP_DECISION)

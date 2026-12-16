@@ -2,9 +2,10 @@ import path from 'node:path'
 import { change_base } from '#scripts/git/change-base'
 import { git_command } from '#scripts/git/git-command'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_interaction } from './review-interaction'
+import { review_level_here } from './review-level-here'
 import { review_record_store } from './review-record-store'
 import { review_record_store_fixture } from './review-record-store-fixture'
 import { selfcheck_cli } from './selfcheck-cli'
@@ -15,6 +16,11 @@ const DUE = ['scripts/run/ship/x.ts']
 const ISSUE = 5832
 const make_directory = temporary_directory('suite')
 const TEST_DIRECTORY = make_directory('selfcheck-record-')
+
+// The fixture changes read as level `low`; a case about level `low` says so itself.
+beforeEach(() => {
+	vi.spyOn(review_level_here, 'is_low').mockResolvedValue(false)
+})
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -53,6 +59,16 @@ describe('selfcheck_cli.run', () => {
 			selfcheck_report.FAILED_EXIT,
 		)
 		expect(error).toHaveBeenCalledWith(USAGE_LINE)
+	})
+
+	it('passes a level-`low` change with no self-check, saying none is due', async () => {
+		const info = vi.spyOn(console, 'info').mockReturnValue(undefined)
+
+		vi.spyOn(change_base, 'resolved').mockResolvedValue('0123456789abcdef')
+		vi.spyOn(review_level_here, 'is_low').mockResolvedValue(true)
+
+		expect(await selfcheck_cli.run([])).toBe(0)
+		expect(info).toHaveBeenCalledWith('review:selfcheck: low: no review — no self-check is due')
 	})
 
 	it.each(['--help', '-h'])(

@@ -118,11 +118,14 @@ describe('the documented inert set is the one the command uses', () => {
 	})
 })
 
-describe('documentation gets a reduced review', () => {
+describe('documentation is reviewed unless tiny', () => {
 	// `CLAUDE.md` no longer restates "documentation is not inert" — that consequence lives at
-	// `prompts/review.md` with its measurement (joshuafolkken/kit#1924).
-	it.each([REVIEW_PROMPT])('%s says documentation gets low review', (document_path) => {
-		expect(read_unwrapped(document_path)).toContain('get `low`')
+	// `prompts/review.md` with its measurement (joshuafolkken/kit#1924). joshuafolkken/kit#9781 made
+	// `low` mean no review, so a large documentation change stays `medium`.
+	it.each([REVIEW_PROMPT])('%s says large documentation stays medium', (document_path) => {
+		expect(read_unwrapped(document_path)).toContain(
+			'documentation, prompts and tests included — binary files and unreadable sizes stay `medium`',
+		)
 	})
 
 	// The evidence, not just the claim: a maintainer who disagrees needs to be able to check it. The

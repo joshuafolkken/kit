@@ -17,6 +17,7 @@ import { error_text } from '#scripts/lib/error-message'
 import { review_attest } from '#scripts/review/review-attest'
 import { review_checkout, type ReviewCheckout } from '#scripts/review/review-checkout'
 import { review_interaction } from '#scripts/review/review-interaction'
+import { review_level_here } from '#scripts/review/review-level-here'
 import { review_record_slot } from '#scripts/review/review-record-slot'
 import { review_round } from '#scripts/review/review-round'
 import { review_stamps } from '#scripts/review/review-stamps'
@@ -36,6 +37,8 @@ const OPTIONS = {
 const GATE_DUE = `run \`pnpm josh gate ${whole_tree_reuse.WHOLE_TREE_FLAG}\` on this tree first`
 const REVIEW_DUE =
 	'no attested review of this branch read this exact tree: brief, review and attest it'
+// Only a branch edit after the attested review reaches the cap's route; a `main` merge made no fix.
+const EDITED_AFTER_REVIEW = `${REVIEW_DUE} — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low`
 const INTERACTION_DUE =
 	'this change needs the interaction review and none was attested after the last code brief: run `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
 const INTERACTION_AGAIN =
@@ -122,24 +125,32 @@ async function reviewed_moves(
 
 	if (!file_map_stamp.describes_base(briefed, tree.base)) return await merged_moves(briefed, tree)
 
-	if (file_map_stamp.changed_since(briefed, tree.files).length > 0) throw new Error(REVIEW_DUE)
+	if (file_map_stamp.changed_since(briefed, tree.files).length > 0) {
+		throw new Error(EDITED_AFTER_REVIEW)
+	}
 
 	return []
 }
 
-function review_verdict(
-	request: VerdictRequest,
-	checkout: ReviewCheckout,
-): VerdictRecord['review'] {
+function assert_round(request: VerdictRequest, checkout: ReviewCheckout): void {
 	const round = review_round.current(checkout.root)
 
 	if (request.rounds !== round) throw new Error(`the last review here is round ${round}`)
+}
+
+// Level `low` ran no review, so no round here is checked: its record is the zero-finding round.
+function review_verdict(
+	request: VerdictRequest,
+	checkout: ReviewCheckout,
+	is_low: boolean,
+): VerdictRecord['review'] {
+	if (!is_low) assert_round(request, checkout)
 
 	const open = wip_verdict_here.open_finding(request.findings)
 
 	if (open !== undefined) throw new Error(open)
 
-	return { rounds: Number(round), findings: request.findings }
+	return { rounds: Number(request.rounds), findings: request.findings }
 }
 
 // A `main` merge after the code brief that moved the run tooling needs the interaction review again, as
@@ -205,8 +216,9 @@ async function verdicts_of(
 	tree: GateTree,
 	checkout: ReviewCheckout,
 ): Promise<Verdicts> {
-	const moved = await reviewed_moves(tree, checkout)
-	const review = review_verdict(request, checkout)
+	const is_low = await review_level_here.is_low()
+	const moved = is_low ? [] : await reviewed_moves(tree, checkout)
+	const review = review_verdict(request, checkout, is_low)
 	const interaction = await interaction_verdict(request, checkout, moved, tree.base)
 	const gate = await gate_verdict(tree)
 

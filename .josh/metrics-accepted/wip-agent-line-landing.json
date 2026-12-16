@@ -1,9 +1,0 @@
-{
-	"reason": "Round-1 low finding wording in the no-filing close rule (+33 on-demand bytes); S1 keeps the whole finish with one producer, stated in producer.md, no-filing.md and the brief (on-demand bytes, one long paragraph); S2 leaves metrics approvals out of the review size count (+3 code lines)",
-	"date": "2026-12-15",
-	"growth": {
-		"ai_cost.on_demand_bytes": 125,
-		"scripts.code_lines": 3,
-		"prose.long_paragraphs": 1
-	}
-}
