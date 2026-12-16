@@ -15,8 +15,8 @@ type PremiseRun =
 	| { kind: 'failed'; declaration: MeasureDeclaration; message: string; timed_out: boolean }
 	| { kind: 'judged'; declaration: MeasureDeclaration; output: string; verdict: MeasureVerdict }
 
-function run_of(declaration: MeasureDeclaration, source: TrustedBody): PremiseRun {
-	const run = trusted_measure.run_command(declaration.command, source)
+function run_of(declaration: MeasureDeclaration, source: TrustedBody, cwd?: string): PremiseRun {
+	const run = trusted_measure.run_command(declaration.command, source, cwd)
 
 	if (run.kind === 'failed') {
 		return { kind: 'failed', declaration, message: run.message, timed_out: run.timed_out === true }

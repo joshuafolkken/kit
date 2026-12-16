@@ -3,12 +3,15 @@ import { measure_declaration, type MeasureDeclaration } from '#scripts/issue/mea
 import { premise_judge, type PremiseRun } from '#scripts/issue/premise-judge'
 import { session_cite } from '#scripts/issue/session-cite'
 import { trusted_measure, type TrustedBody } from '#scripts/issue/trusted-measure'
+import { lane_registry } from './lane-registry'
 
 // joshuafolkken/kit#7022: an issue filed on a premise that no longer held (joshuafolkken/kit#6982) reached
 // a lane, which noticed only by chance before implementing. A first `lane:plan` re-runs every premise
 // line (`measure-declaration.ts` → `premise_prefix`) through the trusted-measure boundary `backlog:drive` uses, prints each
 // value, and stops the lane before the first edit when one does not hold. An issue with no premise line
-// runs nothing, so its answer is unchanged.
+// runs nothing, so its answer is unchanged. The premises run in the main checkout, where filing measured
+// them, so one reading a file only the main checkout has (an untracked record) holds in a lane too
+// (joshuafolkken/kit#9846).
 
 interface Measured {
 	unmet: boolean
@@ -42,8 +45,12 @@ function measured(premise: PremiseRun): Measured {
 }
 
 // The premise's value goes on stderr; one that does not hold is returned for the stop.
-function checked(declaration: MeasureDeclaration, source: TrustedBody): string | undefined {
-	const result = measured(premise_judge.run_of(declaration, source))
+function checked(
+	declaration: MeasureDeclaration,
+	source: TrustedBody,
+	root: string,
+): string | undefined {
+	const result = measured(premise_judge.run_of(declaration, source, root))
 	const line = `${measure_declaration.format(declaration)} measured ${result.value}`
 
 	console.error(`premise: ${line}`)
@@ -63,10 +70,11 @@ async function failed_premises(
 	const read = await trusted_measure.read_trusted_body(String(issue))
 
 	if (read.kind === 'refused') return listed === undefined ? [] : [`not re-run: ${read.reason}`]
+	const root = await lane_registry.main_repository_root()
 
 	return measure_declaration
 		.premises(read.body)
-		.flatMap((declaration) => checked(declaration, read) ?? [])
+		.flatMap((declaration) => checked(declaration, read, root) ?? [])
 }
 
 // The stop's reason when a premise of `issue` does not hold, else `undefined`.

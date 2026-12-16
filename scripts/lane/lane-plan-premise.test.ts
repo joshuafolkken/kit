@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { auto_ok_cli } from '#scripts/auto-ok/auto-ok-cli'
 import { git_common_directory } from '#scripts/git/git-common-directory'
@@ -11,6 +12,7 @@ import { lane_plan } from './lane-plan'
 import { lane_plan_check } from './lane-plan-check'
 import { lane_plan_cli } from './lane-plan-cli'
 import { lane_plan_signals } from './lane-plan-signals'
+import { lane_registry } from './lane-registry'
 
 // joshuafolkken/kit#7022: joshuafolkken/kit#6982 was filed on a premise that no longer held, and its lane
 // noticed only by chance. A first `lane:plan` re-runs the premises and stops before the first edit.
@@ -25,6 +27,11 @@ const NO_PREMISE = '## 背景\n\n- 種別: 非不具合\n'
 const UNREADABLE = 'measured unreadable'
 const LISTING_LIMIT = 100
 const directory = path.join(ROOT, 'lane')
+
+const MAIN_ROOT = make_directory(path.join(ROOT, 'main-'))
+const MAIN_ONLY_COMMAND = 'cat main-only-record.txt'
+const MAIN_ONLY = `## 背景\n\n- 前提: \`${MAIN_ONLY_COMMAND}\` <= 5\n`
+const real_run_command = trusted_measure.run_command
 
 const fetch_opted_in = vi.spyOn(auto_ok_cli, 'fetch_opted_in')
 const read_trusted_body = vi.spyOn(trusted_measure, 'read_trusted_body')
@@ -66,9 +73,30 @@ beforeEach(() => {
 	vi.spyOn(git_common_directory, 'repository').mockReturnValue(
 		make_directory(path.join(ROOT, 'repository-')),
 	)
+	vi.spyOn(lane_registry, 'main_repository_root').mockResolvedValue(MAIN_ROOT)
 	error.mockImplementation(vi.fn())
 	info.mockImplementation(vi.fn())
 	run_command.mockReturnValue({ kind: 'ok', output: '3' })
+})
+
+// joshuafolkken/kit#9846: filing measured a premise in the main checkout, but `lane:plan` ran it in the
+// lane worktree, so one reading an untracked file only the main checkout has failed there.
+describe('lane:plan premise directory', () => {
+	it('runs each premise in the main checkout', async () => {
+		await plan_with(HOLDS)
+
+		expect(run_command).toHaveBeenCalledWith(COMMAND, expect.anything(), MAIN_ROOT)
+	})
+
+	it('holds a premise reading a file only the main checkout has', async () => {
+		writeFileSync(path.join(MAIN_ROOT, 'main-only-record.txt'), '3\n')
+		run_command.mockImplementation(real_run_command)
+
+		const code = await plan_with(MAIN_ONLY)
+
+		expect(code).toBe(0)
+		expect(printed()).toContain(`premise: \`${MAIN_ONLY_COMMAND}\` <= 5 measured 3`)
+	})
 })
 
 describe('lane:plan premises', () => {
