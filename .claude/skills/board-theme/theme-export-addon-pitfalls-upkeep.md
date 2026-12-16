@@ -61,3 +61,20 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   github` failed E409 "… already exists" → `npm trust list` needs browser 2FA, which npm skips (and
   fails) with stdout captured, so the plan read "not set". Prevented by:
   `scripts/theme/theme-launch-plan.ts` (`needs_trust`), `theme-launch-steps.ts` (`trust`).
+- An add-on on an older kit cannot update itself: `josh adopt` stops at the registry migration
+  ("Supply an exact target kit version"; "Verified pnpm version: 12.26.0" on a newer pinned pnpm),
+  at the peer-floor or lockfile step (`exit timed out`), or with `aborted due to timeout` (a
+  tarball check) → adopt runs from the installed kit: before 1.4030.0 it passes the tag `latest` to
+  the migration and has no peer-floor raise; before 1.4046.0 it lacks `scripts/lib/timeouts.ts` →
+  `DOWNLOAD_TIMEOUT_MS`; before 1.4099.0 it migrates a `theme:new` add-on, which has no `.npmrc`
+  and installs kit from npm; before the tsx fix its tsx steps spawn `node_modules/.bin/tsx`, which
+  an add-on lacks (ENOENT) → from the add-on root, `pnpm add -D
+  --config.@joshuafolkken:registry=https://registry.npmjs.org/ @joshuafolkken/kit@latest && git
+  stash -u && pnpm josh adopt` (the new kit migrates at the exact version if needed, installs,
+  raises the peer floor, syncs, gates, opens the PR), then `pnpm josh followup "<title> #<N>"`,
+  `git stash drop`, `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt)).
+  `pnpm josh version --upgrade` fails at the same tsx step and upgrades the global kit too.
+  Prevented by: `scripts/version/upgrade-shell-command.ts` → `needs_migration` skips a kit from npm
+  (`scripts/registry-migration/npm-acquisition.ts` → `is_installed_from_npm`); the steps after the
+  install run as `pnpm josh version:peer-floor <package>` / `pnpm josh version:gh-packages` in the
+  tree it left, `scripts/version/peer-floor-raise.ts`.

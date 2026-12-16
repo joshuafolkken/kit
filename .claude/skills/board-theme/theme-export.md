@@ -84,7 +84,7 @@ Pitfalls: [kit session](theme-export-pitfalls.md).
 - After that release → in the add-on, `pnpm josh main:sync` (adopt refuses a dirty tree, another
   branch or a behind `main`), `pnpm josh adopt`, `pnpm josh followup "<title> #<N>"` with the title
   it prints, then `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt));
-  an add-on on an older kit bootstraps first ([add-on pitfalls](theme-export-addon-pitfalls.md) → D).
+  an add-on on an older kit bootstraps first ([upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md)).
   Never `josh latest` + `josh release` by hand: that skips sync, gate, PR and merge, and `release`
   reads only `origin/<default>`. Every add-on at once: from kit, `pnpm josh propagate --dry-run`, then
   `pnpm josh propagate` (whether its targets include `josh-theme-*` is unverified).
