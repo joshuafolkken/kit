@@ -1,7 +1,0 @@
-{
-	"reason": "is_installed_from_npm and its tests add 11 code lines to fix the false migration verdict for npm-installed add-ons",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 11
-	}
-}

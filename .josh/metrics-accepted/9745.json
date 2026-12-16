@@ -1,8 +1,0 @@
-{
-	"reason": "test:durations command restored from c65938327 (+127 code lines); the +1 bold is the derived catalog's kit-only marker on its row",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 127,
-		"prose.excess_bold": 1
-	}
-}

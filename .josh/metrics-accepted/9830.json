@@ -1,7 +1,0 @@
-{
-	"reason": "the two preflight hints and their test add 5 code lines by design (#9830)",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 5
-	}
-}
