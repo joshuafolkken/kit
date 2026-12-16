@@ -132,16 +132,19 @@ function is_unauthorized_worktree_change(command: string): boolean {
 
 // The instruction in the shape a refusal can carry: the authorized route — for one file, the restore,
 // limited to this run's own edit (another's uncommitted change is never discarded); for a stash, the
-// message form that is allowed. The refused command is the caller's own, so it is not listed back.
-// The `headline:` opening is what `time-transcript-line.ts` names the guard by. `pnpm josh git` and
-// `pnpm josh stash:pop` are invisible to this trigger, so a run that uses them is never refused.
+// message form that is allowed; for a discard, `stash:drop`. The refused command is the caller's own,
+// so it is not listed back. The `headline:` opening is what `time-transcript-line.ts` names the guard
+// by. `pnpm josh git`, `stash:pop` and `stash:drop` are invisible to this trigger, so a run that uses
+// them is never refused.
 const SINGLE_FILE_RESTORE = 'git diff -- <path> | git apply -R'
 const WORKTREE_MUTATION_REASON =
 	"⛔ unauthorized working-tree change: undo only this run's edit: " +
 	`\`${SINGLE_FILE_RESTORE}\`. A documented flow stashes with ` +
 	'`pnpm josh stash:push "<message>"`; a handed-over ' +
 	'stash is `pnpm josh stash:pop "<message>"`; record the substitution on the Issue (Tier A) unless ' +
-	'the plan says why the owner keeps the stash: then stop and confirm. It fires on every occurrence ' +
+	'the plan says why the owner keeps the stash: then stop and confirm. A stash approved for discard ' +
+	'is `pnpm josh stash:drop "<message>"`, which prints the line that restores it. ' +
+	'It fires on every occurrence ' +
 	'(`operating-rules.md`).'
 // The opening before joshuafolkken/kit#4988, so `rule-value.ts` still credits a refusal it delivered.
 const FORMER_OPENING = '⛔ unauthorized working-tree change: `git checkout --`, `git restore`'
@@ -157,7 +160,7 @@ const ROW = {
 		topic: '`operating-rules.md`',
 		fires:
 			'`git checkout -- <path>` / `git restore <path>` / forced `git clean -f` / an unauthorized `git stash` (bare, push without a message, positional pop). Every occurrence',
-		quiet: `\`git stash push -m\`, \`git stash list\`, \`pnpm josh git\`, \`pnpm josh stash:push\`, \`pnpm josh stash:pop\`, \`${SINGLE_FILE_RESTORE}\``,
+		quiet: `\`git stash push -m\`, \`git stash list\`, \`pnpm josh git\`, \`pnpm josh stash:push\`, \`pnpm josh stash:pop\`, \`pnpm josh stash:drop\`, \`${SINGLE_FILE_RESTORE}\``,
 	},
 }
 
