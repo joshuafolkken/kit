@@ -222,7 +222,7 @@ function run_steps(steps: ReadonlyArray<LaunchStep>, context: LaunchContext): vo
 	}
 }
 
-const theme_launch_steps = { npm_outside_project, run_steps, KIT_PACKAGE, WORKFLOW_FILE }
+const theme_launch_steps = { npm_outside_project, run_steps, KIT_PACKAGE }
 
 export { theme_launch_steps }
 export type { LaunchContext }
