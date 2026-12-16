@@ -75,10 +75,10 @@ Procedure: [`.claude/skills/workflow-commands/issue-comments.md`](../.claude/ski
 
 ## Run states
 
-| Board icon | Meaning                                                                                                                                                                                                                                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🔏         | An OPEN Issue carrying `needs-human-merge` awaits a human merge in the 🙋 decision section. The row ends `→ merge PR #<P>`, `→ find its PR for #<N>` when no open PR pairs, or nothing if unread, then `(blocks #<N>, …)` for the children it holds.                                                                 |
-| 👤         | A waiting row no pickup takes, for [`run:manual`](#runmanual--a-person-starts-it) or `handoff:implementing`, ending on the reason and `fullrun #<N>`. A `run:manual` row shows whether or not the Issue carries `auto-ok`. It is not a decision, so the 🙋 section leaves it out unless another label asks a person. |
+| Board icon | Meaning                                                                                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 🔏         | An OPEN Issue carrying `needs-human-merge` awaits a human merge in the 🙋 decision section. The row ends `→ merge PR #<P>`, `→ find its PR for #<N>` when no open PR pairs, or nothing if unread, then `(blocks #<N>, …)` for the children it holds.               |
+| 👤         | A waiting row no pickup takes, for [`run:manual`](#runmanual--a-person-starts-it) (with or without `auto-ok`) or `handoff:implementing`, ending on the reason and `fullrun #<N>`. Not a decision: the 🙋 section leaves it out unless another label asks a person. |
 
 A run starts from the Issue's state. Keyword entry points: [Run Issues](./how-to/run-issues.md#going-up-the-ladder-a-stage-at-a-time).
 
