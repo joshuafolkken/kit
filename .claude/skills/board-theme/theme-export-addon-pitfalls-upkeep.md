@@ -57,3 +57,7 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   settings step. Prevented by: `theme:launch` (its settings step PUTs all three on every run). The
   account default (Settings → Code security → "Automatically enable for new repositories") is
   optional: it covers only a repository never launched, and the time between creation and launch.
+- Trusted Publisher set on the npmjs.com form, yet `theme:launch` planned trust and `npm trust
+  github` failed E409 "… already exists" → `npm trust list` needs browser 2FA, which npm skips (and
+  fails) with stdout captured, so the plan read "not set". Prevented by:
+  `scripts/theme/theme-launch-plan.ts` (`needs_trust`), `theme-launch-steps.ts` (`trust`).

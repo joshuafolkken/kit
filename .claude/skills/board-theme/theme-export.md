@@ -97,8 +97,9 @@ Each: gap → what a person does now → the idea that would close it.
   none tried yet.
 - Setup is one pasted line → the user pastes it → `theme:new` gains a repeatable `--kit` and a
   `--start` that runs install and `josh start` (untried).
-- `has_trusted_publisher` parses the output of `npm trust list`, never yet run logged in
-  (unverified) → if that output lacks `publish.yml`, every launch stops at trust: set the form, then
-  run `pnpm josh release` by hand → none tried yet.
+- npm shows a package's trusted publishers only past browser 2FA (`npm trust list` included, seen
+  2026-12-16) → `theme:launch` reads no trust state: it runs the trust step until `publish.yml` has
+  released, an E409 "already exists" counting as done → each pass before that release asks one
+  browser approval.
 - The add-on follow-up after E is run by no step → a person runs `adopt`, `followup`, `release` →
   `propagate` right after kit's release, or auto-ok pickup by the add-on's backlogrun (untried).

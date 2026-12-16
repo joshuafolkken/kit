@@ -63,14 +63,6 @@ function has_unmerged_wip(theme: string, root: string): boolean {
 	return !start_exec.git_succeeds(['merge-base', '--is-ancestor', branch, MAIN], root)
 }
 
-// A failure (npm not logged in, an npm without `trust`) reads as "not set": the trust step then logs
-// npm in, and falls back to the web form.
-function has_trusted_publisher(package_name: string): boolean {
-	const result = theme_launch_steps.npm_outside_project(['trust', 'list', package_name], false)
-
-	return result.is_success && result.stdout.includes(theme_launch_steps.WORKFLOW_FILE)
-}
-
 function kit_installed(root: string): string | undefined {
 	const directory = path.join(root, 'node_modules', theme_launch_steps.KIT_PACKAGE)
 
@@ -88,9 +80,7 @@ function kit_state(
 	}
 }
 
-function publish_state(
-	name: string,
-): Pick<LaunchState, 'has_trusted_publisher' | 'is_published' | 'release_count'> {
+function publish_state(name: string): Pick<LaunchState, 'is_published' | 'release_count'> {
 	// A failed registry read stops the launch: taken for "not published", it would plan the publish
 	// again for a package npm already carries. Only the registry's own 404 reads as not published.
 	const release_times = npm_registry.read_release_times(name, 'throw_unless_absent')
@@ -99,7 +89,6 @@ function publish_state(
 	return {
 		release_count: count,
 		is_published: count > 0,
-		has_trusted_publisher: count > 0 && has_trusted_publisher(name),
 	}
 }
 
