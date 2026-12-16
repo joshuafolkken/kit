@@ -38,12 +38,24 @@ function owner_of(file: SessionFile): string {
 
 // Each run's summary, by owner, in place of reading its transcripts.
 const SUMMARIES = new Map<string, RunSummary>([
-	['refused', { is_read: true, states: [[FIRST_ID, REFUSED]], shapes: [], rephrased: [] }],
+	[
+		'refused',
+		{ is_read: true, states: [[FIRST_ID, REFUSED]], shapes: [], rephrased: [], losses: [] },
+	],
 	[
 		'rephrased',
-		{ is_read: true, states: [[FIRST_ID, REACHED]], shapes: [], rephrased: [[FIRST_GUARD, 1]] },
+		{
+			is_read: true,
+			states: [[FIRST_ID, REACHED]],
+			shapes: [],
+			rephrased: [[FIRST_GUARD, 1]],
+			losses: [],
+		},
 	],
-	['reached', { is_read: true, states: [[FIRST_ID, REACHED]], shapes: [], rephrased: [] }],
+	[
+		'reached',
+		{ is_read: true, states: [[FIRST_ID, REACHED]], shapes: [], rephrased: [], losses: [] },
+	],
 ])
 
 // Run `rule:value` over the listed files at `NOW_MS`, returning what it printed and its exit code.

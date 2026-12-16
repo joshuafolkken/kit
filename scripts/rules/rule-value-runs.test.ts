@@ -151,7 +151,7 @@ describe('rule_value_runs.summaries_of — the peak is one run, not the corpus',
 
 			return ''
 		})
-		vi.spyOn(rule_value, 'read_run').mockImplementation(() => {
+		vi.spyOn(rule_value, 'read_entries').mockImplementation(() => {
 			steps.push('count')
 
 			return new Map()

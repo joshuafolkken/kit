@@ -12,6 +12,7 @@ import {
 	type RefusalShape,
 	type ShapeCounts,
 } from './piped-verification-shapes'
+import { rule_refusal_loss, type RefusalLoss } from './rule-refusal-loss'
 import { rule_rephrase, type RephraseCounts } from './rule-rephrase'
 import { rule_value, type RuleReading, type RuleState } from './rule-value'
 import { rule_value_cache } from './rule-value-cache'
@@ -36,10 +37,11 @@ interface RunSummary {
 	states: Array<[string, RuleState]>
 	shapes: Array<[RefusalShape, number]>
 	rephrased: Array<[string, number]>
+	losses: Array<[string, RefusalLoss]>
 }
 
 // A run with no readable text — not a measurement target, so not counted in `runs`.
-const UNREAD: RunSummary = { is_read: false, states: [], shapes: [], rephrased: [] }
+const UNREAD: RunSummary = { is_read: false, states: [], shapes: [], rephrased: [], losses: [] }
 
 const state_schema = z.object({
 	is_kept: z.boolean(),
@@ -52,12 +54,22 @@ const state_schema = z.object({
 const state_entry = z.tuple([z.string(), state_schema])
 const shape_entry = z.tuple([z.enum(piped_verification_shapes.SHAPE), z.number()])
 const count_entry = z.tuple([z.string(), z.number()])
+const loss_entry = z.tuple([
+	z.string(),
+	z.object({
+		refusals: z.number(),
+		recovered: z.number(),
+		lost_ms: z.number(),
+		lost_trips: z.number(),
+	}),
+])
 
 const summary_schema = z.object({
 	is_read: z.boolean(),
 	states: z.array(state_entry),
 	shapes: z.array(shape_entry),
 	rephrased: z.array(count_entry),
+	losses: z.array(loss_entry),
 })
 
 interface Tally {
@@ -65,6 +77,17 @@ interface Tally {
 	readings: ReadonlyArray<RuleReading>
 	shapes: ShapeCounts
 	rephrased: RephraseCounts
+	losses: ReadonlyMap<string, RefusalLoss>
+}
+
+// The rule states and refusal losses, both read off one parse of the run's timeline.
+function timeline_readings(texts: ReadonlyArray<string>): Pick<RunSummary, 'states' | 'losses'> {
+	const entries = rule_value.timeline_of(texts)
+	const states = [...rule_value.read_entries(entries)].filter(([, state]) =>
+		rule_value.is_credited(state),
+	)
+
+	return { states, losses: [...rule_refusal_loss.read_entries(entries)] }
 }
 
 function summarize(texts: ReadonlyArray<string>): RunSummary {
@@ -76,11 +99,12 @@ function summarize(texts: ReadonlyArray<string>): RunSummary {
 	for (const text of texts) piped_verification_shapes.count(text, shapes)
 	rule_rephrase.count_run(texts, rephrased)
 
-	const states = [...rule_value.read_run(texts)].filter(([, state]) =>
-		rule_value.is_credited(state),
-	)
-
-	return { is_read: true, states, shapes: [...shapes], rephrased: [...rephrased] }
+	return {
+		is_read: true,
+		...timeline_readings(texts),
+		shapes: [...shapes],
+		rephrased: [...rephrased],
+	}
 }
 
 function readable_texts(files: ReadonlyArray<SessionFile>): Array<string> {
@@ -126,11 +150,30 @@ function tally(summaries: Iterable<RunSummary>): Tally {
 	}
 
 	const readings = rule_value.measure_states(read.map((summary) => new Map(summary.states)))
+	const losses = rule_refusal_loss.sum(read.map((summary) => summary.losses))
 
-	return { runs: read.length, readings, shapes, rephrased }
+	return { runs: read.length, readings, shapes, rephrased, losses }
 }
 
-// The code doing the counting: this module's static import closure, which reaches `read_run`, every
+// Every transcript grouped by the run it belongs to: a session's own file and the units it delegated
+// share one `owning_session_id`, so a lane child is counted with its parent rather than as a run of
+// its own — the unit `rule_value.measure` reads. **Paths only**: no text is read here, so the
+// grouping never holds the corpus.
+function group_by_run(files: ReadonlyArray<SessionFile>): Map<string, Array<SessionFile>> {
+	const runs = new Map<string, Array<SessionFile>>()
+
+	for (const file of files) {
+		const owner = cost_transcript.owning_session_id(file)
+		const owned = runs.get(owner) ?? []
+
+		owned.push(file)
+		runs.set(owner, owned)
+	}
+
+	return runs
+}
+
+// The code doing the counting: this module's static import closure, which reaches `read_entries`, every
 // rule predicate, the refusal shapes and the rephrase count. Run from `dist/`, `import.meta.url` still
 // names this source file (`scripts/build/source-location.ts`), and `scripts/` ships beside it.
 function counting_sources(): Array<string> {
@@ -165,7 +208,16 @@ function open(
 	return stamped_store.open(file, version_of(sources), summary_schema)
 }
 
-const rule_value_runs = { counting_sources, open, summaries_of, summarize, tally, version_of }
+const rule_value_runs = {
+	counting_sources,
+	group_by_run,
+	open,
+	readable_texts,
+	summaries_of,
+	summarize,
+	tally,
+	version_of,
+}
 
 export { rule_value_runs }
 export type { RunSummary, Tally }

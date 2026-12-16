@@ -54,6 +54,7 @@ function source(rotated = false, extra: ReadonlyArray<object> = []): Source {
 		ledger_path: async () => await ledger,
 		events: async () => [],
 		now_ms: () => MINUTES_PER_DAY * MS_PER_MINUTE,
+		refusal_loss_ms: () => undefined,
 	}
 }
 
@@ -67,6 +68,23 @@ async function printed(argv: ReadonlyArray<string>, rotated = false): Promise<st
 
 afterEach(() => {
 	vi.restoreAllMocks()
+})
+
+// joshuafolkken/kit#9844: the time a lane's transcripts lost to refusals, read beside its phases.
+describe('lane_phases_cli.run — refusal loss', () => {
+	it('prints the refusal loss row for a lane whose transcripts lost time to refusals', async () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+		const lossy: Source = { ...source(), refusal_loss_ms: () => SHIP_MINUTES * MS_PER_MINUTE }
+
+		expect(await lane_phases_cli.run(['#1'], lossy)).toBe(0)
+		expect(String(info.mock.calls.at(0)?.at(0))).toContain(
+			'- refusal loss (all phases): 2.0 min median / 1 lane',
+		)
+	})
+
+	it('prints no refusal loss row when no transcript is left to read', async () => {
+		expect(await printed(['#1'])).not.toContain('refusal loss')
+	})
 })
 
 describe('lane_phases_cli.run', () => {
