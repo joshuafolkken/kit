@@ -109,7 +109,7 @@ describe('theme_launch_steps.run_steps — the kit peer floor', () => {
 
 describe('theme_launch_steps.run_steps — a failed step', () => {
 	it('stops with the progress report', () => {
-		vi.mocked(execaSync).mockImplementation(() => {
+		vi.mocked(execaSync).mockImplementationOnce(() => {
 			throw new Error('E403 publish refused')
 		})
 
@@ -207,7 +207,7 @@ describe('theme_launch_steps.run_steps — browser web-auth under safe-chain', (
 
 	it("runs npm's browser login without the proxy env", () => {
 		stub_safe_chain_environment()
-		vi.mocked(execaSync).mockReturnValue(npm_result(0))
+		vi.mocked(execaSync).mockReturnValueOnce(npm_result(0))
 
 		theme_launch_steps.npm_outside_project(['login'], true)
 
