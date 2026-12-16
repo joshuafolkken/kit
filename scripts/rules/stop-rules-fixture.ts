@@ -18,6 +18,7 @@ const BASE: StopContext = {
 	filed: false,
 	design_consulted: true,
 	decision_repeated: false,
+	repeated_asks: [],
 	session_owner: 'joshuafolkken',
 	headless_waiting: false,
 	headless_refusals: 0,

@@ -233,6 +233,15 @@ function lists_decision(paragraph: ReadonlyArray<string>): boolean {
 	return start !== -1 && paragraph.slice(start + 1).some((line) => is_listed_decision(line))
 }
 
+// The lines listed under the close's next-step line — the pending items it names
+// (`answered-decision.ts`).
+function close_items(message: string): ReadonlyArray<string> {
+	const paragraph = last_paragraph(message)
+	const start = paragraph.findIndex((line) => is_next(line))
+
+	return start === -1 ? [] : paragraph.slice(start + 1).filter((line) => !is_agent(line))
+}
+
 // joshuafolkken/kit#9803: on a turn the person opened, a close listing a decision needs a decision
 // table — any table of the reply with the recommendation column, the operational one included. No
 // number is matched against the table and no earlier reply is read: one table is enough.
@@ -436,6 +445,7 @@ const reply_close = {
 	BURIED_NOTE,
 	JA_AGENT_LABEL,
 	JA_NEXT_LABEL,
+	NO_WAIT_PATTERN,
 	OMITTED_OPENING,
 	PENDING_OPENING,
 	QUIET_NOTICE_LIMIT,
@@ -448,6 +458,7 @@ const reply_close = {
 	build_pending_reason,
 	build_reason,
 	build_table_reason,
+	close_items,
 	close_note,
 	is_open,
 	is_premature,
