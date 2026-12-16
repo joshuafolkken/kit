@@ -36,6 +36,16 @@ function labelled(labels: Array<string>): StateRead {
 	return { kind: 'state', state: { state: 'OPEN', labels, is_human_review: false } }
 }
 
+// joshuafolkken/kit#9807: run:park --clear lifts run:stalled too.
+describe('run_handoff_cli.run on a run:stalled Issue', () => {
+	it('names run:park --clear as the way out', async () => {
+		const { ports, lines } = fake({ parked_label: async () => 'run:stalled' })
+
+		expect(await run_handoff_cli.run(['halfrun', '12', BRIEF_FLAG, BRIEF_FILE], ports)).toBe(1)
+		expect(lines.join('\n')).toContain('run `pnpm josh run:park 12 --clear`')
+	})
+})
+
 describe('run_handoff_cli.run on a parked Issue', () => {
 	it('starts nothing and writes no adopt row, and names how the owner lifts it', async () => {
 		const write_adopt_row = vi.fn(async () => undefined)
@@ -61,10 +71,10 @@ describe('run_handoff_cli.run on a parked Issue', () => {
 	})
 
 	it('says run:park --clear does not lift another park label', async () => {
-		const { ports, lines } = fake({ parked_label: async () => 'run:stalled' })
+		const { ports, lines } = fake({ parked_label: async () => 'needs-human-review' })
 
 		expect(await run_handoff_cli.run(['halfrun', '12', BRIEF_FLAG, BRIEF_FILE], ports)).toBe(1)
-		expect(lines.join('\n')).toContain('`run:park --clear` does not lift `run:stalled`')
+		expect(lines.join('\n')).toContain('`run:park --clear` does not lift `needs-human-review`')
 	})
 
 	it('leaves a kickoff and an unnumbered run alone', async () => {

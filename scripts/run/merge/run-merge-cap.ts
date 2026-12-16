@@ -48,7 +48,7 @@ function park_cause(
 	if (cause !== undefined) return cause
 
 	const judged = run_merge_decision.cause(output)
-	const stopped = run_merge_decision.is_decision(judged.short)
+	const stopped = run_merge_decision.is_question(judged.short)
 		? judged
 		: (run_merge_ship.cause(child) ?? judged)
 

@@ -8,11 +8,13 @@ import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_ending } from '#scripts/run/ending/run-ending'
 import { run_label } from '#scripts/run/label/run-label'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { run_merge_decision } from './run-merge-decision'
 import { run_merge_decision_fixture } from './run-merge-decision-fixture'
 import { run_merge_steps } from './run-merge-steps'
 
 const CHILD = '6268'
 const NEEDS_DECISION = 'needs-decision'
+const MANUAL = 'run:manual'
 const CARRY = {
 	invocation: 'backlogrun',
 	started_at: new Date().toISOString(),
@@ -99,6 +101,58 @@ describe('run_merge_steps — questions park as decisions', () => {
 
 		expect(await run_merge_steps.do_failed(CONTEXT)).toMatchObject({ is_refused: true })
 		expect(issue_park.apply).not.toHaveBeenCalled()
+	})
+})
+
+// joshuafolkken/kit#9807: final replies shaped like the live #5510 and #5085 stops.
+const PERSON_WORK_MESSAGES = [
+	'実装は完了しました。受け入れ条件はリリース後に人が確かめるしかないため、ここで止めます。',
+	'受け入れ条件 1 が人の作業として残っています。',
+]
+// A negated mention of a person's work is still a mechanical stop.
+const MECHANICAL_MESSAGES = [
+	'The gate failed on lint.',
+	'lint で止まりました。人の作業は残っていません。',
+	'lint で止まりました。人の作業が残っていません。',
+	'lint で止まりました。人の作業が残らないので再試行できます。',
+]
+
+describe('run_merge_steps — a person’s work parks as run:manual', () => {
+	it.each(PERSON_WORK_MESSAGES)('parks run:manual, not run:stalled: %s', async (message) => {
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript(message),
+		)
+		const apply = vi.spyOn(run_carry, 'apply_change')
+
+		const result = await run_merge_steps.do_failed(CONTEXT)
+
+		expect(result).toMatchObject({ is_parked: true, cause: MANUAL })
+		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
+			CHILD,
+			MANUAL,
+			expect.stringContaining(message),
+		)
+		expect(apply).not.toHaveBeenCalled()
+	})
+
+	it.each(MECHANICAL_MESSAGES)('keeps a mechanical stop on run:stalled: %s', async (message) => {
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript(message),
+		)
+
+		await run_merge_steps.do_failed(CONTEXT)
+
+		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
+			CHILD,
+			'run:stalled',
+			expect.any(String),
+		)
+	})
+})
+
+describe('run_merge_decision.park_event — a person’s work', () => {
+	it('names run:manual, not a stall cause', () => {
+		expect(run_merge_decision.park_event(CHILD, MANUAL)).toBe(`#${CHILD} parked (${MANUAL})`)
 	})
 })
 

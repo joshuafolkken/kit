@@ -25,6 +25,7 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 - An epic holding such a child finishes only after a person runs it.
 - It sits beside `run:lane` or `run:solo`: those say what may run next to the Issue, this one who starts it.
 - `issue:file` applies it when `--no-auto-ok` comes with the body's `## 自動実行の制約`.
+- `run:merge` applies it when a child stops with only a person's work left (`人の作業`, `人が確かめるしかない`): a retry would stop at the same place, so it is not `run:stalled`.
 - Only a person removes it, which hands the Issue back to the backlog; it stays through a stopped run, a merge and a close.
 
 `handoff:implementing` is refused by the same pickups, but runs apply and lift it themselves ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
@@ -36,13 +37,13 @@ A `new` hand-off naming unlanded `wip/*` branches with `--held` files blocked by
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `in-progress`    | A run holds a working tree for this Issue. Remove a stale one only once the tree is clean ([Recover a stopped run](./how-to/recover-a-run.md)).                                                                                                                    |
 | `needs-decision` | The run parked the Issue for your answer, including a child ending with a question or confirmation notification. The backlog skips it; the wait does not increase consecutive failures. The board draws it in the 🙋 decision section, with the children it holds. |
-| `run:stalled`    | A mechanical failure parked it (`session unfinished`: no question or confirmation found). Fix the cause, then `pnpm josh run:add N --retry` in a live backlogrun, else `fullrun #N`. An open blocker shows `waiting on #<B>`.                                      |
+| `run:stalled`    | A mechanical failure parked it (`session unfinished`: no question, confirmation or person's work). Fix the cause, then `pnpm josh run:add N --retry` in a live backlogrun, else `fullrun #N`. An open blocker shows `waiting on #<B>`.                             |
 | `already-done`   | The work is already merged — [below](#already-done--the-exit-for-work-that-is-already-merged).                                                                                                                                                                     |
 | `measured`       | A measurement-only Issue a run closed itself with `josh issue:measured`: the result is commented on it, and no pull request was needed.                                                                                                                            |
 | `measured:unmet` | Set with `measured` by `josh issue:measured --unmet`: the measurement fell short of the expected effect it checked. `josh effect:audit` reads it.                                                                                                                  |
 | `epic`           | The Issue tracks child Issues and the order they land in.                                                                                                                                                                                                          |
 
-A live backlogrun retries a `run:stalled` park itself — a `followup` stop once its PR is mergeable and green, `yield cap` after its 15-minute window, `session unfinished`, `cut not relaunched` and `stale hand-off` on the next sweep — 2 times per Issue across driver restarts; then its row shows `auto-retry cap 2 reached — <cause>`. Any other park, or one at the cap, waits for `run:add N --retry`.
+A live backlogrun retries a `run:stalled` park itself — a `followup` stop once its PR is mergeable and green, `yield cap` after its 15-minute window, `session unfinished`, `cut not relaunched` and `stale hand-off` on the next sweep — 2 times per Issue across driver restarts; then its row shows `auto-retry cap 2 reached — <cause>`. Any other park, or one at the cap, waits for `run:add N --retry`. `run:park N --clear` takes `run:stalled` off; a stop with only a person's work left gets `run:manual` instead.
 
 A detached ship that stops with no lane child to take the stop parks at once as `run:stalled` (cause `unattended ship stop`) with a comment and a Telegram warning. No backlogrun retries it, even at `followup`: it waits for `run:add N --retry` or `fullrun #N`.
 

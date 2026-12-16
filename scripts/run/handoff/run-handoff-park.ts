@@ -1,5 +1,9 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
-import { NEEDS_DECISION_LABEL, NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
+import {
+	NEEDS_DECISION_LABEL,
+	NEEDS_HUMAN_MERGE_LABEL,
+	RUN_STALLED_LABEL,
+} from '#scripts/issue/issue-labels'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { run_step_evidence } from '#scripts/run/step/run-step-evidence'
 import type { WorkflowHandoff } from './run-handoff-args'
@@ -22,10 +26,14 @@ async function parked_label(issue: string): Promise<string | undefined> {
 	)
 }
 
-// `run:park --clear` lifts `needs-decision` alone.
+// `run:park --clear` lifts `needs-decision` and `run:stalled` (joshuafolkken/kit#9807).
 function way_out(issue: string, label: string): string {
 	if (label === NEEDS_DECISION_LABEL) {
 		return `record the decision with \`pnpm josh issue:comment ${issue} --body-file <path> --from-user\`, run \`pnpm josh run:park ${issue} --clear\`, then hand it off again`
+	}
+
+	if (label === RUN_STALLED_LABEL) {
+		return `fix the cause the park comment names, run \`pnpm josh run:park ${issue} --clear\`, then hand it off again`
 	}
 
 	return `\`run:park --clear\` does not lift \`${label}\`; settle what it records and have its owner remove the label, then hand it off again`
