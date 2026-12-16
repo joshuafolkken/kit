@@ -17,7 +17,8 @@ interface StandaloneCall {
 
 const WORD_SEPARATOR = ' '
 // A word with no shell syntax in it, so a line of them is one call with nothing chained or redirected.
-const PLAIN_WORD = /^[\w./=-]+$/u
+// A comma is plain: without a brace it expands to nothing, and a `--json` field list is spelled with it.
+const PLAIN_WORD = /^[\w./=,-]+$/u
 
 function line_of(words: ReadonlyArray<string>): string {
 	return words.join(WORD_SEPARATOR)

@@ -86,6 +86,7 @@ describe('run_chain — a run', () => {
 
 // joshuafolkken/kit#8286: a ledger line per stage as it ends, the stopped stage's included.
 describe('run_chain — the chain-stage ledger lines', () => {
+	// The stopped stage's concurrent group (check:related's) ran whole, so its members' lines follow it.
 	it('appends one chain-stage line as each stage ends, the stopped one marked stopped', async () => {
 		const record = vi
 			.spyOn(lane_ledger_write_chain_stage, 'record_chain_stage')
@@ -100,6 +101,8 @@ describe('run_chain — the chain-stage ledger lines', () => {
 		expect(record.mock.calls.map(([line]) => [line.issue, line.name, line.result])).toStrictEqual([
 			[Number(ISSUE), SELFCHECK, 'passed'],
 			[Number(ISSUE), CHECK_RELATED, 'stopped'],
+			[Number(ISSUE), ACCEPTANCE_CHECK, 'passed'],
+			[Number(ISSUE), PREFLIGHT_CHECK, 'passed'],
 		])
 		expect(record.mock.calls.every(([line]) => !Number.isNaN(Date.parse(line.at)))).toBe(true)
 		record.mockRestore()

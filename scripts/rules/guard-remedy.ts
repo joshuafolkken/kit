@@ -67,6 +67,9 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'rule-body': judgment('a trigger-plus-pointer line is written, not derived'),
 	'direct-filing': judgment(ANOTHER_COMMAND),
 	'unasked-filing': judgment(NO_RUN),
+	'from-user-quote': judgment(
+		'which of the person’s words the relayed comment quotes is the author’s',
+	),
 	'unordered-stop': judgment(NO_RUN),
 	// A standalone `gh issue comment <N> --body-file <path>` run as `pnpm josh issue:comment`; an inline
 	// `--body` is refused, since `issue:comment` trims it and expands `\n` (joshuafolkken/kit#7330).

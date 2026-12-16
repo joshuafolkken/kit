@@ -28,6 +28,7 @@ const FROM = '--from'
 const PREFLIGHT_CHECK = 'preflight:check'
 // The paperwork stages run beside check:related (joshuafolkken/kit#7773, joshuafolkken/kit#7727).
 const PAPERWORK = [[ACCEPTANCE_CHECK], [PREFLIGHT_CHECK]]
+const CHECK_GROUP = [CHECK_RELATED, ACCEPTANCE_CHECK, PREFLIGHT_CHECK]
 // The pre-detach pair after the generated-page check (joshuafolkken/kit#9140).
 const PAIR = [['exports:unused'], run_ship_pre_detach.guard_test_argv(process.cwd())]
 // The test runs in kit, so the chain carries the generated-page check (joshuafolkken/kit#7728).
@@ -313,8 +314,8 @@ describe('run_chain_cli.run — the ledger line', () => {
 		})
 	})
 
-	// joshuafolkken/kit#7736: the line carries each stage that ran, the stopped one last.
-	it('records the stages that ran through the stopped one', async () => {
+	// joshuafolkken/kit#7736: the line carries each stage that ran, through the stopped one's group.
+	it('records the stages that ran through the stopped one’s concurrent group', async () => {
 		const record = recorded()
 
 		stop_at(CHECK_RELATED)
@@ -322,7 +323,7 @@ describe('run_chain_cli.run — the ledger line', () => {
 
 		expect(record).toHaveBeenCalledWith(
 			expect.objectContaining({
-				stages: [expect.objectContaining({ name: CHECK_RELATED }) as unknown],
+				stages: CHECK_GROUP.map((name) => expect.objectContaining({ name }) as unknown),
 			}),
 		)
 	})

@@ -45,7 +45,7 @@ describe('defect:report output', () => {
 		)
 		expect(printed).toContain('by pull request:\n  #4201  3\n  #4150  1\n')
 		expect(printed).toContain('by area:\n  scripts/run  3\n')
-		expect(printed).toMatch(/within 7 days of the merge:\n {2}#4201 {2}1$/u)
+		expect(printed).toContain('within 7 days of the merge:\n  #4201  1\n')
 		expect(printed).not.toContain('defect rate by area')
 	})
 })
