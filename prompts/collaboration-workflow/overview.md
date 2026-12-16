@@ -7,11 +7,11 @@
 開発者との対話と成果物の散文は、環境変数 `JOSH_SESSION_LANG`（例: `ja` / `en`）の言語で書く。**未設定・空・`.env` なしのときは `ja`**。
 
 - 対話: セッション中の説明・質問、`AskUserQuestion` の選択肢ラベル・説明
-- 成果物の散文: Issue 本文、Issue／PR コメント（計画コメント、`pnpm josh followup` の完了コメントを含む）、Telegram 通知の本文（`--body` / `--notify-message`）
+- 成果物の散文: Issue 本文、Issue／PR コメント（計画コメント、`pnpm josh followup` の完了コメントを含む）、Telegram 通知の本文（`--body` / `--notify-message`、スクリプトが組み立てる本文の説明文も含む）
 - 設定に関わらず英語で固定するもの:
   1. Issue／PR タイトル
   2. コード内コメント、テストタイトル（`describe` / `it` / `expect`）、コミットメッセージ
-  3. スクリプトの標準出力と Telegram の固定文字列（投稿コメントの説明文は含まない。次の行に従う）: Telegram のヘッダーラベル（`Planning` / `Completion` など）、`Issue:` / `PR:` の URL ラベル、`--notify-message` 省略時の既定メッセージ
+  3. スクリプトの標準出力と Telegram の固定文字列（投稿コメントの説明文は含まない。次の行に従う）: Telegram のヘッダーラベル（`Planning` / `Completion` など）、`Issue:` / `PR:` の URL ラベル、`--notify-message` 省略時の既定メッセージ、送信失敗時に標準エラーへ出す `Recovery:` 行、イベントストリームに残す本文
 - スクリプトが投稿するコメントは、照合に使う見出し・マーカー・台帳行・判断用の定型句を英語、人が読む説明文を設定言語で書く
 - Issue 本文の見出し・宣言キー・固定値 → josh は設定の言語で書き出し、読み取りは日英どちらも受け付ける（`scripts/issue/issue-body-keys.ts`）
 - 文書が日本語で名指すキー・固定値・見出し → `JOSH_SESSION_LANG` の列で書く（対応表は `issue-template.en.md`）

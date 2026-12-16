@@ -3,6 +3,7 @@ import { git_command } from '#scripts/git/git-command'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { durable_state } from '#scripts/josh/durable-state'
 import { process_identity } from '#scripts/josh/process-identity'
+import { session_language } from '#scripts/josh/session-language'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { json_value } from '#scripts/lib/json-value'
 import { run_invocation } from '#scripts/run/carry/run-invocation'
@@ -466,14 +467,36 @@ function remaining_of(carry: RunCarry | undefined): ReadonlyArray<number> | unde
 
 // The finished issues are named rather than counted, because the reader of a `busy` or `standing`
 // message about a named-issue run has to know which ones are already merged before deciding anything.
-function done_note(carry: RunCarry): string {
+function done_note(carry: RunCarry, words: CarryWords): string {
 	const done = carry.done ?? []
 
-	return done.length === 0 ? '' : `, issues ${done.join(', ')} done`
+	return done.length === 0 ? '' : words.done(done.join(', '))
 }
 
-function describe_carry(carry: RunCarry): string {
-	return `${carry.invocation} started ${carry.started_at}; ${String(carry.merged)} merged, ${String(carry.filed)} filed, ${String(carry.failures)} failed in a row, ${String(carry.outages)} outage(s) in a row, ${String(carry.cuts)} cut(s) crossed${done_note(carry)}`
+interface CarryWords {
+	summary: (carry: RunCarry) => string
+	done: (issues: string) => string
+}
+
+// The summary per session language. stdout and every refusal keep English; a Telegram body passes the
+// session language (`run-stranded.ts`).
+const CARRY_WORDS: { en: CarryWords; ja: CarryWords } = {
+	en: {
+		summary: (carry) =>
+			`${carry.invocation} started ${carry.started_at}; ${String(carry.merged)} merged, ${String(carry.filed)} filed, ${String(carry.failures)} failed in a row, ${String(carry.outages)} outage(s) in a row, ${String(carry.cuts)} cut(s) crossed`,
+		done: (issues) => `, issues ${issues} done`,
+	},
+	ja: {
+		summary: (carry) =>
+			`${carry.invocation}（開始 ${carry.started_at}）: マージ ${String(carry.merged)}、起票 ${String(carry.filed)}、連続失敗 ${String(carry.failures)}、連続障害 ${String(carry.outages)}、通過したカット ${String(carry.cuts)}`,
+		done: (issues) => `、完了した Issue ${issues}`,
+	},
+}
+
+function describe_carry(carry: RunCarry, lang = 'en'): string {
+	const words = session_language.is_japanese(lang) ? CARRY_WORDS.ja : CARRY_WORDS.en
+
+	return `${words.summary(carry)}${done_note(carry, words)}`
 }
 
 // A record left standing by a run that never reached `--end`. Naming both invocations is the point:

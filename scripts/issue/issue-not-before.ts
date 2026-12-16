@@ -1,3 +1,4 @@
+import { session_language } from '#scripts/josh/session-language'
 import { issue_body_keys } from './issue-body-keys'
 import { issue_observation_gate } from './issue-observation-gate'
 import { issue_release_gate } from './issue-release-gate'
@@ -117,11 +118,27 @@ function gate_reason(body: string | undefined): string | undefined {
 		: issue_release_gate.reason_of(release)
 }
 
+// The dated wait's sentence per session language; the date stays as the declaration spells it.
+const NOT_BEFORE_WORDS = {
+	en: (date: string): string => `not before ${date}`,
+	ja: (date: string): string => `${date} 以降`,
+}
+
+function not_before_text(date: string, lang: string): string {
+	return session_language.is_japanese(lang) ? NOT_BEFORE_WORDS.ja(date) : NOT_BEFORE_WORDS.en(date)
+}
+
 // Why `backlog:next` holds an issue back, or `undefined` when it is due. The caller cites the issue.
-function waiting_reason(body: string | undefined, now: number = Date.now()): string | undefined {
+// `lang` words the dated wait only (a Telegram body follows the session language); every other reader
+// keeps the English default.
+function waiting_reason(
+	body: string | undefined,
+	now: number = Date.now(),
+	lang = 'en',
+): string | undefined {
 	const date = waiting_date(body, now)
 
-	if (date !== undefined) return `not before ${date}`
+	if (date !== undefined) return not_before_text(date, lang)
 
 	const wait = issue_sample_gate.wait_of(body)
 
