@@ -4,7 +4,7 @@ Using a `run:board` theme distributed on npm in a project that uses kit. Writing
 
 ## Install
 
-1. `pnpm add -D josh-theme-<name>` (scoped: `@<scope>/josh-theme-<name>`).
+1. `pnpm add -D @joshuafolkken/josh-theme-<name>` for kit's own add-ons; another publisher's is `josh-theme-<name>` or `@<scope>/josh-theme-<name>`. `<name>` is the theme's value, not an alias.
 2. Web board only: `pnpm josh run:board:build`, then restart `run:board --serve`.
 3. Select it: `pnpm josh run:board --theme <name>`, or `/` for demo mode and the theme's key.
 
@@ -29,7 +29,7 @@ After a kit update the build no longer matches kit. The server then serves kit's
 
 ## Remove
 
-1. `pnpm remove josh-theme-<name>`.
+1. `pnpm remove <package>`, the name it was installed under.
 2. Restart as in "After installing, removing or updating" (the web board: build first).
 
 ## Troubleshooting
