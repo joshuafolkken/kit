@@ -222,7 +222,7 @@ describe('run_board_theme_glyphs themed spinners', () => {
 	it('draws cached spinner writes in the base kana on every theme (ac-bfea97d9)', () => {
 		const frames = run_board_labels.SPINNER_FRAMES.join('')
 
-		for (const theme of ['trace', 'wopr', 'magi'] as const) {
+		for (const theme of ['trace', 'wopr', 'skynet'] as const) {
 			const expected = KANA
 
 			expect(run_board_theme.restyle(theme, frames)).toBe(expected)

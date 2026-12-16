@@ -55,7 +55,6 @@ const WORKS: ReadonlyArray<ThemeValue> = [
 	'codec',
 	'nixie',
 	'skynet',
-	'magi',
 	'rk800',
 ]
 // The lane rows' spinner column (0-based), past the lane's mark column.

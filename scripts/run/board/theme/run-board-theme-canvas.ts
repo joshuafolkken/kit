@@ -42,7 +42,7 @@ function char_for(canvas: Cells, index: number, row: ReadonlyArray<FrameCell>, x
 	return row[x]?.[0] === '' ? second_half(canvas, index) : first_half(canvas, index, row, x)
 }
 
-// The base's character kept, its case aside: a theme that draws in capitals (`wopr`, `magi`, …) keeps
+// The base's character kept, its case aside: a theme that draws in capitals (`wopr`, …) keeps
 // the link of every letter it only raised.
 function is_base_char(char: number, base: number | undefined): boolean {
 	if (base === undefined || char === base) return char === base

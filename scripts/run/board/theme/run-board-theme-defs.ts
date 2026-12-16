@@ -14,7 +14,6 @@ import { run_board_sound_score, type Palette } from '#scripts/run/board/sound/ru
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
 import { run_board_theme_flux_data } from './flux/run-board-theme-flux-data'
 import type { ThemeDefinition } from './host/run-board-theme-host-addon'
-import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './rk800/run-board-theme-rk800-data'
 import { run_board_theme_addons } from './run-board-theme-addons'
 import { run_board_theme_display } from './run-board-theme-display'
@@ -68,7 +67,7 @@ function no_sound(): undefined {
 	// A theme with no typed-end sound writes no WAV.
 }
 
-const { MAGI, NIXIE } = run_board_sound_palettes_more
+const { NIXIE } = run_board_sound_palettes_more
 const { CODEC, CODEC_VARIANTS } = run_board_sound_palettes_codec
 const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
@@ -141,20 +140,6 @@ const BUILT_IN_DEFS = {
 	},
 	nixie: voiced(run_board_sound_nixie, NIXIE),
 	skynet: voiced(SKYNET_VOICES, SKYNET),
-	// joshuafolkken/kit#8917: magi's opening types its own title, so its sound counts that title's letters.
-	magi: {
-		...voiced(
-			{
-				typing_wav: run_board_sound_palettes_more.magi_typing_wav,
-				typed_wav: run_board_sound_palettes_more.magi_typed_wav,
-			},
-			MAGI,
-		),
-		intro: {
-			line: run_board_theme_magi_data.MAGI_OPEN.title,
-			letter_ms: run_board_theme_magi_data.TITLE_LETTER_MS,
-		},
-	},
 	// rk800 types its own opening, its date card, from the first tick, two letters a tick, so its sound
 	// counts those letters.
 	rk800: {

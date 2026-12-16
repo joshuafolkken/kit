@@ -8,16 +8,7 @@ import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 
 // The built-in theme values, each its development name (its directory's), the board's name after
 // `josh-` where it has no display name (`DISPLAY_NAMES`); the demo key order is `THEME_ORDER`'s.
-const BUILT_IN_THEMES = [
-	'wopr',
-	'trace',
-	'flux',
-	'codec',
-	'nixie',
-	'skynet',
-	'magi',
-	'rk800',
-] as const
+const BUILT_IN_THEMES = ['wopr', 'trace', 'flux', 'codec', 'nixie', 'skynet', 'rk800'] as const
 
 type BuiltInTheme = (typeof BUILT_IN_THEMES)[number]
 // A theme value: a built-in one, or an add-on's, which kit learns only once it finds the add-on — any
@@ -68,8 +59,6 @@ const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	['steinsgate', 'nixie'],
 	['sg', 'nixie'],
 	['terminator', 'skynet'],
-	['evangelion', 'magi'],
-	['eva', 'magi'],
 	['detroit', 'rk800'],
 	['dbh', 'rk800'],
 ])

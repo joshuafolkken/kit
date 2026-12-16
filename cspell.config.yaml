@@ -134,8 +134,7 @@ words:
   # git subcommands that may write, named by the bash-revert review record (#9214).
   - mergetool
   - rerere
-  # The MAGI board's third computer, and the skynet board's listing that rescans the target (#8917).
-  - balthasar
+  # The skynet board's listing that rescans the target (#8917).
   - rescans
   # run:board's cell layers copied onto the back buffer, and a wide character's halves split (#8826).
   - blit
@@ -638,7 +637,6 @@ words:
   - backtothefuture
   - metalgear
   - steinsgate
-  - evangelion
   - shutil
   # npm package name weighed in `docs/maintainers/shell-tokenizer.md` (joshuafolkken/kit#7334).
   - shlex
