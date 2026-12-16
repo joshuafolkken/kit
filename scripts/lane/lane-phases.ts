@@ -1,4 +1,5 @@
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
 import { lane_breakdown } from './lane-breakdown'
 import { lane_breakdown_pause } from './lane-breakdown-pause'
 import { lane_ledger, type LedgerEntry } from './lane-ledger'
@@ -54,7 +55,7 @@ const PHASE = {
 } as const
 const PHASES: ReadonlyArray<string> = Object.values(PHASE)
 const SHIP_STAGE = 'ship'
-const FOLLOWUP_STAGE = 'followup'
+const FOLLOWUP_STAGE = run_ship_stage.STAGE.FOLLOWUP
 const REVIEW_STAGES: ReadonlySet<string> = new Set([
 	'run:review',
 	'review:selfcheck',
