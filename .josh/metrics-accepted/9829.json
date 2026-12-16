@@ -1,7 +1,0 @@
-{
-	"reason": "Human-merge wait now merges a moved default branch once before parking (#9829)",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 25
-	}
-}
