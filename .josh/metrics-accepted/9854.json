@@ -1,0 +1,7 @@
+{
+	"reason": "kit#9854 adds the memory-stalled bypass and wait cap, the periodic wait line and the per-path lint:rule claim",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 91
+	}
+}

@@ -2,6 +2,7 @@ import { unit_worker_share } from '#scripts/test/unit-worker-share'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { core_budget, type ReserveOptions } from './core-budget'
+import { core_budget_timing } from './core-budget-timing'
 import type { WaitSink } from './core-wait-record'
 import { core_weights } from './core-weights'
 import type { MachineReading } from './machine-capacity'
@@ -321,6 +322,60 @@ describe('normal command CPU overflow evidence', () => {
 			)
 		} finally {
 			core_budget.release(running)
+		}
+	})
+})
+
+// joshuafolkken/kit#9854: a claim over the whole memory budget waited in silence, without end.
+interface ClockedClaim {
+	clock: { value: number }
+	claim: ReturnType<typeof core_budget.claim>
+}
+
+function low_memory_claim(report: (line: string) => void): ClockedClaim {
+	const clock = { value: 0 }
+	const claim = memory_claim(async () => ({ busy_cores: 0, available_mb: LOW_MB }), {
+		now: () => clock.value,
+		report,
+	})
+
+	return { clock, claim }
+}
+
+function poll_at(
+	{ clock, claim }: ClockedClaim,
+	at: number,
+): ReturnType<typeof core_budget.poll_claim> {
+	clock.value = at
+
+	return core_budget.poll_claim(claim)
+}
+
+describe('a memory wait that runs on', () => {
+	const REPORT_MS = core_budget_timing.WAIT_REPORT_INTERVAL_MS
+
+	it('waits out the memory wait cap, then refuses and removes its marker', async () => {
+		const waiting = low_memory_claim(vi.fn())
+		const cap = core_budget_timing.MEMORY_WAIT_CAP_MS
+
+		expect(await poll_at(waiting, cap - 1)).toBeUndefined()
+		await expect(poll_at(waiting, cap)).rejects.toThrow('admission refused')
+		expect(core_budget.live_reservations(waiting.claim.directory)).toEqual([])
+	})
+
+	it('says it is still waiting once every report interval', async () => {
+		const report = vi.fn<(line: string) => void>()
+		const waiting = low_memory_claim(report)
+
+		try {
+			await poll_at(waiting, 0)
+			await poll_at(waiting, REPORT_MS - 1)
+			expect(report).toHaveBeenCalledOnce()
+			await poll_at(waiting, REPORT_MS)
+			expect(report).toHaveBeenCalledTimes(2)
+			expect(report).toHaveBeenLastCalledWith(expect.stringContaining('still waiting'))
+		} finally {
+			core_budget.release(waiting.claim)
 		}
 	})
 })
