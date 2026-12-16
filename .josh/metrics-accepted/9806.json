@@ -1,8 +1,0 @@
-{
-	"reason": "the new main:merge stage of wip:finish and its next-action text (+10 code lines, +83 on-demand bytes)",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 10,
-		"ai_cost.on_demand_bytes": 83
-	}
-}
