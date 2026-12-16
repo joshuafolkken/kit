@@ -25,7 +25,7 @@ import { version_targets } from './version-targets'
 
 vi.mock('execa', () => ({ execaSync: vi.fn() }))
 vi.mock('#scripts/registry-migration/npm-acquisition', () => ({
-	npm_acquisition: { is_project_npm: () => false },
+	npm_acquisition: { is_installed_from_npm: () => false },
 }))
 vi.mock('./version-remote', () => ({
 	fetch_latest_version: vi.fn(),
