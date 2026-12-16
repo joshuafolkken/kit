@@ -208,6 +208,9 @@ function is_upstream_not_set_error(error: unknown): boolean {
 }
 
 const NO_VERIFY_FLAG = '--no-verify'
+const FORCE_WITH_LEASE_FLAG = '--force-with-lease'
+
+type PushMode = 'plain' | 'force-with-lease'
 
 // Both pushes go through `git_push_transport` rather than `git_spawn.with_output`, which is
 // what gives them a transfer's timeout and an SSH keepalive the local git commands beside them do not
@@ -229,8 +232,29 @@ async function push_with_upstream(
 // `hook_environment` reaches the hook run ahead and nothing else (joshuafolkken/kit#7539). The
 // transfers do not carry it: where the push itself runs the hook, the hook runs without the caller's
 // setting.
-async function push(hook_environment: HookEnvironment = {}): Promise<void> {
+//
+// `force-with-lease` replaces the branch only while origin still holds the commit this repository
+// last saw there — a recut observation flush rewrites its own branch this way
+// (joshuafolkken/kit#9821). Origin's deleted branches are pruned first: a tracking ref left behind by a
+// branch origin deleted would make the lease expect a commit origin no longer holds and refuse every
+// push, while no tracking ref leases on the branch being absent.
+async function push_flags(
+	hook_environment: HookEnvironment,
+	mode: PushMode,
+): Promise<Array<string>> {
 	const verify_flags = (await git_pre_push_hook.run(hook_environment)) ? [NO_VERIFY_FLAG] : []
+
+	if (mode === 'plain') return verify_flags
+	await git_spawn.read_remote(['remote', 'prune', 'origin'])
+
+	return [...verify_flags, FORCE_WITH_LEASE_FLAG]
+}
+
+async function push(
+	hook_environment: HookEnvironment = {},
+	mode: PushMode = 'plain',
+): Promise<void> {
+	const verify_flags = await push_flags(hook_environment, mode)
 
 	try {
 		await git_push_transport.push([...verify_flags])
