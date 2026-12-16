@@ -1,7 +1,0 @@
-{
-	"reason": "josh audit now provisions the scanner before its scan (import and call in scan()), and the session-start entry branches out of provisioning",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 4
-	}
-}
