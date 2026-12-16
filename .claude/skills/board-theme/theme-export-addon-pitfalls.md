@@ -99,6 +99,7 @@ step that now prevents it. A new failure → add an entry here and fix that step
   `theme:launch` (`without_safe_chain_proxy`).
 - `npm whoami` answers E401 with pnpm logged in → npm keeps its own login. Prevented by:
   `theme:launch` (its trust step logs npm in).
+- `npm trust` 2FA fails E404 on `/-/v1/done` at once (cause unproven) → the npmjs.com web form.
 - The first `josh release` fails "Could not find the commit that last changed the version within the
   last 30 commits that touched package.json." → the version came with the root commit, which has no
   parent to compare with → update kit; its release takes the root as the base when the log ends

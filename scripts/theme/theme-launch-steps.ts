@@ -195,8 +195,9 @@ function trust_slug(context: LaunchContext): string {
 }
 
 // npm keeps its own login: with pnpm 12 logged in, `npm whoami` still answered E401 (seen
-// 2026-12-13), so the trust step logs npm in itself. Unverified: whether `npm trust` asks for 2FA; a
-// failure stops the launch before `release` with the web form's fields, and the next run resumes.
+// 2026-12-13), so the trust step logs npm in itself. `npm trust` asks for browser 2FA, and its done
+// poll answered E404 at once, before ENTER (seen 2026-12-16, cause unproven); a failure stops the
+// launch before `release` with the web form's fields, and the next run resumes.
 function trust(context: LaunchContext): void {
 	const slug = trust_slug(context)
 
