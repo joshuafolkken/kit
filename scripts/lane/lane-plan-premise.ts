@@ -9,9 +9,7 @@ import { lane_registry } from './lane-registry'
 // a lane, which noticed only by chance before implementing. A first `lane:plan` re-runs every premise
 // line (`measure-declaration.ts` → `premise_prefix`) through the trusted-measure boundary `backlog:drive` uses, prints each
 // value, and stops the lane before the first edit when one does not hold. An issue with no premise line
-// runs nothing, so its answer is unchanged. The premises run in the main checkout, where filing measured
-// them, so one reading a file only the main checkout has (an untracked record) holds in a lane too
-// (joshuafolkken/kit#9846).
+// runs nothing, so its answer is unchanged.
 
 interface Measured {
 	unmet: boolean
@@ -44,13 +42,24 @@ function measured(premise: PremiseRun): Measured {
 	return { unmet: verdict.kind !== 'pass', value }
 }
 
+// joshuafolkken/kit#9846: filing measures in the main checkout, so a premise reading a file only it has
+// (an untracked record) fails in the lane worktree. The lane, cut from `origin/main`, measures first — the
+// main checkout may lag it — and a command that failed there is re-run in the main checkout.
+function run_in(declaration: MeasureDeclaration, source: TrustedBody, root: string): PremiseRun {
+	const lane = premise_judge.run_of(declaration, source)
+
+	if (lane.kind !== 'failed' || lane.timed_out) return lane
+
+	return premise_judge.run_of(declaration, source, root)
+}
+
 // The premise's value goes on stderr; one that does not hold is returned for the stop.
 function checked(
 	declaration: MeasureDeclaration,
 	source: TrustedBody,
 	root: string,
 ): string | undefined {
-	const result = measured(premise_judge.run_of(declaration, source, root))
+	const result = measured(run_in(declaration, source, root))
 	const line = `${measure_declaration.format(declaration)} measured ${result.value}`
 
 	console.error(`premise: ${line}`)

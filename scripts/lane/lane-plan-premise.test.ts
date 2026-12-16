@@ -82,10 +82,30 @@ beforeEach(() => {
 // joshuafolkken/kit#9846: filing measured a premise in the main checkout, but `lane:plan` ran it in the
 // lane worktree, so one reading an untracked file only the main checkout has failed there.
 describe('lane:plan premise directory', () => {
-	it('runs each premise in the main checkout', async () => {
+	it('measures in the lane alone when the premise runs there', async () => {
 		await plan_with(HOLDS)
 
-		expect(run_command).toHaveBeenCalledWith(COMMAND, expect.anything(), MAIN_ROOT)
+		expect(run_command).toHaveBeenCalledOnce()
+		expect(run_command).toHaveBeenCalledWith(COMMAND, expect.anything(), undefined)
+	})
+
+	it('re-runs a premise that failed in the lane in the main checkout', async () => {
+		run_command
+			.mockReturnValueOnce({ kind: 'failed', message: 'no such file' })
+			.mockReturnValueOnce({ kind: 'ok', output: '3' })
+
+		const code = await plan_with(HOLDS)
+
+		expect(code).toBe(0)
+		expect(run_command).toHaveBeenLastCalledWith(COMMAND, expect.anything(), MAIN_ROOT)
+	})
+
+	it('never re-runs a premise that timed out in the lane', async () => {
+		run_command.mockReturnValue({ kind: 'failed', message: 'ETIMEDOUT', timed_out: true })
+
+		await plan_with(HOLDS)
+
+		expect(run_command).toHaveBeenCalledOnce()
 	})
 
 	it('holds a premise reading a file only the main checkout has', async () => {
