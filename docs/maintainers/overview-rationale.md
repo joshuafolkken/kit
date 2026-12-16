@@ -140,8 +140,8 @@ the refusal each rule prints:
 - The owner of a recommended deferral (`#N`, a filing draft or the reason it is not tracked) and the
   start condition as a blocked-by declaration — `deferral-owner` (`scripts/rules/deferral-owner.ts`).
 - The prose limit — `concise-reply` (`scripts/rules/concise-reply.ts` → `PROSE_LIMIT`).
-- How to answer a refusal: send only the missing close, or the shortened reply once — the refusals
-  of `reply-close` and `concise-reply`.
+- How to answer a refusal: send only the missing close, or one line with no resend of the shown
+  reply — the refusals of `reply-close` and `concise-reply`.
 
 An item no hook refuses stays in the section.
 
