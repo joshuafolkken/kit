@@ -194,7 +194,7 @@ describe('lane_withdraw_closed.withdraw_lane — a kept lane', () => {
 	it('names a runnable lane:withdraw with its reason quoted (ac-d3f3a396)', async () => {
 		unpushed.mockResolvedValue(2)
 		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), "it's kept", 'merge')
-		const command = `pnpm josh lane:withdraw ${WITHDRAWN} --reason 'it'\\''s kept'`
+		const command = String.raw`pnpm josh lane:withdraw ${WITHDRAWN} --reason 'it'\''s kept'`
 
 		expect(result.note).toContain(command)
 		expect(result.note).toContain('is closed without a merge')

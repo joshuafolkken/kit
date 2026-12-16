@@ -24,7 +24,7 @@ const ITEMS = KEYS_ROWS.flatMap((row) => row.trim().split(/ {2,}/u)).filter(
 	(item) => item !== 'KEYS',
 )
 const ESCAPE = '\u{1B}'
-const LIT = new RegExp(`${ESCAPE}\\[38;2;255;214;10m([^${ESCAPE}]*)`, 'gu')
+const LIT = new RegExp(String.raw`${ESCAPE}\[38;2;255;214;10m([^${ESCAPE}]*)`, 'gu')
 const NARROW = 40
 const TINY = 5
 const NOW_MS = 20_000

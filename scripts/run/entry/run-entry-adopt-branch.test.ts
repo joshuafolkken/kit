@@ -338,7 +338,7 @@ describe('run_entry_adopt_branch.adopt — a lane tree with hooks', () => {
 		async () => {
 			const { adopted } = await make_wip()
 
-			await install_commit_message_hook(`grep -q '#${ISSUE}\\b' "$1" || exit 1`)
+			await install_commit_message_hook(String.raw`grep -q '#${ISSUE}\b' "$1" || exit 1`)
 			const lane = await open_lane_tree()
 
 			give_body(row_of(adopted))
