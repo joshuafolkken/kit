@@ -7,6 +7,7 @@ import { run_park_release } from './run-park-release'
 
 const ISSUE = '4132'
 const LABEL = 'needs-decision'
+const STALLED = 'run:stalled'
 const DIRECTORY = '/lane/4132'
 const CLEAR_ARGV = [ISSUE, '--clear']
 
@@ -25,6 +26,20 @@ describe('run:park --clear', () => {
 		expect(git_gh_issue_write.issue_clear_label).toHaveBeenCalledWith(ISSUE, LABEL)
 		expect(run_park.clear).toHaveBeenCalledWith(ISSUE, DIRECTORY)
 		expect(run_park_release.release).not.toHaveBeenCalled()
+	})
+
+	// joshuafolkken/kit#9807: a consultation session has no other josh command for `run:stalled`.
+	it('removes run:stalled too', async () => {
+		await expect(run_park_cli.run(CLEAR_ARGV, DIRECTORY)).resolves.toBe(0)
+		expect(git_gh_issue_write.issue_clear_label).toHaveBeenCalledWith(ISSUE, STALLED)
+	})
+
+	it('fails when only run:stalled is still on', async () => {
+		vi.mocked(git_gh_issue_write.issue_clear_label).mockImplementation(
+			async (_issue, label) => label !== STALLED,
+		)
+
+		await expect(run_park_cli.run(CLEAR_ARGV, DIRECTORY)).resolves.toBe(1)
 	})
 
 	// joshuafolkken/kit#9267: the owner's answer opens one more final round where both were spent.

@@ -13,6 +13,7 @@ import { run_merge_steps } from './run-merge-steps'
 
 const CHILD = '6268'
 const NEEDS_DECISION = 'needs-decision'
+const MANUAL = 'run:manual'
 const CARRY = {
 	invocation: 'backlogrun',
 	started_at: new Date().toISOString(),
@@ -99,6 +100,45 @@ describe('run_merge_steps — questions park as decisions', () => {
 
 		expect(await run_merge_steps.do_failed(CONTEXT)).toMatchObject({ is_refused: true })
 		expect(issue_park.apply).not.toHaveBeenCalled()
+	})
+})
+
+// joshuafolkken/kit#9807: final replies shaped like the live #5510 and #5085 stops.
+const PERSON_WORK_MESSAGES = [
+	'実装は完了しました。受け入れ条件はリリース後に人が確かめるしかないため、ここで止めます。',
+	'受け入れ条件 1 が人の作業として残っています。',
+]
+
+describe('run_merge_steps — a person’s work parks as run:manual', () => {
+	it.each(PERSON_WORK_MESSAGES)('parks run:manual, not run:stalled: %s', async (message) => {
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript(message),
+		)
+		const apply = vi.spyOn(run_carry, 'apply_change')
+
+		const result = await run_merge_steps.do_failed(CONTEXT)
+
+		expect(result).toMatchObject({ is_parked: true, cause: MANUAL })
+		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
+			CHILD,
+			MANUAL,
+			expect.stringContaining(message),
+		)
+		expect(apply).not.toHaveBeenCalled()
+	})
+
+	it('keeps a mechanical stop on run:stalled', async () => {
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript('The gate failed on lint.'),
+		)
+
+		await run_merge_steps.do_failed(CONTEXT)
+
+		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
+			CHILD,
+			'run:stalled',
+			expect.any(String),
+		)
 	})
 })
 
