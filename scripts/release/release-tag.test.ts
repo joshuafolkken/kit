@@ -1,8 +1,10 @@
 import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
+import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { release_tag } from './release-tag'
 
 const VERSION = '1.342.0'
+const HTTP_OK = 200
 const ONE_MINUTE_SECONDS = 60
 
 describe('release_tag.tag_name', () => {
@@ -86,6 +88,21 @@ describe('release_tag.poll_options_for', () => {
 		expect(release_tag.poll_options_for(STAGE_ENV).attempts).toBe(
 			release_tag.attempts_for(release_tag.DEFAULT_TIMEOUT_SECONDS),
 		)
+	})
+})
+
+describe('release_tag.wait_for_tag waiting line', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('shows its waiting line before the first tag read', async () => {
+		const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+		const read = vi.spyOn(git_gh_exec, 'exec_gh_api_status').mockResolvedValue(HTTP_OK)
+
+		expect(await release_tag.wait_for_tag(VERSION)).toBe(true)
+		expect(write).toHaveBeenCalledWith('⏳ Waiting for tag v1.342.0 (CI on main)\n')
+		expect(write.mock.invocationCallOrder[0]).toBeLessThan(read.mock.invocationCallOrder[0] ?? 0)
 	})
 })
 
