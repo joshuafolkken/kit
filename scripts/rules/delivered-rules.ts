@@ -230,11 +230,17 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	// A `TaskStop` call on the consultation main line; disjoint from every other row.
 	unordered_stop.ROW,
 	lane_carry_conflict.ROW,
+	// A one-command run `test:related` carries is rewritten to it on `lane-direct-tool`'s reading, which
+	// imports this row's module, so the rewrite is joined here rather than in the row.
 	// Before `timed-rerun` and `lane-direct-tool`, its overlaps (a timed or lane `vitest run`):
 	// `test:related` replaces the direct run, so neither the record nor the reservation comes first. A lane
 	// child's plain `vitest run` never reaches this order: `lane-direct-tool`'s rewrite runs before
 	// judgment (`rule-rewrite.ts`), and this row is silent on the `reserved-run` it produces.
-	direct_vitest_run.ROW,
+	{
+		...direct_vitest_run.ROW,
+		rewrite: lane_direct_tool.test_related_input,
+		rewrite_note: direct_vitest_run.TEST_RELATED_NOTE,
+	},
 	// Before `lane-direct-tool`, its one overlap (a timed tool in a lane): the record is the right first
 	// act, and `lane-direct-tool` delivers on the reissue of a `time`-prefixed tool.
 	timed_rerun.ROW,

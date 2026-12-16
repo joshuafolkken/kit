@@ -28,6 +28,7 @@ const UNKNOWN_BRANCH = ''
 // The field an attachment line carries the notice in, named rather than written as a literal.
 const PROMPT_KEY = 'prompt'
 const NO_MESSAGE_ID = ''
+const USER_TYPE = 'user'
 // The label the harness puts in front of a Stop hook's block reason when it sends the turn back.
 // The reason follows on the next line, opening with the same `⛔` a deny does.
 const STOP_FEEDBACK_LABEL = /^Stop hook feedback:\s*/u
@@ -57,6 +58,10 @@ interface TranscriptLine {
 	// other line — the pair `cost:audit` prices its effort breakdown by (joshuafolkken/kit#7055).
 	request_id: string
 	effort: string
+	// True for a line that enters the conversation from outside the run — a person's prompt, another
+	// session's message, a background task's notice — and false for the run's own tool results, a
+	// Stop-hook feedback, a harness reminder (`isMeta`) and a subagent's line (`isSidechain`).
+	is_outside_input: boolean
 }
 
 // **Only the harness's own feedback line counts.** It writes a Stop block back as a user turn whose
@@ -120,6 +125,26 @@ function request_fields(data: TranscriptRecord): Pick<TranscriptLine, 'request_i
 	return { request_id: data.requestId ?? '', effort: data.effort ?? '' }
 }
 
+function carries_tool_result(content: TranscriptContent | null | undefined): boolean {
+	if (!Array.isArray(content)) return false
+
+	return content.some((block) => block.type === transcript_record.TOOL_RESULT_TYPE)
+}
+
+function is_harness_line(data: TranscriptRecord, stop_feedback: string): boolean {
+	return data.isMeta === true || data.isSidechain === true || stop_feedback !== ''
+}
+
+// A user line that is not a tool result or the harness's own, or a background task's notice on any
+// line kind (`notice_text`); a `TaskStop` result is the run's own call and is not one.
+function is_outside_input(data: TranscriptRecord, stop_feedback: string): boolean {
+	if (carries_tool_result(data.message?.content) || is_harness_line(data, stop_feedback)) {
+		return false
+	}
+
+	return data.type === USER_TYPE || finished_background(data) !== time_background.NO_BACKGROUND
+}
+
 // A line without a parseable timestamp is dropped rather than dated: it has no place on a timeline,
 // and inventing one would move every span around it.
 function to_line(data: TranscriptRecord): TranscriptLine | undefined {
@@ -136,6 +161,7 @@ function to_line(data: TranscriptRecord): TranscriptLine | undefined {
 		finished_background: finished_background(data),
 		stop_feedback,
 		stop_guard: time_transcript_block.guard_from_refusal(stop_feedback),
+		is_outside_input: is_outside_input(data, stop_feedback),
 		...request_fields(data),
 		...message_fields(data.message),
 	}

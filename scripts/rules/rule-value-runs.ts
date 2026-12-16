@@ -60,6 +60,7 @@ const loss_entry = z.tuple([
 		refusals: z.number(),
 		recovered: z.number(),
 		lost_ms: z.number(),
+		waited_ms: z.number(),
 		lost_trips: z.number(),
 	}),
 ])
