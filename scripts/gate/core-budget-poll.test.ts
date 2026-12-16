@@ -1,6 +1,7 @@
 import { unit_worker_share } from '#scripts/test/unit-worker-share'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { core_admission } from './core-admission'
 import { core_budget, type ReserveOptions } from './core-budget'
 import { core_budget_timing } from './core-budget-timing'
 import type { WaitSink } from './core-wait-record'
@@ -351,6 +352,41 @@ function poll_at(
 	return core_budget.poll_claim(claim)
 }
 
+const REFUSED = 'admission refused'
+
+interface LedgerHeldClaim extends ClockedClaim {
+	machine: { busy_cores: number; available_mb: number }
+	running: ReturnType<typeof core_budget.claim>
+}
+
+// A claim held by a running claim's memory, which fits the whole budget and so is not stalled.
+async function ledger_held_claim(): Promise<LedgerHeldClaim> {
+	const clock = { value: 0 }
+	const options = { directory: make_directory('josh-memory-stall-test-'), now: () => clock.value }
+	const machine = { busy_cores: 0, available_mb: MEMORY_MB }
+	const running = await running_claim(async () => machine, { ...options, memory_mb: LOW_MB })
+
+	machine.available_mb = MEMORY_MB - LOW_MB
+
+	return { clock, machine, running, claim: memory_claim(async () => machine, options) }
+}
+
+// joshuafolkken/kit#9854 review: the cap ran from the claim, so a claim held by ledger memory past the
+// cap was refused on its first stalled poll.
+describe('the memory wait cap counted from the stall', () => {
+	it('refuses only a cap after the stall began, however long the claim waited before it', async () => {
+		const cap = core_budget_timing.MEMORY_WAIT_CAP_MS
+		const held = await ledger_held_claim()
+
+		expect(await poll_at(held, core_admission.RAMP_UP_MS)).toBeUndefined()
+		expect(await poll_at(held, cap + 1)).toBeUndefined()
+		core_budget.release(held.running)
+		held.machine.available_mb = LOW_MB
+		expect(await poll_at(held, cap + 2)).toBeUndefined()
+		await expect(poll_at(held, 2 * cap + 2)).rejects.toThrow(REFUSED)
+	})
+})
+
 describe('a memory wait that runs on', () => {
 	const REPORT_MS = core_budget_timing.WAIT_REPORT_INTERVAL_MS
 
@@ -358,8 +394,9 @@ describe('a memory wait that runs on', () => {
 		const waiting = low_memory_claim(vi.fn())
 		const cap = core_budget_timing.MEMORY_WAIT_CAP_MS
 
+		expect(await poll_at(waiting, 0)).toBeUndefined()
 		expect(await poll_at(waiting, cap - 1)).toBeUndefined()
-		await expect(poll_at(waiting, cap)).rejects.toThrow('admission refused')
+		await expect(poll_at(waiting, cap)).rejects.toThrow(REFUSED)
 		expect(core_budget.live_reservations(waiting.claim.directory)).toEqual([])
 	})
 

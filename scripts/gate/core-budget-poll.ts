@@ -200,17 +200,26 @@ function fit_reason(
 // **A claim over the whole memory budget on its own is refused after `MEMORY_WAIT_CAP_MS`**
 // (joshuafolkken/kit#9854). Claims behind it pass it meanwhile (`core_admission.is_memory_stalled`); a
 // claim still past the budget that long waits on memory that is not coming back, and admitted it would
-// start where the machine has no room (joshuafolkken/kit#4451).
+// start where the machine has no room (joshuafolkken/kit#4451). **The cap runs from when the stall
+// began, not from the claim**: a claim held by ledger memory for longer than the cap is not refused on
+// its first stalled poll, and any poll that is not stalled starts the count again.
+function stalled_ms(context: WaitContext, budget: MachineBudget): number {
+	if (!core_admission.is_memory_stalled(context.fields, budget)) {
+		context.stalled_since = undefined
+
+		return 0
+	}
+
+	context.stalled_since ??= context.now()
+
+	return context.now() - context.stalled_since
+}
+
 function check_stalled(context: WaitContext, budget: MachineBudget): void {
-	const waited_ms = context.now() - context.fields.claimed_at
+	const waited_ms = stalled_ms(context, budget)
 	const { fields } = context
 
-	if (
-		waited_ms < core_budget_timing.MEMORY_WAIT_CAP_MS ||
-		!core_admission.is_memory_stalled(fields, budget)
-	) {
-		return
-	}
+	if (waited_ms < core_budget_timing.MEMORY_WAIT_CAP_MS) return
 
 	const requested = `requested ${String(fields.memory_mb)} MB`
 	const over = `over the memory budget ${String(Math.round(budget.memory_mb))} MB`
