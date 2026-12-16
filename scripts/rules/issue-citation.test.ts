@@ -242,10 +242,10 @@ describe('issue_citation.link_spans — positions in the whole message', () => {
 	// An emoji is two UTF-16 code units, the unit Telegram counts entity offsets in.
 	it('counts an emoji before the number as two code units', () => {
 		const message = '✅ kit: done\n📱 see #7'
-		const [span] = issue_citation.link_spans(message, SLUG)
+		const spans = issue_citation.link_spans(message, SLUG)
 
-		expect(span).toEqual({ start: 19, end: 21, url: issue_link_url(7) })
-		expect(message.slice(span?.start, span?.end)).toBe('#7')
+		expect(spans).toEqual([{ start: 19, end: 21, url: issue_link_url(7) }])
+		expect(spans.map((span) => message.slice(span.start, span.end))).toEqual(['#7'])
 	})
 
 	it.each([...EXCLUDED_MENTIONS, ['a fenced block', '```\ncloses #12\n```']])(
