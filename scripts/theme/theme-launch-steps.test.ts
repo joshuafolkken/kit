@@ -239,7 +239,10 @@ describe('theme_launch_steps.run_steps — browser web-auth under safe-chain', (
 
 		theme_launch_steps.npm_outside_project(['login'], true)
 
-		expect(last_options()).toMatchObject({ stdio: 'inherit', extendEnv: false })
+		expect(last_options()).toMatchObject({
+			stdio: ['inherit', 'inherit', ['pipe', 'inherit']],
+			extendEnv: false,
+		})
 		expect(last_environment()).not.toHaveProperty('HTTPS_PROXY')
 		expect(last_environment()).not.toHaveProperty('NODE_EXTRA_CA_CERTS')
 	})
