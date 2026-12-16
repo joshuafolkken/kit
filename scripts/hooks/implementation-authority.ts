@@ -238,7 +238,7 @@ function install_hint(raw_payload: string, cwd: string): string {
 // through josh, which fetches.
 const GIT = /\bgit\b/u
 const GIT_ROUTE =
-	' A producer runs each command alone from its worktree cwd, with no `cd` or `git -C`: a commit, which takes its `wip/<name>` in, is `pnpm josh git:checkpoint <name> "<what>"`, with `--merge <other>` for another `wip/<other>`; main comes in with `pnpm josh main:merge` (never a raw `git fetch`).'
+	' A producer runs each command alone from its worktree cwd, with no `cd` or `git -C`: a commit, which takes its `wip/<name>` in, is `pnpm josh git:checkpoint <name> "<what>"`, with `--merge <other>` for another `wip/<other>`; main comes in with `pnpm josh wip:finish <name>`, which merges it (never a raw `git fetch` or a bare `main:merge`).'
 
 function git_hint(raw_payload: string, cwd: string): string {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)

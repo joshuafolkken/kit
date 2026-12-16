@@ -102,11 +102,11 @@ describe('wip_verdict_cli.run — every verdict stands', () => {
 
 // joshuafolkken/kit#9670: the drift from main is fixed on the branch, not in the lane.
 describe('wip_verdict_cli.run — the latest main', () => {
-	it('refuses a branch that does not contain the latest main', async () => {
+	it('refuses a branch that does not contain the latest main, naming the finish and the gate', async () => {
 		vi.mocked(git_ancestor.is_ancestor).mockResolvedValue(false)
 
 		await expect_refused(
-			"merge it in, rerun the related checks and the gate, then record; the review is asked again only where the merge touched the branch's change",
+			"run `pnpm josh wip:finish wip/x` (it merges main in), then `pnpm josh gate --whole-tree`, then record; the review is asked again only where the merge touched the branch's change",
 		)
 		expect(gate_tree.read_gate_tree).not.toHaveBeenCalled()
 	})

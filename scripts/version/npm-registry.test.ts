@@ -343,3 +343,53 @@ describe('npm_registry.view', () => {
 		expect(npm_registry.view(KIT_PACKAGE, 'version').exit_code).toBe(1)
 	})
 })
+
+// A failed packument spawn: its exit code and what the child wrote to stderr.
+function failed_result(exit_code: number, stderr: string): ExecaSyncResult {
+	return { stdout: '', stderr, exitCode: exit_code } as unknown as ExecaSyncResult
+}
+
+// The registry's 404 exits 2 in the fetch child; every other failure exits otherwise.
+const NOT_FOUND_EXIT = 2
+const FETCH_FAILED = 'TypeError: fetch failed'
+
+describe('npm_registry readers — throw_unless_absent', () => {
+	it('reads the registry 404 as not published', () => {
+		respond_with(failed_result(NOT_FOUND_EXIT, 'HTTP 404'))
+
+		expect(npm_registry.read_release_times(KIT_PACKAGE, 'throw_unless_absent')).toBeUndefined()
+		expect(npm_registry.read_latest(KIT_PACKAGE, 'throw_unless_absent')).toBeUndefined()
+	})
+
+	it('surfaces any other failure with its exit code and stderr instead of not published', () => {
+		respond_with(failed_result(1, FETCH_FAILED))
+
+		expect(() => npm_registry.read_release_times(KIT_PACKAGE, 'throw_unless_absent')).toThrow(
+			`Public npm request failed: ${KIT_PACKAGE}: exit 1: ${FETCH_FAILED}`,
+		)
+		expect(() => npm_registry.read_latest(KIT_PACKAGE, 'throw_unless_absent')).toThrow(
+			/exit 1: TypeError: fetch failed/u,
+		)
+	})
+
+	it('names a timed-out request as such', () => {
+		respond_with({ stdout: '', stderr: '', timedOut: true } as unknown as ExecaSyncResult)
+
+		expect(() => npm_registry.read_release_times(KIT_PACKAGE, 'throw_unless_absent')).toThrow(
+			/timed out/u,
+		)
+	})
+
+	it('keeps the default readers tolerant of the same failure', () => {
+		respond_with(failed_result(1, FETCH_FAILED))
+
+		expect(npm_registry.read_release_times(KIT_PACKAGE)).toBeUndefined()
+	})
+
+	it('has the fetch child exit 2 only for a 404', () => {
+		respond_with(fake_result(LATEST_BODY))
+		npm_registry.read_latest(KIT_PACKAGE)
+
+		expect(packument_requests()[0]?.join(' ')).toContain('response.status === 404 ? 2 : 1')
+	})
+})

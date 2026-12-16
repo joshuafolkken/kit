@@ -7,10 +7,12 @@ import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
 
 // The stages of `josh wip:finish <name>` (`docs/how-to/land-a-wip-branch.md` → "Hand the branch to a
 // run"), run by `run:chain`'s runner so a finish is one call, not one round trip per step. The owner's
-// go splits them: the first half ends at the report, `--after-go` runs the rest. Merging, the refactor
-// and the review itself stay with the producer — they are judgments, not commands.
+// go splits them: the first half, which opens on taking main in, ends at the report; `--after-go` runs
+// the rest. Merging another `wip/<name>`, the refactor and the review itself stay with the producer —
+// they are judgments, not commands.
 
 const COMMAND = 'pnpm josh wip:finish'
+const MAIN_MERGE = 'main:merge'
 const AFTER_GO = '--after-go'
 const NO_CONFIRM = '--no-confirm'
 const ROUND = '--round'
@@ -123,11 +125,25 @@ function metrics_stage(mode: FinishMode, print: Print): ChainStage {
 	}
 }
 
-// The dependencies are the producer's own install after the merge: this command needs them to run.
-// The related checks are the prepaid records the gate and the brief refuse without, so they run here,
-// before the owner's go.
+// `wip:verdict` records only on a branch that contains the latest main, so each first half takes it
+// in with `main:merge` itself, which fetches, answers `current` when there is nothing to bring in and
+// installs a lockfile it brings in. Its own refusal names `josh git -y`, which a producer may not run,
+// so the next action here names the checkpoint, which also concludes a merge stopped on a conflict.
+function main_merge_stage(mode: FinishMode): ChainStage {
+	return {
+		name: MAIN_MERGE,
+		argv: [MAIN_MERGE],
+		next: () =>
+			`on a conflict, remove the markers and run \`pnpm josh ${CHECKPOINT} ${mode.name} "merge main"\`; on a refusal over staged or overlapping work, run \`pnpm josh ${CHECKPOINT} ${mode.name} "<what>"\`; ${rerun(mode)}`,
+	}
+}
+
+// The dependencies are the producer's own install before this command can run; a lockfile the merge
+// brings in, `main:merge` installs. The related checks are the prepaid records the gate and the brief
+// refuse without, so they run here, after the merge and before the owner's go.
 function before_go(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 	return [
+		main_merge_stage(mode),
 		metrics_stage(mode, print),
 		{ name: CHECK_RELATED, argv: [CHECK_RELATED], next: () => `fix the red check, ${rerun(mode)}` },
 		{
