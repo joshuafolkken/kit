@@ -7,7 +7,6 @@ import { markdown_section } from './markdown-section'
 // distilled `command -> value`, the reproduction is the raw command *and* the output block it printed
 // — a prose "I checked it" is refused for the same reason a prose baseline is, it cannot be re-run.
 
-const REPRODUCTION_HEADING = issue_body_keys.heading('reproduction')
 // A backticked command span on a line that is not inside a fenced block. `- `grep …`` and a bare
 // `` `grep …` `` both match; prose with no backticked command does not.
 const COMMAND_SPAN = /`[^`]+`/u
@@ -22,6 +21,11 @@ const FENCE_PAIR = 2
 interface Reproduction {
 	has_command: boolean
 	has_output: boolean
+}
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function reproduction_heading(): string {
+	return issue_body_keys.heading('reproduction')
 }
 
 // A command span read from the open text before the output block: the reproduction is written command
@@ -42,7 +46,7 @@ function has_output_block(lines: ReadonlyArray<string>): boolean {
 
 // The heading is a parameter so every `command + actual output` section is read by this one parser —
 // a pull request's live-execution evidence section is the same shape.
-function parse_reproduction(body: string, heading: string = REPRODUCTION_HEADING): Reproduction {
+function parse_reproduction(body: string, heading: string = reproduction_heading()): Reproduction {
 	const lines = markdown_section.section_lines(body, heading)
 
 	return { has_command: has_command_line(lines), has_output: has_output_block(lines) }
@@ -50,7 +54,7 @@ function parse_reproduction(body: string, heading: string = REPRODUCTION_HEADING
 
 // A body carries a re-runnable reproduction when its section holds both a backticked command and a
 // fenced output block.
-function has_command_output(body: string, heading: string = REPRODUCTION_HEADING): boolean {
+function has_command_output(body: string, heading: string = reproduction_heading()): boolean {
 	const reproduction = parse_reproduction(body, heading)
 
 	return reproduction.has_command && reproduction.has_output

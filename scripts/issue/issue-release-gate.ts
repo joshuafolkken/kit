@@ -12,11 +12,22 @@ import { size_estimate } from './size-estimate'
 // read ahead by `issue-release-prime.ts` wherever bodies first arrive, beside the sample gate's prime.
 // A body nobody primed reads as waiting: offering it early is the defect this guards.
 
-const PREFIX = issue_body_keys.prefix('release_gate')
 const VALUE_PATTERN = /^#(?<cited>[1-9]\d*)$/u
-const DECLARATION = `${PREFIX} #<PR>`
+
+// The declaration texts are functions, not module consts: the session language may change after
+// import (joshuafolkken/kit#9800).
+function prefix(): string {
+	return issue_body_keys.prefix('release_gate')
+}
+
+function declaration(): string {
+	return `${prefix()} #<PR>`
+}
+
 // The refusal ends in a line ready to paste (joshuafolkken/kit#5225).
-const MALFORMED = `\`${PREFIX}\` must read \`#<PR>\`, the pull request a published release must contain\n${PREFIX} #5198`
+function malformed(): string {
+	return `\`${prefix()}\` must read \`#<PR>\`, the pull request a published release must contain\n${prefix()} #5198`
+}
 
 // `unread`: nothing primed it yet, or the read failed; `unreleased`: read, and no published release
 // contains the merge — an unmerged pull request included.
@@ -29,7 +40,7 @@ interface ReleaseWait {
 const released_by_pull = new Map<number, boolean>()
 
 function declared_value(body: string): string | undefined {
-	return size_estimate.declared(body, PREFIX)
+	return size_estimate.declared(body, prefix())
 }
 
 function value_of(body: string | undefined): string {
@@ -47,7 +58,7 @@ function cited_of(body?: string): number | undefined {
 function problems(body: string): ReadonlyArray<string> {
 	const value = declared_value(body)
 
-	return value === undefined || VALUE_PATTERN.test(value) ? [] : [MALFORMED]
+	return value === undefined || VALUE_PATTERN.test(value) ? [] : [malformed()]
 }
 
 // The pull requests the bodies wait on that have not been read released, one each. A release never
@@ -91,7 +102,7 @@ function reset(): void {
 }
 
 const issue_release_gate = {
-	DECLARATION,
+	declaration,
 	problems,
 	reason_of,
 	record,

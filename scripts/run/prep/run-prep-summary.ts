@@ -8,8 +8,6 @@ import { acceptance_map } from '#scripts/review/acceptance-map'
 // acceptance criterion a Check line with an empty `- test:` under it for the model to fill
 // (`report-format.md`). A section the body lacks prints its heading alone — nothing is guessed.
 
-const NOW_HEADING = issue_body_keys.heading('symptom')
-const CHANGE_HEADING = issue_body_keys.heading('expected')
 const TEST_LINE = '  - test:'
 
 function is_blank(line: string): boolean {
@@ -40,10 +38,10 @@ function format_summary(body: string, is_body_trusted: boolean | undefined): str
 	return [
 		...trust_lines(is_body_trusted),
 		'## Now',
-		...section_text(body, NOW_HEADING),
+		...section_text(body, issue_body_keys.heading('symptom')),
 		'',
 		'## Change',
-		...section_text(body, CHANGE_HEADING),
+		...section_text(body, issue_body_keys.heading('expected')),
 		'',
 		'## Check',
 		...check_lines(body),

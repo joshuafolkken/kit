@@ -46,7 +46,7 @@ describe('measure_declaration.problems', () => {
 
 		expect(found).toStrictEqual([
 			expect.stringContaining(
-				`\`${measure_declaration.PREFIX}\` must be written ${measure_declaration.DECLARATION}\n`,
+				`\`${measure_declaration.prefix()}\` must be written ${measure_declaration.declaration()}\n`,
 			),
 		])
 	})
@@ -86,7 +86,7 @@ describe('measure_declaration.problems on premise lines', () => {
 		const found = measure_declaration.problems(body)
 
 		expect(found).toStrictEqual([
-			expect.stringContaining(`\`${measure_declaration.PREMISE_PREFIX}\` must be written`),
+			expect.stringContaining(`\`${measure_declaration.premise_prefix()}\` must be written`),
 			expect.stringContaining('`<n>`'),
 		])
 		expect(found.every((problem) => problem.split('\n').at(-1)?.startsWith('- 前提: `'))).toBe(true)

@@ -24,7 +24,7 @@ import { backlog_drive_unit } from './backlog-drive-unit'
 // in that one checkout, so each child body is named for its issue rather than `.josh/tmp/body.md`.
 //
 // **Only a split answers `split`**: the issue now an epic, or closed. A recorded reason it stays one
-// (`split_assess.REASON_PREFIX`) takes it out of `size_estimate.over_budget`, so this and every later offer
+// (`split_assess.reason_prefix()`) takes it out of `size_estimate.over_budget`, so this and every later offer
 // opens its lane; a unit that wrote neither opens the lane too, whose `lane:plan` still splits. No
 // outcome waits on a person (joshuafolkken/kit#7074).
 

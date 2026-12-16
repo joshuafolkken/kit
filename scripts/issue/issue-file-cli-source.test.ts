@@ -101,7 +101,9 @@ afterAll(() => {
 describe('issue_file_cli.run — a measurement follow-up with no start condition', () => {
 	it('refuses the filing with the declaration line, before the create', async () => {
 		expect(await issue_file_cli.run(argv_of(measurement_path))).toBe(FAILURE_EXIT_CODE)
-		expect(vi.mocked(console.error).mock.calls.join('\n')).toContain(issue_sample_gate.DECLARATION)
+		expect(vi.mocked(console.error).mock.calls.join('\n')).toContain(
+			issue_sample_gate.declaration(),
+		)
 		expect(exec_gh_api).not.toHaveBeenCalled()
 	})
 })

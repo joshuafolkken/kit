@@ -7,11 +7,14 @@ import { markdown_section } from '#scripts/issue/markdown-section'
 // its expected-behaviour section as the rule's source, and a lane planning that file yielded to it although #9420 never
 // edited it (joshuafolkken/kit#9424).
 
-const DESCRIPTIVE_HEADINGS: ReadonlyArray<string> = [
-	issue_body_keys.heading('symptom'),
-	issue_body_keys.heading('expected'),
-	issue_body_keys.heading('reproduction'),
-]
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function descriptive_headings(): ReadonlyArray<string> {
+	return [
+		issue_body_keys.heading('symptom'),
+		issue_body_keys.heading('expected'),
+		issue_body_keys.heading('reproduction'),
+	]
+}
 
 // A heading written in either column matches (`issue_body_keys.canonical_line`).
 function without_section(body: string, heading: string): string {
@@ -26,7 +29,7 @@ function without_section(body: string, heading: string): string {
 function editing_text(body: string): string {
 	let text = body
 
-	for (const heading of DESCRIPTIVE_HEADINGS) text = without_section(text, heading)
+	for (const heading of descriptive_headings()) text = without_section(text, heading)
 
 	return text
 }

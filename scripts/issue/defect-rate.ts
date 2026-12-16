@@ -17,7 +17,11 @@ import { markdown_section } from './markdown-section'
 // Older bodies rarely wrote it, so the labels a maintainer re-applied after review count as well — the
 // name changed over time (`bugfix` earlier, `bug` from `issue:file`), and the labels read both periods
 // by one standard where the declaration alone moved the rate with the filing habit.
-const DEFECT_DECLARATION_LINE = issue_body_keys.line('kind', 'bug')
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function defect_declaration_line(): string {
+	return issue_body_keys.line('kind', 'bug')
+}
+
 const DEFECT_LABELS: ReadonlyArray<string> = [BUG_LABEL, BUGFIX_LABEL, INTERRUPT_ROUTE_LABEL]
 const DEFAULT_WINDOW_DAYS = 14
 // The rate over 2026-11-09 to 2026-11-23 measured by the label definition after rework of delivered
@@ -69,7 +73,7 @@ function completed_query(repo: string, since: string): string {
 
 function is_defect(issue: RateIssue): boolean {
 	return (
-		markdown_section.has_line(issue.body, DEFECT_DECLARATION_LINE) ||
+		markdown_section.has_line(issue.body, defect_declaration_line()) ||
 		DEFECT_LABELS.some((label) => has_label_name(issue.labels, label))
 	)
 }
@@ -124,7 +128,7 @@ function rate_text(result: DefectRate): string {
 const defect_rate = {
 	BASELINE_RATE,
 	DEFAULT_WINDOW_DAYS,
-	DEFECT_DECLARATION_LINE,
+	defect_declaration_line,
 	completed_query,
 	filed_query,
 	is_above_baseline,

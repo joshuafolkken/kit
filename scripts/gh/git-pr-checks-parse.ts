@@ -63,7 +63,7 @@ function read_string(value: unknown): string | undefined {
 	return trimmed
 }
 
-// `EXPECTED` is GitHub's state for a required status context that has not been posted yet, so it is
+// GitHub's `expected` state is the one for a required status context that has not been posted yet, so it is
 // a check still to come rather than one that failed. Reading it as `fail` would end the wait on the
 // first poll of a run that is still legitimately progressing — a premature red exit.
 const PENDING_STATUS_STATES = new Set(['pending', 'expected'])

@@ -15,14 +15,20 @@ import { size_restate } from './size-restate'
 // plan's estimate and its reason it stays one Issue — each the plan's line when it states one, else
 // the issue body's — are judged by the filing's own `size_estimate.guide_problem`.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const SIZE_PREFIX = issue_body_keys.prefix('size')
-const { REASON_PREFIX } = split_assess
 const ISSUE_FIELDS = 'body,labels'
 const label_schema = z.object({ name: z.string() })
 const issue_schema = z.object({ body: z.string(), labels: z.array(label_schema) })
 
 type Issue = z.infer<typeof issue_schema>
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function size_prefix(): string {
+	return issue_body_keys.prefix('size')
+}
 
 // The first line anywhere in the plan declaring `prefix`, trimmed.
 function plan_line(plan: string, prefix: string): string | undefined {
@@ -41,17 +47,18 @@ function issue_line(body: string, prefix: string): string | undefined {
 
 // The estimate line in force: the plan's when it states one that parses, else the issue body's.
 function estimate_of(plan: string, body: string): string | undefined {
-	return size_estimate.stated_line(plan) ?? issue_line(body, SIZE_PREFIX)
+	return size_estimate.stated_line(plan) ?? issue_line(body, size_prefix())
 }
 
 // A background section holding the estimate and the reason the judgment reads; a plan line that does
 // not parse as an estimate leaves the issue body's in force.
 function judged_body(plan: string, body: string): string {
 	const estimate = estimate_of(plan, body)
-	const reason = plan_line(plan, REASON_PREFIX) ?? issue_line(body, REASON_PREFIX)
+	const reason_prefix = split_assess.reason_prefix()
+	const reason = plan_line(plan, reason_prefix) ?? issue_line(body, reason_prefix)
 	const lines = [estimate, reason].filter((line) => line !== undefined)
 
-	return [BACKGROUND_HEADING, ...lines].join('\n')
+	return [background_heading(), ...lines].join('\n')
 }
 
 async function issue_of(issue_number: string, repo?: string): Promise<Issue | undefined> {
@@ -94,7 +101,7 @@ function next_steps(issue_number: string, repo?: string): string {
 	return [
 		`run:planned not applied to ${target} — answer question 1 of \`pnpm josh doc:section .claude/skills/workflow-commands/split-assessment.md "${split_assess.QUESTION_SECTION}"\`:`,
 		`  separable → \`kickoff ${target}\`'s split path (\`--route split\` children under an epic)`,
-		`  one deliverable → add ${size_estimate.reason_hint()} under ${BACKGROUND_HEADING} (${body_rewrite(issue_number, repo)}) and re-run \`issue:plan --planned${rerun}\``,
+		`  one deliverable → add ${size_estimate.reason_hint()} under ${background_heading()} (${body_rewrite(issue_number, repo)}) and re-run \`issue:plan --planned${rerun}\``,
 	].join('\n')
 }
 
@@ -102,7 +109,7 @@ function overrun_text(named: ReadonlyArray<string>, estimate: string): string {
 	return [
 		`plan not recorded — it names ${String(named.length)} file(s), tests included, past the estimate \`${estimate}\`:`,
 		...named.map((path) => `  ${path}`),
-		`State the corrected estimate as a \`${SIZE_PREFIX}\` line in the plan, in the issue's format, and re-run \`issue:plan\`; recording the plan restates the issue's own. Work a review finding adds later is outside this check.`,
+		`State the corrected estimate as a \`${size_prefix()}\` line in the plan, in the issue's format, and re-run \`issue:plan\`; recording the plan restates the issue's own. Work a review finding adds later is outside this check.`,
 	].join('\n')
 }
 

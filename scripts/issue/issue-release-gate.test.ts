@@ -114,6 +114,6 @@ describe('the release gate in issue:lint', () => {
 	it('refuses the condition written as its own heading', () => {
 		const found = issue_lint_cli.problems(`${GATED_BODY}\n## 実施可能リリース\n\n#${String(PR)}\n`)
 
-		expect(found).toEqual([expect.stringContaining(issue_release_gate.DECLARATION)])
+		expect(found).toEqual([expect.stringContaining(issue_release_gate.declaration())])
 	})
 })

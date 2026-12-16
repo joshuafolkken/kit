@@ -12,26 +12,26 @@ afterEach(() => {
 
 it('waits again after restart until the persisted evidence comment is read', () => {
 	issue_observation_gate.record(fixture.URL, fixture.comment(fixture.KEYS))
-	expect(issue_not_before.is_due(fixture.BODY)).toBe(true)
+	expect(issue_not_before.is_due(fixture.body())).toBe(true)
 	issue_observation_gate.reset()
-	expect(issue_not_before.is_due(fixture.BODY)).toBe(false)
-	expect(issue_not_before.waiting_reason(fixture.BODY)).toContain('unread')
+	expect(issue_not_before.is_due(fixture.body())).toBe(false)
+	expect(issue_not_before.waiting_reason(fixture.body())).toContain('unread')
 })
 
 it('requires multi-slot dispositions, same-head execution, comparison and acquired costs independently', () => {
 	issue_observation_gate.record(fixture.URL, fixture.comment(['same-head']))
-	expect(issue_not_before.waiting_reason(fixture.BODY)).toBe(
+	expect(issue_not_before.waiting_reason(fixture.body())).toBe(
 		'observation evidence required: multi-slot, comparison, cost',
 	)
-	expect(issue_not_before.is_due(fixture.BODY)).toBe(false)
+	expect(issue_not_before.is_due(fixture.body())).toBe(false)
 	issue_observation_gate.record(fixture.URL, fixture.comment(fixture.KEYS))
-	expect(issue_not_before.is_due(fixture.BODY)).toBe(true)
+	expect(issue_not_before.is_due(fixture.body())).toBe(true)
 })
 
 it.each([
-	['unknown version', fixture.BODY.replace(':v1 ', ':v2 ')],
-	['unknown required key', fixture.BODY.replace('cost -->', 'unknown -->')],
-	['malformed source', fixture.BODY.replace('https://github.com', 'https://example.com')],
+	['unknown version', fixture.body().replace(':v1 ', ':v2 ')],
+	['unknown required key', fixture.body().replace('cost -->', 'unknown -->')],
+	['malformed source', fixture.body().replace('https://github.com', 'https://example.com')],
 ])('withholds an %s instead of treating it as fulfilled', (_name, body) => {
 	issue_observation_gate.record(fixture.URL, fixture.comment(fixture.KEYS))
 	expect(issue_not_before.is_due(body)).toBe(false)
@@ -47,7 +47,7 @@ it.each([
 	['fenced example', `\`\`\`\n${fixture.comment(fixture.KEYS)}\n\`\`\``],
 ])('keeps waiting on %s', (_name, comment) => {
 	issue_observation_gate.record(fixture.URL, comment)
-	expect(issue_not_before.is_due(fixture.BODY)).toBe(false)
+	expect(issue_not_before.is_due(fixture.body())).toBe(false)
 })
 
 const METRIC = lane_early_push_count.MULTI_SLOT_EARLY_PUSH
@@ -85,7 +85,7 @@ it('does not reinterpret a free-text stop or an ordinary failure as an observati
 })
 
 it('keeps observation requirements after the initial merge sample condition is satisfied', () => {
-	const body = `${fixture.BODY}\n- 実施可能条件: #7399 のマージ後 1 マージ`
+	const body = `${fixture.body()}\n- 実施可能条件: #7399 のマージ後 1 マージ`
 
 	issue_sample_gate.record(
 		{ cited: 7399, via: 'pull', count: 1 },

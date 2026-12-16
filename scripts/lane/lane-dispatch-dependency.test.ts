@@ -138,7 +138,7 @@ it('does not release a lane a person paused', async () => {
 })
 
 it('rechecks observation evidence before spawning a selected or resumed worker', async () => {
-	read.mockResolvedValue({ ...child(ISSUE), body: observation.BODY })
+	read.mockResolvedValue({ ...child(ISSUE), body: observation.body() })
 	const evidence = vi.spyOn(git_gh_etag_read, 'read').mockResolvedValue(
 		JSON.stringify({
 			body: observation.comment(),

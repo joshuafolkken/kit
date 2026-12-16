@@ -21,16 +21,8 @@ import { size_estimate_target } from './size-estimate-target'
 // Each axis grows by the recent merged lanes' 75th percentile, independently of the implement rate.
 // `parse` keeps the declared counts: `lane:plan` reads them as declared.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
 const EPIC_HEADING = '## Split rationale'
-const PREFIX = issue_body_keys.prefix('size')
 const HEADING_PREFIX = '## '
-const { REASON_PREFIX } = split_assess
-const DECLARATION = `${PREFIX} ${issue_body_keys.size_value('<N>', '<M>')}`
-const MISSING = `missing size estimate: declare \`${DECLARATION}\` under ${BACKGROUND_HEADING}`
-// The refusal ends in a line ready to paste (joshuafolkken/kit#5225).
-const EXAMPLE = `${PREFIX} ${issue_body_keys.size_value('3', '60')}`
-const MALFORMED = `\`${PREFIX}\` must be written ${DECLARATION}\n${EXAMPLE}`
 const estimate_schema = z.object({ files: z.coerce.number(), lines: z.coerce.number() })
 const IMPLEMENT_BUDGET = lane_stage_budget.BUDGET_MINUTES.implement
 // joshuafolkken/kit#7074: the size bar is twice the implement budget — below it, a split adds a lane's
@@ -38,8 +30,33 @@ const IMPLEMENT_BUDGET = lane_stage_budget.BUDGET_MINUTES.implement
 const BAR_BUDGETS = 2
 const BAR_MINUTES = BAR_BUDGETS * IMPLEMENT_BUDGET
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function size_prefix(): string {
+	return issue_body_keys.prefix('size')
+}
+
+function declaration_line(): string {
+	return `${size_prefix()} ${issue_body_keys.size_value('<N>', '<M>')}`
+}
+
+function missing(): string {
+	return `missing size estimate: declare \`${declaration_line()}\` under ${background_heading()}`
+}
+
+// The refusal ends in a line ready to paste (joshuafolkken/kit#5225).
+function malformed(): string {
+	const lead = size_prefix()
+	const example = `${lead} ${issue_body_keys.size_value('3', '60')}`
+
+	return `\`${lead}\` must be written ${declaration_line()}\n${example}`
+}
+
 function declared(body: string, prefix: string): string | undefined {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = markdown_section.section_lines(body, background_heading()).join('\n')
 	const line = markdown_section
 		.unfenced_lines(background)
 		.map((text) => text.trim())
@@ -48,33 +65,42 @@ function declared(body: string, prefix: string): string | undefined {
 	return line?.slice(prefix.length).trim()
 }
 
-function is_estimate_line(text: string): boolean {
+// The declared size value, or '' when the body declares none.
+function declared_size(body: string): string {
+	return declared(body, size_prefix()) ?? ''
+}
+
+function is_estimate_line(text: string, lead: string): boolean {
 	const trimmed = text.trim()
 
 	return (
-		trimmed.startsWith(PREFIX) &&
-		issue_body_keys.size_counts(trimmed.slice(PREFIX.length).trim()) !== undefined
+		trimmed.startsWith(lead) &&
+		issue_body_keys.size_counts(trimmed.slice(lead.length).trim()) !== undefined
 	)
 }
 
 // joshuafolkken/kit#5758: a decision that widens an Issue's scope states the new estimate in its
 // record; this is that line, trimmed, or `undefined` when the record states none that parses.
 function stated_line(record: string): string | undefined {
+	const lead = size_prefix()
+
 	return markdown_section
 		.unfenced_lines(record)
-		.find((text) => is_estimate_line(text))
+		.find((text) => is_estimate_line(text, lead))
 		?.trim()
 }
 
 // The index of the estimate line `parse` reads — the first under the background heading, before the
 // next heading — or -1.
 function declared_index(visible: ReadonlyArray<string>): number {
-	const start = visible.findIndex((text) => text.trim() === BACKGROUND_HEADING) + 1
+	const heading = background_heading()
+	const start = visible.findIndex((text) => text.trim() === heading) + 1
 	if (start === 0) return -1
 	const section = visible.slice(start)
 	const end = section.findIndex((text) => text.trimStart().startsWith(HEADING_PREFIX))
 	const bounded = end === -1 ? section : section.slice(0, end)
-	const at = bounded.findIndex((text) => text.trimStart().startsWith(PREFIX))
+	const lead = size_prefix()
+	const at = bounded.findIndex((text) => text.trimStart().startsWith(lead))
 
 	return at === -1 ? -1 : start + at
 }
@@ -113,7 +139,7 @@ interface SizeRates {
 // The declared estimate, its verdict judged on the grown counts, or `undefined` when there is none or
 // it does not parse.
 function parse(body: string, { rate, growth }: SizeRates = {}): SizeMeasurement | undefined {
-	const read = estimate_schema.safeParse(issue_body_keys.size_counts(declared(body, PREFIX) ?? ''))
+	const read = estimate_schema.safeParse(issue_body_keys.size_counts(declared_size(body)))
 
 	if (!read.success) return undefined
 	const { files, lines } = read.data
@@ -147,15 +173,15 @@ function projected(estimate: SizeMeasurement, growth?: SizeRatios): string {
 // which only `issue:file` knows, so it is `guide_problem`'s.
 function problems(body: string): ReadonlyArray<string> {
 	if (is_epic(body)) return []
-	if (declared(body, PREFIX) === undefined) return [MISSING]
+	if (declared(body, size_prefix()) === undefined) return [missing()]
 
-	return parse(body) === undefined ? [MALFORMED] : []
+	return parse(body) === undefined ? [malformed()] : []
 }
 
 // Whether the body declares why it stays one Issue — the only excuse from the size bar
 // (joshuafolkken/kit#7005). A template's placeholder left in is no reason (joshuafolkken/kit#9264).
 function is_reasoned(body: string): boolean {
-	const reason = declared(body, REASON_PREFIX) ?? ''
+	const reason = declared(body, split_assess.reason_prefix()) ?? ''
 
 	return reason !== '' && !size_estimate_target.is_unfilled(reason)
 }
@@ -238,7 +264,7 @@ function route_of(labels: ReadonlyArray<string>): string | undefined {
 function capped(estimate: SizeMeasurement, { rate, growth }: SizeRates = {}): string {
 	const { cap } = guide_for(rate)
 
-	return `${projected(estimate, growth)} exceeds the cap (more than ${String(cap.files)} files or ${String(cap.lines)} lines) with no \`${REASON_PREFIX}\``
+	return `${projected(estimate, growth)} exceeds the cap (more than ${String(cap.files)} files or ${String(cap.lines)} lines) with no \`${split_assess.reason_prefix()}\``
 }
 
 function cap_refusal(estimate: SizeMeasurement, rates: SizeRates = {}): string {
@@ -363,7 +389,7 @@ function guide_problem(
 // The declared estimate a tests-included count is compared with: `undefined` also for an estimate
 // filed excluding tests (joshuafolkken/kit#8589), which counts a different thing — the guide applies.
 function comparable_size(body: string): SizeMeasurement | undefined {
-	const is_excluding = issue_body_keys.excludes_tests(declared(body, PREFIX) ?? '')
+	const is_excluding = issue_body_keys.excludes_tests(declared_size(body))
 
 	return is_excluding ? undefined : parse(body)
 }

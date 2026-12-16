@@ -9,8 +9,6 @@ import { size_estimate } from './size-estimate'
 // asking for both is refused and the aggregation routed to a prior `--route split` Issue — the
 // implementation Issue then starts from the comment it cites.
 
-const CRITERIA_HEADING = issue_body_keys.heading('criteria')
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
 const CRITERION_PREFIX = '- ['
 // Recording on an Issue, not a feature that posts a PR comment: every one of these words names the
 // lane's own act.
@@ -23,7 +21,11 @@ const ISSUE_REFERENCE = /#\d+/u
 // The implementation the estimate declares: a prior aggregation Issue may add a script or two of its own,
 // with their tests, which the estimate counts (joshuafolkken/kit#8589).
 const IMPLEMENTATION_FILES = 5
-const REFUSAL = `an acceptance criterion records an aggregation or a measurement as an Issue comment beside an implementation of ${String(IMPLEMENTATION_FILES)}+ files — file it as a prior Issue (\`--route split\`) and cite its comment under ${BACKGROUND_HEADING} in this one; ${issue_template_section.pointer('declarations')}`
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function refusal(): string {
+	return `an acceptance criterion records an aggregation or a measurement as an Issue comment beside an implementation of ${String(IMPLEMENTATION_FILES)}+ files — file it as a prior Issue (\`--route split\`) and cite its comment under ${issue_body_keys.heading('background')} in this one; ${issue_template_section.pointer('declarations')}`
+}
 
 function is_aggregation_criterion(line: string): boolean {
 	const text = line.trim()
@@ -37,7 +39,9 @@ function is_aggregation_criterion(line: string): boolean {
 }
 
 function has_aggregation_criterion(body: string): boolean {
-	const criteria = markdown_section.section_lines(body, CRITERIA_HEADING).join('\n')
+	const criteria = markdown_section
+		.section_lines(body, issue_body_keys.heading('criteria'))
+		.join('\n')
 
 	return markdown_section.unfenced_lines(criteria).some((line) => is_aggregation_criterion(line))
 }
@@ -48,7 +52,7 @@ function declares_implementation(body: string): boolean {
 
 // The refusal for a body carrying both; empty for an aggregation alone or an implementation alone.
 function problems(body: string): ReadonlyArray<string> {
-	return has_aggregation_criterion(body) && declares_implementation(body) ? [REFUSAL] : []
+	return has_aggregation_criterion(body) && declares_implementation(body) ? [refusal()] : []
 }
 
 const aggregation_split = { IMPLEMENTATION_FILES, problems }

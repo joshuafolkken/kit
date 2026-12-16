@@ -28,7 +28,7 @@ interface RedProbe {
 // The declaration a bug-fix Issue carries under its background heading, in the same slot as the
 // behavior-change declaration (`behavior-change-lint.ts`). Read from the declaration, never inferred,
 // so an Issue that does not declare itself a bug is never held to it.
-const { BUG_DECLARATION_LINE } = issue_bug_label
+const { bug_declaration_line } = issue_bug_label
 
 // Only a Vitest file can be run against the pre-fix tree here — an `*.e2e.ts` needs a served app, so it
 // is left to the CI E2E job rather than counted as a test this command ran.
@@ -145,7 +145,7 @@ function is_refused(body: string, verdict: RedVerdict): boolean {
 }
 
 const test_red_logic = {
-	BUG_DECLARATION_LINE,
+	bug_declaration_line,
 	failed_files,
 	is_bug_fix,
 	is_refused,

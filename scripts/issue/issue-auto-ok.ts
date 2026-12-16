@@ -39,45 +39,74 @@ interface AutoOkDecision {
 	reason: string
 }
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const JUDGEMENT_NOT_NEEDED = issue_body_keys.line('judgement', 'not_needed')
-const JUDGEMENT_NEEDED = issue_body_keys.line('judgement', 'needed')
-const DECLARATION_PROBLEM = `declare under \`${BACKGROUND_HEADING}\` whether a person's judgement (a policy decision, an external account) is needed before merge: \`${JUDGEMENT_NOT_NEEDED}\` or \`${JUDGEMENT_NEEDED}（<which one>）\` — exactly one (${issue_template_section.pointer('judgement')})`
-const DECISION_RULE_PREFIX = issue_body_keys.prefix('decision_rule')
-const DECISION_PROBLEM = `a decision rule citing a measurement Issue determines the choice; declare \`${JUDGEMENT_NOT_NEEDED}\` and record the applied result and reason in an Issue comment`
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function judgement_not_needed(): string {
+	return issue_body_keys.line('judgement', 'not_needed')
+}
+
+function judgement_needed(): string {
+	return issue_body_keys.line('judgement', 'needed')
+}
+
+function declaration_problem_text(): string {
+	return `declare under \`${background_heading()}\` whether a person's judgement (a policy decision, an external account) is needed before merge: \`${judgement_not_needed()}\` or \`${judgement_needed()}（<which one>）\` — exactly one (${issue_template_section.pointer('judgement')})`
+}
+
+function decision_problem_text(): string {
+	return `a decision rule citing a measurement Issue determines the choice; declare \`${judgement_not_needed()}\` and record the applied result and reason in an Issue comment`
+}
 
 const OPTED_OUT: AutoOkDecision = { is_applied: false, reason: '--no-auto-ok declared' }
 const CROSS_REPOSITORY: AutoOkDecision = {
 	is_applied: false,
 	reason: 'the Issue is filed to another repository',
 }
-const JUDGEMENT: AutoOkDecision = {
-	is_applied: false,
-	reason: `the body declares \`${JUDGEMENT_NEEDED}\``,
+
+function judgement(): AutoOkDecision {
+	return { is_applied: false, reason: `the body declares \`${judgement_needed()}\`` }
 }
+
 const APPLIED: AutoOkDecision = {
 	is_applied: true,
 	reason: 'no exclusion holds and the body declares no judgement is needed',
 }
-const CONSTRAINT_HEADING = issue_body_keys.heading('auto_execution_constraint')
-const CONSTRAINT_SOURCE = `${issue_body_keys.prefix('constraint_source')} user`
-const CONSTRAINT_REFERENCE = `${issue_body_keys.prefix('constraint_reference')} `
-const CONSTRAINT_INSTRUCTION = `${issue_body_keys.prefix('constraint_instruction')} `
-const CONSTRAINT_FIELDS = [CONSTRAINT_REFERENCE, CONSTRAINT_INSTRUCTION]
-const CONSTRAINT_PROBLEM = `--no-auto-ok without an exclusion needs ${CONSTRAINT_HEADING}: ${CONSTRAINT_SOURCE}, ${CONSTRAINT_REFERENCE}<original user prompt or comment URL>, ${CONSTRAINT_INSTRUCTION}<verbatim prohibition>; verify the cited user instruction, not an agent inference or a later judgement. Kickoff ending at planning is not an opt-out.`
 const USER_CONSTRAINT: AutoOkDecision = {
 	is_applied: false,
 	reason: 'a user prohibition is recorded under 自動実行の制約',
 }
 
+function constraint_heading(): string {
+	return issue_body_keys.heading('auto_execution_constraint')
+}
+
+function constraint_source(): string {
+	return `${issue_body_keys.prefix('constraint_source')} user`
+}
+
+function constraint_reference(): string {
+	return `${issue_body_keys.prefix('constraint_reference')} `
+}
+
+function constraint_instruction(): string {
+	return `${issue_body_keys.prefix('constraint_instruction')} `
+}
+
+function constraint_problem(): string {
+	return `--no-auto-ok without an exclusion needs ${constraint_heading()}: ${constraint_source()}, ${constraint_reference()}<original user prompt or comment URL>, ${constraint_instruction()}<verbatim prohibition>; verify the cited user instruction, not an agent inference or a later judgement. Kickoff ending at planning is not an opt-out.`
+}
+
 function user_constraint_of(body: string): AutoOkDecision | undefined {
-	const section = markdown_section.section_lines(body, CONSTRAINT_HEADING).join('\n')
+	const section = markdown_section.section_lines(body, constraint_heading()).join('\n')
 	const lines = markdown_section.unfenced_lines(section).map((line) => line.trim())
-	const has_fields = CONSTRAINT_FIELDS.every((prefix) =>
+	const has_fields = [constraint_reference(), constraint_instruction()].every((prefix) =>
 		lines.some((line) => line.startsWith(prefix) && line.slice(prefix.length).trim() !== ''),
 	)
 
-	return has_fields && lines.includes(CONSTRAINT_SOURCE) ? USER_CONSTRAINT : undefined
+	return has_fields && lines.includes(constraint_source()) ? USER_CONSTRAINT : undefined
 }
 
 // The labels that keep a person in the loop, each with the reason it withholds `auto-ok`. A
@@ -106,7 +135,7 @@ function exclusion_of(labels: ReadonlyArray<string>): AutoOkDecision | undefined
 }
 
 function background_lines(body: string): ReadonlyArray<string> {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = markdown_section.section_lines(body, background_heading()).join('\n')
 
 	return markdown_section.unfenced_lines(background).map((line) => line.trim())
 }
@@ -114,20 +143,23 @@ function background_lines(body: string): ReadonlyArray<string> {
 // `true` / `false` for a declared need, `undefined` when the background declares neither or both.
 function judgement_of(body: string): boolean | undefined {
 	const lines = background_lines(body)
-	const is_not_needed = lines.some((line) => line.startsWith(JUDGEMENT_NOT_NEEDED))
-	const is_needed = lines.some((line) => line.startsWith(JUDGEMENT_NEEDED))
+	const not_needed = judgement_not_needed()
+	const needed = judgement_needed()
+	const is_not_needed = lines.some((line) => line.startsWith(not_needed))
+	const is_needed = lines.some((line) => line.startsWith(needed))
 
 	return is_not_needed === is_needed ? undefined : is_needed
 }
 
-// The reason after `JUDGEMENT_NEEDED` (its parentheses included), or `undefined` unless the body
+// The reason after `judgement_needed()` (its parentheses included), or `undefined` unless the body
 // declares a person's judgement is needed — what `visual_check_lint` reads.
 function judgement_reason(body: string): string | undefined {
 	if (judgement_of(body) !== true) return undefined
+	const needed = judgement_needed()
 
 	return background_lines(body)
-		.find((line) => line.startsWith(JUDGEMENT_NEEDED))
-		?.slice(JUDGEMENT_NEEDED.length)
+		.find((line) => line.startsWith(needed))
+		?.slice(needed.length)
 		.trim()
 }
 
@@ -139,20 +171,21 @@ function declares_judgement_needed(body: string): boolean {
 
 // Why the filing is refused for its declaration, or `undefined` when it declares exactly one answer.
 function declaration_problem(body: string): string | undefined {
-	return judgement_of(body) === undefined ? DECLARATION_PROBLEM : undefined
+	return judgement_of(body) === undefined ? declaration_problem_text() : undefined
 }
 
 function decision_problem(body: string): string | undefined {
 	if (judgement_of(body) !== true) return undefined
+	const rule_prefix = issue_body_keys.prefix('decision_rule')
 	const has_rule = background_lines(body).some(
-		(line) => line.startsWith(DECISION_RULE_PREFIX) && /#[1-9]\d*\b/u.test(line),
+		(line) => line.startsWith(rule_prefix) && /#[1-9]\d*\b/u.test(line),
 	)
 
-	return has_rule ? DECISION_PROBLEM : undefined
+	return has_rule ? decision_problem_text() : undefined
 }
 
 function body_decision(body: string): AutoOkDecision {
-	return user_constraint_of(body) ?? (judgement_of(body) === false ? APPLIED : JUDGEMENT)
+	return user_constraint_of(body) ?? (judgement_of(body) === false ? APPLIED : judgement())
 }
 
 function decide(filing: AutoOkFiling): AutoOkDecision {
@@ -166,7 +199,7 @@ function opt_out_problem(filing: AutoOkFiling): string | undefined {
 	if (!filing.is_opted_out || user_constraint_of(filing.body) !== undefined) return undefined
 	const without_opt_out = decide({ ...filing, is_opted_out: false })
 
-	return without_opt_out.is_applied ? CONSTRAINT_PROBLEM : undefined
+	return without_opt_out.is_applied ? constraint_problem() : undefined
 }
 
 // The filing a user kept from backlogrun is one they start (joshuafolkken/kit#9234): `--no-auto-ok`
