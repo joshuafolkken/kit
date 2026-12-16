@@ -269,7 +269,7 @@ describe('security_audit_provision.report — no build to fetch', () => {
 	})
 })
 
-// The whole point of the SessionStart wiring: a session must begin even where the fetch cannot.
+// An audit must still report its own result even where the fetch cannot happen.
 describe('security_audit_provision.report — a fetch that cannot happen at all', () => {
 	const project_root = path.join(scratch, 'offline')
 
@@ -282,9 +282,9 @@ describe('security_audit_provision.report — a fetch that cannot happen at all'
 		expect(message).toContain('ENOTFOUND')
 	})
 
-	// Without the record the previous failure is repeated at every startup, resume, clear and compact,
-	// each one paying the whole download timeout before the same message is printed again.
-	it('does not retry at session start after a failure it just recorded', async () => {
+	// Without the record the previous failure is repeated on every audit that scans, each one paying
+	// the whole download timeout before the same message is printed again.
+	it('does not retry automatically after a failure it just recorded', async () => {
 		mocked_execa_sync.mockReturnValue(fake_sync_result(undefined))
 		const fetch_spy = vi.fn()
 
@@ -297,6 +297,7 @@ describe('security_audit_provision.report — a fetch that cannot happen at all'
 		)
 
 		expect(message).toContain('--force')
+		expect(message).toContain('not retrying automatically')
 		expect(fetch_spy).not.toHaveBeenCalled()
 	})
 })
