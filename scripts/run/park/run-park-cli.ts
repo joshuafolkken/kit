@@ -5,6 +5,7 @@ import { issue_comment_cli, type CommentRequest } from '#scripts/issue/issue-com
 import { NEEDS_DECISION_LABEL, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
+import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_plan } from '#scripts/lane/lane-plan'
 import { cli_entry } from '#scripts/lib/cli-entry'
@@ -143,13 +144,21 @@ async function park(request: CommentRequest, directory: string): Promise<number>
 	return is_parked ? await release(request.issue_number, directory) : FAILURE_EXIT_CODE
 }
 
+// Only an owner's answer — `needs-decision` on the Issue — grants the extra final round; a cleared
+// `run:stalled` answers nothing (joshuafolkken/kit#9807). An unreadable Issue reads as answered, as before.
+async function is_answered(issue_number: string): Promise<boolean> {
+	const read = await issue_state_cli.read_issue(issue_number)
+
+	return read.kind !== 'state' || read.state.labels.includes(NEEDS_DECISION_LABEL)
+}
+
 // **The record goes whatever the label answers**: the decision is a person's and already made, so a
 // guard reading a stale park would only stay silent on the child's next stop. **The owner's answer also
 // grants one more final review round** where both were spent (joshuafolkken/kit#9267). **It takes
 // `run:stalled` off too** (joshuafolkken/kit#9807): a consultation session has no other josh command for it.
 async function clear(issue_number: string, directory: string): Promise<number> {
 	run_park.clear(issue_number, directory)
-	review_final_round.grant(Number(issue_number), directory)
+	if (await is_answered(issue_number)) review_final_round.grant(Number(issue_number), directory)
 	const results = await Promise.all(
 		CLEARED_LABELS.map(
 			async (label) => await git_gh_issue_write.issue_clear_label(issue_number, label),

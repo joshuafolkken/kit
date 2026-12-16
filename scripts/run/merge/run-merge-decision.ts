@@ -132,10 +132,13 @@ function unfinished(latest: string, message: string): StallCause {
 
 // A stop with no question but only a person's work left (joshuafolkken/kit#9807) → `run:manual`, so
 // the board does not offer a retry that would stop at the same place.
+// A stale hand-off still resumes by a retry, so it outranks the person's work.
 function unasked(latest: string, message: string): StallCause {
-	if (PERSON_WORK.test(message)) return { short: RUN_MANUAL_LABEL, why: message }
+	const ended = unfinished(latest, message)
 
-	return unfinished(latest, message)
+	if (ended === run_stalled.STALE_HANDOFF || !PERSON_WORK.test(message)) return ended
+
+	return { short: RUN_MANUAL_LABEL, why: message }
 }
 
 // The same fallback judges both the park and its event. Restrict it to the latest launch so an
