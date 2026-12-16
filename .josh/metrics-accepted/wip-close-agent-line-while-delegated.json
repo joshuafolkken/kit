@@ -1,0 +1,8 @@
+{
+	"reason": "The reply-close rule gains the delegated-out close form: a CloseFacts object folding is_pending with the new requires_agent flag, the per-language delegated close forms and their lookup, and the principles.md / rationale prose stating when the agent line is optional",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 31,
+		"ai_cost.on_demand_bytes": 401
+	}
+}
