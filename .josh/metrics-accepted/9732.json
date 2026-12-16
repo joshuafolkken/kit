@@ -1,7 +1,0 @@
-{
-	"reason": "adopt passes a live-evidence body to josh git and ends on the pull request branch (#9732)",
-	"date": "2026-12-15",
-	"growth": {
-		"scripts.code_lines": 48
-	}
-}

@@ -1,8 +1,0 @@
-{
-	"reason": "The close-line rule now states which held agent-instruction updates 「main 未反映」 lists and when a filed one drops out; the concise-reply bullet grows by that condition",
-	"date": "2026-12-15",
-	"growth": {
-		"ai_cost.on_demand_bytes": 331,
-		"prose.long_paragraphs": 1
-	}
-}
