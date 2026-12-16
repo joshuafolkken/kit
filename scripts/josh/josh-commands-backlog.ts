@@ -52,6 +52,8 @@ const BACKLOG_COMMANDS: Record<string, CommandEntry> = {
 		description:
 			'Collapse a backlogrun loop-head event into one call: read backlog:next, ask backlog:budget, return the verdict and any issues to start',
 		category: 'AI tools',
+		// `--drain-flush` warns a person of a failed flush (joshuafolkken/kit#9819).
+		tsx_arguments: OPTIONAL_ENV_FILE_FLAGS,
 		reference: ['[options]', 'automation', ['files', 'git', 'network', 'processes']],
 		usage: {
 			examples: [{ arguments: '--started "$started" --active "$active" --running 2 --retries 1' }],
