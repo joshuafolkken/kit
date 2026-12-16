@@ -64,7 +64,7 @@ describe('run_step_lane_plan.lines_for', () => {
 	it('follows the command with one line that names --imports', async () => {
 		const lines = await run_step_lane_plan.lines_for(ISSUE, true)
 
-		expect(lines).toHaveLength(3)
+		expect(lines).toHaveLength(5)
 		expect(lines[1]).toBe(lane_plan_auto.IMPORTS_HINT)
 		expect(lines[1]).toContain('--imports <path>...')
 	})
@@ -84,10 +84,12 @@ describe('run_step_lane_plan.lines_for and the metrics declaration', () => {
 		expect(run_step_lane_plan.EXPECT_HINT).toContain('pnpm josh metrics --expect')
 	})
 
-	it('names only the declaration once the plan is cleared', async () => {
+	it('names only the hints, not the lane:plan command, once the plan is cleared', async () => {
 		uncleared_mock.mockReturnValue(false)
 
 		expect(await run_step_lane_plan.lines_for(ISSUE, true)).toStrictEqual([
+			run_step_lane_plan.ACCEPTANCE_HINT,
+			run_step_lane_plan.UNPINNED_HINT,
 			run_step_lane_plan.EXPECT_HINT,
 		])
 		expect(plan_paths_mock).not.toHaveBeenCalled()
@@ -100,7 +102,29 @@ describe('run_step_lane_plan.lines_for and the metrics declaration', () => {
 			run_step_lane_plan.EXPECT_HINT,
 		)
 		uncleared_mock.mockReturnValue(false)
-		expect(await run_step_lane_plan.lines_for(ISSUE, true)).toStrictEqual([])
+		expect(await run_step_lane_plan.lines_for(ISSUE, true)).toStrictEqual([
+			run_step_lane_plan.ACCEPTANCE_HINT,
+			run_step_lane_plan.UNPINNED_HINT,
+		])
+	})
+})
+
+// joshuafolkken/kit#9830: 31 of 42 preflight stops were these two requirements, told only by the stop.
+describe('run_step_lane_plan.lines_for and the preflight requirements', () => {
+	it('names both before the first run:chain, plan cleared or not (ac-f6319715)', async () => {
+		const before_clear = await run_step_lane_plan.lines_for(ISSUE, true)
+
+		uncleared_mock.mockReturnValue(false)
+
+		const after_clear = await run_step_lane_plan.lines_for(ISSUE, true)
+
+		for (const lines of [before_clear, after_clear]) {
+			expect(lines).toContain(run_step_lane_plan.ACCEPTANCE_HINT)
+			expect(lines).toContain(run_step_lane_plan.UNPINNED_HINT)
+		}
+
+		expect(run_step_lane_plan.ACCEPTANCE_HINT).toContain('## 受け入れ条件の対応')
+		expect(run_step_lane_plan.UNPINNED_HINT).toContain('--unpinned-ok')
 	})
 })
 
