@@ -5,7 +5,7 @@
 ## handoff — 渡し方
 
 - 調査 → 計画 → 起票計画によらず実行する。調査は `investigator`、制作は `producer` サブエージェントに渡し、主セッションは編集しない。コミット・マージなど共有状態への書き込みは明示の指示があるときだけ（`operating-rules.md` → "git-rules"。`producer` のチェックポイントは除く）。マージは「マージして」でだけ。案内文は `scope_line`
-- `producer` を渡す → `isolation: "worktree"`。編集先は `.claude/worktrees/<name>` だけ（`.claude/agents/producer.md`）。brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い、目的と調査の結論だけを足す
+- `producer` を渡す → `isolation: "worktree"`。編集先は `.claude/worktrees/<name>` だけ（`.claude/agents/producer.md`）。brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い、目的と調査の結論だけを足す。利用者の依頼の言葉は 1 つずつ `--request-quote "<言葉>"` で渡し（Q1, Q2, … と番号が付く）、`run:handoff` の brief の受け入れ条件は各 Qn を引く
 - 依頼 → すぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 同じ `wip/<name>` で来た順に、前の `producer` のチェックポイントの後に次を渡す。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。依頼・同じブランチの続き → 1 件ごとに新しい `producer`。引き継ぎはブランチとチェックポイント（文脈を短く保ち、自動圧縮に頼らない）。仕上げの各手順 → 仕上げる `producer` を SendMessage で続ける（検査・gate・レビューの印は worktree ごと）。ほかに SendMessage で返すのは作業中の `producer` へのその依頼の訂正だけ
 - 依頼の指すもの（どの部品・どの値か）が一つに決まらない → 作る前に `investigator` にコードから候補を挙げさせ、決まらなければ利用者に番号で聞く
 - 同時に動かす `producer` の数は利用者が決める。セッションで示されていない → 同時に 6 体から走っているバックログのレーンの数（`pnpm josh lane:limit` の `in use`）を引いた数まで。利用者が示した上限はこれに代わる。複数を同時に渡す前に数を返信で示し、上限を守る（マシンの CPU を共有する）

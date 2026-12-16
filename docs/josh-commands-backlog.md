@@ -399,6 +399,7 @@ pnpm josh wip:finish finish-speed --no-confirm --round 2   # at once after a rev
 - `--after-go` — the half after the owner’s go: `lane:limit`, the gate, the selfcheck and the brief.
 - `--no-confirm` — both halves in one run, where the owner said no confirmation is needed.
 - `--round <1|2>` — the review round; `2` passes `--round 2` to `review:brief`.
+- `--accept-metrics <why>` — records a grown metrics total under this reason instead of stopping; the checkpoint stage commits the record. Not with `--after-go`, which has no metrics stage.
 
 <!-- /usage -->
 

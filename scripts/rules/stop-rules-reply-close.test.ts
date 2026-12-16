@@ -70,10 +70,10 @@ describe('stop_rules.stop_outcome — reply close', () => {
 		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
 	})
 
-	it('asks for both the shorter reply and the close in one refusal', () => {
+	it('asks for no resend and for the close alone in one length refusal', () => {
 		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY }))
 
-		expect(reason).toContain(concise_reply.REASON_OPENING)
+		expect(reason?.startsWith(concise_reply.REASON_OPENING)).toBe(true)
 		expect(reason).toContain(reply_close.close_note('en'))
 	})
 })
@@ -235,11 +235,11 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
 	})
 
-	it('sends back an over-long reply with the wait refusal, the length note and the close note', () => {
+	it('sends back an over-long reply with the wait refusal and the close note, no length note', () => {
 		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
-		expect(reason).toContain(concise_reply.build_note(LONG_REPLY))
+		expect(reason).not.toContain(concise_reply.REASON_OPENING)
 		expect(reason).toContain(reply_close.close_note('en', DELEGATED_CLOSE))
 		expect(reason).not.toContain(reply_close.REASON_OPENING)
 		expect(reason?.split('do not repeat your previous reply')).toHaveLength(2)
@@ -334,8 +334,7 @@ describe('stop_rules.stop_outcome — the wait refusal carries the close and lan
 		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
 		const waiting = reply_close.waiting_reason(LONG_REPLY, '', true, 'ja') ?? ''
 		const language = stop_rules.build_language_reason('ja')
-		const length = concise_reply.build_note(LONG_REPLY)
-		const expected = `${waiting} ${language} ${length}${reply_close.close_note('ja', DELEGATED_CLOSE)}`
+		const expected = `${waiting} ${language}${reply_close.close_note('ja', DELEGATED_CLOSE)}`
 
 		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
 	})

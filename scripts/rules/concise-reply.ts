@@ -23,8 +23,9 @@ const PACKAGE_DIRECTORY = find_package_directory(path.dirname(fileURLToPath(impo
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
 const REASON_OPENING = `⛔ concise reply: your reply's prose outside code, tables and lists is over the limit of \`${PRINCIPLES_FILE}\` → "${SECTION}"`
 
-const CUT = 'keep its tables and lists and cut the prose, as that section says'
-const KEEP_DECISION = ' Keep its `Recommended:` / `Alternative:` lines as they are.'
+const NO_RESEND =
+	'Your reply is already on screen: do not resend it, its tables or its lists. Reply with one line — only the close paragraph when this refusal asks for the close — and keep the prose of your later replies within the limit, as that section says.'
+const KEEP_DECISION = ' Attach only its `Recommended:` / `Alternative:` lines, as they are.'
 
 function prose_length(message: string): number {
 	return reply_prose.narrative_of(message).match(COUNTED_PATTERN)?.length ?? 0
@@ -48,7 +49,7 @@ function section_text(root: string = PACKAGE_DIRECTORY): string | undefined {
 	return markdown === undefined ? undefined : document_section.section(markdown, SECTION)?.text
 }
 
-// A held run's notify reads the decision off the rewrite, which the loop-breaker lets stop unchecked.
+// A held run's notify reads the decision off the follow-up, which the loop-breaker lets stop unchecked.
 function decision_note(message: string): string {
 	return stop_decision.decision_of(message) === undefined ? '' : KEEP_DECISION
 }
@@ -57,16 +58,10 @@ function over_limit(message: string): string {
 	return `${REASON_OPENING} (${String(prose_length(message))} of ${String(PROSE_LIMIT)})`
 }
 
-// The length note another refusal appends, since the loop-breaker lets its rewrite stop unchecked:
-// the cut alone; that refusal carries its own ban on repeating the reply.
-function build_note(message: string): string {
-	return `${over_limit(message)}: ${CUT}.`
-}
-
-// The refusal carries the section itself, so the repair needs no read: the reply once more, its tables
-// and lists kept and its prose cut — not a second full copy beside the first.
+// The Stop hook runs after the reply is shown, so the refusal asks for no second copy: one line now,
+// shorter prose from the next reply on. It carries the section itself, so the repair needs no read.
 function build_reason(message: string, root: string = PACKAGE_DIRECTORY): string {
-	const head = `${over_limit(message)}. Send the shortened reply once: ${CUT} — do not repeat your previous reply.${decision_note(message)}`
+	const head = `${over_limit(message)}. ${NO_RESEND}${decision_note(message)}`
 	const body = section_text(root)
 
 	return body === undefined ? head : `${head}\n\n${body}`
@@ -90,7 +85,6 @@ const concise_reply = {
 	PROSE_LIMIT,
 	REASON_OPENING,
 	ROW,
-	build_note,
 	build_reason,
 	is_over,
 	prose_length,

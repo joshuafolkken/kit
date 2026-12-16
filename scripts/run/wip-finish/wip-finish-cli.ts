@@ -4,11 +4,14 @@ import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_chain } from '#scripts/run/review/run-chain'
 import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
 
-// `josh wip:finish <name> [--after-go | --no-confirm] [--round 2]` — a no-filing finish's command
-// steps in one call (`wip-finish-stages.ts`), stopping at the first refusal with the action after it.
+// `josh wip:finish <name> [--after-go | --no-confirm] [--round 2] [--accept-metrics <why>]` — a
+// no-filing finish's command steps in one call (`wip-finish-stages.ts`), stopping at the first refusal
+// with the action after it.
 
-const USAGE = 'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2>]'
+const USAGE =
+	'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2>] [--accept-metrics <why>]'
 const OPTIONS = {
+	'accept-metrics': { type: 'string' },
 	'after-go': { type: 'boolean' },
 	'no-confirm': { type: 'boolean' },
 	round: { type: 'string' },
@@ -22,16 +25,27 @@ const FAILURE_EXIT_CODE = 1
 
 type Values = NonNullable<ReturnType<typeof cli_flags.arguments_of<typeof OPTIONS>>>['values']
 
-// `--after-go` and `--no-confirm` exclude each other: the second runs both halves.
+// `--after-go` excludes `--no-confirm` (which runs both halves) and `--accept-metrics` (its half has
+// no metrics stage, so the reason would be dropped).
+function is_after_go_mixed(values: Values): boolean {
+	return values['no-confirm'] === true || values['accept-metrics'] !== undefined
+}
+
 function request_from(name: string, values: Values): FinishMode | undefined {
 	const round = values.round ?? FIRST_ROUND
 	const is_after_go = values['after-go'] === true
 	const is_unconfirmed = values['no-confirm'] === true
 
-	if (!ROUNDS.has(round) || (is_after_go && is_unconfirmed)) return undefined
+	if (!ROUNDS.has(round) || (is_after_go && is_after_go_mixed(values))) return undefined
 	const is_second_round = round === SECOND_ROUND
 
-	return { name: name.replace(WIP_PREFIX, ''), is_after_go, is_second_round, is_unconfirmed }
+	return {
+		name: name.replace(WIP_PREFIX, ''),
+		is_after_go,
+		is_second_round,
+		is_unconfirmed,
+		accept_reason: values['accept-metrics'],
+	}
 }
 
 function request_of(argv: ReadonlyArray<string>): FinishMode | undefined {
