@@ -15,6 +15,11 @@ const NODE_VERSION_INPUT = 'node-version'
 // `${{ steps.<id>.outputs.* }}` and `${{ github.event.* }}` interpolated into `run:` are spliced
 // into the script before the shell parses it; passed through `env:` they stay data.
 const INLINE_EXPANSION_PATTERN = /\$\{\{\s*(?:steps\.|github\.event\.)/u
+// A job that can write the repository installs nothing (joshuafolkken/kit#9793): an install runs
+// every dependency's scripts with that token. Code it needs arrives as a file built elsewhere.
+const INSTALL_RUN_PATTERN = /\b(?:pnpm|tsx|npx)\b|\bnpm (?:install|ci)\b/u
+// The distributed github-release.yml still runs josh release:github after an install.
+const INSTALLING_WRITERS = ['templates/workflows/github-release.yml:release']
 
 interface NamedStep {
 	file: string
@@ -50,6 +55,21 @@ function step_jobs_without_timeout(): Array<string> {
 			.filter(([, job]) => ci_yml_fixture.job_timeout_minutes(job) === undefined)
 			.map(([name]) => `${file}:${name}`),
 	)
+}
+
+function installs(step: WorkflowStep): boolean {
+	return step.uses === ci_yml_fixture.SETUP_PNPM_USES || INSTALL_RUN_PATTERN.test(step.run ?? '')
+}
+
+function installing_writer_jobs(): Array<string> {
+	return workflow_files().flatMap((file) => {
+		const workflow = ci_yml_fixture.load_workflow(file)
+
+		return Object.entries(workflow.jobs)
+			.filter(([, job]) => (job.permissions ?? workflow.permissions)?.['contents'] === 'write')
+			.filter(([, job]) => (job.steps ?? []).some((step) => installs(step)))
+			.map(([name]) => `${file}:${name}`)
+	})
 }
 
 function describe_step(entry: NamedStep): string {
@@ -99,5 +119,20 @@ describe('workflow hygiene', () => {
 			INLINE_EXPANSION_PATTERN.test('npm publish --tag ${{ steps.publish-tag.outputs.tag }}'),
 		).toBe(true)
 		expect(INLINE_EXPANSION_PATTERN.test('npm publish --tag "$PUBLISH_TAG"')).toBe(false)
+	})
+})
+
+describe('workflow hygiene: repository writers', () => {
+	it('installs nothing in a job that holds contents: write', () => {
+		expect(installing_writer_jobs()).toEqual(INSTALLING_WRITERS)
+	})
+
+	it.each([
+		['pnpm josh release:github', true],
+		['npm ci', true],
+		['node "$RUNNER_TEMP/github-release.mjs"', false],
+		['npm view "$PACKAGE" dist-tags.latest', false],
+	])('reads %j as an install: %s', (run, expected) => {
+		expect(installs({ run })).toBe(expected)
 	})
 })

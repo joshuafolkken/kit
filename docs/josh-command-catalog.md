@@ -96,6 +96,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh bump` · `josh bp` | `[major\|minor\|patch]` | maintainer | files | Bump package version |
 | `josh ranges` · `josh r` | — | developer | network | Check that every published dependency range still resolves for a consumer and no peer range falls below an installed toolkit |
 | `josh release` · `josh re` | `[--dry-run]` | maintainer | git, network, release | Release the merges main has taken since the version last changed |
+| `josh release:bundle` | `<out-file>` | automation | none | Build release:github into one file that plain node runs |
 | `josh release:github` | — | automation | network, release | Create the GitHub Release for a published tag, with generated notes |
 | `josh release:scope` | `[--json]` | automation | none | Say whether a release is owed, from the unreleased merges on main |
 | `josh release:tag` | `<version> <latest>` | automation | none | Print the npm dist-tag a version publishes under, given the current latest |
