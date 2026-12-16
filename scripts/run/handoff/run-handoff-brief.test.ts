@@ -70,6 +70,27 @@ describe('run_handoff_brief.brief_path', () => {
 	})
 })
 
+describe('run_handoff_brief.brief_directory_of', () => {
+	const MADE = '.josh/tmp/handoff-brief-abc123/brief.md'
+
+	it('names the directory a brief-path call made, relative or absolute', () => {
+		const directory = path.join('/repo', '.josh/tmp/handoff-brief-abc123')
+
+		expect(run_handoff_brief.brief_directory_of('/repo', MADE)).toBe(directory)
+		expect(run_handoff_brief.brief_directory_of('/repo', path.join('/repo', MADE))).toBe(directory)
+	})
+
+	it.each([
+		{ why: 'a path outside .josh/tmp', file: '/elsewhere/handoff-brief-abc/brief.md' },
+		{ why: 'another prefix', file: '.josh/tmp/other-abc/brief.md' },
+		{ why: 'a path that climbs out', file: '.josh/tmp/handoff-brief-abc/../../brief.md' },
+		{ why: 'a deeper file', file: '.josh/tmp/handoff-brief-abc/sub/brief.md' },
+		{ why: 'a file directly under .josh/tmp', file: '.josh/tmp/other.md' },
+	])('names no directory for $why', ({ file }) => {
+		expect(run_handoff_brief.brief_directory_of('/repo', file)).toBeUndefined()
+	})
+})
+
 describe('run_handoff_brief.brief_of', () => {
 	it('refuses a brief the ledger holds, naming its time, its log and --again', () => {
 		const read = brief_with(ledger_of(BRIEF_TEXT))
