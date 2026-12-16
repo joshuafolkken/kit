@@ -159,10 +159,16 @@ function cause(output: string | undefined): StallCause {
 	return transcript === undefined ? run_stalled.SESSION_UNFINISHED : judged(transcript)
 }
 
-// A stop left to a person — a decision or a person's work — is not a failure: no failure count, no
-// guard trip, and no ship cause overrides it.
+// A question for a person: no ship cause overrides it. A person's work does not outrank an ended
+// ship's mechanical stop, which a retry can still fix (joshuafolkken/kit#9807).
+function is_question(short: string | undefined): boolean {
+	return short === NEEDS_DECISION_LABEL
+}
+
+// A stop left to a person — a decision or a person's work — is not a failure: no failure count and no
+// guard trip.
 function is_decision(short: string | undefined): boolean {
-	return short === NEEDS_DECISION_LABEL || short === RUN_MANUAL_LABEL
+	return is_question(short) || short === RUN_MANUAL_LABEL
 }
 
 function park_event(child: string, short: string): string {
@@ -205,6 +211,7 @@ const run_merge_decision = {
 	cause,
 	is_decision,
 	is_guard_tripped,
+	is_question,
 	park_event,
 	park_options,
 	parked_event,
