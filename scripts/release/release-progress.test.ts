@@ -193,16 +193,22 @@ describe('release_progress.wait_for_distribution when a stage is not reached', (
 })
 
 describe('release_progress.wait_for_distribution waiting lines', () => {
-	it('shows one static waiting line per stage before polling it when stdout is not a terminal', async () => {
+	it('shows one static waiting line and one elapsed line per stage when stdout is not a terminal', async () => {
 		given_npm(true)
 		given_release(RELEASE_URL)
 
 		await release_progress.wait_for_distribution(VERSION)
 
-		expect(waited()).toBe(
+		const npm_label = `Waiting for npm to list ${PACKAGE}@${VERSION} (publish.yml: pack → publish-npm)`
+		const release_label = `Waiting for the GitHub Release ${TAG}`
+
+		// The elapsed seconds depend on the machine, so they are masked before the lines are compared.
+		expect(waited().replaceAll(/: [\d.]+ s$/gmu, ': N s')).toBe(
 			[
-				`⏳ Waiting for npm to list ${PACKAGE}@${VERSION} (publish.yml: pack → publish-npm)\n`,
-				`⏳ Waiting for the GitHub Release ${TAG}\n`,
+				`⏳ ${npm_label}\n`,
+				`⏱️ ${npm_label}: N s\n`,
+				`⏳ ${release_label}\n`,
+				`⏱️ ${release_label}: N s\n`,
 			].join(''),
 		)
 		expect(first_call_order(vi.mocked(process.stdout.write))).toBeLessThan(

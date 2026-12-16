@@ -1,0 +1,7 @@
+{
+	"reason": "wait_line gains the shared elapsed line and the PR wait gets a wrapper (#9822)",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 18
+	}
+}
