@@ -280,11 +280,11 @@ describe('compute_max_attempts', () => {
 	})
 })
 
-describe('wait_for_pr_success — heartbeat logging', () => {
-	it('logs once per poll attempt', async () => {
-		const info_spy = vi.spyOn(console, 'info').mockImplementation(() => {
-			/* suppress */
-		})
+// #9822: one wait line for the whole wait, not a `(read N)` line per poll.
+describe('wait_for_pr_success — wait line', () => {
+	it('writes one waiting line and one elapsed line across every poll', async () => {
+		const info_spy = vi.spyOn(console, 'info')
+		const written: Array<string> = []
 		const sequence = make_sequence_fetcher([
 			pending_rollup_snapshot(),
 			make_pr_snapshot(),
@@ -297,29 +297,21 @@ describe('wait_for_pr_success — heartbeat logging', () => {
 			interval_ms: 0,
 			max_attempts: 10,
 			required_stable_reads: DEFAULT_STABLE_READS,
+			output: {
+				isTTY: false,
+				write: (text) => {
+					written.push(text)
+
+					return true
+				},
+			},
 		})
 
-		expect(info_spy).toHaveBeenCalledTimes(3)
-		vi.restoreAllMocks()
-	})
-
-	// #6719: no `/max`, since under the backoff `max_attempts` is the budget rather than the read count.
-	it('includes the read number and not the attempt budget in the log message', async () => {
-		const info_spy = vi.spyOn(console, 'info').mockImplementation(() => {
-			/* suppress */
-		})
-		const sequence = make_sequence_fetcher([make_pr_snapshot(), make_pr_snapshot()])
-
-		await wait_for_pr_success({
-			branch_name: 'feature/x',
-			fetcher: sequence.fetch,
-			interval_ms: 0,
-			max_attempts: 5,
-			required_stable_reads: DEFAULT_STABLE_READS,
-		})
-
-		expect(info_spy).toHaveBeenCalledWith('Checking PR status… (read 1)')
-		expect(info_spy).not.toHaveBeenCalledWith(expect.stringContaining('/5'))
+		expect(written).toEqual([
+			'⏳ Checking PR status\n',
+			expect.stringMatching(/^⏱️ Checking PR status: /u),
+		])
+		expect(info_spy).not.toHaveBeenCalled()
 		vi.restoreAllMocks()
 	})
 })

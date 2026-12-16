@@ -1,7 +1,7 @@
 import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { poll, type PollOptions } from '#scripts/lib/poll'
-import { release_wait_line } from './release-wait-line'
+import { wait_line } from '#scripts/lib/wait-line'
 
 // **The release is not finished when the pull request merges — it is finished when the tag exists.**
 //
@@ -70,7 +70,7 @@ async function wait_for_tag(
 	version: string,
 	sleeper?: (duration_ms: number) => Promise<void>,
 ): Promise<boolean> {
-	return await release_wait_line.during(
+	return await wait_line.during(
 		`Waiting for tag ${tag_name(version)} (CI on main)`,
 		async () =>
 			await poll.poll_until(
