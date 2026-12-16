@@ -14,8 +14,9 @@ import { VITEST_INCLUDE_GLOBS } from './vitest-include-globs'
 //   2. Environment variable writes: process.env.X = ... or delete process.env.X
 //   3. Subprocess calls: execSync / spawnSync / spawn / exec / execa / child_process.*
 //   4. Filesystem writes: writeFileSync / mkdirSync / mkdtemp / rmSync / unlinkSync / rimraf
-//   5. Git operations: enforced by condition 3 — every git operation spawns a process, so a file
-//      that runs git already matches the subprocess pattern.
+//   5. Git operations: only where the file itself names a subprocess call (condition 3). A test that
+//      runs git or changes directory through a shared helper names neither, so it can be classified
+//      pure; such a helper must leave no state a sibling test observes.
 
 const MOCK_TOKENS: ReadonlyArray<string> = [
 	'mock',

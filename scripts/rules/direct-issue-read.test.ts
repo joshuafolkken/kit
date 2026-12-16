@@ -217,9 +217,9 @@ describe('direct-issue-read — its place among the delivered rules', () => {
 	})
 
 	// joshuafolkken/kit#9781: a projection that names the body has a rewrite of its own.
-	it('names the --json rewrite with the same fields', () => {
+	it('names the --json rewrite and its refusal of a field REST lacks', () => {
 		expect(direct_issue_read.DIRECT_ISSUE_READ_REASON).toContain(
-			'`pnpm josh issue:read <N> --json <fields>` with the same fields',
+			'`pnpm josh issue:read <N> --json <fields>`, which refuses a field REST lacks by name',
 		)
 	})
 })

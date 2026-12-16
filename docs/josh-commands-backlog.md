@@ -24,7 +24,7 @@ pnpm josh issue:read 1715 --json state,labels,body     # the named fields as JSO
 **Options:**
 
 - `--repo <owner/repo>` — read an issue in another repository; applies to every number.
-- `--json <fields>` — print one JSON object per issue holding `gh issue view --json`'s fields; the body and the comments keep their trust marking.
+- `--json <fields>` — print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.
 
 <!-- /usage -->
 
@@ -39,6 +39,7 @@ Output past the Bash cap is written as part files, only their paths printed — 
 - One JSON object per issue per line: `number` and the named fields, read through REST (`labels` as REST's label objects).
 - `body` carries the untrusted-body heading when its author lacks write access.
 - `comments` lists `{author, created_at, trust, body}`, an untrusted body withheld; a failed listing prints the could-not-be-read line.
+- A field the REST read does not carry (`gh`'s `author`, `closed`, …) refuses the call and is named; `user` is REST's author.
 - An empty `--json` refuses the call.
 
 ### `josh issue:ack`

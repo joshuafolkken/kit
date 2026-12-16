@@ -17,12 +17,18 @@ import { issue_read, type IssueComment } from './issue-read'
 //
 // **`number` is on every object**, for the reason `format_issue` puts it on every block: a failed read
 // is left out, and an object attributed by position would then name the wrong issue.
+//
+// **A field the REST read does not carry is refused by name**, never left out: `gh`'s `author` or
+// `closed` has no REST key, and an object silently missing `closed` reads as an open issue.
 
 const COMMENTS_FIELD = 'comments'
 const BODY_FIELD = 'body'
 const record_schema = z.record(z.string(), z.unknown())
 
-type JsonRead = IssueReadFailure | { kind: 'read'; projection: Record<string, unknown> }
+type JsonRead =
+	| IssueReadFailure
+	| { kind: 'unanswerable'; fields: ReadonlyArray<string> }
+	| { kind: 'read'; projection: Record<string, unknown> }
 
 interface ProjectionSource {
 	json: string
@@ -101,8 +107,16 @@ async function read_projection(
 	if (read.kind !== 'read') return read
 
 	const projection = await project(issue_number, fields, { json: read.json, comments_json, repo })
+	const unanswered = fields.filter((field) => projection[field] === undefined)
 
-	return { kind: 'read', projection }
+	return unanswered.length > 0
+		? { kind: 'unanswerable', fields: unanswered }
+		: { kind: 'read', projection }
+}
+
+// The refusal for fields the REST read does not carry, naming each one.
+function unanswerable_hint(fields: ReadonlyArray<string>): string {
+	return `the REST read carries no --json field ${fields.join(', ')}; name the REST field (\`user\` for \`author\`)`
 }
 
 // `title,body` as typed after `--json`, or `undefined` when it names nothing.
@@ -112,7 +126,7 @@ function parse_fields(value: string): ReadonlyArray<string> | undefined {
 	return fields.length === 0 ? undefined : [...new Set(fields)]
 }
 
-const issue_read_json = { parse_fields, read_projection }
+const issue_read_json = { parse_fields, read_projection, unanswerable_hint }
 
 export type { JsonRead }
 export { issue_read_json }

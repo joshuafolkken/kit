@@ -65,7 +65,7 @@ const ISSUE_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--json <fields>'],
 					description:
-						"print one JSON object per issue holding `gh issue view --json`'s fields; the body and the comments keep their trust marking.",
+						'print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.',
 				},
 			],
 		},

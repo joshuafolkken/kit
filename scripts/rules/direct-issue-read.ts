@@ -247,8 +247,8 @@ const ISSUE_READ_NOTE =
 const DIRECT_ISSUE_READ_REASON =
 	'⛔ direct issue read: pnpm josh issue:read <N>\n' +
 	'Run that in place of this read of `…/issues/<N>`, its comments or its timeline; a ' +
-	'`gh issue view <N> --json <fields>` is `pnpm josh issue:read <N> --json <fields>` with the same ' +
-	'fields. It withholds an untrusted author’s comment and marks an untrusted body as a report ' +
+	'`gh issue view <N> --json <fields>` is `pnpm josh issue:read <N> --json <fields>`, which ' +
+	'refuses a field REST lacks by name. It withholds an untrusted author’s comment and marks an untrusted body as a report ' +
 	'(`issue-comments.md`). ' +
 	'**This rule fires on every occurrence, not once per run.**'
 

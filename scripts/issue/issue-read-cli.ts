@@ -187,6 +187,10 @@ async function read_json_block(
 ): Promise<PrintedResult> {
 	const read = await issue_read_json.read_projection(issue_number, fields, repo)
 
+	if (read.kind === 'unanswerable') {
+		return { kind: 'unreadable', hint: issue_read_json.unanswerable_hint(read.fields) }
+	}
+
 	if (read.kind !== 'read') return await to_failure_result(read)
 
 	return { kind: 'issue', block: JSON.stringify(read.projection) }

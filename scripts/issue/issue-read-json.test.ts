@@ -134,3 +134,20 @@ describe('issue_read_json.read_projection — a failed read', () => {
 		expect(await issue_read_json.read_projection(ISSUE, ['state'])).toEqual({ kind: 'missing' })
 	})
 })
+
+// A `gh` field REST has no key for (`author`, `closed`) left out of the object would read as absent —
+// a missing `closed` as an open issue — so it refuses the read and names the field.
+describe('issue_read_json.read_projection — a field the REST read does not carry', () => {
+	it('refuses the read and names each field it cannot answer', async () => {
+		classified_mock.mockResolvedValue(read_of(UNTRUSTED_ISSUE))
+
+		expect(await issue_read_json.read_projection(ISSUE, ['author', 'closed', 'body'])).toEqual({
+			kind: 'unanswerable',
+			fields: ['author', 'closed'],
+		})
+	})
+
+	it('names the fields in the refusal', () => {
+		expect(issue_read_json.unanswerable_hint(['author', 'closed'])).toContain('author, closed')
+	})
+})

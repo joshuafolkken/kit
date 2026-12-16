@@ -149,6 +149,14 @@ describe('issue_read_cli.run — --json', () => {
 		expect(printed()).toBe('')
 		expect(reported()).toContain('does not resolve')
 	})
+
+	it('refuses a field the REST read does not carry, naming it, and prints no object', async () => {
+		classified_mock.mockResolvedValue(READ)
+
+		expect(await issue_read_cli.run([ISSUE, '--json', 'closed,state'])).toBe(FAILURE)
+		expect(printed()).toBe('')
+		expect(reported()).toContain('no --json field closed')
+	})
 })
 
 // joshuafolkken/kit#5851: a body from one repository beside the comments of another is a block about
