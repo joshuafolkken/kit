@@ -3,9 +3,10 @@ import { package_path } from '#scripts/init/init-paths'
 import { build } from 'esbuild'
 
 // **`josh release:github` as one file plain `node` runs.** publish.yml's `create-release` holds
-// `contents: write`, so it installs nothing and runs no repository code (joshuafolkken/kit#9793):
-// `pack`, which holds no credentials, writes this bundle beside the tarball and `create-release`
-// runs it. Every dependency is inlined, so the file needs no `node_modules`. esbuild is a dependency
+// `contents: write`, so it installs nothing (joshuafolkken/kit#9793): `pack`, which holds no
+// credentials, writes this bundle beside the tarball and `create-release` runs it. The release code
+// and the packages inlined into it still run with the write token; no install script, store cache
+// or other repository code does. Every dependency is inlined, so the file needs no `node_modules`. esbuild is a dependency
 // of kit, so a repository that publishes builds it without one of its own. The CLI's main guard
 // compares `argv[1]` with the bundle's resolved location, so it is run by a path with no symlink in it.
 

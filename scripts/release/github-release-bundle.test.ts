@@ -1,13 +1,17 @@
 import { spawnSync } from 'node:child_process'
 import { readdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { github_release_bundle } from './github-release-bundle'
 
 const BUNDLE_NAME = 'github-release.mjs'
 const BUILD_TIMEOUT_MS = 60_000
-const ARGV_PREFIX = ['node', 'github-release-bundle.ts']
+const SCRIPT_NAME = 'github-release-bundle.ts'
+const ARGV_PREFIX = ['node', SCRIPT_NAME]
+const SCRIPT = fileURLToPath(new URL(SCRIPT_NAME, import.meta.url))
+const USAGE_TEXT = 'josh release:bundle <out-file>'
 
 // The real path: the CLI's main guard compares `argv[1]` with the bundle's own resolved location,
 // and macOS hands out a temporary directory behind the `/var` → `/private/var` link.
@@ -44,7 +48,7 @@ describe('github_release_bundle.run_argv', () => {
 			const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
 
 			await expect(github_release_bundle.run_argv([...ARGV_PREFIX, ...argv])).resolves.toBe(1)
-			expect(info).toHaveBeenCalledWith(expect.stringContaining('josh release:bundle <out-file>'))
+			expect(info).toHaveBeenCalledWith(expect.stringContaining(USAGE_TEXT))
 			info.mockRestore()
 		},
 	)
@@ -54,5 +58,20 @@ describe('github_release_bundle.run_argv', () => {
 
 		await expect(github_release_bundle.run_argv([...ARGV_PREFIX, '--help'])).resolves.toBe(0)
 		info.mockRestore()
+	})
+})
+
+// `josh release:bundle` runs this file as a script, so its exit code is the one the CLI sets.
+describe('josh release:bundle as a script', () => {
+	it.each([
+		[['--help'], 0],
+		[['a.mjs', 'b.mjs'], 1],
+	])('exits %j with %i', (argv, status) => {
+		const result = spawnSync(process.execPath, [realpathSync(SCRIPT), ...argv], {
+			encoding: 'utf8',
+		})
+
+		expect(result.status).toBe(status)
+		expect(result.stdout).toContain(USAGE_TEXT)
 	})
 })

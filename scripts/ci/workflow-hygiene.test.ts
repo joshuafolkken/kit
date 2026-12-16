@@ -15,8 +15,8 @@ const NODE_VERSION_INPUT = 'node-version'
 // `${{ steps.<id>.outputs.* }}` and `${{ github.event.* }}` interpolated into `run:` are spliced
 // into the script before the shell parses it; passed through `env:` they stay data.
 const INLINE_EXPANSION_PATTERN = /\$\{\{\s*(?:steps\.|github\.event\.)/u
-// A job that can write the repository runs no installed package or repository code
-// (joshuafolkken/kit#9793): a compromised dependency would otherwise act with that token.
+// A job that can write the repository installs nothing (joshuafolkken/kit#9793): an install runs
+// every dependency's scripts with that token. Code it needs arrives as a file built elsewhere.
 const INSTALL_RUN_PATTERN = /\b(?:pnpm|tsx|npx)\b|\bnpm (?:install|ci)\b/u
 // The distributed github-release.yml still runs josh release:github after an install.
 const INSTALLING_WRITERS = ['templates/workflows/github-release.yml:release']

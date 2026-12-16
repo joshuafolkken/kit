@@ -12,8 +12,9 @@ on:
 # and every `tsx` run happens in `pack`, which holds no publish credentials, behind the same hash-verified
 # safe-chain scan as CI (joshuafolkken/kit#2982). Its store cache is off: a cache entry another run
 # saved never reaches the tarball the publish jobs receive. `create-release` holds `contents: write`
-# and is held to the same rule: it runs the one-file build of `josh release:github` that `pack` made
-# with plain node (joshuafolkken/kit#9793).
+# and installs nothing: it runs with plain node the one-file build of `josh release:github` that
+# `pack` made, so only that code and the packages inlined into it run with the token
+# (joshuafolkken/kit#9793).
 
 jobs:
   # The package is built once, here, and the publish job receives this one tarball: a job that built
