@@ -16,6 +16,9 @@ const PULL_REQUEST = '42'
 const MEASURES_PATH = '/api/measures/component'
 const OK_STATUS = 200
 const TOKEN = 'sqp_example'
+const DUPLICATION_NOTE = 'duplicated: files unreadable (HTTP 404)'
+const ONE_DUPLICATED_BLOCK = '1 new duplicated block'
+const NOT_FOUND_STATUS = 404
 
 const CODE_SMELL = {
 	key: 'AaEC',
@@ -55,6 +58,7 @@ async function report_for(issues: object, measures: object): Promise<ReadonlyArr
 afterEach(() => {
 	vi.unstubAllGlobals()
 	vi.unstubAllEnvs()
+	vi.restoreAllMocks()
 })
 
 describe('sonar_new_code_cli urls', () => {
@@ -98,7 +102,15 @@ describe('sonar_new_code_cli.report', () => {
 		const lines = await report_for(issues_body([]), measures_body('1'))
 
 		expect(lines).toHaveLength(1)
-		expect(lines[0]).toContain('1 new duplicated block')
+		expect(lines[0]).toContain(ONE_DUPLICATED_BLOCK)
+	})
+
+	it('prints the duplication lines before the verdict line', () => {
+		const fetched = { issues: [], issue_total: 0, duplicated_blocks: 1 }
+		const { lines } = sonar_new_code_cli.report(fetched, [DUPLICATION_NOTE])
+
+		expect(lines[0]).toBe(DUPLICATION_NOTE)
+		expect(lines.at(-1)).toContain(ONE_DUPLICATED_BLOCK)
 	})
 
 	it('fails when the duplicated-blocks measure is not a number', async () => {
@@ -141,6 +153,25 @@ describe('sonar_project.request_init', () => {
 describe('sonar:new-code registration', () => {
 	it('is on the command map', () => {
 		expect(COMMAND_MAP[COMMAND]?.script).toBe(SCRIPT_PATH)
+	})
+
+	it('keeps the failing verdict when the duplicated-file list cannot be read', async () => {
+		vi.spyOn(sonar_project, 'resolve_target').mockResolvedValue({
+			project_key: PROJECT_KEY,
+			pull_request: PULL_REQUEST,
+		})
+		const info = vi.spyOn(console, 'info').mockImplementation(vi.fn())
+		const measures = measures_body('1')
+
+		vi.stubGlobal('fetch', async (input: unknown) => {
+			const url = String(input)
+			if (url.includes('component_tree')) return new Response('', { status: NOT_FOUND_STATUS })
+
+			return Response.json(url.includes(MEASURES_PATH) ? measures : issues_body([]))
+		})
+
+		expect(await sonar_new_code_cli.run([PULL_REQUEST])).toBe(1)
+		expect(info).toHaveBeenCalledWith(DUPLICATION_NOTE)
 	})
 
 	it('refuses a missing pull-request positional with the usage line', async () => {
