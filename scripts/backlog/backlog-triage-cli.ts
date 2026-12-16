@@ -148,8 +148,9 @@ function refused(issue: string, problem: string): number {
 	return FAILURE_EXIT_CODE
 }
 
-// `run:park --clear`'s two writes; its CLI is not imported, since a module with a main guard is never
-// imported (`main-guard-boundary.test.ts`).
+// `run:park --clear`'s writes for a decision — the record and `needs-decision`; a triage verdict lifts
+// no `run:stalled`. Its CLI is not imported, since a module with a main guard is never imported
+// (`main-guard-boundary.test.ts`).
 async function clear_park(request: TriageRequest, directory: string): Promise<boolean> {
 	if (!request.is_clearing) return true
 

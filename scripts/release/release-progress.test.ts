@@ -87,6 +87,20 @@ function release_reads(): number {
 		.mock.calls.filter(([request]) => !request.path.includes(ACTIONS_PATH)).length
 }
 
+// The waiting lines go to stdout directly, apart from the stage lines `console.info` prints.
+function waited(): string {
+	return vi
+		.mocked(process.stdout.write)
+		.mock.calls.map((call) => String(call[0]))
+		.join('')
+}
+
+function first_call_order(mocked: {
+	mock: { invocationCallOrder: ReadonlyArray<number> }
+}): number {
+	return mocked.mock.invocationCallOrder[0] ?? Infinity
+}
+
 function printed(): string {
 	return vi
 		.mocked(console.info)
@@ -99,6 +113,7 @@ beforeEach(() => {
 	vi.stubEnv(release_progress.NPM_TIMEOUT_ENV, '1')
 	vi.stubEnv(release_progress.GITHUB_RELEASE_TIMEOUT_ENV, '1')
 	vi.spyOn(console, 'info').mockImplementation(() => undefined)
+	vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 	given_manifest({ name: PACKAGE, version: VERSION })
 	given_publishing(PACKAGE)
 })
@@ -172,7 +187,33 @@ describe('release_progress.wait_for_distribution when a stage is not reached', (
 		expect(await release_progress.wait_for_distribution(VERSION)).toBe(SUCCESS)
 		expect(npm_registry.has_public_version).not.toHaveBeenCalled()
 		expect(printed()).not.toContain('npm')
+		expect(waited()).not.toContain('npm')
 		expect(printed()).toContain(COMPLETE_LINE)
+	})
+})
+
+describe('release_progress.wait_for_distribution waiting lines', () => {
+	it('shows one static waiting line and one elapsed line per stage when stdout is not a terminal', async () => {
+		given_npm(true)
+		given_release(RELEASE_URL)
+
+		await release_progress.wait_for_distribution(VERSION)
+
+		const npm_label = `Waiting for npm to list ${PACKAGE}@${VERSION} (publish.yml: pack → publish-npm)`
+		const release_label = `Waiting for the GitHub Release ${TAG}`
+
+		// The elapsed seconds depend on the machine, so they are masked before the lines are compared.
+		expect(waited().replaceAll(/: [\d.]+ s$/gmu, ': N s')).toBe(
+			[
+				`⏳ ${npm_label}\n`,
+				`⏱️ ${npm_label}: N s\n`,
+				`⏳ ${release_label}\n`,
+				`⏱️ ${release_label}: N s\n`,
+			].join(''),
+		)
+		expect(first_call_order(vi.mocked(process.stdout.write))).toBeLessThan(
+			first_call_order(vi.mocked(npm_registry.has_public_version)),
+		)
 	})
 })
 

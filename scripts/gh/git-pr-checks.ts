@@ -1,5 +1,6 @@
 import { package_name_schema } from '#scripts/git/git-schemas'
 import { poll, PR_POLL_SCHEDULES, type BackoffSchedule, type PollOptions } from '#scripts/lib/poll'
+import { wait_line, type WaitOutput } from '#scripts/lib/wait-line'
 import { git_gh_pr_auto_merge } from './git-gh-pr-auto-merge'
 import { git_gh_pr_snapshot } from './git-gh-pr-snapshot'
 import {
@@ -130,7 +131,11 @@ interface WaitForPrSuccessOptions {
 	// Asked before every poll; a throw ends the wait with that error. `josh followup` stops here on a
 	// person's unread issue update (`issue-watch-gate.ts`).
 	before_poll?: (() => Promise<void>) | undefined
+	// Where the wait line goes; standard output unless a test captures it.
+	output?: WaitOutput | undefined
 }
+
+const PR_WAIT_LABEL = 'Checking PR status'
 
 function parse_repo_name_from_package(package_json_content: string): string {
 	const result = package_name_schema.safeParse(JSON.parse(package_json_content))
@@ -286,18 +291,14 @@ function pr_poll_options(
 	return { ...cadence, backoff: { schedule: options.backoff, seen } }
 }
 
-async function wait_for_pr_success(options: WaitForPrSuccessOptions): Promise<PrStateSnapshot> {
+async function poll_pr_success(options: WaitForPrSuccessOptions): Promise<PrStateSnapshot> {
 	// The whole carry-over of one poll into the next, in one value: the stable-read window, the
 	// consecutive-failure count, and what the last poll could not be read with.
 	const progress: { carried: PollAttemptResult } = {
 		carried: { next_stable_count: 0, next_failure_count: 0 },
 	}
-	let attempt = 0
 	const snapshot = await poll.poll_for(
 		async () => {
-			attempt += 1
-			// No `/max_attempts`: under the backoff that count is the budget, not the reads it makes.
-			console.info(`Checking PR status… (read ${String(attempt)})`)
 			await options.before_poll?.()
 			const carried = await attempt_pr_success_poll({
 				options,
@@ -314,6 +315,15 @@ async function wait_for_pr_success(options: WaitForPrSuccessOptions): Promise<Pr
 	if (snapshot !== undefined) return snapshot
 
 	throw to_exhaustion_error(progress.carried)
+}
+
+// One live elapsed line for the whole wait rather than a line per poll (#9822).
+async function wait_for_pr_success(options: WaitForPrSuccessOptions): Promise<PrStateSnapshot> {
+	return await wait_line.during(
+		PR_WAIT_LABEL,
+		async () => await poll_pr_success(options),
+		options.output,
+	)
 }
 
 // The snapshot module rather than `git-gh-command`, which is deliberate: `git-gh-command` also

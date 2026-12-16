@@ -195,14 +195,17 @@ describe('issue_citation.linkify — rewrites bare references', () => {
 	})
 })
 
+// The mentions the scan excludes, shared by the `linkify` and `link_spans` suites.
+const EXCLUDED_MENTIONS: ReadonlyArray<[string, string]> = [
+	['an already-linked reference', LINKED_CITATION],
+	['an inline-code span', INLINE_CODE_MENTION],
+	['a quote line', '> fixes #56 later'],
+	['a PR reference', PR_MENTION],
+	['no reference at all', 'nothing to cite here'],
+]
+
 describe('issue_citation.linkify — leaves excluded and unreferenced text untouched', () => {
-	it.each([
-		['an already-linked reference', LINKED_CITATION],
-		['an inline-code span', INLINE_CODE_MENTION],
-		['a quote line', '> fixes #56 later'],
-		['a PR reference', PR_MENTION],
-		['no reference at all', 'nothing to cite here'],
-	])('leaves %s unchanged', (_name, message) => {
+	it.each(EXCLUDED_MENTIONS)('leaves %s unchanged', (_name, message) => {
 		expect(issue_citation.linkify(message, SLUG)).toBe(message)
 	})
 
@@ -212,5 +215,54 @@ describe('issue_citation.linkify — leaves excluded and unreferenced text untou
 		const message = 'Related: #2328, #2330\n> quoting #1\nsee other/repo#9 and `#5`'
 
 		expect(issue_citation.has_bare_reference(issue_citation.linkify(message, SLUG))).toBe(false)
+	})
+})
+
+// The URL a same-repo span should carry, named by its number.
+function issue_link_url(number: number): string {
+	return `https://github.com/${SLUG}/issues/${String(number)}`
+}
+
+describe('issue_citation.link_spans — positions in the whole message', () => {
+	it('places each bare #N by its message index, across lines', () => {
+		const message = 'Related: #12\nand #345'
+
+		expect(issue_citation.link_spans(message, SLUG)).toEqual([
+			{ start: 9, end: 12, url: issue_link_url(12) },
+			{ start: 17, end: 21, url: issue_link_url(345) },
+		])
+	})
+
+	it('spans a qualified owner/repo#N from its prefix and links its own repository', () => {
+		expect(issue_citation.link_spans(CROSS_REPO_PROSE, 'o/r')).toEqual([
+			{ start: 4, end: 24, url: 'https://github.com/joshuafolkken/kit/issues/45' },
+		])
+	})
+
+	// An emoji is two UTF-16 code units, the unit Telegram counts entity offsets in.
+	it('counts an emoji before the number as two code units', () => {
+		const message = '✅ kit: done\n📱 see #7'
+		const spans = issue_citation.link_spans(message, SLUG)
+
+		expect(spans).toEqual([{ start: 19, end: 21, url: issue_link_url(7) }])
+		expect(spans.map((span) => message.slice(span.start, span.end))).toEqual(['#7'])
+	})
+
+	it.each([...EXCLUDED_MENTIONS, ['a fenced block', '```\ncloses #12\n```']])(
+		'yields no span for %s',
+		(_name, message) => {
+			expect(issue_citation.link_spans(message, SLUG)).toEqual([])
+		},
+	)
+})
+
+describe('issue_citation.is_owner_repo', () => {
+	it.each([
+		['owner/repo', true],
+		['kit', false],
+		['a/b/c', false],
+		['', false],
+	])('reads %j as %s', (slug, expected) => {
+		expect(issue_citation.is_owner_repo(slug)).toBe(expected)
 	})
 })

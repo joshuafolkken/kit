@@ -12,14 +12,6 @@ import {
 } from './issue-labels'
 import { markdown_section } from './markdown-section'
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const FEATURE_DECLARATIONS = [
-	issue_body_keys.line('purpose', 'feature'),
-	issue_body_keys.line('purpose', 'improvement'),
-	issue_body_keys.line('purpose', 'time_saving'),
-]
-const BREAKING_DECLARATION = issue_body_keys.line('compatibility', 'breaking')
-const NON_BUG_DECLARATION = issue_body_keys.line('kind', 'non_bug')
 // The non-bug line as the filer wrote it, in either language (joshuafolkken/kit#7210).
 const NON_BUG_LINE = new RegExp(
 	String.raw`^ {0,3}(?:${issue_body_keys.line_variants('kind', 'non_bug').join('|')})[ \t]*$`,
@@ -36,17 +28,32 @@ interface KindLabelChanges {
 	remove: ReadonlyArray<string>
 }
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function background_of(body: string): string {
+	return markdown_section.section_lines(body, issue_body_keys.heading('background')).join('\n')
+}
+
+function feature_declarations(): ReadonlyArray<string> {
+	return [
+		issue_body_keys.line('purpose', 'feature'),
+		issue_body_keys.line('purpose', 'improvement'),
+		issue_body_keys.line('purpose', 'time_saving'),
+	]
+}
+
 function required_labels(body: string): ReadonlyArray<string> {
 	const labels: Array<string> = []
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = background_of(body)
 
 	if (issue_bug_label.is_bug_fix(body)) labels.push(BUG_LABEL)
 
-	if (FEATURE_DECLARATIONS.some((line) => markdown_section.has_unfenced_line(background, line))) {
+	if (feature_declarations().some((line) => markdown_section.has_unfenced_line(background, line))) {
 		labels.push(ENHANCEMENT_LABEL)
 	}
 
-	if (markdown_section.has_unfenced_line(background, BREAKING_DECLARATION)) {
+	const breaking = issue_body_keys.line('compatibility', 'breaking')
+
+	if (markdown_section.has_unfenced_line(background, breaking)) {
 		labels.push(BREAKING_CHANGE_LABEL)
 	}
 
@@ -74,9 +81,11 @@ function kind_label_changes(body: string, existing: ReadonlyArray<string>): Kind
 }
 
 function bug_classification_problem(body: string): string | undefined {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
 	const has_bug = issue_bug_label.is_bug_fix(body)
-	const has_non_bug = markdown_section.has_unfenced_line(background, NON_BUG_DECLARATION)
+	const has_non_bug = markdown_section.has_unfenced_line(
+		background_of(body),
+		issue_body_keys.line('kind', 'non_bug'),
+	)
 
 	if (!has_bug && !has_non_bug) return MISSING_BUG_CLASSIFICATION
 	if (has_bug && has_non_bug) return CONFLICTING_BUG_CLASSIFICATIONS

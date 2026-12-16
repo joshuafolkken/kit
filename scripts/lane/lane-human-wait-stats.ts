@@ -88,9 +88,9 @@ function label_waits(events: ReadonlyArray<TimelineEvent>): Array<HumanWait> {
 }
 
 function is_label_less(reason: string): boolean {
-	return issue_human_stops.HUMAN_STOPS.some(
-		(stop) => stop.key === reason && stop.label === undefined,
-	)
+	return issue_human_stops
+		.human_stops()
+		.some((stop) => stop.key === reason && stop.label === undefined)
 }
 
 // The confirmation ledger's waits for the stops no label carries; a labelled one is read from its label.
@@ -127,7 +127,7 @@ function table(waits: ReadonlyArray<HumanWait>, window: StatsWindow): string {
 	return [
 		lane_stats.to_row(COLUMNS),
 		lane_stats.to_row(COLUMNS.map(() => '---')),
-		...issue_human_stops.HUMAN_STOPS.map((stop) => reason_row(stop.key, in_window)),
+		...issue_human_stops.human_stops().map((stop) => reason_row(stop.key, in_window)),
 	].join('\n')
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import {
 	agent_provider,
@@ -63,6 +63,8 @@ interface HandoffPorts extends LedgerPorts {
 		on_spawn: (pid: number) => void,
 	) => Promise<AttachedLaunchResult>
 	make_directory: (target: string) => void
+	// Removes a settled hand-off's brief directory with its brief.
+	remove_directory: (target: string) => void
 	// A fresh brief path for this session (`run-handoff-brief.ts`).
 	brief_path: () => string
 	backlogrun: (argv: ReadonlyArray<string>) => Promise<number>
@@ -130,6 +132,9 @@ const LIVE_PORTS: HandoffPorts = {
 		await detached_launch.launch_attached(request, note_to_stderr, on_spawn),
 	make_directory: (target) => {
 		mkdirSync(target, { recursive: true })
+	},
+	remove_directory: (target) => {
+		rmSync(target, { recursive: true, force: true })
 	},
 	brief_path: () => run_handoff_brief.brief_path(process.cwd()),
 	read_ledger: (target) => stamp_file.read_stamp_text(target),
@@ -207,6 +212,29 @@ function waited_exit(
 		: SUCCESS_EXIT_CODE
 }
 
+// A settled hand-off's brief is read by no one again, so its `brief-path` directory goes; a failed or
+// detached one keeps it (a rerun reads it; the 14-day `.josh/tmp` prune removes what is left).
+function remove_brief(handoff: WorkflowHandoff, ports: HandoffPorts): void {
+	if (handoff.brief_file === undefined) return
+
+	const directory = run_handoff_brief.brief_directory_of(ports.cwd, handoff.brief_file)
+
+	if (directory !== undefined) ports.remove_directory(directory)
+}
+
+function settled_exit(
+	started: Started,
+	exit_code: number | null,
+	message: string | undefined,
+	ports: HandoffPorts,
+): number {
+	const code = waited_exit(started, exit_code, message, ports)
+
+	if (code === SUCCESS_EXIT_CODE) remove_brief(started.handoff, ports)
+
+	return code
+}
+
 async function waited(started: Started, ports: HandoffPorts): Promise<number> {
 	const result = await ports.launch_attached(started.request, () => {
 		run_handoff_started.recorded(started, ports)
@@ -224,7 +252,7 @@ async function waited(started: Started, ports: HandoffPorts): Promise<number> {
 			: `exit: ${String(result.exit_code)}`,
 	)
 
-	return waited_exit(started, result.exit_code, message, ports)
+	return settled_exit(started, result.exit_code, message, ports)
 }
 
 // The issue the child's `run:entry` claims under: the line's first `#N`, else an unnumbered run.

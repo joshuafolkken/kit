@@ -21,7 +21,7 @@ describe('issue_human_stops_labelled', () => {
 	// joshuafolkken/kit#9377: the board reads the labels here, so a labelled stop the registry holds
 	// outside this list would not be drawn.
 	it('holds every stop of the registry that a label carries', () => {
-		const carried = issue_human_stops.HUMAN_STOPS.flatMap((stop) => stop.label ?? [])
+		const carried = issue_human_stops.human_stops().flatMap((stop) => stop.label ?? [])
 
 		expect(carried).toStrictEqual([...issue_human_stops_labelled.labels()])
 	})

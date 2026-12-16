@@ -8,21 +8,20 @@ import { measure_declaration } from './measure-declaration'
 // template placeholder is refused — measurement-only enforcement with no measurement is prose alone,
 // and the measurement check refuses it. A line inside a fenced example is not a declaration.
 
-const ENFORCEMENT_PREFIX = issue_body_keys.prefix('enforcement')
-const MEASUREMENT_PREFIX = issue_body_keys.prefix('measurement')
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const NONE_VALUE = issue_body_keys.value('none')
 const PLACEHOLDER_PREFIX = '<'
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
 function is_unnamed(value: string): boolean {
-	return value === '' || value === NONE_VALUE || value.startsWith(PLACEHOLDER_PREFIX)
+	return (
+		value === '' || value === issue_body_keys.value('none') || value.startsWith(PLACEHOLDER_PREFIX)
+	)
 }
 
 function declaration_problem(body: string, prefix: string, guide: string): string | undefined {
 	const value = measure_declaration.background_value(body, prefix)
 
 	if (value === undefined) {
-		return `missing declaration under ${BACKGROUND_HEADING}:\`${prefix} ${guide}\``
+		return `missing declaration under ${issue_body_keys.heading('background')}:\`${prefix} ${guide}\``
 	}
 
 	return is_unnamed(value) ? `\`${prefix}\` must name ${guide}, not \`${value}\`` : undefined
@@ -36,10 +35,14 @@ function problems(body: string): ReadonlyArray<string> {
 	return [
 		declaration_problem(
 			body,
-			ENFORCEMENT_PREFIX,
+			issue_body_keys.prefix('enforcement'),
 			'<the hook, lint or gate that stops it> or 計測のみ',
 		),
-		declaration_problem(body, MEASUREMENT_PREFIX, '<the number a violation shows in (command)>'),
+		declaration_problem(
+			body,
+			issue_body_keys.prefix('measurement'),
+			'<the number a violation shows in (command)>',
+		),
 	].filter((problem): problem is string => problem !== undefined)
 }
 

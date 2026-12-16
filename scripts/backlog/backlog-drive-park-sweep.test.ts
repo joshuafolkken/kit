@@ -1,7 +1,8 @@
 import path from 'node:path'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
+import { session_language } from '#scripts/josh/session-language'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { backlog_drive } from './backlog-drive'
 import { backlog_drive_fixture } from './backlog-drive-fixture'
 import { backlog_drive_notified_store } from './backlog-drive-notified-store'
@@ -68,6 +69,25 @@ function recorded(pool: Array<OpenIssueData>, overrides: Partial<SweepPorts> = {
 	return { ports, resolved, sent, requeued }
 }
 
+afterEach(() => {
+	vi.unstubAllEnvs()
+})
+
+describe('backlog_drive_park_sweep.sweep — a failed requeue in Japanese', () => {
+	it('words the tail in Japanese under ja, keeping the citation and the command', async () => {
+		vi.stubEnv(session_language.ENV_KEY, 'ja')
+
+		const { ports, sent } = recorded([parked(DECIDED)], { requeue: async () => false })
+
+		await backlog_drive_park_sweep.sweep(state(), ports)
+
+		expect(sent).toHaveLength(1)
+		expect(sent[0]).toContain(
+			`Issue ${String(DECIDED)} — 決定済みだが \`run:add ${String(DECIDED)} --retry\` が失敗した`,
+		)
+	})
+})
+
 describe('backlog_drive_park_sweep.sweep — one try per park', () => {
 	it('requeues a decided park, the way --adopt does', async () => {
 		const { ports, requeued } = recorded([parked(DECIDED), parked(WAITING)])
@@ -78,12 +98,16 @@ describe('backlog_drive_park_sweep.sweep — one try per park', () => {
 	})
 
 	it('tells a person when the requeue of a decided park fails', async () => {
+		vi.stubEnv(session_language.ENV_KEY, 'en')
+
 		const { ports, sent } = recorded([parked(DECIDED)], { requeue: async () => false })
 
 		await backlog_drive_park_sweep.sweep(state(), ports)
 
 		expect(sent).toHaveLength(1)
-		expect(sent[0]).toContain(`run:add ${String(DECIDED)} --retry`)
+		expect(sent[0]).toContain(
+			`Issue ${String(DECIDED)} — decided, but \`run:add ${String(DECIDED)} --retry\` failed`,
+		)
 	})
 
 	it('does not retry a park it failed to decide while it stays parked', async () => {

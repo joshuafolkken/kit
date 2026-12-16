@@ -2,17 +2,21 @@ import { metrics_totals } from '#scripts/gate/metrics-totals'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { buffered_process } from '#scripts/lib/buffered-process'
+import { shell_quote } from '#scripts/lib/shell-quote'
 import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
 
 // The stages of `josh wip:finish <name>` (`docs/how-to/land-a-wip-branch.md` → "Hand the branch to a
 // run"), run by `run:chain`'s runner so a finish is one call, not one round trip per step. The owner's
-// go splits them: the first half ends at the report, `--after-go` runs the rest. Merging, the refactor
-// and the review itself stay with the producer — they are judgments, not commands.
+// go splits them: the first half, which opens on taking main in, ends at the report; `--after-go` runs
+// the rest. Merging another `wip/<name>`, the refactor and the review itself stay with the producer —
+// they are judgments, not commands.
 
 const COMMAND = 'pnpm josh wip:finish'
+const MAIN_MERGE = 'main:merge'
 const AFTER_GO = '--after-go'
 const NO_CONFIRM = '--no-confirm'
 const ROUND = '--round'
+const ACCEPT_METRICS = '--accept-metrics'
 const SECOND_ROUND = '2'
 const CHECK_RELATED = 'check:related'
 const CHECKPOINT = 'git:checkpoint'
@@ -28,17 +32,27 @@ interface FinishMode {
 	is_second_round: boolean
 	// The owner said no confirmation is needed: both halves in one run.
 	is_unconfirmed: boolean
+	// `--accept-metrics <why>`: a grown total is recorded under this reason instead of stopping.
+	accept_reason?: string | undefined
 }
 
 function round_flags(mode: FinishMode): ReadonlyArray<string> {
 	return mode.is_second_round ? [ROUND, SECOND_ROUND] : []
 }
 
-// A first-half rerun keeps `--no-confirm`, so a stop in an unconfirmed run resumes both halves.
+// Single-quoted, so a backtick or `$` in the reason stays literal when the printed rerun is pasted.
+function accept_flags(mode: FinishMode): ReadonlyArray<string> {
+	return mode.accept_reason === undefined
+		? []
+		: [ACCEPT_METRICS, shell_quote.single_quoted(mode.accept_reason)]
+}
+
+// A first-half rerun keeps `--no-confirm` and `--accept-metrics`, so a stop in an unconfirmed run
+// resumes both halves and a recorded reason is not asked for again.
 function half_flags(mode: FinishMode, is_after_go: boolean): ReadonlyArray<string> {
 	if (is_after_go) return [AFTER_GO]
 
-	return mode.is_unconfirmed ? [NO_CONFIRM] : []
+	return [...(mode.is_unconfirmed ? [NO_CONFIRM] : []), ...accept_flags(mode)]
 }
 
 function invocation(mode: FinishMode, is_after_go: boolean): string {
@@ -63,27 +77,73 @@ async function has_grown(print: Print): Promise<boolean> {
 	return true
 }
 
-// The stage runs no command: its hold is the check.
-function metrics_stage(mode: FinishMode, print: Print): ChainStage {
-	const stop: HoldStop = {
-		notice: 'a metrics total grew past its approval',
-		next: () =>
-			`remove what the refactor can; for the growth that stays, checkpoint, run \`pnpm josh metrics --accept --reason "<why>"\`, checkpoint its record and state the totals line and the reason in the report, ${rerun(mode)}`,
-	}
+// `--accept-metrics`: `run:chain`'s own recording (`metrics_totals.totals_refusal`); the checkpoint
+// stage after it commits the record. Only a failed record stops.
+async function is_accept_refused(reason: string, print: Print): Promise<boolean> {
+	const refusal = await metrics_totals.totals_refusal(PROJECT_ROOT, reason, 'wip:finish')
+
+	if (refusal === undefined) return false
+	print(refusal)
+
+	return true
+}
+
+function metrics_stop(mode: FinishMode): HoldStop {
+	const accepted = invocation({ ...mode, accept_reason: '<why>' }, false)
 
 	return {
-		name: 'metrics-totals',
-		argv: [],
-		next: stop.next,
-		hold: async () => ((await has_grown(print)) ? stop : undefined),
+		notice: 'a metrics total grew past its approval',
+		next: () =>
+			`remove what the refactor can and checkpoint; for the growth that stays, run \`${accepted}\` — it records the growth, the checkpoint stage commits it — and state the totals line and the reason in the report`,
 	}
 }
 
-// The dependencies are the producer's own install after the merge: this command needs them to run.
-// The related checks are the prepaid records the gate and the brief refuse without, so they run here,
-// before the owner's go.
+// A record `josh metrics --accept` refused: rerunning the same command fails the same way until what it
+// answered (printed above) is fixed, so the stop names that first (joshuafolkken/kit#9796).
+function record_failed_stop(mode: FinishMode): HoldStop {
+	return {
+		notice: '--accept-metrics could not record the growth',
+		next: () => `fix what \`josh metrics --accept\` answered above, ${rerun(mode, false)}`,
+	}
+}
+
+async function metrics_hold(mode: FinishMode, print: Print): Promise<HoldStop | undefined> {
+	const { accept_reason } = mode
+
+	if (accept_reason === undefined) return (await has_grown(print)) ? metrics_stop(mode) : undefined
+
+	return (await is_accept_refused(accept_reason, print)) ? record_failed_stop(mode) : undefined
+}
+
+// The stage runs no command: its hold is the check.
+function metrics_stage(mode: FinishMode, print: Print): ChainStage {
+	return {
+		name: 'metrics-totals',
+		argv: [],
+		next: metrics_stop(mode).next,
+		hold: async () => await metrics_hold(mode, print),
+	}
+}
+
+// `wip:verdict` records only on a branch that contains the latest main, so each first half takes it
+// in with `main:merge` itself, which fetches, answers `current` when there is nothing to bring in and
+// installs a lockfile it brings in. Its own refusal names `josh git -y`, which a producer may not run,
+// so the next action here names the checkpoint, which also concludes a merge stopped on a conflict.
+function main_merge_stage(mode: FinishMode): ChainStage {
+	return {
+		name: MAIN_MERGE,
+		argv: [MAIN_MERGE],
+		next: () =>
+			`on a conflict, remove the markers and run \`pnpm josh ${CHECKPOINT} ${mode.name} "merge main"\`; on a refusal over staged or overlapping work, run \`pnpm josh ${CHECKPOINT} ${mode.name} "<what>"\`; ${rerun(mode)}`,
+	}
+}
+
+// The dependencies are the producer's own install before this command can run; a lockfile the merge
+// brings in, `main:merge` installs. The related checks are the prepaid records the gate and the brief
+// refuse without, so they run here, after the merge and before the owner's go.
 function before_go(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 	return [
+		main_merge_stage(mode),
 		metrics_stage(mode, print),
 		{ name: CHECK_RELATED, argv: [CHECK_RELATED], next: () => `fix the red check, ${rerun(mode)}` },
 		{

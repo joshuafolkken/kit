@@ -94,12 +94,12 @@ describe('run_board_sound_prepare_loop.run — the board’s cues', () => {
 		})
 
 		await idle({ port, sent, tell })
-		tell({ id: 'magi', theme: 'magi' })
+		tell({ id: 'skynet', theme: 'skynet' })
 		await idle({ port, sent, tell }, 2)
 		tell({ close: true })
 		await running
 
-		expect([made.mock.calls.length, events_of(sent, 'done')]).toStrictEqual([1, ['magi']])
+		expect([made.mock.calls.length, events_of(sent, 'done')]).toStrictEqual([1, ['skynet']])
 	})
 })
 
@@ -107,19 +107,19 @@ describe('run_board_sound_prepare_loop.run — jobs', () => {
 	it('reports a failed job and goes on to the next', async () => {
 		const { port, sent, tell } = bench()
 		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme) => {
-			if (theme === 'magi') throw new Error('store not writable')
+			if (theme === 'skynet') throw new Error('store not writable')
 
 			return tally(theme)
 		})
 
 		await idle({ port, sent, tell })
-		tell({ id: 'magi', theme: 'magi' })
+		tell({ id: 'skynet', theme: 'skynet' })
 		tell({ id: 'wopr', theme: 'wopr' })
 		await idle({ port, sent, tell }, 2)
 		tell({ close: true })
 		await running
 
-		expect([events_of(sent, 'fail'), events_of(sent, 'done')]).toStrictEqual([['magi'], ['wopr']])
+		expect([events_of(sent, 'fail'), events_of(sent, 'done')]).toStrictEqual([['skynet'], ['wopr']])
 	})
 })
 

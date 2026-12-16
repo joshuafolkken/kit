@@ -94,11 +94,11 @@ step that now prevents it. A new failure → add an entry here and fix that step
 
 ## D: first publish
 
-- `pnpm login` ends in `ERR_PNPM_WEBAUTH_TIMEOUT` after the browser's "Authentication Successful" →
-  safe-chain's `pnpm` shell function → `command pnpm login`. Prevented by: `theme:launch` (spawns the
-  `pnpm` binary).
+- `pnpm login` / `publish` end in `ERR_PNPM_WEBAUTH_TIMEOUT` after browser approval → safe-chain's
+  proxy env → by hand, `command pnpm …`. Prevented by: `theme:launch` (`without_safe_chain_proxy`).
 - `npm whoami` answers E401 with pnpm logged in → npm keeps its own login. Prevented by:
   `theme:launch` (its trust step logs npm in).
+- `npm trust` 2FA: E404 on `/-/v1/done` at once (cause unproven) → the npmjs.com form.
 - The first `josh release` fails "Could not find the commit that last changed the version within the
   last 30 commits that touched package.json." → the version came with the root commit, which has no
   parent to compare with → update kit; its release takes the root as the base when the log ends

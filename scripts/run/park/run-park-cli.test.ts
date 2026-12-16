@@ -45,6 +45,9 @@ const {
 }))
 
 vi.mock('#scripts/review/review-final-round', () => ({ review_final_round: { grant: vi.fn() } }))
+vi.mock('#scripts/issue/issue-state-cli', () => ({
+	issue_state_cli: { read_issue: async () => await { kind: 'unreadable' } },
+}))
 vi.mock('#scripts/issue/issue-park', () => ({ issue_park: { apply: apply_mock } }))
 vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 	git_gh_issue_write: { issue_clear_label: clear_label_mock },

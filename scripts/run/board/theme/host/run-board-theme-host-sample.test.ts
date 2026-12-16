@@ -95,8 +95,8 @@ function replay_of(theme_key: number): ThemeFactory {
 }
 
 describe('run_board_theme_host_snap_fixture', () => {
-	it('holds 72 demo frames of 60 rows for each theme key 1-7', () => {
-		for (const key of [1, 2, 3, 4, 5, 6, 7]) {
+	it('holds 72 demo frames of 60 rows for each theme key 1-6', () => {
+		for (const key of [1, 2, 3, 4, 5, 6]) {
 			const snaps = demo_snaps(key)
 
 			expect(snaps).toHaveLength(72)
@@ -117,7 +117,7 @@ describe('run_board_theme_host_snap_fixture', () => {
 	})
 
 	it('finds no difference for a theme that draws the demo’s own frames', () => {
-		const keys = [1, 2, 3, 4, 5, 6, 7]
+		const keys = [1, 2, 3, 4, 5, 6]
 
 		for (const key of keys) expect_demo_snaps(replay_of(key), key)
 		expect(keys.every((key) => snap_mismatches(replay_of(key), key).length === 0)).toBe(true)

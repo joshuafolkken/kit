@@ -46,11 +46,13 @@ describe('parse_repo_name', () => {
 describe('build_telegram_input', () => {
 	const CONTEXT: TelegramContext = {
 		repo_name: 'joshuafolkken-com',
+		repo_slug: 'joshuafolkken/joshuafolkken-com',
 		issue_title: 'Fix bug',
 		issue_url: 'https://github.com/owner/repo/issues/1',
 		pr_url: 'https://github.com/owner/repo/pull/2',
 	}
 
+	// The header keeps the short name; the `owner/repo` slug rides along so the `#N` links resolve.
 	it('forwards context fields and task_type onto the send input', () => {
 		const result = build_telegram_input({
 			task_type: 'completion',
@@ -61,6 +63,7 @@ describe('build_telegram_input', () => {
 		expect(result).toStrictEqual({
 			task_type: 'completion',
 			repo_name: CONTEXT.repo_name,
+			repo_slug: CONTEXT.repo_slug,
 			issue_title: CONTEXT.issue_title,
 			body: undefined,
 			issue_url: CONTEXT.issue_url,

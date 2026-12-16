@@ -33,7 +33,8 @@ const LANE_STOP_PARK =
 	'the reason, options and recommendation are known only to the model that stopped'
 const LANE_INDEX =
 	'the hook judges a finished reply; resolving the conflict and continuing is the model’s work'
-const CONCISE_REPLY = 'the shorter reply is prose only the model can write'
+const CONCISE_REPLY =
+	'the one-line follow-up and shorter later replies are prose only the model can write'
 const REPLY_CLOSE =
 	'whether anything is left, and what, is known only to the model that did the work'
 const DEFERRAL_OWNER =

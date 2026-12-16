@@ -5,14 +5,16 @@ import { git_command } from '#scripts/git/git-command'
 // pushes the tag and moves `production` before it waits for the GitHub Release, and none of those can
 // be taken back — so a repository whose default branch carries neither the distributed
 // `github-release.yml` nor kit's own `publish.yml` is refused before anything is created
-// (joshuafolkken/kit#7296). Both create the release by running `josh release:github`, so a file of
-// that name which does not run it — a repository's own npm `publish.yml` — does not count.
+// (joshuafolkken/kit#7296). Both create the release by running `josh release:github` — `publish.yml`
+// since joshuafolkken/kit#9793 as the one file `josh release:bundle` builds — so a file of that name
+// which runs neither — a repository's own npm `publish.yml` — does not count.
 
 const RELEASE_WORKFLOWS: ReadonlyArray<string> = [
 	'.github/workflows/github-release.yml',
 	'.github/workflows/publish.yml',
 ]
 const RELEASE_STEP = 'josh release:github'
+const RELEASE_STEPS: ReadonlyArray<string> = [RELEASE_STEP, 'josh release:bundle']
 const DISTRIBUTED_SINCE = 'v1.1093.0'
 
 function quoted(name: string): string {
@@ -30,7 +32,7 @@ function found_workflow_message(held: ReadonlyArray<string>): string {
 async function runs_release_step(tip: string, workflow: string): Promise<boolean> {
 	const body = await git_command.show_file(`${tip}:${workflow}`)
 
-	return body.includes(RELEASE_STEP)
+	return RELEASE_STEPS.some((step) => body.includes(step))
 }
 
 async function read_release_workflows(tip: string): Promise<Array<string>> {

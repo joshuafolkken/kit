@@ -5,6 +5,7 @@ import type { AgentEnvironment } from '#scripts/agent/agent-provider'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { cli_body } from '#scripts/josh/cli-body'
 import { durable_state } from '#scripts/josh/durable-state'
+import { JOSH_TMP_DIRECTORY } from '#scripts/lib/josh-temporary-directory'
 import { scratch_path } from '#scripts/scratch/scratch-path'
 import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_retrospective } from './run-handoff-retrospective'
@@ -139,7 +140,26 @@ function brief_path(cwd: string): string {
 	return scratch_path.fresh(cwd, BRIEF_DIRECTORY_PREFIX, BRIEF_NAME)
 }
 
-const run_handoff_brief = { append_ledger, brief_of, brief_path, digest_of, ledger_path, record }
+// The directory a settled hand-off may remove: the one `brief-path` made, `<cwd>/.josh/tmp/handoff-brief-*/`
+// directly holding the brief. `--brief-file` takes any path, so every other path is left alone.
+function brief_directory_of(cwd: string, brief_file: string): string | undefined {
+	const directory = path.dirname(path.resolve(cwd, brief_file))
+	const is_made_here =
+		path.dirname(directory) === path.resolve(cwd, JOSH_TMP_DIRECTORY) &&
+		path.basename(directory).startsWith(BRIEF_DIRECTORY_PREFIX)
+
+	return is_made_here ? directory : undefined
+}
+
+const run_handoff_brief = {
+	append_ledger,
+	brief_directory_of,
+	brief_of,
+	brief_path,
+	digest_of,
+	ledger_path,
+	record,
+}
 
 export type { BriefRead, HandedEntry, LedgerPorts }
 export { run_handoff_brief }

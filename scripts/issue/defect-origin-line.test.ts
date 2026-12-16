@@ -8,7 +8,7 @@ const UNTRACED = `${BODY}${BUG}\n- 原因: 不明（追えない）\n`
 
 describe('defect origin line', () => {
 	it('refuses a bug body that names no origin', () => {
-		expect(defect_origin_line.problem(`${BODY}${BUG}\n`)).toBe(defect_origin_line.MISSING_ORIGIN)
+		expect(defect_origin_line.problem(`${BODY}${BUG}\n`)).toBe(defect_origin_line.missing_origin())
 	})
 
 	it.each([ORIGIN, '- 原因: 不明（コミットをたどっても特定できない）'])(
@@ -26,7 +26,7 @@ describe('defect origin line', () => {
 		'- 原因: #4201 と #4202',
 	])('refuses the malformed origin %s', (origin) => {
 		expect(defect_origin_line.problem(`${BODY}${BUG}\n${origin}\n`)).toBe(
-			defect_origin_line.MALFORMED_ORIGIN,
+			defect_origin_line.malformed_origin(),
 		)
 	})
 
@@ -51,7 +51,7 @@ describe('reproduction of an untraced bug', () => {
 		['a command with no output block', `${UNTRACED}\n## 再現\n\n${COMMAND}`],
 	])('refuses %s', (_case, body) => {
 		expect(defect_origin_line.reproduction_problem(body)).toBe(
-			defect_origin_line.MISSING_REPRODUCTION,
+			defect_origin_line.missing_reproduction(),
 		)
 	})
 

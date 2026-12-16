@@ -945,6 +945,7 @@ pnpm josh producer:brief theme --tests-now-quote "テストと gate も"   # the
 - `--tests-now-quote <words>` — the user's own words asking for the tests and the gate now; anything else is refused.
 - `--finish-quote <words>` — the user's own words calling for the finish; anything else is refused. The finish runs the whole-tree gate and the review and records the verdict for the run.
 - `--owns <files>` / `--others <files>` — given together for several producers on the branch: the files this one owns and the files the others own; the brief adds the merge, shared-file and shared-machine lines.
+- `--request-quote <words>` — repeatable: the user's request words, numbered Q1, Q2, … in the brief; the deliverable must satisfy each, and the report and the hand-off brief's acceptance criteria name each Qn and any part not met.
 
 <!-- /usage -->
 
@@ -1015,7 +1016,7 @@ All three workflows ship with kit v1.1093.0 or later (see [What gets synced](syn
 
 **Runs in its own work tree, never the root checkout**, so it can run beside a [`backlogrun`](how-to/run-issues.md) on a dirty root.
 
-After printing the plan, a live run and `--dry-run` alike check `origin/<default>` for a GitHub Release workflow: `github-release.yml` or `publish.yml` that runs `josh release:github`. They print the one found. With none, they exit non-zero before any branch, pull request or tag. Fix: kit v1.1093.0 or later, then `pnpm josh sync`.
+After printing the plan, a live run and `--dry-run` alike check `origin/<default>` for a GitHub Release workflow: `github-release.yml` or `publish.yml` that runs `josh release:github` or `josh release:bundle`. They print the one found. With none, they exit non-zero before any branch, pull request or tag. Fix: kit v1.1093.0 or later, then `pnpm josh sync`.
 
 Watch budgets (default 30 minutes each): `JOSH_RELEASE_TAG_TIMEOUT_SECONDS` (tag), `JOSH_RELEASE_NPM_TIMEOUT_SECONDS` (npm publish), `JOSH_RELEASE_GITHUB_RELEASE_TIMEOUT_SECONDS` (GitHub Release).
 
@@ -1074,6 +1075,22 @@ Releases are created in version order: a later tag waits for the nearest lower o
 **Output / exit codes:** prints `published <tag> from <baseline>` or `already-published`; exits non-zero on an API error, an invalid tag or repository, a latest release that is not older than the tag, or a lower tag that never gets a release within the wait budget.
 
 Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh release:github` in detail".
+
+### `josh release:bundle`
+
+<!-- usage: release:bundle -->
+
+Build release:github into one file that plain node runs.
+
+```bash
+pnpm josh release:bundle "$RUNNER_TEMP/github-release.mjs"   # run by publish.yml in pack
+```
+
+<!-- /usage -->
+
+Every dependency is inlined, so the file runs with Node 22 or later and no `node_modules`. kit's `publish.yml` builds it in `pack`, which holds no credentials; `create-release`, which holds `contents: write`, downloads it and runs it with `node`, installing nothing. Run it by a path with no symlink in it: the CLI's main guard compares that path with the file's resolved location.
+
+**Output / exit codes:** writes the one file and exits 0; `--help` / `-h` prints the usage line and exits 0; a missing output path or any other argument prints the usage line and exits non-zero; a build error exits non-zero.
 
 ### `josh release:tag`
 

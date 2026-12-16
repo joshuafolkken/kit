@@ -13,15 +13,26 @@ import { reproduction_measure } from './reproduction-measure'
 
 // The body declares itself a behavior-change Issue with this exact line under its opening heading.
 // Read from the declaration, never inferred, so a code-only Issue is never held to the headings.
-const DECLARATION_LINE = issue_body_keys.line('kind', 'behavior_change')
-const FIRING_POINT_HEADING = issue_body_keys.heading('trigger')
-const BASELINE_HEADING = issue_body_keys.heading('baseline')
-const REPRODUCTION_HEADING = issue_body_keys.heading('reproduction')
-const REQUIRED_HEADINGS: ReadonlyArray<string> = [
-	FIRING_POINT_HEADING,
-	BASELINE_HEADING,
-	REPRODUCTION_HEADING,
-]
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function declaration_line(): string {
+	return issue_body_keys.line('kind', 'behavior_change')
+}
+
+function firing_point_heading(): string {
+	return issue_body_keys.heading('trigger')
+}
+
+function baseline_heading(): string {
+	return issue_body_keys.heading('baseline')
+}
+
+function reproduction_heading(): string {
+	return issue_body_keys.heading('reproduction')
+}
+
+function required_headings(): ReadonlyArray<string> {
+	return [firing_point_heading(), baseline_heading(), reproduction_heading()]
+}
 
 // A template placeholder line — the `<...>` guidance a filed Issue replaces. It is not a firing point.
 const PLACEHOLDER_PREFIX = '<'
@@ -33,12 +44,12 @@ const BULLET_MARKER = /^[-*]\s+/u
 
 // Whether the body declares itself a behavior-change Issue.
 function is_target(body: string): boolean {
-	return markdown_section.has_line(body, DECLARATION_LINE)
+	return markdown_section.has_line(body, declaration_line())
 }
 
 // The required headings a behavior-change body lacks, in template order.
 function missing_headings(body: string): ReadonlyArray<string> {
-	return REQUIRED_HEADINGS.filter((heading) => !markdown_section.has_line(body, heading))
+	return required_headings().filter((heading) => !markdown_section.has_line(body, heading))
 }
 
 function is_content(line: string): boolean {
@@ -53,7 +64,7 @@ function first_content_line(lines: ReadonlyArray<string>): string | undefined {
 // A backticked token wins (`` `Bash` ``); otherwise a leading bullet marker is stripped and the first
 // whitespace-delimited word is taken, so both `Bash` and `- Bash` yield `Bash`.
 function firing_point_name(body: string): string | undefined {
-	const line = first_content_line(markdown_section.section_lines(body, FIRING_POINT_HEADING))
+	const line = first_content_line(markdown_section.section_lines(body, firing_point_heading()))
 
 	if (line === undefined) return undefined
 
@@ -78,7 +89,7 @@ function firing_point_problem(body: string): string | undefined {
 
 function baseline_problem(body: string): string | undefined {
 	if (
-		!markdown_section.has_line(body, BASELINE_HEADING) ||
+		!markdown_section.has_line(body, baseline_heading()) ||
 		baseline_measure.has_command_value(body)
 	) {
 		return undefined
@@ -91,7 +102,7 @@ function baseline_problem(body: string): string | undefined {
 // is already reported by `heading_problems`, so reporting it here too would double the message.
 function reproduction_problem(body: string): string | undefined {
 	if (
-		!markdown_section.has_line(body, REPRODUCTION_HEADING) ||
+		!markdown_section.has_line(body, reproduction_heading()) ||
 		reproduction_measure.has_command_output(body)
 	) {
 		return undefined
@@ -121,8 +132,8 @@ const behavior_change_lint = {
 	is_target,
 	firing_point_name,
 	problems,
-	REQUIRED_HEADINGS,
-	DECLARATION_LINE,
+	required_headings,
+	declaration_line,
 }
 
 export { behavior_change_lint }

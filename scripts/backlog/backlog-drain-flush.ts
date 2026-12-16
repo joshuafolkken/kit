@@ -3,6 +3,7 @@ import { josh_command } from '#scripts/josh/josh-run'
 import { lane_registry } from '#scripts/lane/lane-registry'
 import { error_text } from '#scripts/lib/error-message'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
+import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { detached_launch, type LaunchArgv } from '#scripts/run/detached-launch'
 import { backlogrun_launch } from './backlogrun-launch'
 
@@ -18,6 +19,18 @@ function report_failure(reason: string): void {
 	console.error(`${FAILURE_PREFIX}${reason.replaceAll(/\s+/gu, ' ')}`)
 }
 
+// **The run's log alone hid a red flush pull request for weeks** (joshuafolkken/kit#9819): the
+// detached flush outlives the drain, so the warning is what a person sees. The reason carries the
+// pull request (`observations-flush-landing.ts`); a deferral to a landing flush exits 0 and never gets here.
+async function warn_failure(reason: string): Promise<void> {
+	report_failure(reason)
+	await telegram_notify.warn({
+		issue_title: 'observations:flush failed',
+		body: reason,
+		recovery: `pnpm josh ${FLUSH_COMMAND}`,
+	})
+}
+
 async function flush(now: () => number = Date.now): Promise<void> {
 	const started_ms = now()
 
@@ -30,7 +43,7 @@ async function flush(now: () => number = Date.now): Promise<void> {
 			FLUSH_COMMAND,
 		)
 	} catch (error) {
-		report_failure(error_text.message_of(error))
+		await warn_failure(error_text.message_of(error))
 	}
 
 	console.error(`${DURATION_PREFIX}${String((now() - started_ms) / MS_PER_SECOND)}s`)

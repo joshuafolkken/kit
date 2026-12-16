@@ -15,23 +15,28 @@ const OLD_BUG = 10
 const RUN_AREA = 'scripts/run'
 const RATE_TITLE = 'defect rate by area'
 const LONG_AGO = '2020-01-01T00:00:00Z'
-const ORIGIN_BODY = `## 背景\n\n${issue_body_keys.prefix('origin')} #${String(ORIGIN_PR)}\n`
 
 vi.mock('./defect-merge-areas', () => ({
 	defect_merge_areas: { read: vi.fn() },
 }))
 
-const ISSUES = JSON.stringify([
-	{ number: RECENT_BUG, created_at: new Date().toISOString(), body: ORIGIN_BODY },
-	{ number: OLD_BUG, created_at: LONG_AGO, body: '' }, // no origin line
-])
+// Built at use, not import: the origin key follows the session language in force (#9800).
+function issues(): string {
+	const origin_body = `## 背景\n\n${issue_body_keys.prefix('origin')} #${String(ORIGIN_PR)}\n`
+
+	return JSON.stringify([
+		{ number: RECENT_BUG, created_at: new Date().toISOString(), body: origin_body },
+		{ number: OLD_BUG, created_at: LONG_AGO, body: '' }, // no origin line
+	])
+}
+
 const PULL = JSON.stringify({ merged_at: LONG_AGO })
 const FILES = JSON.stringify([
 	{ filename: `${RUN_AREA}/a.ts`, status: 'modified', additions: 1, deletions: 1 },
 ])
 
 function gh_answer(options: { path: string }): string {
-	if (options.path.startsWith(`repos/${REPO}/issues`)) return ISSUES
+	if (options.path.startsWith(`repos/${REPO}/issues`)) return issues()
 
 	return options.path.includes('/files') ? FILES : PULL
 }

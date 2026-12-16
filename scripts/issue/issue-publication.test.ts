@@ -1,4 +1,4 @@
-import { KICKOFF_BODY, USER_PROHIBITION } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
+import { auto_ok_kickoff_fixture } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
 import { repo_party } from '#scripts/discovery/repo-party'
 import { epic_body } from '#scripts/epic/epic-body'
 import { epic_classify } from '#scripts/epic/epic-classify'
@@ -28,7 +28,10 @@ function child(number: number): EpicChild {
 		state: 'OPEN',
 		labels: [],
 		blocked_by: [],
-		body: issue_publication_state.prepare(KICKOFF_BODY, ['auto-ok', 'run:lane']),
+		body: issue_publication_state.prepare(auto_ok_kickoff_fixture.kickoff_body(), [
+			'auto-ok',
+			'run:lane',
+		]),
 	}
 }
 
@@ -104,12 +107,14 @@ function ready(): void {
 }
 
 it('publishes a newly prohibited child without restoring its saved approval', async () => {
+	const prohibition = auto_ok_kickoff_fixture.user_prohibition()
+
 	ready()
-	rows.set(FIRST, { ...read(FIRST), body: `${read(FIRST).body ?? ''}${USER_PROHIBITION}` })
+	rows.set(FIRST, { ...read(FIRST), body: `${read(FIRST).body ?? ''}${prohibition}` })
 	await issue_publication.publish(EPIC, REPO)
 
 	expect(read(FIRST).labels).not.toContain('auto-ok')
-	expect(read(FIRST).body).toContain(USER_PROHIBITION.trim())
+	expect(read(FIRST).body).toContain(prohibition.trim())
 	expect(issue_publication_state.is_pending(read(FIRST).body)).toBe(false)
 })
 

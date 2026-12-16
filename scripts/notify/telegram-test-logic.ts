@@ -20,6 +20,7 @@ interface CliValues {
 
 interface ResolvedContext {
 	repo_name: string | undefined
+	repo_slug: string | undefined
 	issue_title: string | undefined
 }
 
@@ -112,6 +113,7 @@ function build_input(input: { values: CliValues; context: ResolvedContext }): Te
 	return {
 		task_type,
 		repo_name: coalesce(input.values['repo-name'], input.context.repo_name),
+		repo_slug: input.context.repo_slug,
 		issue_title: coalesce(input.values['issue-title'], input.context.issue_title),
 		body: normalize_body(input.values),
 		choices: build_choices(input.values, task_type),

@@ -10,18 +10,25 @@ import { size_estimate } from './size-estimate'
 // refactor Issue that splits it first, and `backlog:next` warns on one filed before this check.
 //
 // Counted as ESLint's `max-lines` counts them, through `line_budget` — the one counter the gate
-// agrees with. A body that adds no lines to the file declares `NO_LINES_PREFIX` with its reason; one
-// refiled after its refactor Issue declares `REFACTOR_PREFIX` with that Issue, which it waits on.
+// agrees with. A body that adds no lines to the file declares `no_lines_prefix()` with its reason; one
+// refiled after its refactor Issue declares `refactor_prefix()` with that Issue, which it waits on.
 
 const PERCENT = 100
 const CAP_PERCENT = 90
 const CAP_FRACTION = CAP_PERCENT / PERCENT
-const NO_LINES_PREFIX = issue_body_keys.prefix('no_lines')
-const REFACTOR_PREFIX = issue_body_keys.prefix('refactor_first')
 const ISSUE_REFERENCE = /^#\d+$/u
 const REFACTOR_GUIDE = 'prompts/refactoring.md'
 // The files `max-lines` limits: every script and component ESLint lints (`eslint/base.js`).
 const CODE_FILE = /\.(?:[cm]?[jt]sx?|svelte)$/u
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function no_lines_prefix(): string {
+	return issue_body_keys.prefix('no_lines')
+}
+
+function refactor_prefix(): string {
+	return issue_body_keys.prefix('refactor_first')
+}
 
 // A backticked repository path to a code file ESLint counts; a bare file name or a missing path is
 // not weighed — its limit and count would be guesses.
@@ -39,9 +46,9 @@ function is_near_cap(budget: LineBudget | undefined): budget is LineBudget {
 }
 
 function is_declared(body: string): boolean {
-	if ((size_estimate.declared(body, NO_LINES_PREFIX) ?? '') !== '') return true
+	if ((size_estimate.declared(body, no_lines_prefix()) ?? '') !== '') return true
 
-	return ISSUE_REFERENCE.test(size_estimate.declared(body, REFACTOR_PREFIX) ?? '')
+	return ISSUE_REFERENCE.test(size_estimate.declared(body, refactor_prefix()) ?? '')
 }
 
 function near_of(
@@ -89,19 +96,19 @@ function named_line(near: ReadonlyArray<FileBudget>): string {
 function problem(near: ReadonlyArray<FileBudget>): string | undefined {
 	if (near.length === 0) return undefined
 
-	return `${named_line(near)} — file a refactor Issue that splits it first (${REFACTOR_GUIDE}), refile this one declaring \`${REFACTOR_PREFIX} #<refactor>\`, then \`pnpm josh backlog:triage --apply <N> --blocked-by <refactor> --reason "<why>"\`; or declare \`${NO_LINES_PREFIX} <理由>\` when the change adds no lines to it`
+	return `${named_line(near)} — file a refactor Issue that splits it first (${REFACTOR_GUIDE}), refile this one declaring \`${refactor_prefix()} #<refactor>\`, then \`pnpm josh backlog:triage --apply <N> --blocked-by <refactor> --reason "<why>"\`; or declare \`${no_lines_prefix()} <理由>\` when the change adds no lines to it`
 }
 
 // The line `backlog:next` warns with — the same finding, offered anyway (joshuafolkken/kit#7074).
 function note(near: ReadonlyArray<FileBudget>): string | undefined {
 	if (near.length === 0) return undefined
 
-	return `${named_line(near)} with no \`${NO_LINES_PREFIX}\` — split it first (${REFACTOR_GUIDE})`
+	return `${named_line(near)} with no \`${no_lines_prefix()}\` — split it first (${REFACTOR_GUIDE})`
 }
 
 const issue_cap_files = {
-	NO_LINES_PREFIX,
-	REFACTOR_PREFIX,
+	no_lines_prefix,
+	refactor_prefix,
 	near_cap,
 	near_cap_by_body,
 	note,

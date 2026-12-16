@@ -26,7 +26,7 @@ import type { PoolContext } from './backlog-gate-scope'
 function remedy_of(route: string | undefined): string {
 	return route === SPLIT_ROUTE_LABEL
 		? `on a \`${SPLIT_ROUTE_LABEL}\` child — split it further`
-		: `with no \`${split_assess.REASON_PREFIX}\``
+		: `with no \`${split_assess.reason_prefix()}\``
 }
 
 // The cap's or the size bar's overrun — `issue:file`'s own refusals, read at offer time.

@@ -48,7 +48,7 @@ function background_lines(): ReadonlyArray<string> {
 		`${prefix('judgement')} <${value('not_needed')} | ${value('needed')}（…）>`,
 		`${prefix('priority')} <${value('normal')} | ${value('high')}（…） | ${value('critical')}（…）>`,
 		`${prefix('size')} ${size_value('<N>', '<M>')}`,
-		`${split_assess.REASON_PREFIX} <${value('cannot_split')} | ${value('better_unsplit')} | ${value('slower_overall')}> — <…>`,
+		`${split_assess.reason_prefix()} <${value('cannot_split')} | ${value('better_unsplit')} | ${value('slower_overall')}> — <…>`,
 	]
 }
 

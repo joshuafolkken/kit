@@ -1,4 +1,4 @@
-import { KICKOFF_PLAN, USER_PROHIBITION } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
+import { auto_ok_kickoff_fixture, KICKOFF_PLAN } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
 import { describe, expect, it } from 'vitest'
 import { issue_auto_ok, type AutoOkFiling } from './issue-auto-ok'
 import { issue_template_section } from './issue-template-section'
@@ -53,6 +53,8 @@ describe('issue_auto_ok.decide — applied', () => {
 })
 
 describe('issue_auto_ok.opt_out_problem', () => {
+	const prohibition = auto_ok_kickoff_fixture.user_prohibition()
+
 	it('refuses an otherwise eligible opt-out without original user evidence', () => {
 		expect(issue_auto_ok.opt_out_problem(filing_of({ is_opted_out: true }))).toContain(
 			'verbatim prohibition',
@@ -60,11 +62,11 @@ describe('issue_auto_ok.opt_out_problem', () => {
 	})
 
 	it.each([
-		USER_PROHIBITION.replace(SOURCE_USER, '- 出所: agent'),
-		USER_PROHIBITION.replace(SOURCE_USER, '- 出所: judgement'),
-		USER_PROHIBITION.replace('- 参照: session:original-user-prompt', '- 参照: '),
-		USER_PROHIBITION.replace('- 指示: この Issue は自動実行しないでください。', '- 指示: '),
-		`\n## 自動実行の制約\n\`\`\`md\n${USER_PROHIBITION}\`\`\``,
+		prohibition.replace(SOURCE_USER, '- 出所: agent'),
+		prohibition.replace(SOURCE_USER, '- 出所: judgement'),
+		prohibition.replace('- 参照: session:original-user-prompt', '- 参照: '),
+		prohibition.replace('- 指示: この Issue は自動実行しないでください。', '- 指示: '),
+		`\n## 自動実行の制約\n\`\`\`md\n${prohibition}\`\`\``,
 	])('refuses unsupported evidence: %s', (evidence) => {
 		expect(
 			issue_auto_ok.opt_out_problem(

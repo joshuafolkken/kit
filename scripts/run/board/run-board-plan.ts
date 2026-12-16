@@ -7,6 +7,7 @@ import { epic_classify } from '#scripts/epic/epic-classify'
 import type { EpicChild } from '#scripts/epic/epic-graph'
 import { gh_request_tally, type CallCount } from '#scripts/gh/gh-request-tally'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
+import { RUN_MANUAL_LABEL } from '#scripts/issue/issue-labels'
 import { launch_timing } from '#scripts/lane/launch-timing'
 import { run_board_decision_read } from './run-board-decision-read'
 import { run_board_human_merge } from './run-board-human-merge'
@@ -233,10 +234,34 @@ async function read_relations(
 	return await launch_timing.timed('plan: relations', ports.fetch_relations)
 }
 
+// A run:manual Issue is a row whatever its `auto-ok`: the pool lists by `auto-ok`, so the open listing's
+// run:manual rows are added to it (by number), and the 👤 reason reads them like any waiting row.
+function is_manual(row: OpenIssueData): boolean {
+	return row.labels?.some((label) => label.name === RUN_MANUAL_LABEL) === true
+}
+
+// The listing carries no blockers, so the added rows take the relations' (as a named issue does); the
+// relations are read for them only when there are any, so a board with none sends no extra call.
+async function with_manual(
+	pool: OptedInRead | undefined,
+	read: { listing: OpenListing; relations: OpenListing | undefined; ports: PlanPorts },
+): Promise<OptedInRead | undefined> {
+	if (pool?.kind !== 'read') return pool
+
+	const held = new Set(pool.issues.map((issue) => issue.number))
+	const rows = read.listing.rows.filter((row) => !held.has(row.number) && is_manual(row))
+
+	if (rows.length === 0) return pool
+
+	const relations = read.relations ?? (await read.ports.fetch_relations())
+
+	return { ...pool, issues: [...pool.issues, ...with_blockers(rows, relations)] }
+}
+
 // The open listing, the pool and the relations take nothing from each other, so they are read side by
 // side (joshuafolkken/kit#8220).
 async function read_steps(named: NamedPlan, ports: PlanPorts): Promise<BoardPlan | undefined> {
-	const [listing, pool, relations] = await Promise.all([
+	const [listing, auto_ok_pool, relations] = await Promise.all([
 		launch_timing.timed('plan: list', ports.fetch_open),
 		read_pool(named, ports),
 		read_relations(named, ports),
@@ -244,6 +269,7 @@ async function read_steps(named: NamedPlan, ports: PlanPorts): Promise<BoardPlan
 
 	if (listing === undefined || listing.rows.length === 0) return undefined
 
+	const pool = await with_manual(auto_ok_pool, { listing, relations, ports })
 	const read = { listing, pool, relations, ports }
 
 	const is_bare = named.issues.length === 0 && !named.only

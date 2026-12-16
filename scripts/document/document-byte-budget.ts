@@ -141,7 +141,10 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `session:resume`'s usage section (joshuafolkken/kit#9076) crossed the 61440 block.
 	// `producer:brief`'s `--owns` / `--others` (2026-12-05, no-filing F28) crossed the 65536 block.
 	// `measure:weekly`'s usage section (joshuafolkken/kit#9568) crossed the 65536 block.
-	{ path: 'docs/josh-commands-automation.md', bytes: 69_632 },
+	// The release bundle's install-free `create-release` job (joshuafolkken/kit#9793) crossed the 69632 block.
+	// Main arrived over the 69632 block (the #9793 checkpoint); raised one block in joshuafolkken/kit#9815's
+	// lane, the value any lane would copy.
+	{ path: 'docs/josh-commands-automation.md', bytes: 73_728 },
 	// The run reference crossed a block in eleven lanes (joshuafolkken/kit#4775 …
 	// joshuafolkken/kit#6540), so joshuafolkken/kit#6676 split its board, lane and session commands
 	// into pages of their own, each at its smallest block.
@@ -165,7 +168,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The frame ceiling, demo mode's `f` / `c` switches and the no-theme typing (2026-12-06) crossed the
 	// 53248 block, raised one block per `residency.md` → "at-ceiling"; `board:ear pitch` (2026-12-13)
 	// crossed the 57344 block, raised one more; back under it after the take-in of main (2026-12-13),
-	// so lowered to it. The release gate's `📅 <PR>` row (2026-12-15) crossed it again, raised one block.
+	// so lowered to it. The release gate's `📅 <PR>` row (2026-12-15) crossed it again, raised one block;
+	// removing the built-in magi theme (#9651) took it back under, so lowered to it.
+	// `run:handoff`'s settled-brief removal line (joshuafolkken/kit#9815) crossed it again, raised one block.
 	{ path: 'docs/josh-commands-board.md', bytes: 61_440 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.

@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { USER_PROHIBITION } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
+import { auto_ok_kickoff_fixture } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
 import { repo_party } from '#scripts/discovery/repo-party'
 import { epic_bundle_cli } from '#scripts/epic/epic-bundle-cli'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
@@ -62,7 +62,10 @@ const prohibited_path = path.join(work, 'prohibited.md')
 
 writeFileSync(valid_path, VALID_BODY)
 writeFileSync(judged_in_path, body_of(JUDGEMENT_NOT_NEEDED))
-writeFileSync(prohibited_path, `${body_of(JUDGEMENT_NOT_NEEDED)}${USER_PROHIBITION}`)
+writeFileSync(
+	prohibited_path,
+	`${body_of(JUDGEMENT_NOT_NEEDED)}${auto_ok_kickoff_fixture.user_prohibition()}`,
+)
 writeFileSync(breaking_path, body_of(JUDGEMENT_NOT_NEEDED, '- 互換性: 破壊的変更'))
 writeFileSync(undeclared_path, body_of())
 writeFileSync(baseless_path, body_of(JUDGEMENT_NEEDED, '- 優先度: 緊急'))

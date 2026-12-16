@@ -11,24 +11,47 @@ import { size_estimate } from './size-estimate'
 // **The value is the command's last non-empty output line, read as one number.** Anything else — a
 // unit, a sentence, a failure — is unreadable, so a person never relies on how a free-text line parses.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const PREFIX = issue_body_keys.prefix('measure_declaration')
-// joshuafolkken/kit#7021: a number a decision rests on, declared in the same shape so the command that
-// measures it is named before the work starts. Every premise line is checked, not only the first.
-const PREMISE_PREFIX = issue_body_keys.prefix('premise')
-// joshuafolkken/kit#5144: a follow-up whose value no one command prints (an Actions record, an external
-// service) says why under the same heading instead, so it files without a declaration.
-const ABSENT_PREFIX = issue_body_keys.prefix('measure_absent')
-const ABSENT = `${ABSENT_PREFIX} <理由>`
 const SHAPE = '`<command>` <=|<|>=|> <number>'
-const DECLARATION = `${PREFIX} ${SHAPE}`
 const VALUE_PATTERN =
 	/^`(?<command>[^`\s][^`]*)`\s*(?<operator><=|>=|<|>)\s*(?<threshold>-?\d+(?:\.\d+)?)$/u
 const NUMBER_PATTERN = /^-?\d+(?:\.\d+)?$/u
 const VALUE_CELL = 'pnpm josh lane:value cell --table <表> --column <列>'
 const EXAMPLE_VALUE = '`pnpm josh lane:net 5168` <= 40'
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function prefix(): string {
+	return issue_body_keys.prefix('measure_declaration')
+}
+
+// joshuafolkken/kit#7021: a number a decision rests on, declared in the same shape so the command that
+// measures it is named before the work starts. Every premise line is checked, not only the first.
+function premise_prefix(): string {
+	return issue_body_keys.prefix('premise')
+}
+
+// joshuafolkken/kit#5144: a follow-up whose value no one command prints (an Actions record, an external
+// service) says why under the same heading instead, so it files without a declaration.
+function absent_prefix(): string {
+	return issue_body_keys.prefix('measure_absent')
+}
+
+function absent(): string {
+	return `${absent_prefix()} <理由>`
+}
+
+function declaration_line(): string {
+	return `${prefix()} ${SHAPE}`
+}
+
 // The refusal ends in a line ready to paste (joshuafolkken/kit#5225).
-const EXAMPLE = `${PREFIX} ${EXAMPLE_VALUE}`
+function example(): string {
+	return `${prefix()} ${EXAMPLE_VALUE}`
+}
+
 // joshuafolkken/kit#6016: the drive runs the command as written, so a `<merge instant>` left in it is a
 // shell syntax error the drive hands to a lane — refused at filing instead. A path never reads as one,
 // so a redirect pair such as `<in.txt >out.txt` still files.
@@ -50,24 +73,24 @@ const COMPARE: Readonly<Record<Operator, (value: number, threshold: number) => b
 	'>': (value, threshold) => value > threshold,
 }
 
-// The value after `prefix` on every such line under the background heading, in body order.
-function background_values(body: string, prefix: string): ReadonlyArray<string> {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+// The value after `lead` on every such line under the background heading, in body order.
+function background_values(body: string, lead: string): ReadonlyArray<string> {
+	const background = markdown_section.section_lines(body, background_heading()).join('\n')
 
 	return markdown_section
 		.unfenced_lines(background)
 		.map((text) => text.trim())
-		.filter((text) => text.startsWith(prefix))
-		.map((text) => text.slice(prefix.length).trim())
+		.filter((text) => text.startsWith(lead))
+		.map((text) => text.slice(lead.length).trim())
 }
 
-// The value after `prefix` under the background heading, or `undefined` when the body has no such line.
-function background_value(body: string, prefix: string): string | undefined {
-	return background_values(body, prefix)[0]
+// The value after `lead` under the background heading, or `undefined` when the body has no such line.
+function background_value(body: string, lead: string): string | undefined {
+	return background_values(body, lead)[0]
 }
 
 function declared_value(body: string): string | undefined {
-	return background_value(body, PREFIX)
+	return background_value(body, prefix())
 }
 
 // Whether the body writes a declaration line — a malformed one is `problems`' refusal — or says why it
@@ -75,7 +98,7 @@ function declared_value(body: string): string | undefined {
 function is_stated(body: string): boolean {
 	if (declared_value(body) !== undefined) return true
 
-	return (background_value(body, ABSENT_PREFIX) ?? '').length > 0
+	return (background_value(body, absent_prefix()) ?? '').length > 0
 }
 
 function shaped(value: string): MeasureDeclaration | undefined {
@@ -88,22 +111,22 @@ function placeholder_of(declaration: MeasureDeclaration): string | undefined {
 	return PLACEHOLDER_PATTERN.exec(declaration.command)?.[0]
 }
 
-function placeholder_problem(placeholder: string, prefix: string): string {
-	return `\`${prefix}\` runs its command as written: replace the placeholder \`${placeholder}\` with the value it stands for\n${prefix} ${EXAMPLE_VALUE}`
+function placeholder_problem(placeholder: string, lead: string): string {
+	return `\`${lead}\` runs its command as written: replace the placeholder \`${placeholder}\` with the value it stands for\n${lead} ${EXAMPLE_VALUE}`
 }
 
-function malformed_problem(prefix: string): string {
-	return `\`${prefix}\` must be written ${prefix} ${SHAPE}\n${prefix} ${EXAMPLE_VALUE}`
+function malformed_problem(lead: string): string {
+	return `\`${lead}\` must be written ${lead} ${SHAPE}\n${lead} ${EXAMPLE_VALUE}`
 }
 
-function value_problems(value: string, prefix: string): ReadonlyArray<string> {
+function value_problems(value: string, lead: string): ReadonlyArray<string> {
 	const declaration = shaped(value)
 
-	if (declaration === undefined) return [malformed_problem(prefix)]
+	if (declaration === undefined) return [malformed_problem(lead)]
 
 	const placeholder = placeholder_of(declaration)
 
-	return placeholder === undefined ? [] : [placeholder_problem(placeholder, prefix)]
+	return placeholder === undefined ? [] : [placeholder_problem(placeholder, lead)]
 }
 
 function parsed(value: string): MeasureDeclaration | undefined {
@@ -124,14 +147,16 @@ function parse(body: string): MeasureDeclaration | undefined {
 
 // Every premise line that parses, in body order; `problems` refuses the rest at filing.
 function premises(body: string): ReadonlyArray<MeasureDeclaration> {
-	return background_values(body, PREMISE_PREFIX).flatMap((value) => parsed(value) ?? [])
+	return background_values(body, premise_prefix()).flatMap((value) => parsed(value) ?? [])
 }
 
 // The body with every premise line removed.
 function without_premises(body: string): string {
+	const premise = premise_prefix()
+
 	return markdown_section
 		.lines_of(body)
-		.filter((line) => !line.trim().startsWith(PREMISE_PREFIX))
+		.filter((line) => !line.trim().startsWith(premise))
 		.join('\n')
 }
 
@@ -162,9 +187,10 @@ function branch_problems(body: string): ReadonlyArray<string> {
 // measurement Issue's branching criteria.
 function problems(body: string): ReadonlyArray<string> {
 	const value = declared_value(body)
-	const declared = value === undefined ? [] : value_problems(value, PREFIX)
-	const premised = background_values(body, PREMISE_PREFIX).flatMap((premise) =>
-		value_problems(premise, PREMISE_PREFIX),
+	const declared = value === undefined ? [] : value_problems(value, prefix())
+	const premise_lead = premise_prefix()
+	const premised = background_values(body, premise_lead).flatMap((premise) =>
+		value_problems(premise, premise_lead),
 	)
 
 	return [...declared, ...premised, ...branch_problems(body)]
@@ -192,7 +218,7 @@ function value_of(output: string): number | undefined {
 function unreadable_problem(declaration: MeasureDeclaration, output: string): string {
 	const last = last_line(output) ?? '(no output)'
 
-	return `${PREMISE_PREFIX} ${format(declaration)} is unreadable: its last line \`${last}\` is not a number alone — write a command whose last line is only the number; one cell of a table is \`${VALUE_CELL}\` (measurement.md)`
+	return `${premise_prefix()} ${format(declaration)} is unreadable: its last line \`${last}\` is not a number alone — write a command whose last line is only the number; one cell of a table is \`${VALUE_CELL}\` (measurement.md)`
 }
 
 function judge(declaration: MeasureDeclaration, output: string): MeasureVerdict {
@@ -206,11 +232,11 @@ function judge(declaration: MeasureDeclaration, output: string): MeasureVerdict 
 }
 
 const measure_declaration = {
-	ABSENT,
-	DECLARATION,
-	EXAMPLE,
-	PREFIX,
-	PREMISE_PREFIX,
+	absent,
+	declaration: declaration_line,
+	example,
+	prefix,
+	premise_prefix,
 	background_value,
 	format,
 	is_stated,

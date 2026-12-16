@@ -91,15 +91,20 @@ function insert_at(lines: ReadonlyArray<string>): number {
 	return heading === -1 || bullet === -1 ? lines.length : bullet
 }
 
-// `body` carrying `row`: unchanged when it already names the same branch and sha, the row inserted when
-// it has none, and a problem when it names another or a malformed one.
+// The same commit: one branch, and the body's sha (7 to 40 hex) a prefix of the handed-down full one.
+function is_same_row(present: AdoptBranch, row: AdoptBranch): boolean {
+	return present.branch === row.branch && row.sha.startsWith(present.sha)
+}
+
+// `body` carrying `row`: unchanged when it already names the same branch and commit, the row inserted
+// when it has none, and a problem when it names another or a malformed one.
 function with_row(body: string, row: AdoptBranch): { body: string } | { problem: string } {
 	const present = read(body)
 
 	if (present.kind === 'malformed') return { problem: present.note }
 
 	if (present.kind === 'row') {
-		const is_same = line(present.row) === line(row)
+		const is_same = is_same_row(present.row, row)
 
 		return is_same ? { body } : { problem: `the body names ${line(present.row)}, not ${line(row)}` }
 	}

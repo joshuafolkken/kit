@@ -114,6 +114,10 @@ describe('has_signal on the recommendation column', () => {
 		expect(has_signal(operational, undefined, PERSON_TURN)).toBe(false)
 	})
 
+	it('names the operational column in the refusal', () => {
+		expect(reason()).toContain('an operational-only table names its column `推奨と理由（運用）`')
+	})
+
 	it('still reads the design column, with or without padding', () => {
 		expect(has_signal(DECISION_TABLE, undefined, PERSON_TURN)).toBe(true)
 		expect(has_signal('|案|推奨と理由|', undefined, PERSON_TURN)).toBe(true)

@@ -4,7 +4,7 @@ import { ALL_LABELS, PARKED_LABELS } from './issue-labels'
 
 // joshuafolkken/kit#7080: the one list of the stops left to a person, each with its reason.
 
-const { AUTO_RESOLVED_PARK_LABELS, HUMAN_STOPS } = issue_human_stops
+const { AUTO_RESOLVED_PARK_LABELS } = issue_human_stops
 
 describe('issue_human_stops — the registry', () => {
 	it.each([...PARKED_LABELS])(
@@ -16,7 +16,7 @@ describe('issue_human_stops — the registry', () => {
 		},
 	)
 
-	it.each(HUMAN_STOPS)('gives $key a reason', (stop) => {
+	it.each(issue_human_stops.human_stops())('gives $key a reason', (stop) => {
 		expect(stop.reason.trim()).not.toBe('')
 	})
 
@@ -25,7 +25,7 @@ describe('issue_human_stops — the registry', () => {
 	})
 
 	it('names each stop once', () => {
-		const keys = HUMAN_STOPS.map((stop) => stop.key)
+		const keys = issue_human_stops.human_stops().map((stop) => stop.key)
 
 		expect(new Set(keys).size).toBe(keys.length)
 	})

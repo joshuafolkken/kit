@@ -4,12 +4,10 @@ import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
 import { run_board_sound_palettes_film } from '#scripts/run/board/sound/run-board-sound-palettes-film'
-import { run_board_sound_palettes_more } from '#scripts/run/board/sound/run-board-sound-palettes-more'
 import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-board-sound-palettes-skynet'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme } from './run-board-theme'
 import { run_board_theme_defs } from './run-board-theme-defs'
 import { run_board_theme_names } from './run-board-theme-names'
@@ -38,24 +36,13 @@ const ALIASES = [
 	['steinsgate', 'nixie'],
 	['sg', 'nixie'],
 	['terminator', 'skynet'],
-	['evangelion', 'magi'],
-	['eva', 'magi'],
 	['detroit', 'rk800'],
 	['dbh', 'rk800'],
 ] as const
 
 describe('run_board_theme_defs.THEMES', () => {
-	it('names the eight works by their board names after josh-, in the demo key order', () => {
-		expect(THEMES).toStrictEqual([
-			'wopr',
-			'trace',
-			'flux',
-			'codec',
-			'nixie',
-			'skynet',
-			'magi',
-			'rk800',
-		])
+	it('names the seven works by their board names after josh-, in the demo key order', () => {
+		expect(THEMES).toStrictEqual(['wopr', 'trace', 'flux', 'codec', 'nixie', 'skynet', 'rk800'])
 	})
 
 	it('names every row of the table, in its order', () => {
@@ -135,19 +122,6 @@ describe('run_board_theme_defs.THEME_DEFS voice', () => {
 			typed_end: voice.typed_wav,
 		})
 	})
-})
-
-describe('run_board_theme_defs.THEME_DEFS magi voice', () => {
-	it('types magi in its own voice, its opening counting its own title', () => {
-		const { magi } = THEME_DEFS
-
-		expect(magi.typing).toBe(run_board_sound_palettes_more.magi_typing_wav)
-		expect(magi.typed_end).toBe(run_board_sound_palettes_more.magi_typed_wav)
-		expect(magi.intro).toStrictEqual({
-			line: run_board_theme_magi_data.MAGI_OPEN.title,
-			letter_ms: THEME_DEFS.wopr.intro.letter_ms,
-		})
-	})
 
 	it('keeps the openings the three themes sounded before', () => {
 		expect(THEME_DEFS.wopr.intro).toStrictEqual({ line: 'SHALL WE PLAY A GAME?', letter_ms: 50 })
@@ -174,7 +148,7 @@ describe('run_board_theme_defs.THEME_VALUES', () => {
 	})
 
 	it('knows a theme value and none, not an alias', () => {
-		expect(run_board_theme_defs.is_value('magi')).toBe(true)
+		expect(run_board_theme_defs.is_value('rk800')).toBe(true)
 		expect(run_board_theme_defs.is_value('')).toBe(true)
 		expect(run_board_theme_defs.is_value('wargames')).toBe(false)
 	})

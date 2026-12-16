@@ -40,6 +40,7 @@ function build_telegram_input(input: {
 	return {
 		task_type: input.task_type,
 		repo_name: input.context.repo_name,
+		repo_slug: input.context.repo_slug,
 		issue_title: input.context.issue_title,
 		body: input.body,
 		issue_url: input.context.issue_url,
@@ -161,6 +162,7 @@ async function read_run_context(input: {
 		closes_number,
 		context: {
 			repo_name: parse_repo_name(name_with_owner),
+			repo_slug: name_with_owner,
 			issue_title,
 			issue_url: build_issue_url(pr_url, issue_number),
 			pr_url,

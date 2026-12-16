@@ -1,3 +1,4 @@
+import { session_language } from '#scripts/josh/session-language'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { run_carry, type CarryRead, type RunCarry } from '#scripts/run/carry/run-carry'
 import { run_carry_ended } from '#scripts/run/carry/run-carry-ended'
@@ -118,9 +119,12 @@ async function gather(ports: DetectPorts): Promise<StrandedInput | undefined> {
 async function report(ports: DetectPorts, input: StrandedInput): Promise<void> {
 	if (input.read.kind !== 'carried') return
 
-	const text = run_stranded.describe(input.read.carry)
+	const { carry } = input.read
+	const { lang } = session_language.resolve_session_lang()
 
-	if (await ports.emit_stranded(text)) await ports.notify_stranded(text)
+	if (await ports.emit_stranded(run_stranded.describe(carry))) {
+		await ports.notify_stranded(run_stranded.describe(carry, lang))
+	}
 }
 
 // Read the three facts, print nothing, and on a strand leave the marker and notify. The verdict is

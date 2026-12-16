@@ -5,7 +5,6 @@ import { issue_body_keys, type IssueBodyValue } from './issue-body-keys'
 // better deal. The "kind, separator, reason" judgment is shared with an epic's declared order
 // (`epic-chain-kind.ts`), which passes its own kinds. A projection alone never flips the default to
 // split (joshuafolkken/kit#9186); a merged lane is judged by pace (`lane-pace.ts`).
-const { REASON_PREFIX } = split_assess
 const KIND_NAMES = ['cannot_split', 'better_unsplit', 'slower_overall'] as const
 const KINDS = KIND_NAMES.flatMap((name) => issue_body_keys.value_variants(name))
 const LEADING_SEPARATOR = /^[\s—:：-]+/u
@@ -42,7 +41,7 @@ function kind_list(names: ReadonlyArray<IssueBodyValue>): string {
 // The no-split declaration every size refusal asks for: a kind, then the reason, which passes the
 // guide, the cap and the bar alike.
 function reason_hint(): string {
-	return `\`${REASON_PREFIX} <kind> — <理由>\` (<kind>: ${kind_list(KIND_NAMES)})`
+	return `\`${split_assess.reason_prefix()} <kind> — <理由>\` (<kind>: ${kind_list(KIND_NAMES)})`
 }
 
 const size_estimate_target = { KINDS, is_unfilled, kind_among, kind_list, reason_hint }

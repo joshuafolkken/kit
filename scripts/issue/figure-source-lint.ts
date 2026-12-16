@@ -8,11 +8,6 @@ import { markdown_section } from './markdown-section'
 // a figure is not always a decision. The expected result and the priority line's basis are scanned too:
 // a two-minute saving promise sat in both unwarned (joshuafolkken/kit#9708).
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const SCANNED_HEADINGS = [
-	issue_body_keys.heading('expected'),
-	issue_body_keys.heading('expected_effect'),
-] as const
 const PREDICTION = '予測'
 // A backticked command: a code span with an argument, so a bare name such as a file path is no source.
 const COMMAND = /`[^`\s]+\s[^`]*`/u
@@ -25,19 +20,26 @@ const DIGIT = /\d/u
 // The background declarations whose numbers the template already sources, marks an estimate or reads
 // as a date or rule (`issue-template.md`'s declaration table); any other keyed bullet is read as prose.
 // The priority line is not one: the basis in its parenthetical is a figure like any other.
-const DECLARATIONS = (
-	[
-		'size',
-		'cause_lane',
-		'cause_loss',
-		'sample_gate',
-		'not_before',
-		'measure_absent',
-		'measurement',
-		'decision_rule',
-		'adopt_branch',
-	] as const
-).map((key) => issue_body_keys.prefix(key))
+const DECLARATION_KEYS = [
+	'size',
+	'cause_lane',
+	'cause_loss',
+	'sample_gate',
+	'not_before',
+	'measure_absent',
+	'measurement',
+	'decision_rule',
+	'adopt_branch',
+] as const
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function declarations(): ReadonlyArray<string> {
+	return DECLARATION_KEYS.map((key) => issue_body_keys.prefix(key))
+}
+
+function scanned_headings(): ReadonlyArray<string> {
+	return [issue_body_keys.heading('expected'), issue_body_keys.heading('expected_effect')]
+}
 
 function text_lines(body: string, heading: string): ReadonlyArray<string> {
 	const section = markdown_section.section_lines(body, heading).join('\n')
@@ -54,11 +56,12 @@ function has_no_source(line: string): boolean {
 
 // One warning per figure line with no source, background lines first.
 function warnings(body: string): ReadonlyArray<string> {
-	const background = text_lines(body, BACKGROUND_HEADING).filter((line) =>
-		DECLARATIONS.every((prefix) => !line.startsWith(prefix)),
+	const prefixes = declarations()
+	const background = text_lines(body, issue_body_keys.heading('background')).filter((line) =>
+		prefixes.every((prefix) => !line.startsWith(prefix)),
 	)
 
-	const scanned = SCANNED_HEADINGS.flatMap((heading) => text_lines(body, heading))
+	const scanned = scanned_headings().flatMap((heading) => text_lines(body, heading))
 
 	return [...background, ...scanned]
 		.filter((line) => has_no_source(line))

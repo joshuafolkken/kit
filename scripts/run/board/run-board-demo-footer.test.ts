@@ -15,7 +15,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run
 
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const KEYS_ROWS = [
-	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet   7 magi   8 rk800',
+	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet   7 rk800',
 	'        S IDLE   A PROGRESS   D ROW   W NOTICE   Q OPENING   E ENDING   F SMOOTH   C FPS 125 60 20   / EXIT',
 ]
 // The switches lit while they are on: smoothness, and the frame ceiling in force among its stops.
@@ -134,9 +134,9 @@ describe('run_board_demo_footer.rows_of', () => {
 		expect(plain_rows('trace')).toStrictEqual(['', `  [2] trace - ${IDLE_TITLE}`, ...KEYS_ROWS])
 	})
 
-	it('names the Detroit board rk800, its key 8, in the title and the keys', () => {
-		expect(plain_rows('rk800')).toStrictEqual(['', `  [8] rk800 - ${IDLE_TITLE}`, ...KEYS_ROWS])
-		expect(KEYS_ROWS[0]).toContain('   8 rk800')
+	it('names the Detroit board rk800, its key 7, in the title and the keys', () => {
+		expect(plain_rows('rk800')).toStrictEqual(['', `  [7] rk800 - ${IDLE_TITLE}`, ...KEYS_ROWS])
+		expect(KEYS_ROWS[0]).toContain('   7 rk800')
 	})
 
 	it('names no theme as none, its key 0', () => {
@@ -147,11 +147,11 @@ describe('run_board_demo_footer.rows_of', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 
 		expect(
-			['', 'trace', 'magi'].map((value) => lit_in(demo_run(value as ThemeValue))),
+			['', 'trace', 'rk800'].map((value) => lit_in(demo_run(value as ThemeValue))),
 		).toStrictEqual([
 			['0 none', IDLE_ITEM, ...SWITCHES_LIT],
 			['2 trace', IDLE_ITEM, ...SWITCHES_LIT],
-			['7 magi', IDLE_ITEM, ...SWITCHES_LIT],
+			['7 rk800', IDLE_ITEM, ...SWITCHES_LIT],
 		])
 	})
 })
@@ -224,7 +224,7 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 
 		expect(keys.map((row) => row.trim().split(/ {2,}/u, 1)[0])).toStrictEqual([
 			'KEYS',
-			'7 magi',
+			'7 rk800',
 			IDLE_ITEM,
 			'C FPS 125 60 20',
 		])
@@ -233,7 +233,7 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 	it('keeps the picked work lit on the row the wrap puts it on', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 
-		expect(lit_in(demo_run('magi'), NARROW)).toStrictEqual(['7 magi', IDLE_ITEM, ...SWITCHES_LIT])
+		expect(lit_in(demo_run('rk800'), NARROW)).toStrictEqual(['7 rk800', IDLE_ITEM, ...SWITCHES_LIT])
 	})
 
 	it('cuts a row wider than the pane, so none takes two of its rows', () => {

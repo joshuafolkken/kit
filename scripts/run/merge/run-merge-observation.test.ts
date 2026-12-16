@@ -27,7 +27,7 @@ const CONTEXT = {
 }
 
 function classify(): ReturnType<typeof backlog_pool.classify_standalone> {
-	const row = { ...auto_ok_fixture.issue(ISSUE, CREATED_EARLIER), body: fixture.BODY }
+	const row = { ...auto_ok_fixture.issue(ISSUE, CREATED_EARLIER), body: fixture.body() }
 
 	return backlog_pool.classify_standalone([row], {
 		tracked: new Map(),
@@ -64,7 +64,7 @@ beforeEach(() => {
 	stub_release()
 	vi.spyOn(run_carry, 'repository_directory').mockResolvedValue(undefined)
 	vi.spyOn(git_gh_command, 'issue_blocked_by_references').mockResolvedValue([])
-	vi.spyOn(git_gh_command, 'issue_get_body').mockResolvedValue(fixture.BODY)
+	vi.spyOn(git_gh_command, 'issue_get_body').mockResolvedValue(fixture.body())
 	vi.spyOn(issue_state_cli, 'read_issue').mockResolvedValue({
 		kind: 'state',
 		state: { state: 'OPEN', labels: [IN_PROGRESS], is_human_review: false },

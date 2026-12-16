@@ -20,7 +20,7 @@ import { session_cite } from '#scripts/issue/session-cite'
 // person to close. The label is provisioned by `josh start`, so nothing here creates it.
 //
 // **A follow-up measurement is refused before anything is written** (joshuafolkken/kit#4504): its body
-// declares the sample wait (`issue_sample_gate.DECLARATION`, read as `not-before` reads it), and its
+// declares the sample wait (`issue_sample_gate.declaration()`, read as `not-before` reads it), and its
 // exit is `josh issue:measured`, which closes it — this one would leave it OPEN and the lane parked.
 
 const ARGV_OFFSET = 2
@@ -30,7 +30,7 @@ function refusal_of(issue_number: string, body: string | undefined): string | un
 	if (body === undefined) return `Issue ${cite} body not read; nothing written`
 	if (issue_sample_gate.cited_number(body) === undefined) return undefined
 
-	return `Issue ${cite} is a follow-up measurement (\`${issue_sample_gate.DECLARATION}\`): run \`josh issue:measured ${issue_number} --evidence-file <path>\` instead; nothing written`
+	return `Issue ${cite} is a follow-up measurement (\`${issue_sample_gate.declaration()}\`): run \`josh issue:measured ${issue_number} --evidence-file <path>\` instead; nothing written`
 }
 
 async function admit(issue_number: string): Promise<boolean> {

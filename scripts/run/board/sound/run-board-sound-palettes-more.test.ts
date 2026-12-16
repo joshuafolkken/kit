@@ -3,19 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_palettes_more } from './run-board-sound-palettes-more'
 import { run_board_sound_score } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
-import { run_board_sound_typing } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
-// joshuafolkken/kit#8917: the other boards' palettes — nixie and magi — and magi's own typing and
-// typed end. No WAV is written and no sound plays: the writer is stubbed.
+// joshuafolkken/kit#8917: the other boards' palettes — nixie. No WAV is written and no sound plays:
+// the writer is stubbed.
 
-const { MAGI, NIXIE, magi_typed_wav, magi_typing_wav } = run_board_sound_palettes_more
+const { NIXIE } = run_board_sound_palettes_more
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const MS_PER_SECOND = 1000
-const LETTER_MS = 50
 const LETTERS = 20
-// The confirming pair magi's typed end sounds.
-const CONFIRM_MS = 40 + 50
 // The host's NOTICE on screen, one tick fewer than its peak and tail.
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
 
@@ -46,37 +42,17 @@ afterEach(() => {
 })
 
 describe('run_board_sound_palettes_more palettes', () => {
-	it('names each palette after its theme', () => {
-		expect([NIXIE, MAGI].map(({ name }) => name)).toStrictEqual(['nixie', 'magi'])
+	it('names the palette after its theme', () => {
+		expect(NIXIE.name).toBe('nixie')
 	})
 
-	it.each([NIXIE, MAGI])('lays the $name NOTICE and ROW no longer than they show', (palette) => {
+	it('lays the nixie NOTICE and ROW no longer than they show', () => {
 		const tracks = written()
-		const score = run_board_sound_score.score_of({ ...palette, name: `${palette.name}-test` })
+		const score = run_board_sound_score.score_of({ ...NIXIE, name: 'nixie-test' })
 
 		score.notice()
 		score.row(LETTERS)
 
 		expect(tracks.map(({ ms }) => ms)).toStrictEqual([NOTICE_MS, LETTERS * TICK_MS])
-	})
-})
-
-describe('run_board_sound_palettes_more magi voice', () => {
-	it('types magi a click a letter, as many letters as the teletype trill', () => {
-		const tracks = written()
-
-		magi_typing_wav(LETTER_MS)
-
-		expect(tracks).toStrictEqual([
-			{ name: 'magi-typing', ms: LETTER_MS * run_board_sound_typing.TRILL_PAIRS },
-		])
-	})
-
-	it('ends a magi line with its confirming pair', () => {
-		const tracks = written()
-
-		magi_typed_wav()
-
-		expect(tracks).toStrictEqual([{ name: 'magi-typed', ms: CONFIRM_MS }])
 	})
 })

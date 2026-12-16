@@ -3,6 +3,7 @@ import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { poll } from '#scripts/lib/poll'
 import { file_reader } from '#scripts/lib/read-file'
+import { wait_line } from '#scripts/lib/wait-line'
 import { npm_registry } from '#scripts/version/npm-registry'
 import { release_publish_run, type FailedRun } from './release-publish-run'
 import { release_tag } from './release-tag'
@@ -149,11 +150,15 @@ async function wait_for_npm(package_name: string | undefined, version: string): 
 	// `poll_until` answers only whether it stopped, so the state the last read found is kept here.
 	const seen: { state: NpmState } = { state: { kind: 'pending' } }
 
-	await poll.poll_until(async () => {
-		seen.state = await npm_state(package_name, version)
+	await wait_line.during(
+		`Waiting for npm to list ${package_name}@${version} (publish.yml: pack → publish-npm)`,
+		async () =>
+			await poll.poll_until(async () => {
+				seen.state = await npm_state(package_name, version)
 
-		return seen.state.kind !== 'pending'
-	}, release_tag.poll_options_for(NPM_TIMEOUT_ENV))
+				return seen.state.kind !== 'pending'
+			}, release_tag.poll_options_for(NPM_TIMEOUT_ENV)),
+	)
 
 	console.info(npm_outcome_line(package_name, version, seen.state))
 
@@ -164,11 +169,15 @@ async function wait_for_github_release(cwd: string, version: string): Promise<bo
 	// `poll_until` answers only whether it succeeded, so the URL the last read found is kept here.
 	const found: { url: string | undefined } = { url: undefined }
 
-	await poll.poll_until(async () => {
-		found.url = await read_release_url(version)
+	await wait_line.during(
+		`Waiting for the GitHub Release ${release_tag.tag_name(version)}`,
+		async () =>
+			await poll.poll_until(async () => {
+				found.url = await read_release_url(version)
 
-		return found.url !== undefined
-	}, release_tag.poll_options_for(GITHUB_RELEASE_TIMEOUT_ENV))
+				return found.url !== undefined
+			}, release_tag.poll_options_for(GITHUB_RELEASE_TIMEOUT_ENV)),
+	)
 
 	console.info(
 		found.url === undefined ? missed_release_line(cwd, version) : github_release_line(found.url),

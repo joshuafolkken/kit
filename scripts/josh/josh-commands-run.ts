@@ -219,7 +219,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 					arguments: '1839 --body-file <path> --outcome "pnpm josh lane:launch 1839"',
 					note: 'options, tiers and a recommendation; then needs-decision, the record, run:release',
 				},
-				{ arguments: '1839 --clear', note: 'remove needs-decision and the record' },
+				{ arguments: '1839 --clear', note: 'remove needs-decision, run:stalled and the record' },
 				{
 					arguments: '1839 --escalate "needs a stronger model"',
 					note: 'josh.worker.escalate only: run:stalled with the reason, resumed one profile up',

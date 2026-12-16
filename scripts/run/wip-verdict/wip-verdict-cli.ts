@@ -243,7 +243,8 @@ async function fetch_default(default_branch: string): Promise<void> {
 
 // joshuafolkken/kit#9670: a verdict taken on an old main leaves the drift to the lane that takes it in.
 // After the merge the review stands unless the merge touched the branch's change (joshuafolkken/kit#9695).
-async function assert_has_main(head: string): Promise<void> {
+// Main that moved after the last brief: the bare finish merges it in and reruns the related checks.
+async function assert_has_main(branch: string, head: string): Promise<void> {
 	const default_branch = await git_command.get_default_branch()
 
 	await fetch_default(default_branch)
@@ -251,7 +252,7 @@ async function assert_has_main(head: string): Promise<void> {
 	if (await git_ancestor.is_ancestor(`origin/${default_branch}`, head)) return
 
 	throw new Error(
-		`this branch does not contain the latest origin/${default_branch} — merge it in, rerun the related checks and the gate, then record; the review is asked again only where the merge touched the branch's change`,
+		`this branch does not contain the latest origin/${default_branch} — run \`pnpm josh wip:finish ${branch}\` (it merges main in), then \`pnpm josh gate --whole-tree\`, then record; the review is asked again only where the merge touched the branch's change`,
 	)
 }
 
@@ -263,7 +264,7 @@ async function verified(request: VerdictRequest): Promise<VerdictRecord> {
 
 	if ('miss' in here) throw new Error(here.miss)
 
-	await assert_has_main(checkout.head)
+	await assert_has_main(request.branch, checkout.head)
 
 	const tree = await gate_tree.read_gate_tree()
 	const verdicts = await verdicts_of(request, tree, checkout)

@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('run_board_tick_draw.has_lamps', () => {
-	it.each(['wopr', 'trace', 'magi'] as const)(
+	it.each(['wopr', 'trace', 'skynet'] as const)(
 		'draws the lamp panel on a live %s board drawing color',
 		(theme) => {
 			vi.stubEnv('FORCE_COLOR', '3')

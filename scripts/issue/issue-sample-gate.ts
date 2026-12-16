@@ -22,19 +22,34 @@ import { markdown_section } from './markdown-section'
 // and `prime` resolves the merged pull request that closes it; until one exists the body waits as
 // unmerged.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const PREFIX = issue_body_keys.prefix('sample_gate')
 const CONDITION_PATTERN =
 	/^#(?<cited>[1-9]\d*) (?<closing>を閉じる PR )?のマージ後 (?<count>[1-9]\d*) マージ$/u
 const VALUE_FORMAT = '#<PR> のマージ後 <K> マージ'
 const CLOSING_FORMAT = '#<issue> を閉じる PR のマージ後 <K> マージ'
-const DECLARATION = `${PREFIX} ${VALUE_FORMAT}`
 // joshuafolkken/kit#6007: past 30 merges a follow-up waits most of a working day before it can start,
 // so a larger sample is refused (`measurement.md`, the follow-up measurement section).
 const MAX_COUNT = 30
+
+// The heading and declaration texts are functions, not module consts: the session language may
+// change after import (joshuafolkken/kit#9800).
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function prefix(): string {
+	return issue_body_keys.prefix('sample_gate')
+}
+
+function declaration(): string {
+	return `${prefix()} ${VALUE_FORMAT}`
+}
+
 // The refusal ends in a line ready to paste (joshuafolkken/kit#5225), at the default K.
-const EXAMPLE = `${PREFIX} #5198 のマージ後 10 マージ`
-const MALFORMED = `\`${PREFIX}\` must read \`${VALUE_FORMAT}\` or \`${CLOSING_FORMAT}\` with K from 1 to ${String(MAX_COUNT)}\n${EXAMPLE}`
+function malformed(): string {
+	const example = `${prefix()} #5198 のマージ後 10 マージ`
+
+	return `\`${prefix()}\` must read \`${VALUE_FORMAT}\` or \`${CLOSING_FORMAT}\` with K from 1 to ${String(MAX_COUNT)}\n${example}`
+}
 
 // `pull` cites the pull request itself, `issue` the issue whose closing pull request it waits on.
 type Via = 'pull' | 'issue'
@@ -84,13 +99,14 @@ function no_merges(): ReadonlyArray<MergeSample> {
 const ledger: LedgerState = { merges: no_merges }
 
 function declared_value(body: string): string | undefined {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = markdown_section.section_lines(body, background_heading()).join('\n')
+	const declared = prefix()
 	const line = markdown_section
 		.unfenced_lines(background)
 		.map((text) => text.trim())
-		.find((text) => text.startsWith(PREFIX))
+		.find((text) => text.startsWith(declared))
 
-	return line?.slice(PREFIX.length).trim()
+	return line?.slice(declared.length).trim()
 }
 
 function via_of(groups: Partial<Record<string, string>>): Via {
@@ -133,7 +149,7 @@ function is_well_formed(value: string): boolean {
 function problems(body: string): ReadonlyArray<string> {
 	const value = declared_value(body)
 
-	return value === undefined || is_well_formed(value) ? [] : [MALFORMED]
+	return value === undefined || is_well_formed(value) ? [] : [malformed()]
 }
 
 // Keeps what a prime read for the condition; `undefined` — a failed read — leaves it unread.
@@ -213,7 +229,7 @@ function reset(): void {
 }
 
 const issue_sample_gate = {
-	DECLARATION,
+	declaration,
 	CLOSING_FORMAT,
 	cited_number,
 	cited_via,

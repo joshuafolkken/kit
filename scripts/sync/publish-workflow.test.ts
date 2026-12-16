@@ -146,7 +146,7 @@ describe('GitHub Release job ordering', () => {
 		const production = workflow.jobs['update-production']
 		const release = workflow.jobs['create-release']
 		const checkout = release.steps.find((step) => step.uses?.startsWith(CHECKOUT_ACTION))
-		const publish = release.steps.find((step) => step.run?.includes('josh release:github'))
+		const publish = release.steps.find((step) => step.run?.includes('github-release.mjs'))
 
 		expect(production.uses).toBe(PRODUCTION_WORKFLOW)
 		expect(production.with.tag).toBe(DISPATCH_TAG)

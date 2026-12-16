@@ -20,8 +20,6 @@ const CLASSIFICATION_SET: ReadonlySet<string> = new Set(CLASSIFICATION_LABELS)
 // The line an Issue body declares its release classification with. A body written by a script
 // (`josh propagate`'s upgrade issue) builds it with `declaration`, so the writer and this parser share
 // one format.
-const DECLARATION_PREFIX = `${issue_body_keys.prefix('release')} `
-const DECLARATION = new RegExp(`^${DECLARATION_PREFIX}(.+)$`, 'gmu')
 const DECLARATION_LINE = issue_declaration_line.declaration_lines(['release'])
 const NEWLINE = '\n'
 // The command a lane runs to write the declaration, since it cannot edit the Issue body by hand.
@@ -53,8 +51,17 @@ function classification_error(labels: ReadonlyArray<string>, author: string): st
 	return `Choose one release classification: ${CLASSIFICATION_LABELS.join(', ')}`
 }
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function declaration_prefix(): string {
+	return `${issue_body_keys.prefix('release')} `
+}
+
+function declaration_pattern(): RegExp {
+	return new RegExp(`^${declaration_prefix()}(.+)$`, 'gmu')
+}
+
 function declaration(label: ReleaseClassification): string {
-	return `${DECLARATION_PREFIX}${label}`
+	return `${declaration_prefix()}${label}`
 }
 
 // The body with exactly one declaration of `label`: every earlier declaration line is dropped and the
@@ -81,7 +88,7 @@ function issue_candidates(
 ): ReadonlyArray<ReleaseClassification> {
 	const names = labels.map((label) => label.toLowerCase())
 	const declared = [
-		...markdown_section.canonical_lines(body).join(NEWLINE).matchAll(DECLARATION),
+		...markdown_section.canonical_lines(body).join(NEWLINE).matchAll(declaration_pattern()),
 	].map((match) => match[1] ?? '')
 	const candidates = [...release_candidates([...names, ...declared].filter(is_classification))]
 	const unknown = declared.filter((value) => !is_classification(value))
@@ -100,7 +107,7 @@ function issue_candidates(
 function selection_hint(selected: ReadonlyArray<ReleaseClassification>): string {
 	if (selected.length > 1) return `found: ${selected.join(', ')}. Keep one.`
 
-	return `found: none. Add "${DECLARATION_PREFIX}<label>" to the Issue body — on a filed Issue, \`${DECLARE_COMMAND}\` writes it; a non-defect Issue with none of ${DECIDING_LABELS} takes ${OTHER_CHANGE_LABEL} as a Tier A choice.`
+	return `found: none. Add "${declaration_prefix()}<label>" to the Issue body — on a filed Issue, \`${DECLARE_COMMAND}\` writes it; a non-defect Issue with none of ${DECIDING_LABELS} takes ${OTHER_CHANGE_LABEL} as a Tier A choice.`
 }
 
 // The one release classification an Issue's labels and body resolve to — `josh pr` reads the filed

@@ -250,7 +250,7 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	const RETIRED: ReadonlyArray<string> = ['検証せず渡', 'unverified', '--carry', 'split:assess']
 
 	it.each([
-		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: `pnpm josh wip:finish <name>`（install の後に。増加の確認・関連チェック・チェックポイントを 1 回で。増加は理由付きで記録し報告に載せる）',
+		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: `pnpm josh wip:finish <name>`（install の後に。`main` の取り込み・増加の確認・関連チェック・チェックポイントを 1 回で。`main` の取り込みは規則なので確認しない。増加は理由付きで記録し報告に載せる）',
 		'記録の直後に run へ渡す',
 		'記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える',
 		'依頼・同じブランチの続き → 1 件ごとに新しい `producer`',
