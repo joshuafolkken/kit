@@ -795,6 +795,26 @@ pnpm josh stash:pop "backlogrun: josh latest before lanes" --dir "$dir"   # into
 
 Detail: `docs/maintainers/josh-commands-backlog-rationale.md` → "`josh stash:pop` in detail".
 
+### `josh stash:drop`
+
+<!-- usage: stash:drop -->
+
+Drop the stash matching this message, not whichever a shared stack has on top, printing the line that restores it.
+
+```bash
+pnpm josh stash:drop "9844: uncommitted work at withdraw"
+```
+
+**Options:**
+
+- `--dir <path>` — runs git in that work tree (`git -C <path>`); the stack is shared, so it drops the same entry either way.
+
+<!-- /usage -->
+
+The discard route once the user approved it; a raw `git stash drop` is refused (`worktree-guard.ts`).
+
+**Verdicts:** `dropped` (exit 0), `no-match` and `ambiguous` (exit 1). `dropped` prints the entry's hash and `git stash store -m '<message>' <hash>`, which restores it for `stash:pop`. `ambiguous` names each matching entry's hash.
+
 ### `josh tree:status`
 
 <!-- usage: tree:status -->
@@ -1400,7 +1420,7 @@ A met row whose criterion the Issue has not ticked stops there too.
 
 <!-- usage: preflight:check -->
 
-Ask ship's preflight judgments that need no PR — classification, live-evidence, removed-tests, unplanned — before the review.
+Ask ship's preflight judgments that need no PR — classification, removed-tests, unplanned — before the review.
 
 ```bash
 pnpm josh preflight:check   # → `preflight:check: pass`, or each unmet ship precondition named by its kind (exit 1)

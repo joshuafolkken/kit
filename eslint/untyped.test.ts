@@ -180,6 +180,15 @@ describe('create_base_config — the typed rules the untyped switch drops', () =
 		}
 	})
 
+	// SonarCloud S7780 flags an escaped `\` in a `const` string, which the typed rule passes.
+	it('reports an escaped backslash in a const string as SonarCloud S7780 does', async () => {
+		const source = String.raw`export const PATTERN = 'a\\b'`
+		const [result] = await create_linter(true).lintText(`${source}\n`, { filePath: PROBE })
+		const rules = result?.messages.map((message) => message.ruleId)
+
+		expect(rules).toContain('unicorn/prefer-string-raw')
+	})
+
 	it('names the typed rules whose fix the edit hook no longer applies', async () => {
 		expect(typed_fixable_rules(await config_for_probe(false))).toEqual(TYPED_FIXABLE_RULES)
 	})

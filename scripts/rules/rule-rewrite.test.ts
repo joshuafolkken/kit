@@ -202,7 +202,7 @@ describe('rule_rewrite.after_verdict', () => {
 		const rows = { payload, input: {}, note: DESCRIPTION }
 
 		expect(rule_rewrite.after_verdict(payload, rows, context)?.note).toMatch(
-			new RegExp(`^${DESCRIPTION}\\n\\nℹ large read`, 'u'),
+			new RegExp(String.raw`^${DESCRIPTION}\n\nℹ large read`, 'u'),
 		)
 	})
 })

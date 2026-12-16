@@ -78,7 +78,7 @@ const NESTED_REFUSED = [
 	'echo `git push`',
 	'echo "$(echo "$(git push)")"',
 	'echo x | xargs git push',
-	'find . -exec git push \\;',
+	String.raw`find . -exec git push \;`,
 	"sh -c 'git push'",
 	'bash -c "git push origin main"',
 	'eval git push',

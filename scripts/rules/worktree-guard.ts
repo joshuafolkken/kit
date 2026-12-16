@@ -16,8 +16,9 @@ import { shell_segments } from './shell-segments'
 // `plan-comment`, …) push with a **raw** `git stash push -u -m "<message>"`. The message is what makes
 // that stash findable and poppable by `pnpm josh stash:pop`, which is the whole of `operating-rules.md`'s
 // safety argument; the forms it warns against are the *positional/bare* ones. So `git stash push -m`
-// (with or without `-u`) and the read-only `git stash list` / `show` pass, and everything else — bare
-// `git stash`, a message-less push, `pop` / `apply` / `drop` / `save` / `clear` — is refused. Those
+// (with or without `-u`), the read-only `git stash list` / `show` and the restore `stash:drop` prints
+// (below) pass, and everything else — bare `git stash`, a message-less push, `pop` / `apply` / `drop` /
+// `save` / `clear`, any other `store` — is refused. Those
 // flows now push with `pnpm josh stash:push` (joshuafolkken/kit#4131), invisible here; the raw message
 // form still passes for a procedure written before it.
 //
@@ -76,6 +77,24 @@ const MESSAGE_LONG = '--message'
 const MESSAGE_SHORT_LETTER = 'm'
 const READ_ONLY_STASH: ReadonlySet<string> = new Set(['list', 'show'])
 
+// The restore line `josh stash:drop` prints: `git stash store -m <message> <full hash>` re-registers a
+// dropped entry under its message without touching the working tree, so `stash:pop` reaches it again.
+// Only that exact shape passes — `-m`, one message word with no `$` or backtick outside single quotes
+// (nothing the shell would expand), and the 40-hex hash; a short hash or a message-less store does not.
+const STORE_STASH = 'store'
+const STORE_SHAPE: ReadonlyArray<RegExp> = [
+	/^-m$/u,
+	/^(?:'[^']*'|\\.|[^$`'\\])+$/u,
+	/^[\da-f]{40}$/u,
+]
+
+function is_message_store(args: ReadonlyArray<string>): boolean {
+	return (
+		args.length === STORE_SHAPE.length &&
+		args.every((word, index) => STORE_SHAPE[index]?.test(word) === true)
+	)
+}
+
 function has_message(args: ReadonlyArray<string>): boolean {
 	return args.some(
 		(argument) =>
@@ -93,6 +112,7 @@ function is_unauthorized_stash(args: ReadonlyArray<string>): boolean {
 	if (stash_subcommand === undefined) return true
 	if (READ_ONLY_STASH.has(stash_subcommand)) return false
 	if (stash_subcommand === PUSH_STASH) return !has_message(rest)
+	if (stash_subcommand === STORE_STASH) return !is_message_store(rest)
 
 	return true
 }
@@ -132,16 +152,19 @@ function is_unauthorized_worktree_change(command: string): boolean {
 
 // The instruction in the shape a refusal can carry: the authorized route — for one file, the restore,
 // limited to this run's own edit (another's uncommitted change is never discarded); for a stash, the
-// message form that is allowed. The refused command is the caller's own, so it is not listed back.
-// The `headline:` opening is what `time-transcript-line.ts` names the guard by. `pnpm josh git` and
-// `pnpm josh stash:pop` are invisible to this trigger, so a run that uses them is never refused.
+// message form that is allowed; for a discard, `stash:drop`. The refused command is the caller's own,
+// so it is not listed back. The `headline:` opening is what `time-transcript-line.ts` names the guard
+// by. `pnpm josh git`, `stash:pop` and `stash:drop` are invisible to this trigger, so a run that uses
+// them is never refused.
 const SINGLE_FILE_RESTORE = 'git diff -- <path> | git apply -R'
 const WORKTREE_MUTATION_REASON =
 	"⛔ unauthorized working-tree change: undo only this run's edit: " +
 	`\`${SINGLE_FILE_RESTORE}\`. A documented flow stashes with ` +
 	'`pnpm josh stash:push "<message>"`; a handed-over ' +
 	'stash is `pnpm josh stash:pop "<message>"`; record the substitution on the Issue (Tier A) unless ' +
-	'the plan says why the owner keeps the stash: then stop and confirm. It fires on every occurrence ' +
+	'the plan says why the owner keeps the stash: then stop and confirm. A stash approved for discard ' +
+	'is `pnpm josh stash:drop "<message>"`, which prints the line that restores it. ' +
+	'It fires on every occurrence ' +
 	'(`operating-rules.md`).'
 // The opening before joshuafolkken/kit#4988, so `rule-value.ts` still credits a refusal it delivered.
 const FORMER_OPENING = '⛔ unauthorized working-tree change: `git checkout --`, `git restore`'
@@ -156,8 +179,8 @@ const ROW = {
 		title: 'Unauthorized work-tree mutation',
 		topic: '`operating-rules.md`',
 		fires:
-			'`git checkout -- <path>` / `git restore <path>` / forced `git clean -f` / an unauthorized `git stash` (bare, push without a message, positional pop). Every occurrence',
-		quiet: `\`git stash push -m\`, \`git stash list\`, \`pnpm josh git\`, \`pnpm josh stash:push\`, \`pnpm josh stash:pop\`, \`${SINGLE_FILE_RESTORE}\``,
+			'`git checkout -- <path>` / `git restore <path>` / forced `git clean -f` / an unauthorized `git stash` (bare, push without a message, positional pop, apply, a store other than the printed restore). Every occurrence',
+		quiet: `\`git stash push -m\`, \`git stash list\`, \`git stash store -m <message> <full hash>\`, \`pnpm josh git\`, \`pnpm josh stash:push\`, \`pnpm josh stash:pop\`, \`pnpm josh stash:drop\`, \`${SINGLE_FILE_RESTORE}\``,
 	},
 }
 

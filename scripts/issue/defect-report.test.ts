@@ -114,6 +114,33 @@ describe('defect:report aggregation', () => {
 	})
 })
 
+describe('defect:report escape and merge timing', () => {
+	const report = defect_report.aggregate(ISSUES, PRS)
+
+	it('counts the traced defects with a read merge time, and those filed within a week of it', () => {
+		expect(report.soon_after_merge).toEqual({ within: 1, dated: 3 })
+	})
+
+	it('counts every defect by its escape class', () => {
+		const escaped = defect_report.aggregate(
+			[
+				bug(7, EARLY, '- 検出漏れの理由: 経路のテストが無い'),
+				bug(8, EARLY, '- Escape reason: the test mocks gh'),
+				...ISSUES,
+			],
+			PRS,
+		)
+
+		expect(escaped.by_escape).toEqual(
+			new Map([
+				['no test or check for the path', 1],
+				['mocked boundary', 1],
+				['no escape line', ISSUES.length],
+			]),
+		)
+	})
+})
+
 describe('defect:report origin pull requests', () => {
 	it('lists each origin pull request once', () => {
 		expect(defect_report.origin_prs(ISSUES)).toEqual([4201, 4150, 9999])

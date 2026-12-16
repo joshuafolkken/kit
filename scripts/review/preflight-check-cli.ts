@@ -4,9 +4,11 @@ import type { Unmet } from '#scripts/git/git-preflight'
 import { run_ship_preflight } from '#scripts/run/ship/run-ship-preflight'
 
 // `josh preflight:check` — `josh ship`'s preflight judgments read off the Issue, the ship body draft
-// and the tree (classification, live-evidence, removed-tests, unplanned) asked before the review,
-// through the ship's own calls (`run_ship_preflight.chain_problems`), so a refusal stops `run:chain`
-// rather than the ship (joshuafolkken/kit#7773). Each problem is named by the ship's precondition kind.
+// and the tree (classification, removed-tests, unplanned) asked before the review, through the ship's
+// own calls (`run_ship_preflight.chain_problems`), so a refusal stops `run:chain` rather than the ship
+// (joshuafolkken/kit#7773). Each problem is named by the ship's precondition kind. Missing live
+// evidence is printed as a notice and does not stop it: the evidence is written after the review, and
+// the ship and `followup` still refuse without it.
 // Exit 0, 1 on a refusal, 2 on a usage error.
 
 const USAGE = 'Usage: josh preflight:check'
@@ -30,15 +32,17 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 		return USAGE_EXIT
 	}
 
-	const problems = await run_ship_preflight.chain_problems()
+	const { unmet, notices } = await run_ship_preflight.chain_problems()
 
-	if (problems.length === 0) {
+	for (const notice of notices) console.info(notice)
+
+	if (unmet.length === 0) {
 		console.info(PASS)
 
 		return 0
 	}
 
-	console.error(refusal_text(problems))
+	console.error(refusal_text(unmet))
 
 	return REFUSED_EXIT
 }

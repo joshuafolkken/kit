@@ -150,13 +150,13 @@ describe('run_board_cells_diff.diff — links', () => {
 
 	it('keeps the id on a later frame written as a diff', () => {
 		const front = painted(linked)
-		const bytes = diff(painted(`${ESC}]8;;${url}${ESC}\\aX`), front)
+		const bytes = diff(painted(String.raw`${ESC}]8;;${url}${ESC}\aX`), front)
 
 		expect(link_marks(bytes)).toStrictEqual([`${LINK_OPEN_WITH_ID}${url}`, '8;;'])
 	})
 
 	it('writes the id for an id-less link read into the cells', () => {
-		const bytes = diff(painted(`${ESC}]8;;${url}${ESC}\\x`), painted(''))
+		const bytes = diff(painted(String.raw`${ESC}]8;;${url}${ESC}\x`), painted(''))
 
 		expect(link_marks(bytes)[0]).toBe(`${LINK_OPEN_WITH_ID}${url}`)
 	})

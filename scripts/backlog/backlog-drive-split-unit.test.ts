@@ -136,7 +136,7 @@ async function brief_argv(): Promise<string> {
 describe('backlog_drive_split_unit.run — the order reason it asks for', () => {
 	it('asks for a kind and a reason beside any declared order', async () => {
 		expect(await brief_argv()).toContain(
-			'[--chain \\"#A -> #C\\" ... --order-reason \\"#A -> #C: <kind> — <reason>\\"',
+			String.raw`[--chain \"#A -> #C\" ... --order-reason \"#A -> #C: <kind> — <reason>\"`,
 		)
 	})
 

@@ -234,7 +234,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh pkg:scout` | `<keywords> [--size <n>] [--issue <n>]` | automation | network | Rank package candidates by measured metrics so the Package-First tier decision is read, not judged |
 | `josh plan:consumers` | `<identifier...>` | automation | none | List every existing reference to each identifier a plan adds or changes, by kind, and draft the plan's existing-consumers section |
 | `josh plan:scaffold` | `<issue> [<path>...] [--estimate <json-file>]` | automation | network | Print a work summary's inputs in one call: the run:prep skeleton, planned files near the line limit, the test:declared verdict, the owed cases and the plan:consumers draft |
-| `josh preflight:check` | — | automation | none | Ask ship's preflight judgments that need no PR — classification, live-evidence, removed-tests, unplanned — before the review |
+| `josh preflight:check` | — | automation | none | Ask ship's preflight judgments that need no PR — classification, removed-tests, unplanned — before the review |
 | `josh prose:stale` | — | automation | none | List each removed declared or exported name, josh command, UPPER_CASE constant or .md heading that docs, prompts or comments still name |
 | `josh read:files` | `<path> [<path> ...]` | automation | none | Read several files in one call so edit targets fold into one turn |
 | `josh read:set` | `[<entry>] [--json \| --bytes]` | automation | none | Print what an entry point reads before it starts, and what that read costs |
@@ -290,6 +290,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh ship:wait` | `<N>` | automation | files, processes | Wait on a detached ship through its gate and review round 1, so a stop there returns to this session (returned \| passed \| ended \| pending) |
 | `josh split:assess` | `[--json]` | automation | none | Measure the branch change size (tests included) and answer the split assessment size question: split \| single |
 | `josh split:recover` | `<origin> <child-issue-url>` | automation | network, files | Recover split-child evidence after verifying an existing child URL, split route and parent |
+| `josh stash:drop` | `<message>` | automation | git | Drop the stash matching this message, not whichever a shared stack has on top, printing the line that restores it |
 | `josh stash:pop` | `<message>` | automation | git | Pop the stash matching this message, not whichever a shared stack has on top |
 | `josh stash:push` | `<message>` | automation | git | Stash the working tree, untracked files included, leaving the observation ledger |
 | `josh theme:build` | — | automation | files | Bundle a theme add-on repository’s `src/index.ts` into the one `dist/index.js` it exports |
