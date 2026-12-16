@@ -34,7 +34,12 @@ Output past the Bash cap is written as part files, only their paths printed — 
 
 `--repo` reads the body and the comments from the named repository; an empty, repeated or misspelled `--repo` refuses the call.
 
-`--json <fields>` prints one JSON object per issue on its own line, each carrying `number` and the named fields under `gh issue view --json`'s names, read through REST (so `labels` comes as REST's label objects). `body` carries the untrusted-body heading when its author lacks write access; `comments` is a list of `{author, created_at, trust, body}` with an untrusted comment's body withheld, or the could-not-be-read line when the listing failed. An empty `--json` refuses the call. It is the rewrite `direct-issue-read` names for a `gh issue view <N> --json <fields>` that reads the body or the comments.
+`--json <fields>` is the rewrite `direct-issue-read` names for a `gh issue view <N> --json <fields>`:
+
+- One JSON object per issue per line: `number` and the named fields, read through REST (`labels` as REST's label objects).
+- `body` carries the untrusted-body heading when its author lacks write access.
+- `comments` lists `{author, created_at, trust, body}`, an untrusted body withheld; a failed listing prints the could-not-be-read line.
+- An empty `--json` refuses the call.
 
 ### `josh issue:ack`
 
