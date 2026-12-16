@@ -65,6 +65,9 @@ type TelegramTaskType =
 interface TelegramSendInput {
 	task_type: TelegramTaskType
 	repo_name: string | undefined
+	// The `owner/repo` a same-repo `#N` links against, for a caller whose header shows the short name;
+	// without it the links read `repo_name`.
+	repo_slug?: string | undefined
 	issue_title: string | undefined
 	body: string | undefined
 	// A confirmation's recommended choice and the others — set beside the body rather than inside it
@@ -353,7 +356,7 @@ async function send(input: TelegramSendInput): Promise<void> {
 	const text = outbound_text(input)
 
 	try {
-		await post_message(config, text, input.repo_name)
+		await post_message(config, text, input.repo_slug ?? input.repo_name)
 	} catch (error) {
 		throw build_send_failure(error, config)
 	}

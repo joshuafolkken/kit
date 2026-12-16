@@ -86,21 +86,39 @@ describe('message_payload — entities stay within Telegram’s bounds', () => {
 	})
 })
 
+// The JSON body `send` posts for `input`.
+async function posted_body(input: TelegramSendInput): Promise<unknown> {
+	vi.stubEnv('TELEGRAM_BOT_TOKEN', 'bot-token-123')
+	vi.stubEnv('TELEGRAM_CHAT_ID', CHAT_ID)
+	vi.stubEnv('JOSH_NOTIFY', undefined)
+	const fetch_spy = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}'))
+
+	vi.stubGlobal('fetch', fetch_spy)
+	vi.spyOn(console, 'info').mockImplementation(() => undefined)
+	await telegram_notify.send(input)
+
+	return JSON.parse(String(fetch_spy.mock.calls[0]?.[1]?.body))
+}
+
 describe('telegram_notify.send — the request body carries the entities', () => {
 	it('posts the entities and the disabled link preview', async () => {
-		vi.stubEnv('TELEGRAM_BOT_TOKEN', 'bot-token-123')
-		vi.stubEnv('TELEGRAM_CHAT_ID', CHAT_ID)
-		vi.stubEnv('JOSH_NOTIFY', undefined)
-		const fetch_spy = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}'))
-
-		vi.stubGlobal('fetch', fetch_spy)
-		vi.spyOn(console, 'info').mockImplementation(() => undefined)
-		await telegram_notify.send(make_input('blocked by #12'))
-		const body: unknown = JSON.parse(String(fetch_spy.mock.calls[0]?.[1]?.body))
-
-		expect(body).toMatchObject({
+		expect(await posted_body(make_input('blocked by #12'))).toMatchObject({
 			link_preview_options: NO_PREVIEW,
 			entities: [{ type: 'text_link', url: issue_url(12) }],
+		})
+	})
+
+	// `josh notify` and `josh followup` show the short name in the header and carry the slug beside it.
+	it('links against repo_slug when the header carries the short name', async () => {
+		const body = await posted_body({
+			...make_input('blocked by #123'),
+			repo_name: 'kit',
+			repo_slug: SLUG,
+		})
+
+		expect(body).toMatchObject({
+			text: expect.stringContaining('kit: '),
+			entities: [{ type: 'text_link', url: issue_url(123) }],
 		})
 	})
 })

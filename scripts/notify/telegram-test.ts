@@ -45,7 +45,12 @@ function refuse_usage(): void {
 	process.exitCode = FAILURE_EXIT_CODE
 }
 
-// The repository this notification is about, for the Telegram header.
+function short_name(repo_slug: string | undefined): string | undefined {
+	return repo_slug?.split(REPO_NAME_SEPARATOR).at(-1)
+}
+
+// The repository this notification is about, as `owner/repo`: the Telegram header shows its short name
+// and the `#N` links read the whole.
 //
 // Not `gh repo view`: it goes through GraphQL and is answered 403 in a cloud session, which would
 // lose the header's repository name there. The same fact is already read over REST by
@@ -53,11 +58,9 @@ function refuse_usage(): void {
 // there rather than from a second
 // spawn (`CLAUDE.md` → "No clones"). An exhausted rate limit is thrown there, not answered
 // `undefined`; the header name is optional, so it is warned and the notification goes without it.
-async function fetch_repo_name(): Promise<string | undefined> {
+async function fetch_repo_slug(): Promise<string | undefined> {
 	try {
-		const name_with_owner = await git_gh_repo.repo_get_name_with_owner()
-
-		return name_with_owner?.split(REPO_NAME_SEPARATOR).at(-1)
+		return await git_gh_repo.repo_get_name_with_owner()
 	} catch (error) {
 		console.warn(`⚠️  Could not read the repository name, sending without it: ${String(error)}`)
 
@@ -110,10 +113,12 @@ async function resolve_issue_title(
 async function resolve_context(values: CliValues): Promise<ResolvedContext> {
 	const target = github_issue_url.parse(values['issue-url'])
 	const pull_target = github_issue_url.parse_pull(values['pr-url'])
-	const repo_name = target?.repo ?? pull_target?.repo ?? (await fetch_repo_name())
+	// The header shows the short name; the `#N` links need the owner too.
+	const repo_slug =
+		target?.name_with_owner ?? pull_target?.name_with_owner ?? (await fetch_repo_slug())
 	const issue_title = await resolve_issue_title(values, target)
 
-	return { repo_name, issue_title }
+	return { repo_name: short_name(repo_slug), repo_slug, issue_title }
 }
 
 // The send behind the command line, for a caller that already holds the values — the `Stop` hook's
@@ -155,6 +160,6 @@ async function run_cli(): Promise<void> {
 	}
 }
 
-const telegram_test = { fetch_repo_name, fetch_issue_title, resolve_context, run_cli, send_values }
+const telegram_test = { fetch_repo_slug, fetch_issue_title, resolve_context, run_cli, send_values }
 
 export { telegram_test }
