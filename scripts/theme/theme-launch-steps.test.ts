@@ -109,7 +109,7 @@ describe('theme_launch_steps.run_steps — the kit peer floor', () => {
 
 describe('theme_launch_steps.run_steps — a failed step', () => {
 	it('stops with the progress report', () => {
-		vi.mocked(start_exec.run_local).mockImplementation(() => {
+		vi.mocked(execaSync).mockImplementationOnce(() => {
 			throw new Error('E403 publish refused')
 		})
 
@@ -137,16 +137,85 @@ describe('theme_launch_steps.run_steps — npm trust fails', () => {
 	})
 })
 
-// The `cwd` the last execaSync call was given; the call is read as a plain argument list, since the
+// The options the last execaSync call was given; the call is read as a plain argument list, since the
 // mocked type keeps only execa's two-argument overload.
-function last_cwd(): unknown {
+function last_options(): Record<string, unknown> {
 	const call: ReadonlyArray<unknown> = vi.mocked(execaSync).mock.calls.at(-1) ?? []
 	const options = call.at(OPTIONS_INDEX)
 
-	return typeof options === 'object' && options !== null && 'cwd' in options
-		? options.cwd
-		: undefined
+	return typeof options === 'object' && options !== null ? { ...options } : {}
 }
+
+function last_cwd(): unknown {
+	return last_options()['cwd']
+}
+
+// What safe-chain's `pnpm` function hands its child while the registry proxy runs.
+const SAFE_CHAIN_PROXY = 'http://127.0.0.1:52123'
+const SAFE_CHAIN_CA = '/home/someone/.safe-chain/ca-bundle.pem'
+
+function stub_safe_chain_environment(): void {
+	vi.stubEnv('HTTPS_PROXY', SAFE_CHAIN_PROXY)
+	vi.stubEnv('GLOBAL_AGENT_HTTP_PROXY', SAFE_CHAIN_PROXY)
+	vi.stubEnv('NODE_EXTRA_CA_CERTS', SAFE_CHAIN_CA)
+}
+
+function last_environment(): Record<string, unknown> {
+	const { env } = last_options()
+
+	return typeof env === 'object' && env !== null ? { ...env } : {}
+}
+
+describe('theme_launch_steps.without_safe_chain_proxy', () => {
+	it("drops safe-chain's proxy and CA bundle and keeps the rest", () => {
+		const environment = {
+			HTTPS_PROXY: SAFE_CHAIN_PROXY,
+			GLOBAL_AGENT_HTTP_PROXY: SAFE_CHAIN_PROXY,
+			NODE_EXTRA_CA_CERTS: SAFE_CHAIN_CA,
+			PATH: '/usr/bin',
+		}
+
+		expect(theme_launch_steps.without_safe_chain_proxy(environment)).toEqual({ PATH: '/usr/bin' })
+	})
+
+	it("keeps a proxy of the person's own, which safe-chain's twin variable does not mark", () => {
+		const environment = { HTTPS_PROXY: 'http://proxy.example:8080', NODE_EXTRA_CA_CERTS: '/ca.pem' }
+
+		expect(theme_launch_steps.without_safe_chain_proxy(environment)).toEqual(environment)
+	})
+})
+
+describe('theme_launch_steps.run_steps — browser web-auth under safe-chain', () => {
+	afterEach(() => {
+		vi.unstubAllEnvs()
+	})
+
+	it.each([
+		['login', ['login']],
+		['publish', ['publish', '--access', 'public']],
+	] as const)('spawns pnpm %s without the proxy env', (step, args) => {
+		stub_safe_chain_environment()
+		theme_launch_steps.run_steps([step], CONTEXT)
+
+		expect(vi.mocked(execaSync).mock.calls.at(-1)?.slice(0, OPTIONS_INDEX)).toEqual(['pnpm', args])
+		expect(last_options()).toMatchObject({ cwd: ROOT, stdio: 'inherit', extendEnv: false })
+		expect(last_environment()).not.toHaveProperty('HTTPS_PROXY')
+		expect(last_environment()).not.toHaveProperty('GLOBAL_AGENT_HTTP_PROXY')
+		expect(last_environment()).not.toHaveProperty('NODE_EXTRA_CA_CERTS')
+		expect(start_exec.run_local).not.toHaveBeenCalled()
+	})
+
+	it("runs npm's browser login without the proxy env", () => {
+		stub_safe_chain_environment()
+		vi.mocked(execaSync).mockReturnValueOnce(npm_result(0))
+
+		theme_launch_steps.npm_outside_project(['login'], true)
+
+		expect(last_options()).toMatchObject({ stdio: 'inherit', extendEnv: false })
+		expect(last_environment()).not.toHaveProperty('HTTPS_PROXY')
+		expect(last_environment()).not.toHaveProperty('NODE_EXTRA_CA_CERTS')
+	})
+})
 
 describe('theme_launch_steps.npm_outside_project', () => {
 	it('removes its empty directory after the npm call', () => {
