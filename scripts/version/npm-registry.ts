@@ -35,13 +35,21 @@ interface ViewAnswer {
 
 // The version commands are synchronous end to end and exported that way to consumers, so the
 // request runs in a child Node process rather than turning the whole chain async. Node's own
-// `fetch` needs no external binary, and a non-2xx answer exits non-zero so it reads as "no answer".
+// `fetch` needs no external binary. A 404 exits `NOT_FOUND_EXIT_CODE`, the registry's "not
+// published"; any other failure (another status, a network error, the timeout) exits otherwise, so a
+// caller that must not read a failure as "not published" can tell the two apart.
+const NOT_FOUND_EXIT_CODE = 2
 const FETCH_SCRIPT = [
 	'const [url, accept] = process.argv.slice(1)',
 	'const response = await fetch(url, { headers: { accept } })',
-	'if (!response.ok) { console.error(`HTTP ${response.status}`); process.exit(1) }',
+	`if (!response.ok) { console.error(\`HTTP \${response.status}\`); process.exit(response.status === 404 ? ${String(NOT_FOUND_EXIT_CODE)} : 1) }`,
 	'process.stdout.write(await response.text())',
 ].join('\n')
+
+// How a failed request reads: as no answer (`tolerate`, the version checks that fall back or go on
+// offline), as an error (`throw`), or as an error unless the registry answered 404
+// (`throw_unless_absent`, a launch that must not take a failure for "not published").
+type FailureMode = 'tolerate' | 'throw' | 'throw_unless_absent'
 
 // A registry-supplied version is used only when it is exactly a semver version — it ends up inside an
 // install command, so `1.0.0;curl…|sh` or any other text is refused at the source, not downstream.
@@ -62,10 +70,23 @@ function packument_url(package_name: string): string {
 	return `${PUBLIC_REGISTRY}/${package_name.replace(SCOPE_SEPARATOR, () => ENCODED_SCOPE_SEPARATOR)}`
 }
 
+function failed_packument(
+	package_name: string,
+	result: { exitCode?: number | undefined; stderr: string; timedOut?: boolean },
+	failure: FailureMode,
+): undefined {
+	const is_absent = result.exitCode === NOT_FOUND_EXIT_CODE
+
+	if (failure === 'tolerate' || (failure === 'throw_unless_absent' && is_absent)) return
+	const cause = result.timedOut === true ? 'timed out' : `exit ${String(result.exitCode)}`
+
+	throw new Error(`Public npm request failed: ${package_name}: ${cause}: ${result.stderr}`)
+}
+
 function read_packument(
 	package_name: string,
 	accept: string,
-	should_require = false,
+	failure: FailureMode = 'tolerate',
 	version?: string,
 ): unknown {
 	const base = packument_url(package_name)
@@ -76,13 +97,7 @@ function read_packument(
 		{ reject: false, timeout: FETCH_TIMEOUT_MS },
 	)
 
-	if (result.exitCode !== 0) {
-		if (should_require) {
-			throw new Error(`Public npm request failed: ${package_name}: ${result.stderr}`)
-		}
-
-		return undefined
-	}
+	if (result.exitCode !== 0) return failed_packument(package_name, result, failure)
 
 	return json_value.parse_or_undefined(result.stdout)
 }
@@ -125,19 +140,23 @@ function is_public_source(package_name: string): boolean {
 }
 
 // The `latest` dist-tag on public npm, or nothing when the package is not installed from there or
-// the registry cannot answer for it (offline, timed out, or not published there).
-function read_latest(package_name: string): string | undefined {
+// the registry cannot answer for it (offline, timed out, or not published there); `failure` makes a
+// failed request other than a 404 an error instead.
+function read_latest(package_name: string, failure: FailureMode = 'tolerate'): string | undefined {
 	if (!is_public_source(package_name)) return undefined
-	const parsed = latest_schema.safeParse(read_packument(package_name, ABBREVIATED_ACCEPT))
+	const parsed = latest_schema.safeParse(read_packument(package_name, ABBREVIATED_ACCEPT, failure))
 
 	return parsed.success ? parsed.data['dist-tags'].latest : undefined
 }
 
 // The version → publish-date map from public npm, under the same source rule as `read_latest`. It
 // also carries `created` / `modified` keys, which the release-age selector skips as non-semver.
-function read_release_times(package_name: string): Record<string, string> | undefined {
+function read_release_times(
+	package_name: string,
+	failure: FailureMode = 'tolerate',
+): Record<string, string> | undefined {
 	if (!is_public_source(package_name)) return undefined
-	const parsed = times_schema.safeParse(read_packument(package_name, FULL_ACCEPT))
+	const parsed = times_schema.safeParse(read_packument(package_name, FULL_ACCEPT, failure))
 
 	return parsed.success ? parsed.data.time : undefined
 }
@@ -159,7 +178,7 @@ function read_public_version(
 ): z.infer<typeof public_version_schema> | undefined {
 	if (!version_schema.safeParse(version).success) return undefined
 	const selected = public_version_schema.safeParse(
-		read_packument(package_name, FULL_ACCEPT, true, version),
+		read_packument(package_name, FULL_ACCEPT, 'throw', version),
 	)
 	if (!selected.success) return undefined
 	const entry = selected.data
