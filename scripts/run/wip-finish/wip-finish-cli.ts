@@ -75,7 +75,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	const runner = run_chain.josh_runner(`${COMMAND} ${mode.name}`)
 	const chain = await run_chain.run_untraced(stages, mode.name, print, runner)
 
-	if (chain.stop !== undefined) return refuse(run_chain.stop_report(chain.stop, mode.name, COMMAND))
+	if (chain.stops.length > 0) return refuse(run_chain.stops_report(chain.stops, mode.name, COMMAND))
 	print(run_chain.done_report(stages, mode.name, COMMAND))
 	print(`next: ${wip_finish_stages.done_next(mode)}`)
 

@@ -18,7 +18,8 @@ import { run_review } from './run-review'
 // The stage runner behind `josh run:chain` (joshuafolkken/kit#5630): the main line's chain up to the
 // review in one call, not one model round trip per command. Each stage runs as its own `josh` command,
 // so its report and exit code stay that command's own rather than a second wording of them. The run
-// stops at the first stage that exits non-zero and prints the action after a stop there. `run:cut <N>`
+// stops after the first group with a stage that exits non-zero and prints every stop of that group with
+// the action after each, so one run names what a one-at-a-time run took a rerun each to. `run:cut <N>`
 // is never a stage — it is issued alone (`chain-rule.md` → "Run the review-to-merge chain").
 //
 // The review stages are kept apart from `main:merge` so a lane child, which merges main in ship's sync
@@ -63,9 +64,9 @@ interface ChainStage {
 	// a rerun of this stage cannot pass (joshuafolkken/kit#9339).
 	handed_over?: NextAction
 	hold?: StageHold
-	// Runs alongside the adjacent concurrent stages: it neither writes the tree nor reads what they
-	// write (joshuafolkken/kit#9140).
-	concurrent?: boolean
+	// The concurrent group the stage runs in, beside the adjacent stages naming the same one: none of
+	// them reads what another writes (joshuafolkken/kit#9140).
+	concurrent?: string
 	// The board phase the run marks as it reaches this stage (joshuafolkken/kit#9422).
 	phase?: ChainPhase
 }
@@ -78,9 +79,11 @@ interface ChainStop {
 	refusal?: ChainRefusal
 }
 
-// A run's stop, absent when every stage ran, and each stage it ran with its start and length.
+// A run's stop, absent when every stage ran — the first of `stops`, every stage of the stopped group
+// that stopped, in stage order — and each stage it ran with its start and length.
 interface ChainRun {
 	stop?: ChainStop
+	stops: ReadonlyArray<ChainStop>
 	stages: ReadonlyArray<ChainStageEntry>
 }
 
@@ -132,6 +135,13 @@ const DERIVE_CHECK_STAGE: ChainStage = {
 		`move each named page's hand edit into its source, run \`${derive_check.DERIVE_COMMAND}\`, ${rerun(issue, DERIVE_CHECK)}`,
 }
 
+// The group `check:related` leads. The paperwork stages join it: they read the Issue, the ship body
+// draft, the lane plan and the branch's changed paths, none of which `check:related` writes (its lint
+// fix edits the changed files' content, its metrics record is no code file), so a run names their
+// stops beside its own.
+const CHECK_GROUP = CHECK_RELATED
+const PRE_DETACH_GROUP = 'pre-detach'
+
 // Ship's acceptance-map refusal asked of the draft before the review, so a criterion with no row stops
 // here rather than at ship's preflight (joshuafolkken/kit#7727).
 const ACCEPTANCE_STAGE: ChainStage = {
@@ -139,6 +149,7 @@ const ACCEPTANCE_STAGE: ChainStage = {
 	argv: [ACCEPTANCE_CHECK],
 	next: (issue) =>
 		`write a row for each criterion it names in the ship body draft's \`## 受け入れ条件の対応\`, ${rerun(issue, ACCEPTANCE_CHECK)}`,
+	concurrent: CHECK_GROUP,
 }
 
 // Ship's preflight judgments that need no PR, asked through the ship's own calls before the review, so
@@ -149,6 +160,7 @@ const PREFLIGHT_STAGE: ChainStage = {
 	argv: [PREFLIGHT_CHECK],
 	next: (issue) =>
 		`settle each named precondition as ship's preflight would (an \`unplanned\` file: widen \`lane:plan\` or revert it), ${rerun(issue, PREFLIGHT_CHECK)}`,
+	concurrent: CHECK_GROUP,
 }
 
 // The pre-detach checks `check:related` does not run: `exports:unused` and the guard tests, with the
@@ -161,13 +173,13 @@ function pre_detach_stages(): ReadonlyArray<ChainStage> {
 			name: EXPORTS_UNUSED,
 			argv: run_ship_pre_detach.exports_argv(),
 			next: (issue) => `fix each unused export it names, ${rerun(issue, EXPORTS_UNUSED)}`,
-			concurrent: true,
+			concurrent: PRE_DETACH_GROUP,
 		},
 		{
 			name: GUARD_TESTS,
 			argv: run_ship_pre_detach.guard_test_argv(process.cwd()),
 			next: (issue) => `fix the red guard test, ${rerun(issue, GUARD_TESTS)}`,
-			concurrent: true,
+			concurrent: PRE_DETACH_GROUP,
 		},
 	]
 }
@@ -192,22 +204,28 @@ function run_review_stage(review_args: ReadonlyArray<string>): ChainStage {
 	}
 }
 
+// `check:related` leads the group the paperwork stages join, so its `--from` rerun (the self-check's
+// resume past a hit that is no defect) still asks them.
+const CHECK_RELATED_STAGE: ChainStage = {
+	name: CHECK_RELATED,
+	argv: [CHECK_RELATED],
+	next: (issue) => `fix the red check, ${rerun(issue, CHECK_RELATED)}`,
+	concurrent: CHECK_GROUP,
+}
+
 // `is_kit` adds the generated-page check. The stages before `run:review` are the gate, which
-// `run:review` leaves for the review.
+// `run:review` leaves for the review. The generated-page check and the pre-detach pair read what
+// `check:related`'s lint fix writes, so they run after its group.
 function review_stages(
 	review_args: ReadonlyArray<string>,
 	is_kit: boolean,
 ): ReadonlyArray<ChainStage> {
 	const stages: ReadonlyArray<ChainStage> = [
 		SELFCHECK_STAGE,
-		{
-			name: CHECK_RELATED,
-			argv: [CHECK_RELATED],
-			next: (issue) => `fix the red check, ${rerun(issue, CHECK_RELATED)}`,
-		},
-		...(is_kit ? [DERIVE_CHECK_STAGE] : []),
+		CHECK_RELATED_STAGE,
 		ACCEPTANCE_STAGE,
 		PREFLIGHT_STAGE,
+		...(is_kit ? [DERIVE_CHECK_STAGE] : []),
 		...pre_detach_stages(),
 		run_review_stage(review_args),
 	]
@@ -306,10 +324,11 @@ async function timed_stage(stage: ChainStage, issue: string, io: StageIo): Promi
 }
 
 function joins(groups: ReadonlyArray<Array<ChainStage>>, stage: ChainStage): boolean {
-	return stage.concurrent === true && groups.at(-1)?.[0]?.concurrent === true
+	return stage.concurrent !== undefined && groups.at(-1)?.[0]?.concurrent === stage.concurrent
 }
 
-// The stages in run order: each adjacent run of concurrent stages one group, every other stage alone.
+// The stages in run order: each adjacent run of stages naming one concurrent group one group, every
+// other stage alone.
 function stage_groups(stages: ReadonlyArray<ChainStage>): ReadonlyArray<ReadonlyArray<ChainStage>> {
 	const groups: Array<Array<ChainStage>> = []
 
@@ -369,9 +388,9 @@ async function mark_reached(groups: Groups, index: number, issue: string): Promi
 	if (phase === GATE_PHASE) await lane_implement_signals_record.record(issue)
 }
 
-// Each stage that ran, the stopped one included, so the run's `chain` line shows where a long run
-// spent its time (joshuafolkken/kit#7736). A group's stop is its first stopped stage in stage order,
-// the stop a one-at-a-time run would report.
+// Each stage that ran, the stopped ones included, so the run's `chain` line shows where a long run
+// spent its time (joshuafolkken/kit#7736). A group's stops are every stage of it that stopped, in stage
+// order, so one run names them all; its first is the stop a one-at-a-time run would report.
 async function run_traced(
 	stages: ReadonlyArray<ChainStage>,
 	issue: string,
@@ -385,13 +404,13 @@ async function run_traced(
 		await io.trace.mark_reached(groups, index, issue)
 		// eslint-disable-next-line no-await-in-loop -- each group runs on the tree the earlier ones left
 		const ran = await timed_group(group, issue, io)
-		const stop = ran.find((stage) => stage.stop !== undefined)?.stop
+		const stops = ran.flatMap((stage) => (stage.stop === undefined ? [] : [stage.stop]))
 
 		timed.push(...ran.map((stage) => stage.entry))
-		if (stop !== undefined) return { stop, stages: timed }
+		if (stops.length > 0) return { stop: stops[0], stops, stages: timed }
 	}
 
-	return { stages: timed }
+	return { stops: [], stages: timed }
 }
 
 async function record_stage(issue: string, row: StageRow): Promise<void> {
@@ -427,10 +446,41 @@ async function run_untraced(
 
 // The reports open with the invocation as typed (`run:chain <N>`, `wip:finish <name>`), not an Issue
 // citation.
-function stop_report(stop: ChainStop, issue: string, command: string = RUN_CHAIN): string {
+function stop_named(stop: ChainStop): string {
 	const why = stop.notice ?? `exit ${String(stop.code)}`
 
-	return `${command} ${issue} — stopped at ${stop.stage.name} (${why})\nnext: ${stop.next(issue)}`
+	return `${stop.stage.name} (${why})`
+}
+
+function stop_report(stop: ChainStop, issue: string, command: string = RUN_CHAIN): string {
+	return `${command} ${issue} — stopped at ${stop_named(stop)}\nnext: ${stop.next(issue)}`
+}
+
+// Every stop of the stopped group in one report, each with its own next action. The first stop's rerun
+// starts earliest in stage order, so it asks the others again.
+function several_report(stops: ReadonlyArray<ChainStop>, issue: string, command: string): string {
+	const named = stops.map((stop) => stop_named(stop)).join(', ')
+	const first = stops[0]?.stage.name ?? ''
+
+	return [
+		`${command} ${issue} — stopped at ${String(stops.length)} stages: ${named}`,
+		`next: settle each stop below, then take the rerun named first (${first}), which asks the others again`,
+		...stops.map((stop) => `- ${stop.stage.name}: ${stop.next(issue)}`),
+	].join('\n')
+}
+
+// A run's stops in one report: a lone stop reads as `stop_report` does.
+function stops_report(
+	stops: ReadonlyArray<ChainStop>,
+	issue: string,
+	command: string = RUN_CHAIN,
+): string {
+	const [first, ...rest] = stops
+
+	if (first === undefined) return ''
+	if (rest.length === 0) return stop_report(first, issue, command)
+
+	return several_report(stops, issue, command)
 }
 
 function done_report(
@@ -453,6 +503,7 @@ const run_chain = {
 	run_untraced,
 	stages_from,
 	stop_report,
+	stops_report,
 }
 
 export { run_chain }
