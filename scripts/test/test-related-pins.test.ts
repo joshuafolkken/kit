@@ -18,6 +18,14 @@ const ENVIRONMENT = 'scripts/document/environment-file-reference.test.ts'
 const TELEGRAM = 'scripts/josh/josh-command-telegram-environment.test.ts'
 const UNTESTED = 'tools/test/untested-sources.test.ts'
 const BUILD_HOOKS = 'scripts/build/build-hooks.test.ts'
+const DERIVE_MAIN = 'tools/document/command-derive-main.test.ts'
+const BYTE_BUDGET = 'scripts/document/document-byte-budget.test.ts'
+const BYTE_CHECK = 'scripts/document/document-byte-check.test.ts'
+const STAGE_DOCUMENT = 'scripts/run/stage/run-stage-document.test.ts'
+const MAIN_GUARD = 'scripts/build/main-guard-boundary.test.ts'
+const PACK = 'scripts/build/pack-boundary.test.ts'
+const NEW_TOOL = 'tools/lane/lane-new.ts'
+const CLI_PAGE = 'docs/cli.md'
 const { MAX_TEST_FILES } = test_pinned_logic
 const OUTER_TESTS = Array.from(
 	{ length: MAX_TEST_FILES },
@@ -115,8 +123,6 @@ describe('test_related_pins.pinned_tests for a derived-artifact test', () => {
 	const GENERATOR = 'tools/document/generate-catalog.ts'
 	const ENVIRONMENT_PAGE = 'docs/environment-variables.md'
 	const NEW_SCRIPT = 'scripts/run/run-new.ts'
-	const NEW_TOOL = 'tools/lane/lane-new.ts'
-	const CLI_PAGE = 'docs/cli.md'
 	const NOTIFIER = 'scripts/notify/telegram-notify.ts'
 
 	it.each([
@@ -139,6 +145,37 @@ describe('test_related_pins.pinned_tests for a derived-artifact test', () => {
 		[UNTESTED, ENVIRONMENT_PAGE],
 		[BUILD_HOOKS, NOTIFIER],
 	])('does not pin %s to %s', (test, file) => {
+		expect(test_related_pins.pinned_tests([file])).not.toContain(test)
+	})
+})
+
+// Each failure CI found first, with the changed file of the run that failed it: 9793-lane's command page
+// over its ceiling, 9709-lane's kickoff page, 9692-lane's and 9680-lane's imports of a guarded entry,
+// 9686-lane's unreached shipped module, 9524-lane's new command, 7228-lane's lockfile.
+describe('test_related_pins.pinned_tests for a test CI failed first', () => {
+	const AUTOMATION_PAGE = 'docs/josh-commands-automation.md'
+
+	it.each([
+		[DERIVE_MAIN, AUTOMATION_PAGE],
+		[DERIVE_MAIN, 'scripts/josh/josh-commands-versioning.ts'],
+		[BYTE_BUDGET, AUTOMATION_PAGE],
+		[BYTE_CHECK, AUTOMATION_PAGE],
+		[STAGE_DOCUMENT, '.claude/skills/workflow-commands/kickoff.md'],
+		[MAIN_GUARD, 'scripts/theme/theme-launch-steps.ts'],
+		[MAIN_GUARD, 'scripts/theme/theme-new.ts'],
+		[PACK, 'scripts/version/peer-floor-raise.ts'],
+		['tools/document/generate-command-usage.test.ts', COMMAND_TABLE],
+		['tools/license/notices.test.ts', 'pnpm-lock.yaml'],
+	])('pins %s to %s', (test, file) => {
+		expect(test_related_pins.pinned_tests([file])).toContain(test)
+	})
+
+	it.each([
+		[BYTE_BUDGET, CLI_PAGE],
+		[STAGE_DOCUMENT, '.claude/skills/workflow-commands/SKILL.md'],
+		[MAIN_GUARD, CLI_PAGE],
+		[PACK, NEW_TOOL],
+	])('leaves %s out of a change to %s', (test, file) => {
 		expect(test_related_pins.pinned_tests([file])).not.toContain(test)
 	})
 })
