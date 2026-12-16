@@ -13,7 +13,7 @@ import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_snap_fixture } from './run-board-theme-host-snap-fixture'
 import type { ThemeFactory, ThemeModule } from './run-board-theme-host-types'
 
-// joshuafolkken/kit#8917: what the seven theme ports cost kit's screen on the demo's board (199 columns,
+// joshuafolkken/kit#8917: what the six theme ports cost kit's screen on the demo's board (199 columns,
 // 60 rows). Every frame of every event, opening and ending fits the style id table with room to spare;
 // each theme's whole NOTICE, written frame to frame by kit's diff writer, writes no more than the confirmed
 // demo's own light writer did for the same frames, and stays under the Issue's per-frame average.
@@ -27,7 +27,7 @@ const SIZE = { rows: HOST.layout.h, columns: HOST.layout.w }
 // The style ids every theme's frames use together stay under this share of the id space.
 const STYLE_SHARE = 4
 const AVERAGE_LIMIT = 60 * 1024
-// Every frame of all seven themes is built, a few thousand frames each.
+// Every frame of all six themes is built, a few thousand frames each.
 const ALL_THEMES_MS = 180_000
 const ONE_THEME_MS = 60_000
 
@@ -81,7 +81,7 @@ function sum(values: ReadonlyArray<number>): number {
 
 describe('run_board_theme ports on the style id table', () => {
 	it(
-		'use a quarter of the style ids at most over every frame of all seven themes',
+		'use a quarter of the style ids at most over every frame of all six themes',
 		() => {
 			const styles = new Set<number>()
 
