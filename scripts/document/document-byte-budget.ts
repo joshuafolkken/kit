@@ -103,8 +103,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude/skills/board-theme/theme-export-addon.md', bytes: 8192 },
 	// The add-on session's pitfalls, split out of theme-export-pitfalls.md (2026-12-13). Crossed the
 	// 8192 block with D's release, PR-label, npm trust and Trusted Publisher entries (2026-12-13),
-	// raised one block per `residency.md` → "at-ceiling".
-	{ path: '.claude/skills/board-theme/theme-export-addon-pitfalls.md', bytes: 12_288 },
+	// raised one block per `residency.md` → "at-ceiling". Crossed 12288 with D's safe-chain web-auth
+	// and npm trust E404 entries (2026-12-16), raised one more block.
+	{ path: '.claude/skills/board-theme/theme-export-addon-pitfalls.md', bytes: 16_384 },
 	// Its step 4 and older-repository entries, split out at the 8192 ceiling (2026-12-13). Crossed the
 	// 4096 block with the release-age, test-script, main-commit and osv-scanner entries (2026-12-13),
 	// raised one block per `residency.md` → "at-ceiling".
