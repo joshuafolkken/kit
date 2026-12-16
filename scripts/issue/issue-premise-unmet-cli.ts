@@ -30,8 +30,12 @@ import { error_text } from '#scripts/lib/error-message'
 const ARGV_OFFSET = 2
 const COMMAND = 'issue:premise-unmet'
 const BASE = 'origin/main'
+
 // joshuafolkken/kit#7969: a body that leaves a decision to a person is never closed by the lane.
-const JUDGEMENT_NEEDED_REFUSAL = `its body declares \`${issue_body_keys.line('judgement', 'needed')}\` — park it with the findings, the options and a recommendation for a person to close`
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function judgement_needed_refusal(): string {
+	return `its body declares \`${issue_body_keys.line('judgement', 'needed')}\` — park it with the findings, the options and a recommendation for a person to close`
+}
 
 function is_declared(body: string): boolean {
 	return issue_body_keys
@@ -47,7 +51,7 @@ async function declaration_refusal(issue_number: string): Promise<string | undef
 		return `its body declares no \`${issue_body_keys.prefix('close_condition')}\` line under \`${issue_body_keys.heading('background')}\``
 	}
 
-	if (issue_auto_ok.declares_judgement_needed(body)) return JUDGEMENT_NEEDED_REFUSAL
+	if (issue_auto_ok.declares_judgement_needed(body)) return judgement_needed_refusal()
 
 	return undefined
 }

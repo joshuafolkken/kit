@@ -390,7 +390,11 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					names: ['--reason "<理由>"'],
-					description: `the follow-up's \`${issue_body_keys.prefix('no_split_reason')}\` line, the only excuse from the size bar; the issue's own is not carried over.`,
+					// Read at use, not import: the session language may change after import
+					// (joshuafolkken/kit#9800).
+					get description(): string {
+						return `the follow-up's \`${issue_body_keys.prefix('no_split_reason')}\` line, the only excuse from the size bar; the issue's own is not carried over.`
+					},
 				},
 				{
 					names: [DISTINCT],

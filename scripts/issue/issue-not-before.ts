@@ -14,15 +14,9 @@ import { measure_declaration } from './measure-declaration'
 // this module answers for both, so every reader holds an issue back the same way — and for the
 // observation and release waits (`issue-observation-gate.ts`, `issue-release-gate.ts`) too.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const PREFIX = issue_body_keys.prefix('not_before')
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/u
 // What `toISOString` writes after the minutes the declaration spells.
 const ISO_TAIL = ':00.000Z'
-// The refusal ends in a line ready to paste (joshuafolkken/kit#5225); a far-future date, so the
-// example never reads as already due.
-const EXAMPLE = `${PREFIX} 2099-01-01T09:00Z`
-const MALFORMED = `\`${PREFIX}\` must be a UTC time written YYYY-MM-DDTHH:MMZ\n${EXAMPLE}`
 // joshuafolkken/kit#6007: a measurement follow-up waits on samples; a calendar wait on one is capped
 // at a week from filing, and declaring both makes a wait no reader can tell the end of.
 const MAX_WAIT_DAYS = 7
@@ -31,35 +25,67 @@ const MAX_WAIT_MS = MAX_WAIT_DAYS * DAY_MS
 // `YYYY-MM-DDTHH:MM` — the part of `toISOString` the declaration spells.
 const MINUTES_LENGTH = 16
 const MINUTE_MS = 60_000
-const TOO_LATE = `\`${PREFIX}\` of a measurement follow-up must be at most ${String(MAX_WAIT_DAYS)} days after filing — wait on samples with \`${issue_sample_gate.DECLARATION}\` instead`
-const BOTH = `a measurement follow-up declares one of \`${PREFIX}\` and \`${issue_body_keys.prefix('sample_gate')}\`, not both — keep the condition`
 const HEADING_MARKS = /^#{1,6}\s+/u
-// joshuafolkken/kit#4438: a start condition written as its own heading is never read — every reader
-// sees only the declaration line under the background heading — so the issue is offered at once.
-const STRAY_HEADINGS = [
-	{ name: '実施可能日', declaration: `${PREFIX} YYYY-MM-DDTHH:MMZ` },
-	{ name: '実施可能条件', declaration: issue_sample_gate.DECLARATION },
-	{ name: '実施可能リリース', declaration: issue_release_gate.DECLARATION },
-]
 // A prose wait line under the background heading ("wait: blocked by #1") is never read either; the
 // lint cannot see `blocked-by`, which lives on GitHub, so the line is refused outright.
 const PROSE_WAIT = /^(?:[-*]\s*)?待ち[:：]/u
 const BLOCKED_BY_COMMAND = 'pnpm josh backlog:triage --apply <N> --blocked-by <M>'
-const PROSE_WAIT_PROBLEM = [
-	`a prose \`待ち:\` line under \`${BACKGROUND_HEADING}\` is not read — declare the wait with one of:`,
-	...STRAY_HEADINGS.map(({ declaration }) => declaration),
-	BLOCKED_BY_COMMAND,
-].join('\n')
+
+// joshuafolkken/kit#9800: the heading, the declaration and every message built from them are read at
+// use, not import — the stop hook loads `.env` after its imports, and the hook daemon swaps the
+// session language per call, so a module const would match a body in the other language.
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function not_before_prefix(): string {
+	return issue_body_keys.prefix('not_before')
+}
+
+// The refusal ends in a line ready to paste (joshuafolkken/kit#5225); a far-future date, so the
+// example never reads as already due.
+function malformed(): string {
+	const prefix = not_before_prefix()
+
+	return `\`${prefix}\` must be a UTC time written YYYY-MM-DDTHH:MMZ\n${prefix} 2099-01-01T09:00Z`
+}
+
+function too_late(): string {
+	return `\`${not_before_prefix()}\` of a measurement follow-up must be at most ${String(MAX_WAIT_DAYS)} days after filing — wait on samples with \`${issue_sample_gate.declaration()}\` instead`
+}
+
+function both(): string {
+	return `a measurement follow-up declares one of \`${not_before_prefix()}\` and \`${issue_body_keys.prefix('sample_gate')}\`, not both — keep the condition`
+}
+
+// joshuafolkken/kit#4438: a start condition written as its own heading is never read — every reader
+// sees only the declaration line under the background heading — so the issue is offered at once.
+function stray_headings(): ReadonlyArray<{ name: string; declaration: string }> {
+	return [
+		{ name: '実施可能日', declaration: `${not_before_prefix()} YYYY-MM-DDTHH:MMZ` },
+		{ name: '実施可能条件', declaration: issue_sample_gate.declaration() },
+		{ name: '実施可能リリース', declaration: issue_release_gate.declaration() },
+	]
+}
+
+function prose_wait_problem(): string {
+	return [
+		`a prose \`待ち:\` line under \`${background_heading()}\` is not read — declare the wait with one of:`,
+		...stray_headings().map(({ declaration }) => declaration),
+		BLOCKED_BY_COMMAND,
+	].join('\n')
+}
 
 // The value after the declaration under the background heading, or `undefined` when the body declares none.
 function declared_value(body: string): string | undefined {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = markdown_section.section_lines(body, background_heading()).join('\n')
+	const prefix = not_before_prefix()
 	const line = markdown_section
 		.unfenced_lines(background)
 		.map((text) => text.trim())
-		.find((text) => text.startsWith(PREFIX))
+		.find((text) => text.startsWith(prefix))
 
-	return line?.slice(PREFIX.length).trim()
+	return line?.slice(prefix.length).trim()
 }
 
 // The round trip refuses a calendar-impossible value (`2026-02-30T09:30Z`, `T24:00Z`) that
@@ -152,19 +178,21 @@ function stray_heading_problems(body: string): ReadonlyArray<string> {
 		.filter((line) => HEADING_MARKS.test(line))
 		.map((line) => line.replace(HEADING_MARKS, ''))
 
-	return STRAY_HEADINGS.filter(({ name }) => headings.some((text) => text.startsWith(name))).map(
-		({ name, declaration }) =>
-			`heading \`${name}\` is not read — declare it under \`${BACKGROUND_HEADING}\` as \`${declaration}\``,
-	)
+	return stray_headings()
+		.filter(({ name }) => headings.some((text) => text.startsWith(name)))
+		.map(
+			({ name, declaration }) =>
+				`heading \`${name}\` is not read — declare it under \`${background_heading()}\` as \`${declaration}\``,
+		)
 }
 
 function prose_wait_problems(body: string): ReadonlyArray<string> {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = markdown_section.section_lines(body, background_heading()).join('\n')
 	const has_prose_wait = markdown_section
 		.unfenced_lines(background)
 		.some((line) => PROSE_WAIT.test(line.trim()))
 
-	return has_prose_wait ? [PROSE_WAIT_PROBLEM] : []
+	return has_prose_wait ? [prose_wait_problem()] : []
 }
 
 // `ms` as the declaration spells it, rounded to the minute by `round`.
@@ -180,13 +208,15 @@ function latest_date(now: number): string {
 }
 
 function is_background(line: string): boolean {
-	return line.trim() === BACKGROUND_HEADING
+	return line.trim() === background_heading()
 }
 
 function without_declaration(section: string): string {
+	const prefix = not_before_prefix()
+
 	return section
 		.split(/(?<=\n)/u)
-		.filter((line) => !line.trim().startsWith(PREFIX))
+		.filter((line) => !line.trim().startsWith(prefix))
 		.join('')
 }
 
@@ -194,12 +224,12 @@ function without_declaration(section: string): string {
 // `undefined`. The declaration leads the background section, which is added when the body has none.
 function with_date(body: string, at_ms: number | undefined): string {
 	// Rounded up, so the wait never ends before the sample time.
-	const declaration = at_ms === undefined ? '' : `${PREFIX} ${minute_text(at_ms, Math.ceil)}\n`
+	const declaration =
+		at_ms === undefined ? '' : `${not_before_prefix()} ${minute_text(at_ms, Math.ceil)}\n`
+	const heading = background_heading()
 
-	if (!markdown_section.has_unfenced_line(body, BACKGROUND_HEADING)) {
-		return declaration === ''
-			? body
-			: `${body.trimEnd()}\n\n${BACKGROUND_HEADING}\n\n${declaration}`
+	if (!markdown_section.has_unfenced_line(body, heading)) {
+		return declaration === '' ? body : `${body.trimEnd()}\n\n${heading}\n\n${declaration}`
 	}
 
 	return markdown_section.map_section(
@@ -214,14 +244,16 @@ function measurement_wait_problems(body: string, now: number): ReadonlyArray<str
 	const date = date_of(body)
 
 	if (date === undefined || !measure_declaration.is_stated(body)) return []
-	if (issue_sample_gate.cited_number(body) !== undefined) return [BOTH]
+	if (issue_sample_gate.cited_number(body) !== undefined) return [both()]
 
-	return Date.parse(date) > now + MAX_WAIT_MS ? [`${TOO_LATE}\n${PREFIX} ${latest_date(now)}`] : []
+	return Date.parse(date) > now + MAX_WAIT_MS
+		? [`${too_late()}\n${not_before_prefix()} ${latest_date(now)}`]
+		: []
 }
 
 function problems(body: string, now: number = Date.now()): ReadonlyArray<string> {
 	const value = declared_value(body)
-	const date_problems = value === undefined || is_valid(value) ? [] : [MALFORMED]
+	const date_problems = value === undefined || is_valid(value) ? [] : [malformed()]
 
 	return [
 		...stray_heading_problems(body),

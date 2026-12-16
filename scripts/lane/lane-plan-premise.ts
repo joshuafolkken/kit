@@ -6,7 +6,7 @@ import { trusted_measure, type TrustedBody } from '#scripts/issue/trusted-measur
 
 // joshuafolkken/kit#7022: an issue filed on a premise that no longer held (joshuafolkken/kit#6982) reached
 // a lane, which noticed only by chance before implementing. A first `lane:plan` re-runs every premise
-// line (`measure-declaration.ts` → `PREMISE_PREFIX`) through the trusted-measure boundary `backlog:drive` uses, prints each
+// line (`measure-declaration.ts` → `premise_prefix`) through the trusted-measure boundary `backlog:drive` uses, prints each
 // value, and stops the lane before the first edit when one does not hold. An issue with no premise line
 // runs nothing, so its answer is unchanged.
 

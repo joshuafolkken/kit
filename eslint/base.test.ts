@@ -135,6 +135,17 @@ describe('create_base_config — naming-convention by file kind block', () => {
 	})
 })
 
+// joshuafolkken/kit#9800: a session-language read at module scope freezes the language at import.
+describe('create_base_config — no-module-scope-session-language', () => {
+	it('reports a module-scope session-language read as an error', () => {
+		const levels = build_config().map(
+			(block) => rules_of(block)['local/no-module-scope-session-language'],
+		)
+
+		expect(levels).toContain('error')
+	})
+})
+
 // joshuafolkken/kit#3047: the local gate reports what Sonar's S9382 reports.
 describe('create_base_config — global block', () => {
 	it('reports an await inside a loop as an error', () => {

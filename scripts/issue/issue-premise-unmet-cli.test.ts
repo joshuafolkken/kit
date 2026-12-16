@@ -58,12 +58,29 @@ const FLAG = '--evidence-file'
 const make_directory = temporary_directory('suite')
 const work = make_directory('issue-premise-unmet-cli-')
 const EVIDENCE_FILE = path.join(work, 'evidence.md')
-const BACKGROUND = issue_body_keys.heading('background')
-const DECLARED_BODY = `${BACKGROUND}\n\n${issue_body_keys.prefix('close_condition')} load time < persist time\n`
-const UNDECLARED_BODY = `${BACKGROUND}\n\n${issue_body_keys.prefix('premise')} load time > persist time\n`
-const EMPTY_DECLARATION_BODY = `${BACKGROUND}\n\n${issue_body_keys.prefix('close_condition')}\n`
-const JUDGEMENT_NEEDED_BODY = `${DECLARED_BODY}${issue_body_keys.line('judgement', 'needed')}（方針の判断: 引き継ぐか）\n`
-const JUDGEMENT_NOT_NEEDED_BODY = `${DECLARED_BODY}${issue_body_keys.line('judgement', 'not_needed')}\n`
+
+function background_with(line: string): string {
+	return `${issue_body_keys.heading('background')}\n\n${line}\n`
+}
+
+// Getters, not consts: each read follows the session language in force (#9800).
+const BODY = {
+	get declared(): string {
+		return background_with(`${issue_body_keys.prefix('close_condition')} load time < persist time`)
+	},
+	get undeclared(): string {
+		return background_with(`${issue_body_keys.prefix('premise')} load time > persist time`)
+	},
+	get empty_declaration(): string {
+		return background_with(issue_body_keys.prefix('close_condition'))
+	},
+	get judgement_needed(): string {
+		return `${BODY.declared}${issue_body_keys.line('judgement', 'needed')}（方針の判断: 引き継ぐか）\n`
+	},
+	get judgement_not_needed(): string {
+		return `${BODY.declared}${issue_body_keys.line('judgement', 'not_needed')}\n`
+	},
+}
 
 writeFileSync(EVIDENCE_FILE, 'load 40 ms, persist 120 ms: the declared close condition holds\n')
 
@@ -85,7 +102,7 @@ function reset_reads(): void {
 		output: undefined,
 		is_stranded: false,
 	})
-	mocks.issue_get_body.mockReset().mockResolvedValue(DECLARED_BODY)
+	mocks.issue_get_body.mockReset().mockResolvedValue(BODY.declared)
 	mocks.commit_count_beyond.mockReset().mockResolvedValue(0)
 	mocks.status.mockReset().mockResolvedValue('')
 	mocks.pr_exists.mockReset().mockResolvedValue(false)
@@ -121,11 +138,11 @@ afterEach(() => {
 const REFUSALS = [
 	{
 		name: 'no close-condition line',
-		arrange: (): unknown => mocks.issue_get_body.mockResolvedValue(UNDECLARED_BODY),
+		arrange: (): unknown => mocks.issue_get_body.mockResolvedValue(BODY.undeclared),
 	},
 	{
 		name: 'an empty close-condition line',
-		arrange: (): unknown => mocks.issue_get_body.mockResolvedValue(EMPTY_DECLARATION_BODY),
+		arrange: (): unknown => mocks.issue_get_body.mockResolvedValue(BODY.empty_declaration),
 	},
 	{
 		name: 'an unread body',
@@ -183,7 +200,7 @@ describe('issue_premise_unmet_cli.run — refused with nothing written', () => {
 	})
 
 	it('refuses a body declaring a person judgement is needed and points at the park', async () => {
-		mocks.issue_get_body.mockResolvedValue(JUDGEMENT_NEEDED_BODY)
+		mocks.issue_get_body.mockResolvedValue(BODY.judgement_needed)
 
 		const code = await issue_premise_unmet_cli.run([ISSUE, FLAG, EVIDENCE_FILE])
 
@@ -195,7 +212,7 @@ describe('issue_premise_unmet_cli.run — refused with nothing written', () => {
 
 describe('issue_premise_unmet_cli.run — a declared person judgement', () => {
 	it('closes a body declaring no person judgement is needed', async () => {
-		mocks.issue_get_body.mockResolvedValue(JUDGEMENT_NOT_NEEDED_BODY)
+		mocks.issue_get_body.mockResolvedValue(BODY.judgement_not_needed)
 
 		const code = await issue_premise_unmet_cli.run([ISSUE, FLAG, EVIDENCE_FILE])
 

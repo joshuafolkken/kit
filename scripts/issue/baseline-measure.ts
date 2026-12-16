@@ -6,7 +6,6 @@ import { markdown_section } from './markdown-section'
 // When the value has not moved, the premise the rule rested on is recorded
 // as refuted in the observation ledger — reusing that append-only mechanism rather than a second one.
 
-const BASELINE_HEADING = issue_body_keys.heading('baseline')
 // `- `<command>` → <value>` (an ASCII `->` is accepted for the arrow). Prose with no backticked
 // command does not match, which is exactly how a natural-language measurement is rejected.
 const BASELINE_LINE = /^-\s*`([^`]+)`\s*(?:→|->)\s*(\S.*)$/u
@@ -33,10 +32,11 @@ function normalize(value: string): string {
 }
 
 // Every `command + value` line under the baseline section; an empty array is a section written in
-// prose, which is the case the lint rejects.
+// prose, which is the case the lint rejects. The heading is read at use, not import: the session
+// language may change after import (joshuafolkken/kit#9800).
 function parse_baselines(body: string): ReadonlyArray<Baseline> {
 	return markdown_section
-		.section_lines(body, BASELINE_HEADING)
+		.section_lines(body, issue_body_keys.heading('baseline'))
 		.map((line) => BASELINE_LINE.exec(line.trim()))
 		.filter((match): match is RegExpExecArray => match !== null)
 		.map((match) => ({ command: match[1] ?? '', value: normalize(match[VALUE_GROUP] ?? '') }))

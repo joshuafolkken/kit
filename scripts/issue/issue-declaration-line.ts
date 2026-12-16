@@ -1,7 +1,6 @@
 import { issue_body_keys, type IssueBodyKey } from './issue-body-keys'
 import { markdown_section } from './markdown-section'
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
 const BULLET = '- '
 const NEWLINE = '\n'
 
@@ -68,16 +67,18 @@ function insert_lines(section: string, added: ReadonlyArray<string>): string {
 
 // The body with every unfenced line `drop` matches removed and `lines` closing the background
 // section's declaration block, or the body when it has no such section. The body is
-// newline-terminated first, so a heading on its last line keeps the lines off its own.
+// newline-terminated first, so a heading on its last line keeps the lines off its own. The heading is
+// read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
 function with_declaration_lines(body: string, drop: RegExp, lines: ReadonlyArray<string>): string {
 	const kept = body_lines(body).filter((line) => !is_declaration(line, drop))
 	const stripped = kept.map((line) => line.text).join('')
+	const background = issue_body_keys.heading('background')
 
-	if (!markdown_section.has_line(stripped, BACKGROUND_HEADING)) return append_lines(stripped, lines)
+	if (!markdown_section.has_line(stripped, background)) return append_lines(stripped, lines)
 
 	return markdown_section.map_section(
 		stripped.endsWith(NEWLINE) ? stripped : `${stripped}${NEWLINE}`,
-		(line) => line.trim() === BACKGROUND_HEADING,
+		(line) => line.trim() === background,
 		(section) => insert_lines(section, lines),
 	)
 }

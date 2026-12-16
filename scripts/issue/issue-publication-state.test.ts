@@ -1,20 +1,21 @@
 import { auto_ok_cli } from '#scripts/auto-ok/auto-ok-cli'
 import { auto_ok_fixture, CREATED_EARLIER } from '#scripts/auto-ok/auto-ok-fixture'
 import { auto_ok_judge } from '#scripts/auto-ok/auto-ok-judge'
-import { KICKOFF_BODY, USER_PROHIBITION } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
+import { auto_ok_kickoff_fixture } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
 import { epic_classify } from '#scripts/epic/epic-classify'
 import type { EpicChild } from '#scripts/epic/epic-graph'
 import { describe, expect, it } from 'vitest'
 import { issue_publication_state } from './issue-publication-state'
 
-const BODY = KICKOFF_BODY.trimEnd()
+const BODY = auto_ok_kickoff_fixture.kickoff_body().trimEnd()
 const LABELS = ['auto-ok', 'run:lane']
 const NUMBER = 7427
 const REPO = 'joshuafolkken/kit'
 const PLANNED = 'run:planned'
 
 it('rechecks a user prohibition added after preparation even with a manual approval', () => {
-	const body = issue_publication_state.prepare(BODY, LABELS) + USER_PROHIBITION
+	const body =
+		issue_publication_state.prepare(BODY, LABELS) + auto_ok_kickoff_fixture.user_prohibition()
 
 	expect(issue_publication_state.labels_of(body, ['auto-ok', PLANNED])).toEqual([PLANNED])
 })

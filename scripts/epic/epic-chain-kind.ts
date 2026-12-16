@@ -10,7 +10,7 @@ import { epic_body, type OrderReason } from './epic-body'
 // with the one-Issue declaration to use instead. `--add` and its positions are not asked.
 
 const KIND_NAMES = ['unverifiable_in_one_pass', 'other_wait'] as const
-const { REASON_PREFIX, QUESTION_SECTION } = split_assess
+const { QUESTION_SECTION } = split_assess
 
 // Whether `reason` opens with a kind that lets a later Issue wait on an earlier one — the one judgment
 // of a serial wait, shared with a park option that files a prerequisite (`run-park-serial.ts`).
@@ -30,7 +30,7 @@ function kind_list(): string {
 function refusal_of(entry: OrderReason): string {
 	const chain = epic_body.format_chain(entry.chain)
 	const expected = `\`--order-reason "${chain}: <kind> — <reason>"\` (<kind>: ${kind_list()})`
-	const merge = `\`${REASON_PREFIX} ${issue_body_keys.value('slower_overall')} — <理由>\``
+	const merge = `\`${split_assess.reason_prefix()} ${issue_body_keys.value('slower_overall')} — <理由>\``
 
 	return `The declared order \`${chain}\` names no kind; give ${expected}. A chain with neither kind is a pure serial chain that finishes later than one Issue — keep it one Issue with ${merge} (split-assessment.md → "${QUESTION_SECTION}"). Nothing was written.`
 }

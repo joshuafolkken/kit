@@ -30,12 +30,12 @@ const UNDECLARED = 905
 const BUGFIX_ONLY = 906
 
 const CHILDREN: ReadonlyArray<ChildInput> = [
-	{ number: MECHANISM, body: behavior_change_lint.DECLARATION_LINE },
+	{ number: MECHANISM, body: behavior_change_lint.declaration_line() },
 	{ number: CODE_ONLY, body: '- 種別: コードのみ' },
-	{ number: DEFECT, body: defect_rate.DEFECT_DECLARATION_LINE },
+	{ number: DEFECT, body: defect_rate.defect_declaration_line() },
 	{
 		number: INTERRUPTED_MECHANISM,
-		body: behavior_change_lint.DECLARATION_LINE,
+		body: behavior_change_lint.declaration_line(),
 		labels: [INTERRUPT_ROUTE_LABEL],
 	},
 	{ number: UNDECLARED },
@@ -90,7 +90,7 @@ function offered(): string {
 // A mechanism row built without a body, ahead of a defect that carries one.
 const UNREAD_MECHANISM_THEN_DEFECT: ReadonlyArray<EpicChild> = [
 	{ ...ROW, number: MECHANISM },
-	{ ...ROW, number: DEFECT, body: defect_rate.DEFECT_DECLARATION_LINE },
+	{ ...ROW, number: DEFECT, body: defect_rate.defect_declaration_line() },
 ]
 
 const report = vi.fn<(line: string) => void>()
@@ -153,9 +153,9 @@ describe('backlog_defect_priority.prioritize (ac-1462bc0e)', () => {
 		stub({ defect_rate: ABOVE_BASELINE })
 
 		const ordered = await prioritized([
-			{ ...ROW, number: MECHANISM, body: behavior_change_lint.DECLARATION_LINE },
+			{ ...ROW, number: MECHANISM, body: behavior_change_lint.declaration_line() },
 			{ ...ROW, number: CODE_ONLY, body: '' },
-			{ ...ROW, number: DEFECT, body: defect_rate.DEFECT_DECLARATION_LINE },
+			{ ...ROW, number: DEFECT, body: defect_rate.defect_declaration_line() },
 		])
 
 		expect(ordered).toEqual([CODE_ONLY, DEFECT, MECHANISM])

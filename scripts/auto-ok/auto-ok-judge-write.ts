@@ -30,7 +30,11 @@ const UNREADABLE = 'the issue could not be read'
 const CLOSED_STATE = 'CLOSED'
 // The judgement comment is already posted, so the listing will not offer the issue again.
 const RETRY_HINT = 're-run `pnpm josh auto-ok:judge --apply <N>` to finish it'
-const JUDGEMENT_NEEDED_PROBLEM = `the body declares a person's judgement is needed; once the judgement is recorded, rewrite the declaration to \`${issue_body_keys.line('judgement', 'not_needed')}\` and the next listing reads the issue again`
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function judgement_needed_problem(): string {
+	return `the body declares a person's judgement is needed; once the judgement is recorded, rewrite the declaration to \`${issue_body_keys.line('judgement', 'not_needed')}\` and the next listing reads the issue again`
+}
 
 const issue_schema = z.object({
 	state: z.string().nullish(),
@@ -114,7 +118,7 @@ function refusal_of(read: IssueRead): string | undefined {
 
 	if (exclusion !== undefined) return issue_auto_ok.line_of(exclusion)
 
-	return issue_auto_ok.declares_judgement_needed(read.body) ? JUDGEMENT_NEEDED_PROBLEM : undefined
+	return issue_auto_ok.declares_judgement_needed(read.body) ? judgement_needed_problem() : undefined
 }
 
 async function apply_to(

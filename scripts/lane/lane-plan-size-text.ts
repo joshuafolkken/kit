@@ -37,13 +37,17 @@ interface HubOver {
 
 type Oversize = (FilesOver | MeasureOver | HubOver) & { guide?: SplitGuide }
 
-const SIZE_PREFIX = issue_body_keys.prefix('size')
 const SINGLE_HINT =
 	'`--single "<why it cannot be merged in parts>"` — the reason goes on the Issue and the ledger'
 const FILE_SPLIT = '`pnpm josh issue:file "<title>" --body-file <body.md> --route split`'
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function size_prefix(): string {
+	return issue_body_keys.prefix('size')
+}
+
 function bar_tail(): string {
-	return `A \`${split_assess.REASON_PREFIX}\` comment does not pass this bar — split-assessment.md → "${split_assess.QUESTION_SECTION}".`
+	return `A \`${split_assess.reason_prefix()}\` comment does not pass this bar — split-assessment.md → "${split_assess.QUESTION_SECTION}".`
 }
 
 // The way on with no split: one deliverable, or a carve-off what stays would wait on.
@@ -54,7 +58,7 @@ function single_way(): string {
 function files_text(issue: number, over: FilesOver): string {
 	const planned = [...over.kept, ...over.split_off]
 	const counted = split_assess.units_of(planned, new Set()).length
-	const bar = `${String(counted)} files (tests included, generated artifacts excluded), over ${String(over.limit)} — ${String(over.limit / over.declared)} times the ${String(over.declared)} its \`${SIZE_PREFIX}\` declares`
+	const bar = `${String(counted)} files (tests included, generated artifacts excluded), over ${String(over.limit)} — ${String(over.limit / over.declared)} times the ${String(over.declared)} its \`${size_prefix()}\` declares`
 	const replan = ['pnpm josh lane:plan', String(issue), ...over.kept].join(' ')
 
 	return `split (files): ${session_cite.issue(issue)}'s plan holds ${bar}, so it is not recorded. Keep in this Issue: ${over.kept.join(', ')}. Split off: ${over.split_off.join(', ')} — file them as a follow-up Issue this one does not wait on with ${FILE_SPLIT}, revert any edit to them here, run \`${replan}\`, and ship this Issue on the kept files. ${single_way()}`
@@ -66,14 +70,14 @@ function waiver_text(issue: number, over: Oversize): string {
 
 function measure_bar(over: MeasureOver): string {
 	if (over.reason === 'hunks') {
-		return `change holds ${String(over.measured)} hunks outside the plan's files (tests excluded), over ${String(over.limit)} — ${String(over.limit / over.declared)} times the ${String(over.declared)} files its \`${SIZE_PREFIX}\` declares`
+		return `change holds ${String(over.measured)} hunks outside the plan's files (tests excluded), over ${String(over.limit)} — ${String(over.limit / over.declared)} times the ${String(over.declared)} files its \`${size_prefix()}\` declares`
 	}
 
 	const floor =
 		over.floor === undefined ? '' : `, and ${lane_plan_new_files.floor_text(over.floor)}`
 	const moved = over.moved === undefined ? '' : `, and ${lane_plan_moves.moved_text(over.moved)}`
 
-	return `\`${SIZE_PREFIX}\` declares ${String(over.declared)} lines, about ${String(over.measured)} at the lines lanes ran over their declaration${floor}${moved} — over the ${String(over.limit)} declared lines the size bar allows`
+	return `\`${size_prefix()}\` declares ${String(over.declared)} lines, about ${String(over.measured)} at the lines lanes ran over their declaration${floor}${moved} — over the ${String(over.limit)} declared lines the size bar allows`
 }
 
 function measure_text(issue: number, over: MeasureOver): string {

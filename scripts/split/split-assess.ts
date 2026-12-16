@@ -317,8 +317,13 @@ function notice_bar(declared: DeclaredSize | undefined, guide: SplitGuide): Noti
 // pins the document to both.
 const NOTICE_SECTION = 'Over the guide before the gate'
 const QUESTION_SECTION = 'The question'
-// The filing's reason line (`size_estimate`); it does not answer a later split notice.
-const REASON_PREFIX = issue_body_keys.prefix('no_split_reason')
+
+// The filing's reason line (`size_estimate`); it does not answer a later split notice. Read at use, not
+// import: the session language may change after import (joshuafolkken/kit#9800).
+function reason_prefix(): string {
+	return issue_body_keys.prefix('no_split_reason')
+}
+
 const NOTICE_ACTION = `go on to the end; a started Issue is never split, and the merge records an overrun past the cap as a pre-split miss — split-assessment.md → "${NOTICE_SECTION}"`
 
 interface NoticeOptions {
@@ -352,7 +357,7 @@ const split_assess = {
 	LINE_GUIDE,
 	NOTICE_SECTION,
 	QUESTION_SECTION,
-	REASON_PREFIX,
+	reason_prefix,
 	SPLIT_VERDICT,
 	SINGLE_VERDICT,
 	assess,

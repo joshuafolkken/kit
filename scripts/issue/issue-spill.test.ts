@@ -163,7 +163,7 @@ describe('issue_spill.follow_up_body escape reason', () => {
 
 describe('issue_spill.follow_up_body expected effect', () => {
 	const effect = [
-		expected_effect_lint.HEADING,
+		expected_effect_lint.heading(),
 		'',
 		'- 効く率: 週 3 回',
 		'- 1 回あたりの得: 2 分',
@@ -175,7 +175,7 @@ describe('issue_spill.follow_up_body expected effect', () => {
 	const timed = [
 		'## 背景',
 		'',
-		expected_effect_lint.DECLARATION_LINE,
+		expected_effect_lint.declaration_line(),
 		'',
 		...effect,
 		ACCEPTANCE,
@@ -192,7 +192,7 @@ describe('issue_spill.follow_up_body expected effect', () => {
 
 	it('writes no expected-effect section when the original has none', () => {
 		expect(issue_spill.follow_up_body(SUBJECT, [ESTIMATE])).not.toContain(
-			expected_effect_lint.HEADING,
+			expected_effect_lint.heading(),
 		)
 	})
 })
