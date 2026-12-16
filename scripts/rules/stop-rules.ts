@@ -329,7 +329,11 @@ function is_work_pending(context: StopContext): boolean {
 // changed. Not every pending task: a background command may never end, and the reply once every
 // delegated report is back must carry the agent line.
 function close_facts(context: StopContext): CloseFacts {
-	return { is_pending: is_work_pending(context), requires_agent: !context.delegated_out }
+	return {
+		is_pending: is_work_pending(context),
+		requires_agent: !context.delegated_out,
+		is_notice_turn: context.notice_turn,
+	}
 }
 
 // **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply

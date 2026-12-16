@@ -178,6 +178,14 @@ describe('design_stop.is_decision_repeated', () => {
 
 		expect(design_stop.is_decision_repeated(TABLE_AB, sent_back)).toBe(false)
 	})
+
+	it('does not hold for a table an earlier turn wrote only in a send-back rewrite', () => {
+		const rewritten = [ASKED, STOP_FEEDBACK, SHOWN, OTHER_NOTICE].join('\n')
+		const shown_again = [ASKED, STOP_FEEDBACK, SHOWN, PERSON_FOLLOW_UP, SHOWN, OTHER_NOTICE]
+
+		expect(design_stop.is_decision_repeated(TABLE_AB, rewritten)).toBe(false)
+		expect(design_stop.is_decision_repeated(TABLE_AB, shown_again.join('\n'))).toBe(true)
+	})
 })
 
 // The stop the hook builds for a turn with no design dispatch whose reply is the message, after an
