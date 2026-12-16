@@ -240,13 +240,22 @@ function is_manual(row: OpenIssueData): boolean {
 	return row.labels?.some((label) => label.name === RUN_MANUAL_LABEL) === true
 }
 
-function with_manual(pool: OptedInRead | undefined, listing: OpenListing): OptedInRead | undefined {
+// The listing carries no blockers, so the added rows take the relations' (as a named issue does); the
+// relations are read for them only when there are any, so a board with none sends no extra call.
+async function with_manual(
+	pool: OptedInRead | undefined,
+	read: { listing: OpenListing; relations: OpenListing | undefined; ports: PlanPorts },
+): Promise<OptedInRead | undefined> {
 	if (pool?.kind !== 'read') return pool
 
 	const held = new Set(pool.issues.map((issue) => issue.number))
-	const manual = listing.rows.filter((row) => !held.has(row.number) && is_manual(row))
+	const rows = read.listing.rows.filter((row) => !held.has(row.number) && is_manual(row))
 
-	return { ...pool, issues: [...pool.issues, ...manual] }
+	if (rows.length === 0) return pool
+
+	const relations = read.relations ?? (await read.ports.fetch_relations())
+
+	return { ...pool, issues: [...pool.issues, ...with_blockers(rows, relations)] }
 }
 
 // The open listing, the pool and the relations take nothing from each other, so they are read side by
@@ -260,7 +269,7 @@ async function read_steps(named: NamedPlan, ports: PlanPorts): Promise<BoardPlan
 
 	if (listing === undefined || listing.rows.length === 0) return undefined
 
-	const pool = with_manual(auto_ok_pool, listing)
+	const pool = await with_manual(auto_ok_pool, { listing, relations, ports })
 	const read = { listing, pool, relations, ports }
 
 	const is_bare = named.issues.length === 0 && !named.only

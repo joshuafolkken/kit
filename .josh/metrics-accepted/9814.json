@@ -2,6 +2,6 @@
 	"reason": "run:manual rows join the board pool (+11 code lines with their test)",
 	"date": "2026-12-16",
 	"growth": {
-		"scripts.code_lines": 11
+		"scripts.code_lines": 16
 	}
 }

@@ -91,6 +91,22 @@ describe('run_board_plan.read_plan — run:manual rows', () => {
 		expect(await drawn(listing, [WITH_LANE])).toStrictEqual([WITH_LANE])
 	})
 
+	it('gives an added run:manual issue the blockers the relations read', async () => {
+		const blocked_by = { nodes: [{ number: OTHER, state: 'OPEN' }] }
+		const relations = {
+			rows: [{ ...row(NO_AUTO_OK, MANUAL), blockedBy: blocked_by }],
+			is_capped: false,
+		}
+		const read = ports([row(NO_AUTO_OK, MANUAL)], [])
+
+		read.fetch_relations = vi.fn(async () => relations)
+		await run_board_plan.read_plan({ issues: [], only: false }, read)
+
+		const seen = vi.mocked(read.classify).mock.calls[0]?.[0].issues[0]
+
+		expect(seen?.blockedBy).toStrictEqual(blocked_by)
+	})
+
 	it('leaves an open issue without run:manual out of the pool', async () => {
 		expect(await drawn([row(NO_AUTO_OK), row(OTHER)], [OTHER])).toStrictEqual([OTHER])
 	})
