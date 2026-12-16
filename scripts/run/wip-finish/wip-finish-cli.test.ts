@@ -67,6 +67,7 @@ describe('wip_finish_cli.run — the arguments', () => {
 
 		await wip_finish_cli.run([NAME, AFTER_GO])
 		expect(stage_names()[0]).toBe('lane:limit')
+		expect(stage_names()).not.toContain('main:merge')
 	})
 })
 
@@ -76,7 +77,7 @@ describe('wip_finish_cli.run — the report', () => {
 
 		await expect(wip_finish_cli.run([NAME])).resolves.toBe(0)
 		expect(console.info).toHaveBeenCalledWith(
-			`wip:finish ${NAME} — ran metrics-totals → check:related → git:checkpoint`,
+			`wip:finish ${NAME} — ran main:merge → metrics-totals → check:related → git:checkpoint`,
 		)
 		expect(console.info).toHaveBeenCalledWith(
 			expect.stringContaining(`next: report the build and wait for the owner's go`),

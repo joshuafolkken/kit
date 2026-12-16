@@ -223,7 +223,7 @@ describe('no-filing production authority — a checkpoint commit', () => {
 })
 
 // A refused git write in a granted producer's worktree names the routes that pass.
-const GIT_ROUTE = 'pnpm josh main:merge'
+const GIT_ROUTE = '`pnpm josh wip:finish <name>`, which merges it'
 const MERGE_ELSEWHERE = `git -C ${WORKTREE} merge wip/theme`
 
 describe('no-filing production authority — a refused git write names the route', () => {

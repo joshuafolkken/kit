@@ -18,7 +18,7 @@ const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
 // A turn a notice opened while a subagent delegated since the person's last prompt is still out.
 const WAITING = { notice_turn: true, agent_pending: true, delegated_out: true }
 // The close the stop asks for while a delegated subagent is out: the agent line only when changed.
-const DELEGATED_CLOSE = { is_pending: true, requires_agent: false }
+const DELEGATED_CLOSE = { is_pending: true, requires_agent: false, is_notice_turn: true }
 const NEXT_ONLY = 'Next: wait for two reports'
 // Each thing that makes a nothing-left close false.
 const PENDING_WORK: ReadonlyArray<readonly [string, Partial<StopContext>]> = [
@@ -92,6 +92,36 @@ describe('stop_rules.stop_outcome — numbered rows left off the close', () => {
 		const full = context({ message: `${ROWS}\n\nNext: file 1, skip 2\n${AGENT_LINE}` })
 
 		expect(stop_rules.stop_outcome(full).reason).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#9803: a close listing a decision on a turn the person opened needs a decision table.
+describe('stop_rules.stop_outcome — a close listing a decision with no decision table', () => {
+	const DECISION_REPLY = `${OPEN_REPLY}\n\n${AGENT_LINE}\nNext: pick the next step\n- 2. Check the log (recommended: run)`
+
+	it('sends back the reply on a turn the person opened', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: DECISION_REPLY }))
+
+		expect(reason).toBe(reply_close.build_table_reason())
+	})
+
+	it('passes the reply on a turn a notice opened', () => {
+		const notice = context({ message: DECISION_REPLY, notice_turn: true })
+
+		expect(stop_rules.stop_outcome(notice).reason).toBeUndefined()
+	})
+
+	it('keeps the wait refusal on a notice turn while a delegated report is out', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: DECISION_REPLY, ...WAITING }))
+
+		expect(reason).toContain(reply_close.WAITING_OPENING)
+		expect(reason).not.toContain(reply_close.TABLE_OPENING)
+	})
+
+	it('passes the reply in an unattended session', () => {
+		const lane = context({ message: DECISION_REPLY, lane_child: true })
+
+		expect(stop_rules.stop_outcome(lane).reason).toBeUndefined()
 	})
 })
 
