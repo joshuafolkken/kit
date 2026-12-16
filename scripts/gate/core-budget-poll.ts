@@ -1,6 +1,8 @@
+import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { busy_average } from './busy-average'
 import { core_admission, type Admission, type Overflow } from './core-admission'
 import type { LiveReservation, WaitContext } from './core-budget'
+import { core_budget_timing } from './core-budget-timing'
 import { core_reservation } from './core-reservation'
 import { core_wait, type WaitReason } from './core-wait'
 import { core_weights } from './core-weights'
@@ -86,13 +88,35 @@ function admit(context: WaitContext, decision: Decision): Admission {
 	}
 }
 
-function mark_waiting(context: WaitContext, reason: WaitReason): void {
-	const previous = context.fields.wait_reason
+function is_report_due(context: WaitContext, now: number): boolean {
+	const { reported_at } = context
 
-	if (previous === reason) return
-	context.fields = { ...context.fields, wait_reason: reason }
-	core_reservation.write_reservation(context.target, context.fields)
-	if (previous === undefined) context.report(core_wait.wait_line(context.fields.command, reason))
+	return (
+		reported_at === undefined || now - reported_at >= core_budget_timing.WAIT_REPORT_INTERVAL_MS
+	)
+}
+
+// The first line of a wait, then the same line with the time waited every report interval
+// (joshuafolkken/kit#9854), so a wait that runs on is never silent past its first line.
+function report_waiting(context: WaitContext, reason: WaitReason): void {
+	const now = context.now()
+
+	if (!is_report_due(context, now)) return
+	const line = core_wait.wait_line(context.fields.command, reason)
+	const waited_s = Math.round((now - context.fields.claimed_at) / MS_PER_SECOND)
+	const is_first = context.reported_at === undefined
+
+	context.report(is_first ? line : `${line} (still waiting, ${String(waited_s)}s)`)
+	context.reported_at = now
+}
+
+function mark_waiting(context: WaitContext, reason: WaitReason): void {
+	if (context.fields.wait_reason !== reason) {
+		context.fields = { ...context.fields, wait_reason: reason }
+		core_reservation.write_reservation(context.target, context.fields)
+	}
+
+	report_waiting(context, reason)
 }
 
 function spent_reason(
@@ -173,11 +197,55 @@ function fit_reason(
 		: 'cpu-first-waiter'
 }
 
+// **A claim over the whole memory budget on its own is refused after `MEMORY_WAIT_CAP_MS`**
+// (joshuafolkken/kit#9854). Claims behind it pass it meanwhile (`core_admission.is_memory_stalled`); a
+// claim still past the budget that long waits on memory that is not coming back, and admitted it would
+// start where the machine has no room (joshuafolkken/kit#4451). **The cap runs from when the stall
+// began, not from the claim**: a claim held by ledger memory for longer than the cap is not refused on
+// its first stalled poll, and any poll that is not stalled starts the count again.
+function stalled_ms(context: WaitContext, budget: MachineBudget): number {
+	if (!core_admission.is_memory_stalled(context.fields, budget)) {
+		context.stalled_since = undefined
+
+		return 0
+	}
+
+	context.stalled_since ??= context.now()
+
+	return context.now() - context.stalled_since
+}
+
+function check_stalled(context: WaitContext, budget: MachineBudget): void {
+	const waited_ms = stalled_ms(context, budget)
+	const { fields } = context
+
+	if (waited_ms < core_budget_timing.MEMORY_WAIT_CAP_MS) return
+
+	const requested = `requested ${String(fields.memory_mb)} MB`
+	const over = `over the memory budget ${String(Math.round(budget.memory_mb))} MB`
+	const waited = `${String(Math.round(waited_ms / MS_PER_SECOND))}s`
+
+	throw new Error(
+		`${fields.command ?? 'a step'}: ${requested} stayed ${over} for ${waited}; admission refused`,
+	)
+}
+
+async function stall_checked_reading(
+	context: WaitContext,
+	reservations: ReadonlyArray<LiveReservation>,
+): Promise<Reading> {
+	const reading = await current_reading(context, reservations)
+
+	check_stalled(context, reading.budget)
+
+	return reading
+}
+
 async function poll_admission(
 	context: WaitContext,
 	reservations: ReadonlyArray<LiveReservation>,
 ): Promise<Admission | undefined> {
-	const current = await current_reading(context, reservations)
+	const current = await stall_checked_reading(context, reservations)
 	const granted = core_admission.narrowed_weight(context.key, reservations, current.budget.cores)
 	const reason = core_wait.hold_reason(context.key, reservations, current.budget, granted)
 

@@ -289,11 +289,17 @@ function direct_unit_memory(): number {
 	return unit_memory(direct_unit_weight())
 }
 
+// The weight read at dispatch, which hands the command's arguments to a declared load: the suite's
+// width does not depend on them, so none reach `direct_unit_weight`'s machine parameters.
+function direct_unit_claim_weight(): number {
+	return direct_unit_weight()
+}
+
 // The claim every unit run started directly declares — `josh test:unit` and the pre-push hook —
 // declared once so the two cannot drift apart. `josh test:related` claims in its body instead, once
 // its scope is known (`scoped_unit_weight`).
 const DIRECT_UNIT_CLAIM = {
-	core_weight: direct_unit_weight,
+	core_weight: direct_unit_claim_weight,
 	memory_mb: direct_unit_memory,
 	is_unit_claim: true,
 } as const

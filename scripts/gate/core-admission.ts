@@ -128,7 +128,29 @@ interface Placement {
 	running: Array<LedgerEntry>
 }
 
-function place(key: string, reservations: ReadonlyArray<LedgerEntry>): Placement | undefined {
+// **A claim over the whole memory budget on its own is memory-stalled** (joshuafolkken/kit#9854): it
+// waits on memory outside the ledger, which no claim finishing gives back. A unit claim narrows its
+// workers to free memory, so it stalls only under pressure, as `is_memory_held` holds it.
+function is_memory_stalled(reservation: LedgerReservation, budget: MachineBudget): boolean {
+	if (reservation.is_unit === true && budget.memory_pressured !== true) return false
+
+	return (reservation.memory_mb ?? 0) > budget.memory_mb
+}
+
+// **A memory-stalled waiter is not ahead of anyone** (joshuafolkken/kit#9854). Queued in front, it
+// stopped every claim behind it for as long as it waited — a priority `lane:launch` included, so the
+// priority order of `may_pass_waiter` does not keep it either. It is passed only while it could not
+// run anyway; once the budget covers it, it is back ahead and claim order resumes. The stalled claim
+// itself is refused after `MEMORY_WAIT_CAP_MS` (`core-budget-poll.ts`).
+function is_ahead(entry: LedgerEntry, budget: MachineBudget): boolean {
+	return is_waiting(entry) && !is_memory_stalled(entry.reservation, budget)
+}
+
+function place(
+	key: string,
+	reservations: ReadonlyArray<LedgerEntry>,
+	budget: MachineBudget,
+): Placement | undefined {
 	const ordered = reservations.toSorted(compare_claim)
 	const index = ordered.findIndex((entry) => entry.key === key)
 	const own = ordered[index]
@@ -138,7 +160,7 @@ function place(key: string, reservations: ReadonlyArray<LedgerEntry>): Placement
 	return {
 		own,
 		is_oldest: index === 0,
-		ahead: ordered.slice(0, index).filter((entry) => is_waiting(entry)),
+		ahead: ordered.slice(0, index).filter((entry) => is_ahead(entry, budget)),
 		running: ordered.filter((entry) => entry.key !== key && !is_waiting(entry)),
 	}
 }
@@ -193,7 +215,7 @@ function is_memory_held(
 	reservations: ReadonlyArray<LedgerEntry>,
 	budget: MachineBudget,
 ): boolean {
-	const placement = place(key, reservations)
+	const placement = place(key, reservations, budget)
 
 	if (placement === undefined) return false
 	if (placement.own.reservation.is_unit === true && budget.memory_pressured !== true) return false
@@ -224,7 +246,7 @@ function is_admitted(
 	reservations: ReadonlyArray<LedgerEntry>,
 	budget: MachineBudget,
 ): boolean {
-	const placement = place(key, reservations)
+	const placement = place(key, reservations, budget)
 
 	if (placement === undefined || is_memory_held(key, reservations, budget)) return false
 	if (runs_alone(placement, budget)) return true
@@ -380,6 +402,7 @@ const core_admission = {
 	describe_overflow,
 	is_admitted,
 	is_memory_held,
+	is_memory_stalled,
 	is_too_narrow,
 	ledger_load,
 	narrowed_weight,

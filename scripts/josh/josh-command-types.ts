@@ -67,6 +67,9 @@ interface CommandUsage {
 	flags?: ReadonlyArray<CommandFlag>
 }
 
+// A weight or memory figure read when the command starts, from its arguments.
+type DeclaredLoad = (command_arguments: ReadonlyArray<string>) => number
+
 interface CommandEntry {
 	script?: string
 	shell?: ReadonlyArray<string>
@@ -100,11 +103,12 @@ interface CommandEntry {
 	// when the command starts: the unit suite's share depends on what else is running at that moment.
 	// **The edit hook declares none, on purpose.** It formats one file per edit and finishes in well
 	// under a second, so a wait for room on the machine would stall every edit for the length of
-	// another lane's check.
-	core_weight?: number | (() => number)
+	// another lane's check. The function is handed the command's arguments, so a run over a subset
+	// claims for the subset (`lint:rule --paths`, joshuafolkken/kit#9854).
+	core_weight?: number | DeclaredLoad
 	// The memory the command's tools hold, claimed with its cores; read like
 	// `core_weight`, and none declared is none waited for.
-	memory_mb?: number | (() => number)
+	memory_mb?: number | DeclaredLoad
 	// A unit suite's claim, whose weight is its worker count (`gate_plan.DIRECT_UNIT_CLAIM`).
 	is_unit_claim?: boolean
 	// A standalone check a lane child runs detached and waits for one prompt-cache chunk

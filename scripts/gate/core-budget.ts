@@ -196,6 +196,10 @@ interface WaitContext extends TimingConfig {
 	busy_samples: Array<BusySample>
 	// Unset until the first reading of the machine (`busy_average.with_ease`).
 	ease?: LoadEase | undefined
+	// When the wait last said so on stderr; unset until its first line (`core-budget-poll.ts`).
+	reported_at?: number | undefined
+	// When the claim last became memory-stalled; unset while it is not (`core-budget-poll.ts`).
+	stalled_since?: number | undefined
 }
 
 // **A claim alone in the ledger reads the machine too** (joshuafolkken/kit#4238): load outside the
