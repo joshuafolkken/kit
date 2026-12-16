@@ -300,6 +300,11 @@ describe('issue_read_cli.run — a number that produced nothing', () => {
 		expect(await issue_read_cli.run([ISSUE, '--rep=x'])).toBe(FAILURE)
 		expect(reported()).toContain('[--repo <owner/repo>]')
 	})
+
+	it('names --json in the usage it prints', async () => {
+		expect(await issue_read_cli.run([])).toBe(FAILURE)
+		expect(reported()).toContain('[--json <fields>]')
+	})
 })
 
 // joshuafolkken/kit#6614: a rate-limited read was reported with the same guess as expired auth, and a
