@@ -5,7 +5,7 @@ import { poll } from '#scripts/lib/poll'
 import { file_reader } from '#scripts/lib/read-file'
 import { wait_line } from '#scripts/lib/wait-line'
 import { npm_registry } from '#scripts/version/npm-registry'
-import { release_publish_run, type FailedRun } from './release-publish-run'
+import { release_publish_run, type FailedRun, type PublishState } from './release-publish-run'
 import { release_tag } from './release-tag'
 
 // The stage lines `pnpm josh release` prints, and the two stages it waits for after the tag.
@@ -27,7 +27,9 @@ const HTML_URL_FILTER = '.html_url'
 const PUBLISH_WORKFLOW_PATH = '.github/workflows/publish.yml'
 const RELEASE_WORKFLOW_PATH = '.github/workflows/github-release.yml'
 
-type NpmState = { kind: 'published' } | { kind: 'failed'; run: FailedRun } | { kind: 'pending' }
+type NpmState = PublishState | { kind: 'published' }
+
+const PUBLISHED: NpmState = { kind: 'published' }
 
 function pr_opened_line(pr_url: string): string {
 	return `📝 Release PR opened: ${pr_url}`
@@ -136,17 +138,13 @@ function npm_outcome_line(package_name: string, version: string, state: NpmState
 }
 
 async function npm_state(package_name: string, version: string): Promise<NpmState> {
-	if (npm_registry.has_public_version(package_name, version)) return { kind: 'published' }
-	const run = await release_publish_run.failed_run(version)
+	if (npm_registry.has_public_version(package_name, version)) return PUBLISHED
 
-	return run === undefined ? { kind: 'pending' } : { kind: 'failed', run }
+	return await release_publish_run.publish_state(version)
 }
 
-// `josh release` is distributed to consumers whose packages are not on npm, so a repository that does
-// not publish there (`npm_registry.published_package_name`, the one answer `josh sync` distributes
-// `publish.yml` on) skips the npm stage rather than timing it out.
-async function wait_for_npm(package_name: string | undefined, version: string): Promise<boolean> {
-	if (package_name === undefined) return true
+// Stops on the registry listing the version, the Publish run failing, or its publish-npm succeeding.
+async function wait_for_publish(package_name: string, version: string): Promise<NpmState> {
 	// `poll_until` answers only whether it stopped, so the state the last read found is kept here.
 	const seen: { state: NpmState } = { state: { kind: 'pending' } }
 
@@ -160,9 +158,36 @@ async function wait_for_npm(package_name: string | undefined, version: string): 
 			}, release_tag.poll_options_for(NPM_TIMEOUT_ENV)),
 	)
 
-	console.info(npm_outcome_line(package_name, version, seen.state))
+	return seen.state
+}
 
-	return seen.state.kind === 'published'
+// npm takes the upload minutes before it lists it, a lag of npm's own once publish-npm has
+// succeeded, so that wait shows its own line rather than the Publish run's. It keeps the npm limit.
+async function wait_for_registry(package_name: string, version: string): Promise<NpmState> {
+	const is_listed = await wait_line.during(
+		`Waiting for the npm registry to list ${package_name}@${version} (publish-npm succeeded; npm usually takes several minutes)`,
+		async () =>
+			await poll.poll_until(
+				() => npm_registry.has_public_version(package_name, version),
+				release_tag.poll_options_for(NPM_TIMEOUT_ENV),
+			),
+	)
+
+	return is_listed ? PUBLISHED : { kind: 'pending' }
+}
+
+// `josh release` is distributed to consumers whose packages are not on npm, so a repository that does
+// not publish there (`npm_registry.published_package_name`, the one answer `josh sync` distributes
+// `publish.yml` on) skips the npm stage rather than timing it out.
+async function wait_for_npm(package_name: string | undefined, version: string): Promise<boolean> {
+	if (package_name === undefined) return true
+	const published = await wait_for_publish(package_name, version)
+	const state =
+		published.kind === 'npm-succeeded' ? await wait_for_registry(package_name, version) : published
+
+	console.info(npm_outcome_line(package_name, version, state))
+
+	return state.kind === 'published'
 }
 
 async function wait_for_github_release(cwd: string, version: string): Promise<boolean> {
