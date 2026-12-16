@@ -152,11 +152,9 @@ async function read_ci_run(version: string): Promise<CiRun | undefined> {
 			path: `${git_gh_api_path.repo_api_path()}/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=20`,
 			jq_filter: `[.workflow_runs[] | select(.head_commit.message | contains("${tag_name(version)}")) | {id, conclusion, url: .html_url}][0]`,
 		})
-		const run = run_schema.safeParse(JSON.parse(text))
+		const run = run_schema.parse(JSON.parse(text))
 
-		if (!run.success) return undefined
-
-		return { ...run.data, failed_jobs: await read_failed_jobs(run.data.id) }
+		return { ...run, failed_jobs: await read_failed_jobs(run.id) }
 	} catch {
 		return undefined
 	}
