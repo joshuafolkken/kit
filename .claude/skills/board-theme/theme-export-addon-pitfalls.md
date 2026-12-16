@@ -37,9 +37,9 @@ step that now prevents it. A new failure → add an entry here and fix that step
   declaration when the session waits for it; two running → let the first finish. Prevented by:
   step 2.3.
 - The session does not know the earlier prompts → a restarted session starts empty → every prompt
-  is self-contained (goal, state, paths, steps). Prevented by: prompts 2 and 3.
+  is self-contained (goal, state, paths, steps). Prevented by: prompt 2.
 - A producer's work is gone → it stopped without a `WIP checkpoint:` and its worktree was removed →
-  checkpoint after each step. Prevented by: prompts 2 and 3.
+  checkpoint after each step. Prevented by: prompt 2.
 - A producer cannot switch the kit devDependency between packs: "Matched rule: `install`, a
   dependency change. A producer installs its worktree's locked dependencies with `pnpm install
   --frozen-lockfile` as the whole command…", then `ERR_PNPM_OUTDATED_LOCKFILE … (lockfile:
@@ -49,17 +49,18 @@ step that now prevents it. A new failure → add an entry here and fix that step
   hand on `wip/<name>` with the line the kit session fills in; a fresh `kit:producer` runs the
   remove-pack checks. Export pack first, then one swap, no swap back: kit's release (C) is the
   export branch, which the peer minimum targets, and the remove pack has the same `./theme`
-  exports. Prevented by: step 3 between prompts 2 and 3.
+  exports. Prevented by: no swap: the add-on stays on the export pack and kit checks it on the
+  remove branch (add-on session, 3).
 - `pnpm install --frozen-lockfile` fails in a producer's new worktree → `.kit/` is gitignored, so
   the worktree has no packs → each producer first copies the add-on repository's `.kit/` into its
-  worktree's `.kit/`, then installs. Prevented by: prompts 2 and 3.
+  worktree's `.kit/`, then installs. Prevented by: prompt 2.
 - After the swap the committed lockfile named `file:.kit/kit-<name>-remove.tgz`, but the repo root's
   `.kit/` held only the export pack; the file sat in an old producer worktree's `.kit/` (sha512
   matched) → the swap copied the pack into a worktree's `.kit/` → the swap line copies it into the
   root's `.kit/` and runs at the root; producers copy from the root `.kit/` only and stop on a pack
-  the lockfile names but it lacks. Prevented by: step 3, prompts 2 and 3.
+  the lockfile names but it lacks. Prevented by: no swap (add-on session, 3), prompt 2.
 - No producer can move `wip/<name>` after the swap → the swap line left it checked out in that
-  worktree → the line ends with `git switch --detach`. Prevented by: step 3.
+  worktree → the line ended with `git switch --detach`. Prevented by: no swap (add-on session, 3).
 - A producer reported "Unknown command: git:checkpoint" / "… tree:status" (named by the hook text)
   and asked the user to move branches by hand → the add-on's script `"josh": "josh"` resolves
   `node_modules/.bin/josh`; a fresh `.claude/worktrees/<id>` has no node_modules, so it falls
@@ -67,24 +68,27 @@ step that now prevents it. A new failure → add an entry here and fix that step
   `tree:status` or `worktree:seed` → install first: copy `.kit/`, frozen install,
   `git:checkpoint <name> "start"`, install again if the lockfile changed; never `git checkout` /
   `git switch` (a refused git write). `pnpm josh version` shows which kit ran. Prevented by:
-  prompts 2 and 3.
+  prompt 2.
 - Kit's `run:board` warns "skipped theme add-on @joshuafolkken/josh-theme-<name>: it cannot be
   loaded (Cannot find module …/dist/index.js)" → the add-on has no build yet → expected until it is
   built. Prevented by: add-on session, "While it runs".
 - No `board:compare` in the add-on → it is kit-only → the add-on compared `board:replay` output
-  with the gunzipped golden by `cmp` (next entry). Prevented by: theme export B, golden parity.
+  with the gunzipped golden by `cmp` (next entry). Prevented by: add-on session, 3.1.
 - The add-on's `board:replay` differs from the golden at line 1 (a 59-column offset) → the golden
   is recorded on kit's fixed harness (`tools/board/board-golden.test.ts`: `harness(LOCAL_THROUGHPUT,
   [plan_titled('a')])` + `paneled`), while the CLI reads the live repository; `harness` /
   `paneled` are not exported from `/theme/testing` → the kit session runs the golden parity check
-  (byte-identical for isac). Prevented by: theme export B, golden parity; prompt 3 has no golden
-  step.
+  (byte-identical for isac and magi). Prevented by: add-on session, 3.1.
 - Alias replays differ after line 31 / 51 → `board:replay` without `--at` reads the real clock, so
   two runs differ → pass `--at 1700000000000` to every replay compared; with it `isac` twice,
-  `division` and `shd` were byte-identical. Prevented by: prompt 3 (alias check), theme export B,
+  `division` and `shd` were byte-identical. Prevented by: add-on session, 3.2; theme export B,
   "Replay hash".
+- magi's alias replays, and two magi replays, differed with `--at` set → the CLI reads the live
+  run, and magi's later beats show the processes panel (`APPS`, `NODE` and their live figures) →
+  the alias check replays on the parity harness, byte-identical for every alias. Prevented by:
+  add-on session, 3.2.
 - No tool compares sound values → a scratch script deep-equals kit's def row and palette with the
-  add-on's, ignoring only the palette-name rewrite. Prevented by: prompt 3.
+  add-on's, ignoring only the palette-name rewrite. Prevented by: add-on session, 3.3.
 - `role_style` returns stale colours → it caches on the identity of `colors` → pass an immutable
   value. Prevented by: prompt 2.
 
@@ -103,7 +107,7 @@ step that now prevents it. A new failure → add an entry here and fix that step
 - An add-on on an older kit cannot update itself: `josh adopt` stops at the registry migration
   ("Supply an exact target kit version"), or at the peer-floor or lockfile step with `exit timed
   out`, or with `aborted due to timeout` (a tarball check, before `scripts/lib/timeouts.ts` →
-  `DOWNLOAD_TIMEOUT_MS`) → adopt runs from the installed kit: before 1.4030.0 it passes the tag
+  `DOWNLOAD_TIMEOUT_MS`; fixed in kit ≥ 1.4046.0) → adopt runs from the installed kit: before 1.4030.0 it passes the tag
   `latest` to the migration and has no peer-floor raise; before the tsx fix its tsx steps spawn
   `node_modules/.bin/tsx`, which an add-on lacks (ENOENT) → from the add-on root, `pnpm add -D
   --config.@joshuafolkken:registry=https://registry.npmjs.org/ @joshuafolkken/kit@latest && git

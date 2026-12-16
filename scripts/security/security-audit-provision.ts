@@ -42,10 +42,9 @@ async function download(url: string, timeout_ms: number): Promise<DownloadOutcom
 
 // Staged beside the target and renamed onto it (`atomic-write.ts`). A download interrupted halfway
 // would otherwise leave a truncated file at the path `josh audit` spawns; and a shared staging name
-// would let two sessions of the same project — the `SessionStart` matcher is empty, so a `clear`
-// during a startup's download is exactly that — interleave their writes into one file that both then
-// rename into place, which the checksum cannot catch because it was verified against each process's
-// own buffer.
+// would let two audits of the same project — two lanes pushing at once, both finding no scanner —
+// interleave their writes into one file that both then rename into place, which the checksum cannot
+// catch because it was verified against each process's own buffer.
 function install(target_path: string, content: Buffer): void {
 	atomic_write.replace_file(target_path, content, { mode: EXECUTABLE_MODE })
 }
@@ -94,7 +93,7 @@ async function provision(
 }
 
 // The one place a failure is recorded, so the backoff covers a rejected fetch, a bad checksum and a
-// write that could not land alike — every reason the next session start would otherwise repeat.
+// write that could not land alike — every reason the next audit would otherwise repeat.
 async function attempt(
 	target_path: string,
 	asset: ScannerAsset,
@@ -151,9 +150,9 @@ async function report(
 	return await attempt(target_path, asset, logic.build_download_timeout(is_forced))
 }
 
-// Every failure is a printed line and a zero exit, deliberately: this runs at session start, and a
-// non-zero exit there would take an agent's whole session away over a tool it does not need yet.
-// The audit's own gate is unchanged — a scanner that never arrived still fails the pre-push run.
+// Every failure is a printed line and a zero exit, deliberately: this runs ahead of every scan
+// (`security-audit-cache.ts`), and the scan, not the fetch, is what reports a missing scanner — a
+// scanner that never arrived still fails `josh audit`.
 async function run(argv: ReadonlyArray<string>): Promise<void> {
 	const is_forced = argv.includes(FORCE_FLAG)
 

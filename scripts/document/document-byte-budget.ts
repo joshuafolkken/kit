@@ -165,8 +165,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The frame ceiling, demo mode's `f` / `c` switches and the no-theme typing (2026-12-06) crossed the
 	// 53248 block, raised one block per `residency.md` → "at-ceiling"; `board:ear pitch` (2026-12-13)
 	// crossed the 57344 block, raised one more; back under it after the take-in of main (2026-12-13),
-	// so lowered to it.
-	{ path: 'docs/josh-commands-board.md', bytes: 57_344 },
+	// so lowered to it. The release gate's `📅 <PR>` row (2026-12-15) crossed it again, raised one block.
+	{ path: 'docs/josh-commands-board.md', bytes: 61_440 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
@@ -208,11 +208,14 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The template's en column (joshuafolkken/kit#7211); the declared-order kind rows
 	// (joshuafolkken/kit#8636) crossed the 8192 one — the table mirrors every key, so it cannot shrink.
 	{ path: 'prompts/collaboration-workflow/issue-template.en.md', bytes: 12_288 },
-	{ path: 'prompts/collaboration-workflow/issue-template.md', bytes: 24_576 },
+	// The release gate's declaration row (2026-12-15) crossed the 24576 block, raised one block.
+	{ path: 'prompts/collaboration-workflow/issue-template.md', bytes: 28_672 },
 	{ path: 'prompts/collaboration-workflow/lane-instructions.md', bytes: 4096 },
 	// The standing weekly measurement Issue's section (joshuafolkken/kit#9568) crossed the 4096 block.
 	{ path: 'prompts/collaboration-workflow/measurement.md', bytes: 8192 },
-	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 8192 },
+	// The work-branches split-off bullet, the in-session root-cause proposal and the pending decisions
+	// asked with the finish go (2026-12-15) crossed the 8192 block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/operating-rules.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/output-bounds.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/overview.md', bytes: 4096 },
@@ -228,7 +231,11 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// ordered; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
 	// concise-reply's command line took the check of a command's usage and documented procedure
 	// before handing it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 28_672 },
+	// concise-reply took the agent-instruction gap check and the command-block placement (2026-12-15);
+	// raised one block (residency.md → "at-ceiling").
+	// concise-reply's pending-decision table (shown above the close each reply) met main's
+	// design-consultant table line in one merge; the document sat at its ceiling, so raised one block.
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 32_768 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").

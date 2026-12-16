@@ -19,8 +19,17 @@ const { lane_session_broker } = await import('#scripts/lane/lane-session-broker'
 const { review_attest } = await import('./review-attest')
 const { review_record_cli } = await import('./review-record-cli')
 const { review_record_slot } = await import('./review-record-slot')
+const { review_level_here } = await import('./review-level-here')
 const { review_reviewed_tree } = await import('./review-reviewed-tree')
 const { review_submit_cli } = await import('./review-submit-cli')
+
+// The review level is read off this checkout's own change; every case but the level-`low` one pins it
+// above `low`, so the suite does not depend on the tree it runs in.
+const is_low = vi.spyOn(review_level_here, 'is_low')
+
+afterAll(() => {
+	is_low.mockRestore()
+})
 
 // joshuafolkken/kit#5549: the reviewer `run:review` briefs writes its findings with `review:submit`,
 // and the parent records them with `review:record --from-slot` rather than copying them by hand.
@@ -35,6 +44,7 @@ const LEDGER_DATE = '2026-10-31'
 const CHECKOUT = { root: PROJECT_ROOT, branch: '5549-lane', head: 'a'.repeat(40) }
 
 beforeEach(() => {
+	is_low.mockResolvedValue(false)
 	stamps.clear()
 	vi.spyOn(console, 'info').mockReturnValue()
 	vi.spyOn(console, 'error').mockReturnValue()
@@ -173,6 +183,26 @@ describe('review_record_slot.run — the review:record entry', () => {
 
 		expect(await review_record_slot.run([...FROM_SLOT, '1=fixed'], record)).toBe(0)
 		expect(record).toHaveBeenCalledWith(['--issue', ISSUE, `fixed ${LOW}`], expect.any(Date))
+	})
+})
+
+describe('review_record_slot.run — level `low`, which launches no reviewer', () => {
+	it('records the empty code slot as a zero-finding round', async () => {
+		const record = vi.fn().mockResolvedValue(0)
+
+		is_low.mockResolvedValue(true)
+
+		expect(await review_record_slot.run(FROM_SLOT, record)).toBe(0)
+		expect(record).toHaveBeenCalledWith(['--issue', ISSUE], expect.any(Date))
+	})
+
+	it('still refuses an empty interaction slot', async () => {
+		const record = vi.fn().mockResolvedValue(0)
+
+		is_low.mockResolvedValue(true)
+
+		expect(await review_record_slot.run([...FROM_SLOT, INTERACTION], record)).toBe(1)
+		expect(record).not.toHaveBeenCalled()
 	})
 })
 

@@ -78,3 +78,27 @@ describe('backlog_overlap.separate — a parked holder', () => {
 		expect(selection.notice).not.toContain('parked')
 	})
 })
+
+// joshuafolkken/kit#9766: a kept yielded issue is a parked holder and a candidate at once.
+describe('backlog_overlap.separate — a candidate that is itself a parked holder', () => {
+	it('offers it rather than withholding it on its own paths', () => {
+		const selection = separate([OVERLAPPING])
+
+		expect(numbers(selection.offered)).toStrictEqual([OVERLAPPING, SEPARATE])
+		expect(selection.notice).toBeUndefined()
+	})
+
+	it('still withholds it behind another parked issue declaring its paths', () => {
+		const selection = separate([PARKED, OVERLAPPING])
+
+		expect(numbers(selection.withheld)).toStrictEqual([OVERLAPPING])
+		expect(selection.notice).toContain(`which ${session_cite.issue(PARKED)} declares — parked`)
+	})
+
+	it('still withholds it behind another issue running on its paths', () => {
+		const selection = separate([OVERLAPPING], busy(RUNNING))
+
+		expect(numbers(selection.withheld)).toStrictEqual([OVERLAPPING])
+		expect(selection.notice).toContain(`which ${session_cite.issue(RUNNING)} declares.`)
+	})
+})

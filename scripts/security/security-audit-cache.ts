@@ -8,6 +8,7 @@ import { file_reader } from '#scripts/lib/read-file'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import { security_audit } from './security-audit'
 import { security_audit_logic } from './security-audit-logic'
+import { security_audit_provision } from './security-audit-provision'
 
 // The `josh audit` run behind a record of the last clean scan of each lockfile
 // (joshuafolkken/kit#7146). The pre-push hook scanned on every push though the lockfile rarely
@@ -25,7 +26,8 @@ import { security_audit_logic } from './security-audit-logic'
 // exports are that public surface. `reserved_audit` and the default ports scan the project the
 // process started in (its cwd at import), not `ports.root`: a caller auditing another root passes
 // its own `audit` and `is_trusted`, or a clean scan of the start directory is recorded as a pass
-// for that root.
+// for that root. **The default ports fetch the scanner** into the caller's
+// `node_modules/.cache/josh-tools/` before a scan that is not skipped (`reserved_audit`).
 
 const PASS_DIRECTORY = 'audit-pass'
 // Outside a repository only, as `rule-value-cache.ts` keeps its reading.
@@ -108,14 +110,24 @@ function format_skip(passed_ms: number): string {
 	return `✔ audit skipped — ${LOCKFILE_PATH} unchanged since its clean scan at ${scanned} (scanned again after ${lifetime})`
 }
 
-// The scanner runs synchronously; the reservation takes a step that answers a promise.
+// The scanner itself runs synchronously; the reservation takes a step that answers a promise.
 async function scan(): Promise<number> {
 	return security_audit.run()
 }
 
-// The pre-push hook calls `josh audit` directly rather than through `josh reserved-run`, so pnpm starts
-// once; the scan takes its place in the core budget here, after a skip that needs no place.
+// The scanner is fetched here, by the first scan that needs it, rather than at session start: the scan
+// is its only local consumer, and a terminal `josh latest`, a resumed session or a `pnpm install` that
+// wiped the managed copy never passed through a session start. Provisioning answers in one line when a
+// floor-meeting scanner is already there, so a below-floor PATH build still gets a managed copy; it
+// never throws, and a scanner that never arrived still fails the scan. **It runs before the
+// reservation**, so a download of up to its timeout holds no core-budget place, and a pass-cache skip
+// never reaches it.
+//
+// The scan takes its place in the core budget here, after a skip that needs no place, so a caller
+// runs `josh audit` directly rather than through `josh reserved-run` and pnpm starts once.
 async function reserved_audit(): Promise<number> {
+	await security_audit_provision.run([])
+
 	return await core_budget.with_command_reservation(AUDIT_CORE_WEIGHT, scan, {
 		command: AUDIT_COMMAND,
 	})

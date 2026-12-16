@@ -8,6 +8,7 @@ import { session_language } from '#scripts/josh/session-language'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { telegram_test } from '#scripts/notify/telegram-test'
+import { design_stop } from '#scripts/rules/design-consultation'
 import { lane_background } from '#scripts/rules/lane-background'
 import { stop_rules } from '#scripts/rules/stop-rules'
 import { stop_rules_fixture } from '#scripts/rules/stop-rules-fixture'
@@ -188,8 +189,7 @@ const DESIGN_REFUSAL = '⛔ design consultation'
 const DESIGN_TIMESTAMP = '2026-12-08T00:00:00.000Z'
 const DESIGN_DECISION = 'Auto-decided: a'
 
-function design_tail(block: Record<string, unknown>): string {
-	const content = '設計: layout'
+function design_tail(block: Record<string, unknown>, content = '設計: layout'): string {
 	const prompt = { type: 'user', timestamp: DESIGN_TIMESTAMP, message: { role: 'user', content } }
 	const message = { model: 'claude-opus-5-5', content: [block] }
 
@@ -216,6 +216,23 @@ describe('write_stop_decision — the design consultation is wired', () => {
 		const input = { subagent_type: 'design-consultant', model: 'fable', prompt: 'weigh it' }
 		const tail = design_tail({ type: 'tool_use', id: 'toolu_1', name: 'Agent', input })
 		const written = await decide_in(write_stop_decision, 'ja', DESIGN_DECISION, tail)
+
+		expect(written.join('')).not.toContain(DESIGN_REFUSAL)
+	})
+
+	it('hands the rule the transcript path, so a relayed call off the tail is still found', async () => {
+		const consulted = vi.spyOn(design_stop, 'is_consulted')
+
+		await decide_in(write_stop_decision, 'ja', DESIGN_DECISION, design_tail({ type: 'text' }))
+
+		expect(consulted).toHaveBeenCalledWith(expect.any(String), process.env, UNREAD_TRANSCRIPT)
+	})
+
+	it('lets a turn stop whose decision table repeats one the tail already showed', async () => {
+		vi.spyOn(design_stop, 'is_decision_repeated').mockReturnValue(true)
+		const table = '| 案 | 推奨と理由 |\n| --- | --- |\n| A | 推奨 |'
+		const tail = design_tail({ type: 'text' }, 'continue')
+		const written = await decide_in(write_stop_decision, 'ja', table, tail)
 
 		expect(written.join('')).not.toContain(DESIGN_REFUSAL)
 	})

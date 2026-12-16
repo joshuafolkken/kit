@@ -1,10 +1,10 @@
-import { gh_author_association } from '#scripts/gh/gh-author-association'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import type { IssueReadFailure } from '#scripts/gh/git-gh-issue-read'
 import { gh_rate_limit } from '#scripts/gh/git-gh-rate-limit'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { issue_read, type IssueComment, type IssueFields } from './issue-read'
+import { issue_read_json } from './issue-read-json'
 import { issue_report_failures, type ReadFailureKind } from './issue-report-failures'
 import { issue_state_cli } from './issue-state-cli'
 
@@ -27,9 +27,11 @@ import { issue_state_cli } from './issue-state-cli'
 // wins, and a comment nobody read cannot win anything.
 
 const FAILURE_EXIT_CODE = 1
-const USAGE = 'Usage: josh issue:read <issue-number> [<issue-number> ...] [--repo <owner/repo>]'
+const USAGE =
+	'Usage: josh issue:read <issue-number> [<issue-number> ...] [--repo <owner/repo>] [--json <fields>]'
 const BLOCK_SEPARATOR = '\n\n---\n\n'
-const ISSUE_FIELDS = `title,state,body,${gh_author_association.AUTHOR_FIELDS}`
+const JSON_SEPARATOR = '\n'
+const OPTIONS = { ...issue_state_cli.REPO_OPTIONS, json: { type: 'string' } } as const
 const FAILURE_TERMS = { success_kind: 'issue', misreading: 'the issue is empty' } as const
 
 interface IssueContent {
@@ -37,8 +39,12 @@ interface IssueContent {
 	comments: ReadonlyArray<IssueComment> | undefined
 }
 
-type NumberResult =
-	{ kind: 'issue'; content: IssueContent } | { kind: ReadFailureKind; hint?: string }
+interface FailureResult {
+	kind: ReadFailureKind
+	hint?: string
+}
+
+type NumberResult = FailureResult | { kind: 'issue'; content: IssueContent }
 
 // The formatted block for one issue, or the failure kind — what `run:prep` bundles beside the state
 // and the dependency-update scope. It reuses this file's read and the shared
@@ -55,14 +61,19 @@ interface BlockTrust {
 type BlockRead =
 	{ kind: 'ok'; block: string; body: string; trust: BlockTrust } | { kind: ReadFailureKind }
 
+// One issue's printed text — a block, or a `--json` object — or the failure kind.
+type PrintedResult = FailureResult | { kind: 'issue'; block: string }
+
 interface IssueReport {
 	issue_number: string
-	result: NumberResult
+	result: PrintedResult
 }
 
 interface ReadRequest {
 	issue_numbers: ReadonlyArray<string>
 	repo?: string
+	// The `--json` projection, absent for the printed blocks.
+	fields?: ReadonlyArray<string>
 }
 
 // A token that is not an issue number refuses the whole invocation rather than being dropped.
@@ -78,22 +89,33 @@ function parse_numbers(argv: ReadonlyArray<string>): ReadonlyArray<string> | und
 	return [...new Set(numbers)]
 }
 
+type Projection = { fields?: ReadonlyArray<string> } | undefined
+
+// `{}` without `--json`; `undefined` — a refusal — for one that names no field.
+function read_projection(value: string | undefined): Projection {
+	if (value === undefined) return {}
+	const fields = issue_read_json.parse_fields(value)
+
+	return fields === undefined ? undefined : { fields }
+}
+
 // An unrecognized flag refuses the call rather than being read as a number or dropped, for
 // `issue:state`'s reason: `--rep=owner/repo` discarded would read the session's repository instead.
 function parse_request(argv: ReadonlyArray<string>): ReadRequest | undefined {
-	const parsed = cli_flags.arguments_of(argv, issue_state_cli.REPO_OPTIONS)
+	const parsed = cli_flags.arguments_of(argv, OPTIONS)
 	if (parsed === undefined) return undefined
 	const repo = issue_state_cli.read_repo(parsed.values.repo)
 	const issue_numbers = parse_numbers(parsed.positionals)
+	const projection = read_projection(parsed.values.json)
 
-	if (repo === undefined || issue_numbers === undefined) return undefined
+	if (repo === undefined || projection === undefined) return undefined
 
-	return { issue_numbers, ...repo }
+	return issue_numbers === undefined ? undefined : { issue_numbers, ...repo, ...projection }
 }
 
 // A failed request's error text tells an exhausted rate limit — with its reset time — from expired
 // auth or the network, so the report does not send a rate-limited run to refresh its token (#6614).
-async function to_failure_result(failure: IssueReadFailure): Promise<NumberResult> {
+async function to_failure_result(failure: IssueReadFailure): Promise<FailureResult> {
 	if (failure.kind === 'missing' || failure.detail === undefined) return { kind: failure.kind }
 
 	return { kind: failure.kind, hint: await gh_rate_limit.failure_hint(failure.detail) }
@@ -106,7 +128,7 @@ async function to_failure_result(failure: IssueReadFailure): Promise<NumberResul
 async function read_issue(issue_number: string, repo?: string): Promise<NumberResult> {
 	const { read, comments_json } = await git_gh_command.issue_read_with_comments(
 		issue_number,
-		ISSUE_FIELDS,
+		issue_read.ISSUE_FIELDS,
 		repo,
 	)
 
@@ -157,24 +179,51 @@ async function read_block(issue_number: string): Promise<BlockRead> {
 	}
 }
 
+// One issue as the `--json` projection prints it: an object on one line.
+async function read_json_block(
+	issue_number: string,
+	fields: ReadonlyArray<string>,
+	repo: string | undefined,
+): Promise<PrintedResult> {
+	const read = await issue_read_json.read_projection(issue_number, fields, repo)
+
+	if (read.kind === 'unanswerable') {
+		return { kind: 'unreadable', hint: issue_read_json.unanswerable_hint(read.fields) }
+	}
+
+	if (read.kind !== 'read') return await to_failure_result(read)
+
+	return { kind: 'issue', block: JSON.stringify(read.projection) }
+}
+
+async function read_printed(issue_number: string, request: ReadRequest): Promise<PrintedResult> {
+	if (request.fields !== undefined) {
+		return await read_json_block(issue_number, request.fields, request.repo)
+	}
+
+	const result = await read_issue(issue_number, request.repo)
+
+	if (result.kind !== 'issue') return result
+
+	const { fields, comments } = result.content
+
+	return { kind: 'issue', block: issue_read.format_issue(issue_number, fields, comments) }
+}
+
 // Every read requested at once: each is a `gh` process, and the `gh` layer's shared spawn limit
 // (`GH_SPAWN_CONCURRENCY`, `git-gh-exec.ts`) keeps the fan-out from drawing secondary rate limiting.
 async function read_all(request: ReadRequest): Promise<ReadonlyArray<IssueReport>> {
 	return await Promise.all(
 		request.issue_numbers.map(async (issue_number) => ({
 			issue_number,
-			result: await read_issue(issue_number, request.repo),
+			result: await read_printed(issue_number, request),
 		})),
 	)
 }
 
 // `[]` for a number that produced no issue, so one unresolvable number costs the others nothing.
 function issue_blocks(report: IssueReport): ReadonlyArray<string> {
-	if (report.result.kind !== 'issue') return []
-
-	const { fields, comments } = report.result.content
-
-	return [issue_read.format_issue(report.issue_number, fields, comments)]
+	return report.result.kind === 'issue' ? [report.result.block] : []
 }
 
 async function run(argv: ReadonlyArray<string>): Promise<number> {
@@ -190,7 +239,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 	issue_report_failures.print_blocks(
 		reports.flatMap((report) => issue_blocks(report)),
-		BLOCK_SEPARATOR,
+		request.fields === undefined ? BLOCK_SEPARATOR : JSON_SEPARATOR,
 		`issue:read ${request.issue_numbers.join(' ')}`,
 	)
 

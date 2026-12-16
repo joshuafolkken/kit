@@ -246,3 +246,27 @@ describe('last_prompt.is_notice_turn', () => {
 		expect(last_prompt.is_notice_turn(lines.join('\n'))).toBe(false)
 	})
 })
+
+// The delegated-work wait counts only what was launched since the person's last prompt.
+describe('last_prompt.since_person', () => {
+	const NOTICE = prompt_line('done', { origin: { kind: NOTIFICATION } })
+
+	it('starts at the person’s last prompt, the notices since kept', () => {
+		const tail = [ASSISTANT_LINE, prompt_line(PASTED_PROMPT), NOTICE, TOOL_RESULT_LINE]
+
+		expect(last_prompt.since_person(tail.join('\n'))).toBe(tail.slice(1).join('\n'))
+	})
+
+	it('starts at a message sent mid-turn', () => {
+		const queued = queued_line(MID_TURN, 'human')
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, queued, NOTICE]
+
+		expect(last_prompt.since_person(tail.join('\n'))).toBe([queued, NOTICE].join('\n'))
+	})
+
+	it('keeps the whole tail when no prompt of the person’s is on it', () => {
+		const tail = [ASSISTANT_LINE, NOTICE].join('\n')
+
+		expect(last_prompt.since_person(tail)).toBe(tail)
+	})
+})

@@ -34,6 +34,16 @@ describe('format_edited_file — the unfixed diagnostics', () => {
 		expect(returned).toContain('no-var')
 	})
 
+	// The header points at the named lines and stays neutral on scoped checks: the gate still needs
+	// `lint:related` green (`scoped-green.ts`), and the no-scoped-checks rule is the producer's own.
+	it('tells the model to fix the named lines, naming no scoped check', async () => {
+		const returned = await returned_for('header.ts', PROBLEM)
+
+		expect(returned).toContain('fix the named lines in this file now:')
+		expect(returned).not.toContain('lint:related')
+		expect(returned).not.toContain('rather than at the gate')
+	})
+
 	// The ordinary edit — eslint fixed everything — must add nothing, so the harness parses nothing.
 	it('returns nothing when eslint reports no unfixed problems', async () => {
 		const payload = payload_for(write_fixture('clean.ts'))

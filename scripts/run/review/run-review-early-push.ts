@@ -39,6 +39,8 @@ const DIRTY_REASON = 'dirty-tree'
 
 interface EarlyPushPlan {
 	is_code_only: boolean
+	// Level `low` opens no brief, so nothing is carried: its skip records `low`.
+	is_low?: boolean
 	slots: ReadonlyArray<ReviewSlot>
 }
 
@@ -77,6 +79,7 @@ function preparation_skip(
 ): string | undefined {
 	if (!lane_child_marker.is_child_of(directory, environment)) return 'not-lane-child'
 	if (plan.is_code_only) return 'code-only'
+	if (plan.is_low === true) return 'low'
 
 	return is_full_open(plan) ? undefined : 'carried'
 }

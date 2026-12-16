@@ -26,7 +26,7 @@ first review counts).
 
 ## Before round 1 — the implementer's self-check
 
-Answer these ten over your own diff before the scoped pair that precedes round 1 — question 1 once
+Answer these ten over your own diff, above level `low`, before the scoped pair that precedes round 1 — question 1 once
 `pnpm josh run:review --join` prints its lines after the review, or, under `--join --fixing` or a
 check `--join` restarted on a moved tree, the ship's pre-detach — and fix what an
 answer turns up. The review, its severity tests and the round cap are unchanged.
@@ -70,7 +70,7 @@ merge is refused: `prompts/collaboration-workflow/report-format.md` → "PR 本�
 
 ## Review level (decided by `pnpm josh review:brief --level-only`, never by judgement)
 
-Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets 1 round, `medium` up to 2. Documentation, prompts and tests only get `low`; executable changes also get `low` at 20 added/deleted lines or fewer, including tests. Larger executable diffs, binary files and unreadable sizes stay `medium`. Model overrides still apply.
+Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets no review (no reviewer, self-check or interaction review; the gate and CI check it — `scripts/review/review-level-here.ts`), `medium` up to 2 rounds. Only an all-inert change, or a whole diff of 20 added/deleted lines or fewer, gets `low`; larger diffs — documentation, prompts and tests included — binary files and unreadable sizes stay `medium`. Model overrides still apply.
 
 ---
 
@@ -134,6 +134,10 @@ is. **The default exit is branch 3; branch 2 has to be earned.**
    does not reach the user, a design preference, an unproven suspicion, "it might matter later". The
    note, naming the finding and why it was dropped, is required. Record it `dropped`, never `fixed`
    (`docs/how-to/land-a-wip-branch.md` step 6).
+
+A wip landing → `pnpm josh wip:verdict` refuses a fix-in-place after the last attested review and a
+`filed` or `dropped` High or Medium; the route past the cap is `docs/how-to/land-a-wip-branch.md`
+steps 5 and 6. An Issue run is unaffected: its reviewed tree is taken at `review:record`.
 
 Two or more findings remain after branch 1 → `pnpm josh disposition --batch <file>` prints each one's branch and
 the drop notes for the PR body (`docs/josh-commands-backlog.md` → `josh disposition`).

@@ -87,6 +87,22 @@ function no_runs(reason: string): ParkProse {
 	}
 }
 
+// A followup red on the same checks at the same head as the stop before it parks at once: the relaunch
+// re-ran nothing in CI, so another one meets the same red (joshuafolkken/kit#9738).
+function same_checks(reason: string): ParkProse {
+	if (!is_japanese()) {
+		return {
+			lead: `Parked by the \`josh ship\` supervisor: the ship stopped at \`${reason}\` on the same failed checks at the same head as the stop before it, which a relaunch of the lane child does not change, so none was started.`,
+			body: `The ship stopped at ${reason} on the same failed checks at the same head as the stop before it, so the lane child was not relaunched and the issue is parked.`,
+		}
+	}
+
+	return {
+		lead: `\`josh ship\` の監督役が park しました: \`${reason}\` で前回の停止と同じ head・同じ失敗チェックのまま止まりました。レーン子を再起動しても変わらないため、再起動していません。`,
+		body: `${reason} で前回の停止と同じ head・同じ失敗チェックのまま止まったため、レーン子を再起動せずに Issue を park しました。`,
+	}
+}
+
 // A stop of a ship no lane child receives — a `run:handoff` or interactive run whose session ended at the
 // detach — parks at once: nobody is left to read it (joshuafolkken/kit#9308).
 function unattended(reason: string, cause: string): ParkProse {
@@ -111,6 +127,14 @@ function next_step(issue: string): string {
 	return `\`${log}\` で停止を読み、${run_stalled.next_step_ja(issue)}`
 }
 
-const run_ship_park_prose = { cap, ci_infra, next_step, no_runs, timed_out, unattended }
+const run_ship_park_prose = {
+	cap,
+	ci_infra,
+	next_step,
+	no_runs,
+	same_checks,
+	timed_out,
+	unattended,
+}
 
 export { run_ship_park_prose }

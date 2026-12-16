@@ -112,6 +112,15 @@ describe('run_review_early_push.prepare', () => {
 	})
 })
 
+describe('run_review_early_push.prepare at level `low`', () => {
+	it('records a level-`low` open as `low`, not as a carried review', async () => {
+		const plan = { is_code_only: false, is_low: true, slots: [] }
+
+		expect(await run_review_early_push.prepare(plan, LANE, LANE_DIRECTORY)).toBe(false)
+		expect(early_push_record.record).toHaveBeenCalledWith('review', 'low', 0)
+	})
+})
+
 describe('run_review_early_push.launch', () => {
 	it('records a failed background launch', () => {
 		launch_josh.mockReturnValue({ kind: 'failed', note: 'spawn refused' })

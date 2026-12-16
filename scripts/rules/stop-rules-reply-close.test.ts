@@ -15,8 +15,8 @@ const NOTHING_LEFT_REPLY = `${OPEN_REPLY}\n\nNext: none\n${AGENT_LINE}`
 const NEXT_REPLY = `${OPEN_REPLY}\n\nNext: wait for the review\n${AGENT_LINE}`
 const NONE_CLOSE_JA = 'エージェント指示: なし\n次の一手: なし'
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
-// A turn a notice opened while a delegated subagent is still out.
-const WAITING = { notice_turn: true, agent_pending: true }
+// A turn a notice opened while a subagent delegated since the person's last prompt is still out.
+const WAITING = { notice_turn: true, agent_pending: true, delegated_out: true }
 // Each thing that makes a nothing-left close false.
 const PENDING_WORK: ReadonlyArray<readonly [string, Partial<StopContext>]> = [
 	['a background task', { background_pending: true }],
@@ -257,7 +257,7 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 
 	it.each([
 		['the person opened the turn', { notice_turn: false }],
-		['every report is back', { agent_pending: false }],
+		['every report from the last prompt is back', { delegated_out: false }],
 		['the session is a lane child', { lane_child: true }],
 	])('does not ask for one line when %s', (_name, override) => {
 		const { reason } = stop_rules.stop_outcome(
@@ -265,6 +265,31 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		)
 
 		expect(String(reason)).not.toContain(reply_close.WAITING_OPENING)
+	})
+})
+
+// The pending decisions' table goes on the reply to the user's message; a wait-turn reply lists labels.
+describe('stop_rules.stop_outcome — a decision table while a delegated report is out', () => {
+	const TABLE = '| # | Topic | Recommended |\n| --- | --- | --- |\n| D1 | adoption | A |'
+	const CLOSE = `${AGENT_LINE}\nNext: wait for two reports\n- D1: user decides`
+
+	it('passes the close lines listing the pending decision labels', () => {
+		expect(stop_rules.stop_outcome(context({ message: CLOSE, ...WAITING })).reason).toBeUndefined()
+	})
+
+	it('sends back a table of the pending user decisions above the close lines', () => {
+		const { reason } = stop_rules.stop_outcome(
+			context({ message: `${TABLE}\n\n${CLOSE}`, ...WAITING }),
+		)
+
+		expect(String(reason)).toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('still sends back prose beside the decision table', () => {
+		const message = `${TABLE}\n\nThe report so far says A.\n\n${AGENT_LINE}\nNext: wait for two reports`
+		const { reason } = stop_rules.stop_outcome(context({ message, ...WAITING }))
+
+		expect(String(reason)).toContain(reply_close.WAITING_OPENING)
 	})
 })
 

@@ -38,6 +38,9 @@ const rest_pull_schema = z.looseObject({
 	state: z.string().optional(),
 	merged: z.boolean().nullish(),
 	merged_at: z.string().nullish(),
+	// The commit the merge made on the base branch once merged — what the release gate looks for in a
+	// published release (`issue-release-prime.ts`).
+	merge_commit_sha: z.string().nullish(),
 	mergeable: z.boolean().nullish(),
 	mergeable_state: z.string().optional(),
 	// `sha` is the head commit, which is what both halves of the merge-gate rollup are keyed by —

@@ -1,4 +1,4 @@
-import { reply_close } from '#scripts/rules/reply-close'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { agent_role_profile } from './agent-role-profile'
 import { agent_session_role } from './agent-session-role'
@@ -55,33 +55,27 @@ describe('agent_session_role', () => {
 	})
 })
 
+// The line rides on every prompt: it carries the session's facts and pointers, each rule living once
+// in the document it points at.
+const LINE_BUDGET = 400
+const PRINCIPLES = 'prompts/collaboration-workflow/principles.md'
+const NO_FILING = 'prompts/collaboration-workflow/no-filing.md'
+
 // joshuafolkken/kit#7783: a filing instruction in consultation is kickoff new, handed off.
 // joshuafolkken/kit#7755: an imperative request goes through investigate, plan and filing plan.
-// joshuafolkken/kit#8943: no-filing work defers tests, the gate and the review to the finish.
-// joshuafolkken/kit#8973: the producer builds in its own worktree, never in this checkout.
-// joshuafolkken/kit#9076: the person may declare no-filing work once for the session.
 const CONSULTATION_ROUTE: ReadonlyArray<string> = [
 	// joshuafolkken/kit#9166: the brief path comes from the command, never a shared fixed one.
-	'hand it to `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`',
-	'imperative request with investigation, a plan and a filing plan',
+	'`pnpm josh run:handoff kickoff new --brief-file <path>` (`<path>` from `run:handoff brief-path`)',
+	'an imperative request gets investigation, a plan and a filing plan',
+	`\`${PRINCIPLES}\` → "consult-vs-execute"`,
 ]
 
 // joshuafolkken/kit#9520: these ride only on a turn that asks for no-filing work.
+// joshuafolkken/kit#9305: the line points to the full no-filing procedure.
 const NO_FILING_ROUTE: ReadonlyArray<string> = [
 	'「起票せずに」',
-	'investigator and producer subagents, never edited by this session',
-	'the producer is dispatched with `isolation: "worktree"` and never edits this checkout',
-	'tests, the gate and the review wait for the finish unless asked for now',
-	'each such reply ends saying they have not run',
-	// 2026-12-02: the owner checks the running result before the gate and the review.
-	'a finished build or fix is reported to the person before the gate or the review, which start on their go, or at once where the person said no confirmation is needed (「確認不要」)',
-	'declare it for the whole session with 「このセッションは起票せずに」',
-	'end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too)',
-	'each closing note also shows the declaration',
-	// A no-news reply to an automated notice is its two close lines, with none of the other notes.
-	reply_close.QUIET_NOTICE_EXEMPTION,
-	// joshuafolkken/kit#9305: the no-filing summary points to its full procedure.
-	'`prompts/collaboration-workflow/no-filing.md`',
+	'investigator and producer subagents, never edited here',
+	`read \`${NO_FILING}\` before the first dispatch`,
 ]
 
 function no_filing_line(): string {
@@ -90,10 +84,10 @@ function no_filing_line(): string {
 
 // joshuafolkken/kit#7293: the consultation scope must not read as unconditional filing permission.
 describe('agent_session_role.scope_line', () => {
-	it('grants filing only on the user’s explicit instruction outside a worker lane', () => {
+	it('grants filing only on explicit instruction outside a worker lane', () => {
 		const line = agent_session_role.scope_line({}, linked)
 
-		expect(line).toContain('filing only on the user’s explicit instruction')
+		expect(line).toContain('file only on explicit instruction')
 		expect(line).not.toContain('consultation, filing and operations')
 	})
 
@@ -104,14 +98,9 @@ describe('agent_session_role.scope_line', () => {
 		},
 	)
 
-	// joshuafolkken/kit#8262: a consultation artifact has its own scratch route.
-	it('names the scratch route for a consultation artifact outside a worker lane', () => {
-		const line = agent_session_role.scope_line({}, linked)
-
-		expect(line).toContain('`.josh/tmp/scratch/`')
-		expect(line).toContain('`pnpm josh scratch:run <path>`')
-		expect(line).toContain('in TypeScript, never Python')
-		expect(line).toContain('`prompts/collaboration-workflow/output-bounds.md`')
+	it('stays within its per-prompt budget', () => {
+		expect(agent_session_role.scope_line({}, linked).length).toBeLessThan(LINE_BUDGET)
+		expect(no_filing_line().length).toBeLessThan(LINE_BUDGET + LINE_BUDGET / 2)
 	})
 
 	it.each(NO_FILING_ROUTE)('names the no-filing route on a no-filing turn: %s', (phrase) => {
@@ -134,25 +123,32 @@ describe('agent_session_role.scope_line', () => {
 	})
 })
 
-// joshuafolkken/kit#9091: a producer checkpoints its `wip/<name>` branch for its replacement.
-describe('agent_session_role.scope_line — producer checkpoints', () => {
+// joshuafolkken/kit#8262: a consultation artifact has its own scratch route, kept in its one document.
+describe('agent_session_role.scope_line — the scratch route', () => {
+	it('keeps the scratch route for a consultation artifact in the output-bounds document', () => {
+		const document = readFileSync('prompts/collaboration-workflow/output-bounds.md', 'utf8')
+
+		expect(document).toContain('相談で作る画像・図など）')
+		expect(document).toContain('`.josh/tmp/scratch/`')
+		expect(document).toContain('`pnpm josh scratch:run <path>`')
+		expect(document).toContain('一時的な Python スクリプトは作らない')
+	})
+})
+
+// joshuafolkken/kit#8943, #8973, #9076, #9091: the procedure the line points at holds the producer,
+// checkpoint and finish rules the line once restated.
+describe('agent_session_role.scope_line — the pointed procedure', () => {
 	it.each([
-		'each request goes to a producer at once',
-		'requests whose files do not overlap may go to separate producers at the same time on the same branch',
-		// 2026-12-09: a fresh producer per request keeps each context short instead of auto-compacting.
-		'overlapping or ordered ones go in arrival order, each to a fresh producer started after the previous checkpoint',
-		'a fresh producer also takes each round of review findings or follow-ups',
-		'only a correction to the request a producer is building goes to it by SendMessage',
-		'commits a `WIP checkpoint:` after each finished request or before it stops',
-		'a replacement producer starts from that branch instead of copied files',
-		// 2026-12-02: the user's measure is the time until everything is released.
-		'the branches are chosen so everything is released soonest',
-		'no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it',
-		'a deliverable whose files overlap no other may be built on its own `wip/<name>`',
-		'before the finish a producer merges the others into the one kept, and the finish and the run happen once',
-		'each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`)',
-	])('names the checkpoint route on a no-filing turn: %s', (phrase) => {
-		expect(no_filing_line()).toContain(phrase)
+		'`isolation: "worktree"`',
+		'`pnpm josh producer:brief <name>`',
+		'`pnpm josh git:checkpoint <name> "<what>" --merge <other>`',
+		'仕上げる `producer` を SendMessage で続ける',
+		'テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す',
+		'「確認不要」',
+		'すべてがリリースされる時刻が最も早い渡し方を選ぶ',
+		'「起票せずにモードを終了」・resume・`/clear` → 宣言が終わる',
+	])('keeps the rule in the no-filing procedure: %s', (rule) => {
+		expect(readFileSync(NO_FILING, 'utf8')).toContain(rule)
 	})
 })
 
@@ -165,7 +161,7 @@ describe('agent_session_role.scope_line without GitHub', () => {
 		expect(line).toContain('investigation and a plan only, without a filing plan')
 		expect(line).not.toContain('a plan and a filing plan')
 		expect(line).not.toContain('kickoff new')
-		expect(line).toContain('Model names and conversational requests do not grant')
+		expect(line).toContain('"consult-vs-execute"')
 	})
 
 	it('reads the GitHub link only outside a worker lane', () => {

@@ -117,7 +117,8 @@ Run on 2026-10-13 against kit 1.1387.0 — the packed checkout for `init`, the p
   [joshuafolkken/kit#3755](https://github.com/joshuafolkken/kit/issues/3755) was fixed.** A web
   project's pre-push hook runs `pnpm josh audit`, which needs `osv-scanner`; nothing in the guide
   installs it and `josh start` did not provision it, so the hook refused the push of the setup
-  branch. `josh start` now provisions it first; the pattern still does not run
+  branch. The audit has since moved from the pre-push hook into `josh latest`, so `josh start` no
+  longer fetches the scanner; the pattern still does not run
   `pnpm josh audit:provision` itself, since the guide does not.
 - **The bare-shell probe exits 127**: `pnpm: command not found`. The installer puts pnpm on `PATH`
   through `.bashrc` alone, so a shell that reads no profile does not have it.

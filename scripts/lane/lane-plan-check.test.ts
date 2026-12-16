@@ -157,6 +157,17 @@ describe('lane:plan bounded wait on a later-dispatched holder (#5986)', () => {
 		)
 		expect(record_yield).toHaveBeenCalled()
 	})
+
+	// joshuafolkken/kit#9766: a lane with unpushed commits is kept and the issue resumes on its own.
+	it('says a kept lane resumes once the holder ends', async () => {
+		deadline.mockResolvedValueOnce(until_ms)
+		hold.mockResolvedValueOnce('expired')
+		await lane_plan_cli.run([String(LATER), HELD], directory)
+
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining('keeps it where it has unpushed commits'),
+		)
+	})
 })
 
 describe('lane:plan bounded wait on a recorded deadline (#5986)', () => {

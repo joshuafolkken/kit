@@ -35,7 +35,10 @@ const PARK_CAUSE = 'ship-stop cap'
 const TIMEOUT_PARK_CAUSE = 'merge-wait timeout'
 const CI_INFRA_PARK_CAUSE = 'CI infrastructure failure'
 const NO_RUNS_PARK_CAUSE = 'no pull_request run'
-const { CI_INFRA, NO_RUNS } = run_ship_stop_cause.CAUSE
+const SAME_CHECKS_PARK_CAUSE = 'same red checks at the same head'
+// The current stop and the one before it.
+const PAIR = 2
+const { CI_INFRA, NO_RUNS, SAME_CHECKS } = run_ship_stop_cause.CAUSE
 const UNCAPPED_CAUSES: ReadonlySet<string> = new Set([CI_INFRA, NO_RUNS])
 const { CHILD_LAUNCH, SHIP_STOP } = run_event_stream.EVENT_KIND
 const STOP_KIND = { REVIEW: 'review', MECHANICAL: 'mechanical' } as const
@@ -66,15 +69,35 @@ function is_stop_of(event: RunEvent, kind: StopKind): boolean {
 	return kind_of(run_ship_stop_text.reason_of(event.text)) === kind
 }
 
+// The issue's own events since its last fresh dispatch.
+function own_since_dispatch(events: ReadonlyArray<RunEvent>, issue: string): Array<RunEvent> {
+	const own = events.filter((event) => run_event_scope.issue_named(event) === issue)
+	const dispatched = own.findLastIndex((event) => event.kind === CHILD_LAUNCH)
+
+	return own.slice(dispatched + 1)
+}
+
 function stops_since_dispatch(
 	events: ReadonlyArray<RunEvent>,
 	issue: string,
 	kind: StopKind,
 ): number {
-	const own = events.filter((event) => run_event_scope.issue_named(event) === issue)
-	const dispatched = own.findLastIndex((event) => event.kind === CHILD_LAUNCH)
+	return own_since_dispatch(events, issue).filter((event) => is_stop_of(event, kind)).length
+}
 
-	return own.slice(dispatched + 1).filter((event) => is_stop_of(event, kind)).length
+// Whether the current stop — emitted before this is read — repeats the stop before it since the
+// dispatch: a followup red on the same checks at the same head (joshuafolkken/kit#9738). The relaunch
+// between them re-ran nothing in CI, so another one meets the same red; the first such stop still
+// relaunches once, since the child may push a fix.
+function is_repeat_of(events: ReadonlyArray<RunEvent>, issue: string): boolean {
+	const stops = own_since_dispatch(events, issue).filter((event) => event.kind === SHIP_STOP)
+	const [previous, current] = stops.slice(-PAIR).map((event) => event.signature)
+
+	return current !== undefined && current === previous
+}
+
+async function is_repeated(issue: string): Promise<boolean> {
+	return is_repeat_of(await run_event_stream_emit.all_events(), issue)
 }
 
 // `reason` is the current stop's; only the stops of its kind are counted.
@@ -188,6 +211,18 @@ async function park_no_runs(issue: string, parked: ParkedStop): Promise<boolean>
 	)
 }
 
+// A followup red on the same checks at the same head as the stop before it parks at once
+// (joshuafolkken/kit#9738).
+async function park_same_checks(issue: string, parked: ParkedStop): Promise<boolean> {
+	const prose = run_ship_park_prose.same_checks(parked.reason)
+
+	return await park_with(
+		issue,
+		{ ...prose, cause: SAME_CHECKS_PARK_CAUSE, title: 'Same red checks' },
+		parked,
+	)
+}
+
 // A stop no lane child receives parks at once, whatever its cause: no relaunch exists to spend
 // (joshuafolkken/kit#9308). Its event cause keeps the class ahead of any block, so no auto-retry reads
 // the block alone and re-offers a handed-off run.
@@ -202,6 +237,7 @@ async function park_unattended(issue: string, parked: ParkedStop): Promise<boole
 async function park_at_once(issue: string, parked: ParkedStop): Promise<boolean> {
 	if (parked.stop.cause === CI_INFRA) return await park_ci_infra(issue, parked)
 	if (parked.stop.cause === NO_RUNS) return await park_no_runs(issue, parked)
+	if (parked.stop.cause === SAME_CHECKS) return await park_same_checks(issue, parked)
 
 	return await park_timed_out(issue, parked)
 }
@@ -210,6 +246,8 @@ const run_ship_relaunch_cap = {
 	MAX_SHIP_STOP_RELAUNCHES,
 	STOP_KIND,
 	is_over,
+	is_repeat_of,
+	is_repeated,
 	kind_of,
 	park,
 	park_at_once,

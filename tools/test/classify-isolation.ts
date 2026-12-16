@@ -14,8 +14,9 @@ import { VITEST_INCLUDE_GLOBS } from './vitest-include-globs'
 //   2. Environment variable writes: process.env.X = ... or delete process.env.X
 //   3. Subprocess calls: execSync / spawnSync / spawn / exec / execa / child_process.*
 //   4. Filesystem writes: writeFileSync / mkdirSync / mkdtemp / rmSync / unlinkSync / rimraf
-//   5. Git operations: enforced by condition 3 — every git operation spawns a process, so a file
-//      that runs git already matches the subprocess pattern.
+//   5. Git operations: only where the file itself names a subprocess call (condition 3). A test that
+//      runs git or changes directory through a shared helper names neither, so it can be classified
+//      pure; such a helper must leave no state a sibling test observes.
 
 const MOCK_TOKENS: ReadonlyArray<string> = [
 	'mock',
@@ -70,6 +71,10 @@ const ISOLATION_PATTERNS: ReadonlyArray<RegExp> = [MODULE_MOCKS, ENV_WRITES, SUB
 // Excluded from the main suite in vitest.config.ts (packs and installs the real tarball), so it must
 // never reach the pure project either.
 const MAIN_EXCLUDE = new Set(['scripts/build/packed-consumer.test.ts'])
+// Isolation no pattern above can see: the test counts work a module-level memo does, and a sibling
+// file drawing through the same memo in the same worker leaves it in a state the count reads
+// (observed failing only in the pure project, kit#9781's regeneration).
+const NEEDS_ISOLATION = new Set(['scripts/run/board/theme/run-board-theme-style-memo.test.ts'])
 const NODE_MODULES = 'node_modules'
 const PURE_FILES_PATH = 'tools/test/pure-files.ts'
 const WRITE_FLAG = '--write'
@@ -112,7 +117,10 @@ function requires_isolation(source: string): boolean {
 	return ISOLATION_PATTERNS.some((pattern) => pattern.test(source))
 }
 
+// No isolation pattern matches, and the file is not one known to need isolation anyway.
 function is_pure_candidate(file: string): boolean {
+	if (NEEDS_ISOLATION.has(file)) return false
+
 	return !requires_isolation(readFileSync(file, UTF8))
 }
 

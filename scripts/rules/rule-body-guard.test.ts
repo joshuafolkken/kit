@@ -253,6 +253,8 @@ describe('RULE_BODY_REASON — what the refusal states', () => {
 		// The ordering question and the driver it names.
 		['the ordering question'],
 		[`pnpm josh ${RUN_STEP}`],
+		// A no-filing producer has no Issue, so the driver answers `unknown` — still an answer.
+		['ending in `unknown` is fine without an Issue'],
 		// The criterion and the delivery enumeration, as pointers rather than restated procedure.
 		[RESIDENCY],
 		[RULE_DELIVERY],

@@ -52,3 +52,24 @@ describe('run_ship_park_prose in English', () => {
 		expect(run_ship_park_prose.next_step(ISSUE)).toContain(`Read the stop with \`${LOG}\``)
 	})
 })
+
+// joshuafolkken/kit#9738: a followup red on the same checks at the same head parks at once.
+describe('run_ship_park_prose.same_checks', () => {
+	it('names the repeat in Japanese under ja', () => {
+		vi.stubEnv(session_language.ENV_KEY, 'ja')
+		const prose = run_ship_park_prose.same_checks(REASON)
+
+		expect(prose.lead).toContain(`${SUPERVISOR}: \`${REASON}\` で前回の停止と同じ head`)
+		expect(prose.body).toContain('レーン子を再起動せずに Issue を park しました')
+	})
+
+	it('names the repeat in English under en', () => {
+		vi.stubEnv(session_language.ENV_KEY, 'en')
+		const prose = run_ship_park_prose.same_checks(REASON)
+
+		expect(prose.lead).toContain(
+			`stopped at \`${REASON}\` on the same failed checks at the same head`,
+		)
+		expect(prose.body).toContain('the lane child was not relaunched')
+	})
+})

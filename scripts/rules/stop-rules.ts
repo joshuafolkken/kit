@@ -1,6 +1,7 @@
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
+import { command_block } from './command-block'
 import { concise_reply } from './concise-reply'
 import { deferral_owner } from './deferral-owner'
 import { design_stop } from './design-consultation'
@@ -85,6 +86,8 @@ interface StopContext {
 	filed: boolean
 	// This turn owes no design hand-off — `design_stop.is_consulted`.
 	design_consulted: boolean
+	// The reply's decision table repeats one an earlier turn showed — `design_stop.is_decision_repeated`.
+	decision_repeated: boolean
 	// The owner of the repository the session runs in, or `undefined` when it cannot be read.
 	session_owner: string | undefined
 	// This session is a headless `backlogrun` parent with lanes still in flight and no cut handed its
@@ -105,6 +108,9 @@ interface StopContext {
 	// A backgrounded subagent this run launched has not finished — `lane_background.pending_agent_ids`.
 	// Apart from `background_pending`, since only a subagent is sure to end.
 	agent_pending: boolean
+	// A subagent delegated since the person's last prompt has not returned — `pending_agent_ids` over
+	// `last_prompt.since_person`, read back to that prompt past the tail when it is off it.
+	delegated_out: boolean
 	// A backgrounded command this run launched has not finished — `lane_background.pending_command_ids`.
 	// Apart from `agent_pending`, since the two are waited on differently.
 	command_pending: boolean
@@ -252,6 +258,11 @@ function concise_reason(context: StopContext): string | undefined {
 	return concise_reply.build_reason(context.message)
 }
 
+// **A command in a table cell or list item is sent back once** — `command-block.ts`.
+function command_reason(context: StopContext): string | undefined {
+	return command_block.has_inline_command(context.message) ? command_block.REASON : undefined
+}
+
 // The length named inside another refusal whose rewrite the loop-breaker lets stop unchecked.
 function length_note(context: StopContext): string | undefined {
 	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
@@ -338,14 +349,15 @@ function close_reason(context: StopContext): string | undefined {
 	return reply_close.reason_of(message, prompt, session_lang, is_work_pending(context))
 }
 
-// joshuafolkken/kit#9638: a notice turn while a delegated subagent is still out replies one line, so
-// the summary comes once, after every report is back. An unattended session has no reader to spare.
+// joshuafolkken/kit#9638: a notice turn while a subagent delegated since the person's last prompt is
+// still out replies its close lines alone, so the summary comes once, after every report from that
+// prompt is back. An unattended session has no reader to spare.
 // The loop-breaker lets its one-line rewrite stop unchecked, so a drifted language is named in the
 // same refusal, and so is an over-long one; the refused reply is already shown and never sent again.
 function waiting_reason(context: StopContext): string | undefined {
 	if (is_unattended(context)) return undefined
 	const { message, prompt, session_lang } = context
-	const is_waiting = context.notice_turn && context.agent_pending
+	const is_waiting = context.notice_turn && context.delegated_out
 	const waiting = reply_close.waiting_reason(message, prompt, is_waiting, session_lang)
 	if (waiting === undefined) return undefined
 	const notes = [waiting, language_reason(context), length_note(context)]
@@ -362,10 +374,14 @@ function with_close_note(context: StopContext, reason: string): string {
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
-// length, then its close. The loop-breaker lets the rewrite stop unchecked, so a wait,
+// length, its inline commands, then its close. The loop-breaker lets the rewrite stop unchecked, so a wait,
 // language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
-	const reason = waiting_reason(context) ?? language_reason(context) ?? concise_reason(context)
+	const reason =
+		waiting_reason(context) ??
+		language_reason(context) ??
+		concise_reason(context) ??
+		command_reason(context)
 	if (reason === undefined) return close_reason(context)
 
 	return with_close_note(context, reason)
@@ -403,9 +419,12 @@ function design_reason(context: StopContext): string | undefined {
 	if (context.design_consulted) return undefined
 	const { message, prompt } = context
 
-	return design_stop.has_signal(message, prompt, context.notice_turn)
-		? design_stop.reason()
-		: undefined
+	const turn = {
+		is_notice_turn: context.notice_turn,
+		is_decision_repeated: context.decision_repeated,
+	}
+
+	return design_stop.has_signal(message, prompt, turn) ? design_stop.reason() : undefined
 }
 
 // Sent back once; past the loop-breaker the run has said nothing is awaited, and nothing is sent.

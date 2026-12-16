@@ -67,6 +67,9 @@ const event_schema = z.object({
 	// version wrote with a new class still parses. A park written before it, or no ship's, has none —
 	// as does one a lane on older code rewrote, since its schema drops the key, so none is a normal read.
 	stop: z.object({ stage: z.string(), cause: z.string() }).optional(),
+	// A followup check stop's head commit and failed checks (joshuafolkken/kit#9738), so the next stop
+	// tells a repeat no relaunch changes from a new red.
+	signature: z.string().optional(),
 })
 
 type RunEvent = z.infer<typeof event_schema>

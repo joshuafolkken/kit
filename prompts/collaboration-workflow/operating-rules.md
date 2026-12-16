@@ -13,11 +13,11 @@
 
 ### git-rules — コミット・共有状態・index・PR
 
-`CLAUDE.md` → "Git Rules" の本文。フックが拒否・書き換えする（`pnpm josh rule:list` の `josh-git-bare`・`direct-pr-create`・`pr-merge` 行と `.claude/settings.json` の deny）。
+`CLAUDE.md` → "Git Rules" の本文。フックが拒否・書き換えする（`pnpm josh rule:list` の `josh-git-bare`・`pr-merge` 行と `.claude/settings.json` の deny）。
 
 - **コミットは指示されたときだけ。** マージ・ブランチ削除・force push などの共有状態の変更は、そのターンで指示されたときだけ。例外は `fullrun` / `backlogrun` の起動で、`pnpm josh followup` 経由のマージを認める（`prrun` は認めない）。起票なしの `producer` が自分の作業ブランチへ打つチェックポイントも例外 → `no-filing.md` → "work-branches"。ランがマージ後に、取り込んだ `wip` ブランチ（先端が `main` 入り）とそのマージで入ったコミット上の producer worktree を消すのも例外（`run-merge-cleanup.ts`。削除 push は pre-push 省略・lease 付き）。deny は規則より狭い — ツールが通したことを許可と読まない
 - **git index は自分の判断で変えない** — 明示の指示か `pnpm josh git` 経由だけ（下記 "no-self-staging"）
-- **コミットは `pnpm josh git`、PR は `pnpm josh pr`** — `gh pr create` の直接実行は `direct-pr-create` 行が拒否する。GitHub 操作は `gh api` — [`gh-rest.md`](./gh-rest.md)
+- **コミットは `pnpm josh git`、PR は `pnpm josh pr`** — GitHub 操作は `gh api` — [`gh-rest.md`](./gh-rest.md)
 - **作業ツリーの前提で動く前に `pnpm josh tree:status` をその場で実行する** — branch・status・stash list・hold を 1 回で読む
 
 ### pnpm-only — コマンドは pnpm で書く
@@ -67,7 +67,7 @@
 
 - **A と B の判定**: 確認するのは「差が僅差 かつ 後戻りしにくい／アーキテクチャに長く影響する」ときだけ。明確に優位な選択肢は自動で選び、僅差でも安価に巻き戻せる選択は決めて記録して進む
 - **聞く（可逆でも Tier A ではない。Tier A は指示された作業の中の選択だけ）**: 指示そのものの変更、動いている・待っている作業を止める・範囲や並列数を変える、利用者が指示した順番の入れ替え、セッションの上限・設定・進め方の変更、決まりそのものの変更（`principles.md` → "consult-vs-execute"）
-- **決めて報告（Tier A）**: 指示の目的を進める運用 → 尋ねず実行し、「Auto-decided: … over … because …」で報告して Issue に記録する。止まったレーンの park 解除と再開、衝突・手戻りを避ける待ちの宣言（`backlog:triage --apply <N> --blocked-by <M>`、`--unblock` で戻る）、動作を変えない修正の許可、起票済み・未着手の Issue の計画の補足
+- **決めて報告（Tier A）**: 指示の目的を進める運用 → 尋ねず実行し、「Auto-decided: … over … because …」で報告して Issue に記録する。park 解除・再試行・順序などの運用の選択は行頭を `Auto-decided（運用）:` にし、設計の選択（行頭 `Auto-decided:`、設計相談の Stop フックが発火する）と分ける。止まったレーンの park 解除と再開、衝突・手戻りを避ける待ちの宣言（`backlog:triage --apply <N> --blocked-by <M>`、`--unblock` で戻る）、動作を変えない修正の許可、起票済み・未着手の Issue の計画の補足
 - **例外 — いちばんシンプルな形以外は Tier A ではない**: 可逆でも、作る前に止まって聞く（`principles.md` → "quality-priority" の手順 3）
 - **判定規則のある Issue**: 子ランは背景の `- 判定規則:` が参照する計測 Issue の本文・コメントを読み、条件を適用し、選択・計測値・理由を Issue コメントに記録する。自然言語の条件はこの自律判断で評価する。参照を読めない、または必要な値が無い場合は未判定として停止理由を記録する
 - 起票した Issue の所属先は、候補が複数の epic に散っていても Tier A（`.claude/skills/epic-commands/epic-bundle.md`）

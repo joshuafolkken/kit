@@ -11,7 +11,7 @@ once the user confirms. A current-turn instruction to file, or a typed command w
 split, a prerequisite, an upstream interrupt), is that confirmation already.
 
 Consultation main line, an instruction to file →
-`pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path` (`CLAUDE.md` → "Explicit invocation required (MANDATORY)").
+`pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path` (the per-turn scope line, `scripts/agent/agent-session-role.ts` → `LINKED_REQUEST`).
 
 **The trigger is the judgement, not the run's progress** — an ended run, a `kickoff` and a mid-talk
 turn all file or propose.
@@ -85,7 +85,7 @@ added.** `route:tier-a` and `route:interrupt` carry over unchanged.
 A `backlogrun` child's parent is a driver with no person, so it files an interrupt itself —
 `pnpm josh issue:file --route interrupt --found-during <N>`, then `pnpm josh run:add <M>`.
 
-**A delegated child files `route:tier-a` and `route:interrupt` only.** Its discretionary observations
+**A delegated child files `route:tier-a` and `route:interrupt` only** (with deferrals, "Who files from a lane" below). Its discretionary observations
 go in the summary's "Observations that could bite later" line (`backlogrun-child.md` → "What the
 summary carries, and how long it may be"); the parent files what survives the depth test, inside the
 run's ceiling.
@@ -94,3 +94,7 @@ run's ceiling.
 appends what is left.** **Lines
 its own `review:record` and `measure:rerun` write are not this route** — they go to its issue's file in
 its lane (`observation-ledger.md` → "The ledger — where an observation that cannot cite a blockage goes").
+
+### Who files from a lane
+
+- A lane child with a `route:tier-a`, `route:interrupt` or deferral Issue (`issue:file --found-during <N>`, then `issue:defer`) → files it itself, no park; the parent files discretionary observations only (`scripts/issue/issue-file-cli.ts` refuses no lane filing; `run:park` refuses only `issue:close`, `lane:fold`, `josh latest` as a child's, `scripts/run/park/run-park-body.ts`).

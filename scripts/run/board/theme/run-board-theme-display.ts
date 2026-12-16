@@ -1,6 +1,7 @@
 import type { ThemeAddon } from './addon/run-board-theme-addon-api'
 import type { ThemeFactory } from './host/run-board-theme-host-types'
 import { run_board_theme_addon_load } from './run-board-theme-addon-load'
+import { run_board_theme_board_name } from './run-board-theme-board-name'
 import { run_board_theme_names } from './run-board-theme-names'
 
 // The one name a theme shows: its display name where it registers one — a built-in's in the names table
@@ -12,6 +13,7 @@ import { run_board_theme_names } from './run-board-theme-names'
 // header and `--theme` always agree.
 
 const { ADDONS } = run_board_theme_addon_load
+const { board_name, named_as } = run_board_theme_board_name
 const { DISPLAY_NAMES, KIT_THEMES, THEME_INPUTS } = run_board_theme_names
 
 // The names `--theme` reads as an add-on's value besides it: its display name, which the load check kept
@@ -91,15 +93,15 @@ function display_of(value: string): string {
 	return DISPLAYS.get(value) ?? value
 }
 
-// The board's name in theme `value`: `josh-` and the name it shows.
+// The board's name in theme `value`: `josh-` and the name it shows (`run-board-theme-board-name.ts`).
 function board_name_of(value: string): string {
-	return `josh-${display_of(value)}`
+	return board_name(display_of(value))
 }
 
-// `factory` with the board it builds named after theme `value`: the one place a themed board's name is
-// set, for a built-in theme and an add-on alike.
+// `factory` with the board it builds named after theme `value`, for a built-in theme and an add-on
+// alike.
 function named(factory: ThemeFactory, value: string): ThemeFactory {
-	return (api) => ({ ...factory(api), board: board_name_of(value) })
+	return named_as(factory, display_of(value))
 }
 
 const run_board_theme_display = {

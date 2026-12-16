@@ -1,21 +1,29 @@
+import { existsSync } from 'node:fs'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { design_consultation as design_unit } from '#scripts/agent/design-consultation'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { json_value } from '#scripts/lib/json-value'
+import { transcript_record } from '#scripts/lib/transcript-record'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
+import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { z } from 'zod'
+import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
+import { reply_close } from './reply-close'
+import { stop_decision } from './stop-decision'
 import { turn_filings } from './turn-filings'
 
 // A design decision goes to the `design-consultant` unit on the design model (joshuafolkken/kit#9533).
 //
-// **Two signals, both mechanical.** The reply's own shape — the `Auto-decided:` line a decision taken
-// alone is logged with, or a table row naming the recommendation column (`DECISION_COLUMN`) a decision
-// asked of a person is laid out in — or the person's prompt holding a request word
-// (`JOSH_DESIGN_PROMPT_WORDS`, else `DEFAULT_PROMPT_WORDS`). A turn with either and no dispatch of the
-// unit on `JOSH_DESIGN_MODEL` is refused at its stop. A decision written as free prose is not caught:
-// an accepted limit.
+// **Two signals, both mechanical.** The reply's own shape — a line starting `Auto-decided:`, which a
+// design decision taken alone is logged with (an operational one carries the operational marker before
+// the colon and does not fire), or a table cell that is the recommendation column (`DECISION_COLUMN`) exactly,
+// which a design decision asked of a person is laid out in — or the person's prompt holding a request
+// word (`JOSH_DESIGN_PROMPT_WORDS`, else `DEFAULT_PROMPT_WORDS`). A turn with either and no dispatch of
+// the unit on `JOSH_DESIGN_MODEL` is refused at its stop. An operational ask (a Tier C approval, whether
+// to start something) names its column `DECISION_COLUMN` with an operational suffix and does not fire. A decision written as
+// free prose is not caught: an accepted limit.
 //
 // **The design model and the dispatch match are `scripts/agent/design-consultation.ts`'s** — the
 // `issue:plan` / `run:park` check reads the same ones.
@@ -48,8 +56,22 @@ const HAND_BACK_FROM = /<agent-message from="([^"]+)">/u
 const NOTICE_CALL = /<tool-use-id>([^<]+)<\/tool-use-id>/u
 const AGENT_ID_LABEL = 'agentId: '
 const OPENER_SCHEMA = z.object({ message: z.object({ content: z.unknown() }) })
+const QUEUED_SCHEMA = z.object({
+	attachment: z.object({ type: z.literal('queued_command'), prompt: z.unknown() }),
+})
 const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
 	design_unit
+const ASSISTANT = 'assistant'
+// Stands in for a non-table line while a text is cut into its tables; no reply text holds it.
+const TABLE_BREAK = '\0'
+
+// The turn facts the reply's signal is read against.
+interface TurnFacts {
+	// A task notification or subagent hand-back opened the turn.
+	is_notice_turn: boolean
+	// The reply's `DECISION_COLUMN` table repeats an earlier turn's decisions — `is_decision_repeated`.
+	is_decision_repeated: boolean
+}
 
 // Case and the full-width colon do not separate a prompt from a listed word.
 function folded(text: string): string {
@@ -79,14 +101,93 @@ function is_design_prompt(prompt: string | undefined, environment: NodeJS.Proces
 	return prompt_words(environment).some((word) => holds_word(text, word))
 }
 
-function has_decision_table(message: string): boolean {
-	return message
-		.split('\n')
-		.some((line) => line.trimStart().startsWith(TABLE_CELL) && line.includes(DECISION_COLUMN))
+function is_table_line(line: string): boolean {
+	return line.trimStart().startsWith(TABLE_CELL)
 }
 
-function is_decision_reply(message: string): boolean {
-	return message.includes(AUTO_DECIDED) || has_decision_table(message)
+// A table row with a cell that is the recommendation column exactly: the operational column (the same
+// name with a suffix) and the name inside a cell's prose do not count.
+function is_decision_row(line: string): boolean {
+	if (!is_table_line(line)) return false
+
+	return line.split(TABLE_CELL).some((cell) => cell.trim() === DECISION_COLUMN)
+}
+
+// A line that starts with the log label: a quote of it mid-line and the operational label (the
+// operational marker before the colon) do not count.
+function is_auto_decided_line(line: string): boolean {
+	return stop_decision.bare_line(line).startsWith(AUTO_DECIDED)
+}
+
+// Each run of consecutive table lines in a text.
+function tables_of(text: string): Array<Array<string>> {
+	return text
+		.split('\n')
+		.map((line) => (is_table_line(line) ? line : TABLE_BREAK))
+		.join('\n')
+		.split(TABLE_BREAK)
+		.map((table) => table.split('\n').filter((line) => is_table_line(line)))
+}
+
+// Each decision row of the text's `DECISION_COLUMN` tables, keyed on its label and that column's cell:
+// the other cells (the current state) change between turns without making a new decision.
+function decision_rows(text: string): Array<string> {
+	return tables_of(text)
+		.flatMap((table) => reply_close.column_pairs(table, DECISION_COLUMN))
+		.map((pair) => JSON.stringify(pair))
+}
+
+function assistant_text(line: string): Array<string> {
+	const record = transcript_record.parse(line)
+	if (record?.type !== ASSISTANT) return []
+
+	return transcript_record.blocks_of(record).map((block) => block.text ?? '')
+}
+
+// A prompt line that opens a turn. A Stop-hook send-back is written as a prompt line but continues the
+// turn it sent back, so a dispatch before it still answers for the rewritten reply (#9747).
+function is_turn_start(line: string): boolean {
+	if (!turn_filings.is_prompt_line(line)) return false
+
+	return time_transcript_line.parse_line(line)?.stop_feedback === ''
+}
+
+// The tail from the line that opened this turn on; the whole tail when none is on it.
+function current_turn(tail: string): string {
+	const lines = tail.split('\n')
+	const start = lines.findLastIndex((line) => is_turn_start(line))
+
+	return lines.slice(Math.max(start, 0)).join('\n')
+}
+
+// What the session wrote before this turn opened: a table refused and re-sent in this turn does not
+// show itself, a Stop-hook send-back included (`current_turn`).
+function prior_assistant_text(tail: string): string {
+	const turn = current_turn(tail)
+	const prior = tail.slice(0, tail.length - turn.length)
+
+	return prior
+		.split('\n')
+		.flatMap((line) => assistant_text(line))
+		.join('\n')
+}
+
+// The reply's `DECISION_COLUMN` table repeats decisions an earlier turn laid out: every row it has, its
+// label with the same `DECISION_COLUMN` cell, is in such a table the session wrote before this turn. A
+// repeated table is no new decision; a changed recommendation under an old label is one.
+function is_decision_repeated(message: string, tail: string): boolean {
+	const rows = decision_rows(message)
+	if (rows.length === 0) return false
+	const shown = new Set(decision_rows(prior_assistant_text(tail)))
+
+	return rows.every((row) => shown.has(row))
+}
+
+function is_decision_reply(message: string, is_repeated: boolean): boolean {
+	const lines = message.split('\n')
+	if (lines.some((line) => is_auto_decided_line(line))) return true
+
+	return !is_repeated && lines.some((line) => is_decision_row(line))
 }
 
 // The reply or the prompt carries a design decision. A notice-opened turn's prompt is an earlier
@@ -94,11 +195,11 @@ function is_decision_reply(message: string): boolean {
 function has_signal(
 	message: string,
 	prompt: string | undefined,
-	is_notice_turn: boolean,
+	turn: TurnFacts,
 	environment: NodeJS.ProcessEnv = process.env,
 ): boolean {
-	if (is_decision_reply(message)) return true
-	if (is_notice_turn) return false
+	if (is_decision_reply(message, turn.is_decision_repeated)) return true
+	if (turn.is_notice_turn) return false
 
 	return is_design_prompt(prompt, environment)
 }
@@ -113,7 +214,7 @@ function is_design_dispatch(block: Block, design: string): boolean {
 	return is_consultation({ name: block.name, input: block.input }, design)
 }
 
-// The text of the line that opened this turn — `current_turn` starts at it.
+// The text of the line that opened this turn — `person_turn` starts at it.
 function opener_text(turn: string): string {
 	const opener = turn.split('\n', 1)[0] ?? ''
 	const parsed = OPENER_SCHEMA.safeParse(json_value.parse_or_undefined(opener))
@@ -129,25 +230,64 @@ function launch_call(reach: string, agent: string): string | undefined {
 		?.result_id
 }
 
-// The call whose report opened this turn: a task notification names the call, a hand-back its agent.
-function relayed_call(opener: string, reach: string): string | undefined {
-	const call = NOTICE_CALL.exec(opener)?.[1]
+// The text of each notice queued into this turn after its opener — the harness records one delivered
+// mid-turn as an `attachment` line (`queued_command`), not a `user` line.
+function queued_texts(turn: string): ReadonlyArray<string> {
+	return turn
+		.split('\n')
+		.map((line) => QUEUED_SCHEMA.safeParse(json_value.parse_or_undefined(line)).data)
+		.filter((queued) => queued !== undefined)
+		.map((queued) => time_reported_failure.result_text(queued.attachment.prompt))
+}
+
+// The call whose report a relayed message carries: a task notification names the call, a hand-back
+// its agent.
+function relayed_call(relay: string, reach: string): string | undefined {
+	const call = NOTICE_CALL.exec(relay)?.[1]
 	if (call !== undefined) return call
-	const agent = HAND_BACK_FROM.exec(opener)?.[1]
+	const agent = HAND_BACK_FROM.exec(relay)?.[1]
 
 	return agent === undefined ? undefined : launch_call(reach, agent)
 }
 
-// A dispatch counts for the turn it is made in, and for the turn its own report opens — found
-// anywhere in the tail, since the report may arrive after a later prompt from the person — never for
-// a later turn another notice opened (a new decision there owes its own dispatch).
-function is_dispatched(tail: string, design: string): boolean {
-	const turn = turn_filings.current_turn(tail)
-	const call = relayed_call(opener_text(turn), tail)
+// The message relays a report: a task notification or a subagent's hand-back.
+function is_relay(message: string): boolean {
+	return NOTICE_CALL.test(message) || HAND_BACK_FROM.test(message)
+}
+
+// The reports that reached this turn: the one that opened it and each queued into it.
+function relays_of(turn: string): ReadonlyArray<string> {
+	return [opener_text(turn), ...queued_texts(turn)].filter((message) => is_relay(message))
+}
+
+function is_relayed_dispatch(text: string, relays: ReadonlyArray<string>, design: string): boolean {
+	const calls = new Set(relays.map((relay) => relayed_call(relay, text)))
+
+	return blocks_of(text).some((block) => calls.has(block.id) && is_design_dispatch(block, design))
+}
+
+// The transcript as far back as the person's prompt is read (`last_prompt`), '' with none to read.
+function prompt_reach(transcript_path: string): string {
+	if (transcript_path === '' || !existsSync(transcript_path)) return ''
+
+	return transcript_tail.read_tail(transcript_path, last_prompt.prompt_reach_bytes)
+}
+
+// A dispatch counts for the turn it is made in, and for the turn its own report reaches — opening it
+// or queued into it, found anywhere in the tail, since the report may arrive after a later prompt from
+// the person, and past it within the prompt reach when the transcript grew while the unit ran (#9747)
+// — never for a later turn only other reports reach (a new decision there owes its own dispatch). A
+// skill body, a Stop-hook send-back or another harness line inside the turn does not open a new one
+// (`last_prompt.person_turn`).
+function is_dispatched(tail: string, design: string, transcript_path: string): boolean {
+	const turn = last_prompt.person_turn(tail)
+	if (blocks_of(turn).some((block) => is_design_dispatch(block, design))) return true
+	const relays = relays_of(turn)
+	if (relays.length === 0) return false
 
 	return (
-		blocks_of(turn).some((block) => is_design_dispatch(block, design)) ||
-		blocks_of(tail).some((block) => block.id === call && is_design_dispatch(block, design))
+		is_relayed_dispatch(tail, relays, design) ||
+		is_relayed_dispatch(prompt_reach(transcript_path), relays, design)
 	)
 }
 
@@ -163,13 +303,18 @@ function needs_no_dispatch(tail: string, design: string): boolean {
 }
 
 // The turn owes no hand-off: a launched session, no dispatch possible or needed, or the unit
-// dispatched on the design model this turn.
-function is_consulted(tail: string, environment: NodeJS.ProcessEnv = process.env): boolean {
+// dispatched on the design model this turn. `transcript_path` ('' for none) widens the search for a
+// relayed call past the tail.
+function is_consulted(
+	tail: string,
+	environment: NodeJS.ProcessEnv = process.env,
+	transcript_path = '',
+): boolean {
 	if (agent_session_role.is_launched(environment)) return true
 	const design = design_model(environment)
 	if (needs_no_dispatch(tail, design)) return true
 
-	return is_dispatched(tail, design)
+	return is_dispatched(tail, design, transcript_path)
 }
 
 // Read at delivery, not import: the hook loads `.env`, which may name the design model.
@@ -177,10 +322,11 @@ function reason(environment: NodeJS.ProcessEnv = process.env): string {
 	const model = design_model(environment)
 
 	return (
-		`⛔ design consultation: this turn decides a design (an \`Auto-decided:\` line, a \`推奨と理由\` table ` +
+		`⛔ design consultation: this turn decides a design (a line starting \`Auto-decided:\`, a \`推奨と理由\` column ` +
 		`or a \`${PROMPT_WORDS_KEY}\` request word in the prompt) without the \`${UNIT_TYPE}\`. Dispatch it ` +
 		`with \`model: "${model}"\` (\`${DESIGN_MODEL_KEY}\`) and \`run_in_background: false\`, then write the ` +
-		`decision from its recommendation (\`${DELEGATION}\` → "A design decision goes to the design model").`
+		`decision from its recommendation (\`${DELEGATION}\` → "A design decision goes to the design model"). ` +
+		`An operational choice (park release, retry, ordering) is logged as \`Auto-decided（運用）:\` instead.`
 	)
 }
 
@@ -204,6 +350,7 @@ function prompt_hint(raw_payload: string, environment: NodeJS.ProcessEnv = proce
 	return `Design request: dispatch the \`${UNIT_TYPE}\` agent with \`model: "${design}"\` and \`run_in_background: false\`, then decide from its recommendation (\`${DELEGATION}\`).`
 }
 
-const design_stop = { has_signal, is_consulted, prompt_hint, reason }
+const design_stop = { has_signal, is_consulted, is_decision_repeated, prompt_hint, reason }
 
+export type { TurnFacts }
 export { design_stop }

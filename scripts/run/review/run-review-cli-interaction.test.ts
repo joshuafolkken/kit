@@ -32,6 +32,11 @@ const { remove_stamp, write_text_stamp } = vi.hoisted(() => ({
 	write_text_stamp: vi.fn<(target: string, text: string) => string>(),
 }))
 
+const { is_low } = vi.hoisted(() => ({ is_low: vi.fn<() => Promise<boolean>>() }))
+
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low },
+}))
 vi.mock('#scripts/git/git-command', () => ({ git_command: { branch } }))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
@@ -153,6 +158,7 @@ beforeEach(() => {
 	early_launch.mockReset()
 	early_prepare.mockReset().mockResolvedValue(false)
 	remove_stamp.mockReset()
+	is_low.mockReset().mockResolvedValue(false)
 })
 
 afterEach(() => {
@@ -169,6 +175,25 @@ describe('run:review with a full-change final brief', () => {
 
 		expect(await run_review_cli.run([])).toBe(0)
 		expect(output.stdout.join('')).toContain(run_ship_review.final_opening(CODE_PATH))
+	})
+})
+
+describe('run:review at level `low`', () => {
+	it('opens no brief, reads no interaction status and prints the no-reviewer hint', async () => {
+		is_low.mockResolvedValue(true)
+
+		expect(await run_review_cli.run([])).toBe(0)
+		expect(brief_run_to).not.toHaveBeenCalled()
+		expect(interaction_reading).not.toHaveBeenCalled()
+		expect(output.stderr.join('')).toContain('low: no review — no reviewer to launch')
+	})
+
+	it('still prints code’s brief for the ship’s own --code-only open', async () => {
+		is_low.mockResolvedValue(true)
+
+		expect(await run_review_cli.run(['--code-only'])).toBe(0)
+		expect(brief_run).toHaveBeenCalledWith([])
+		expect(is_low).not.toHaveBeenCalled()
 	})
 })
 
@@ -307,6 +332,7 @@ describe('run:review early push with multiple slots', () => {
 		expect(await run_review_cli.run([])).toBe(0)
 		expect(early_prepare).toHaveBeenCalledWith({
 			is_code_only: false,
+			is_low: false,
 			slots: [CODE, INTERACTION],
 		})
 		expect(write_text_stamp.mock.calls.map(([target]) => target)).toStrictEqual([

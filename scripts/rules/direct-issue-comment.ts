@@ -4,8 +4,8 @@ import { repo_party } from '#scripts/discovery/repo-party'
 import type { HookContext } from '#scripts/hooks/hook-context'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { bash_triggers } from './bash-triggers'
-import { direct_pr_create } from './direct-pr-create'
 import { gh_api } from './gh-api'
+import { gh_argv } from './gh-argv'
 import { git_argv } from './git-argv'
 import { shell_segments } from './shell-segments'
 import { standalone_gh_call, type StandaloneCall } from './standalone-gh-call'
@@ -16,7 +16,7 @@ import { standalone_gh_call, type StandaloneCall } from './standalone-gh-call'
 // `pnpm josh issue:comment` is the one path that writes the marker — or, with `--from-user`,
 // `USER_MARKER` for a person's instruction a session relays — so a hand-built `gh issue comment`
 // or `gh api` write to `…/issues/<N>/comments` is refused and pointed there. It reads the argv through
-// `direct-pr-create.ts`'s cut, so a quoted mention is not a call and `bash -c '…'` still is.
+// `gh-argv.ts`'s cut, so a quoted mention is not a call and `bash -c '…'` still is.
 //
 // **Only the checkout's own repository**: `issue:comment` posts there and nowhere else, so the row
 // claims the spellings that target it — the `{owner}` placeholder, the checkout's own `owner/repo`
@@ -45,10 +45,7 @@ const COMMENTS_PATH = new RegExp(
 function is_comment_cli_call(args: ReadonlyArray<string>): boolean {
 	if (args.some((argument) => REPO_SELECTOR.test(argument))) return false
 
-	const [group, action] = direct_pr_create.positional_words(
-		args,
-		direct_pr_create.VALUE_TAKING_FLAGS,
-	)
+	const [group, action] = gh_argv.positional_words(args, gh_argv.VALUE_TAKING_FLAGS)
 
 	return group === ISSUE_GROUP && action === COMMENT_ACTION
 }
@@ -71,22 +68,19 @@ function is_comment_api_call(
 	args: ReadonlyArray<string>,
 	resolve_own: ResolveOwnRepository,
 ): boolean {
-	const call = [direct_pr_create.GH_COMMAND, ...args].join(' ')
+	const call = [gh_argv.GH_COMMAND, ...args].join(' ')
 
 	if (!gh_api.is_gh_api(call) || !gh_api.is_write(call)) return false
 
-	const [subcommand, endpoint = ''] = direct_pr_create.positional_words(
-		args,
-		direct_pr_create.API_VALUE_TAKING_FLAGS,
-	)
+	const [subcommand, endpoint = ''] = gh_argv.positional_words(args, gh_argv.API_VALUE_TAKING_FLAGS)
 
 	return subcommand === API_SUBCOMMAND && is_own_comments_endpoint(endpoint, resolve_own)
 }
 
 function is_comment_segment(segment: string, resolve_own: ResolveOwnRepository): boolean {
-	const args = git_argv.arguments_of(segment, direct_pr_create.GH_COMMAND)
+	const args = git_argv.arguments_of(segment, gh_argv.GH_COMMAND)
 
-	if (args === undefined || direct_pr_create.is_help_call(args)) return false
+	if (args === undefined || gh_argv.is_help_call(args)) return false
 
 	return is_comment_cli_call(args) || is_comment_api_call(args, resolve_own)
 }
@@ -96,9 +90,7 @@ function is_direct_issue_comment(
 	command: string,
 	resolve_own: ResolveOwnRepository = repo_party.current_repository,
 ): boolean {
-	return direct_pr_create.has_run_segment(command, (segment) =>
-		is_comment_segment(segment, resolve_own),
-	)
+	return gh_argv.has_run_segment(command, (segment) => is_comment_segment(segment, resolve_own))
 }
 
 // The row's trigger: the checkout's repository read under the hook call's own cwd and environment.

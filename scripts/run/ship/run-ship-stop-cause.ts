@@ -45,6 +45,9 @@ const CAUSE = {
 	TIMEOUT: 'timeout',
 	CI_INFRA: 'ci-infra',
 	NO_RUNS: 'no-runs',
+	// Set by the supervisor, never read off the output: a followup red on the same checks at the same head
+	// as the stop before it (joshuafolkken/kit#9738).
+	SAME_CHECKS: 'same-checks',
 } as const
 
 type Cause = (typeof CAUSE)[keyof typeof CAUSE]
@@ -198,6 +201,14 @@ function checks_of(stage: Stage, cause: Cause, body: string): ReadonlyArray<stri
 		: []
 }
 
+// The checks a followup `check` stop reported failed, each once and sorted, so two stops on the same
+// red compare equal (joshuafolkken/kit#9738).
+function failed_checks(stage: Stage, failed: StoppedOutput): ReadonlyArray<string> {
+	const names = new Set(checks_of(stage, cause_of(stage, failed), failed.body))
+
+	return [...names].toSorted((left, right) => left.localeCompare(right))
+}
+
 // Each finding that decided a review stop, whole, for the durable stop log (joshuafolkken/kit#4519).
 function details_of(stage: Stage, failed: StoppedOutput = NO_OUTPUT): ReadonlyArray<StopFinding> {
 	if (!is_finding_stop(stage, cause_of(stage, failed))) return []
@@ -256,10 +267,11 @@ const run_ship_stop_cause = {
 	blocked_cause_of,
 	cause_of,
 	details_of,
+	failed_checks,
 	is_review,
 	parks_at_once,
 	record_of,
 }
 
-export type { Cause }
+export type { Cause, StoppedOutput }
 export { run_ship_stop_cause }

@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest'
 // this unit on Fable. Matched as text, as `investigator-agent.test.ts` does.
 const ROOT = process.cwd()
 const AGENT_PATH = '.claude/agents/design-consultant.md'
-const DELEGATION_PATH = '.claude/skills/workflow-commands/delegation.md'
 const FRONTMATTER = /^---\n(?<body>[\s\S]*?)\n---\n/u
 
 function read(relative: string): string {
@@ -32,14 +31,5 @@ describe('design-consultant agent definition', () => {
 
 	it('is given no editing tool', () => {
 		expect(frontmatter()).not.toMatch(/^tools:.*\b(?:Edit|Write|NotebookEdit)\b/mu)
-	})
-})
-
-describe('design consultation handoff', () => {
-	it('delegation.md names the unit and the Opus consultation main line', () => {
-		const document = read(DELEGATION_PATH)
-
-		expect(document).toContain(AGENT_PATH)
-		expect(document).toContain(agent_consultation_model.CONSULTATION_MAIN_MODEL)
 	})
 })

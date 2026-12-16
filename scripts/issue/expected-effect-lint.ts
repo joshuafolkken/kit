@@ -1,3 +1,4 @@
+import { figure_source_lint } from './figure-source-lint'
 import { issue_body_keys } from './issue-body-keys'
 import { markdown_section } from './markdown-section'
 
@@ -6,13 +7,23 @@ import { markdown_section } from './markdown-section'
 // declares that aim must therefore state its expected effect — the hit rate, the gain per hit, the loss
 // per miss and where each number came from — before `issue:lint` and `issue:file` accept it. The
 // declaration, the heading and the item labels are the template's, pinned by the document test.
+// joshuafolkken/kit#9708: a saving was promised off a guessed cause and missed by far, so the section
+// also states the measured breakdown and the cause, with the command that measured them.
 
 const DECLARATION_LINE = issue_body_keys.line('purpose', 'time_saving')
 const BACKGROUND_HEADING = issue_body_keys.heading('background')
 const HEADING = issue_body_keys.heading('expected_effect')
 const RATE_LABEL = '効く率'
 const GAIN_LABEL = '1 回あたりの得'
-const ITEM_LABELS: ReadonlyArray<string> = [RATE_LABEL, GAIN_LABEL, '外れたときの損', '出典']
+const BREAKDOWN_LABEL = '内訳と原因'
+const ITEM_LABELS: ReadonlyArray<string> = [
+	RATE_LABEL,
+	GAIN_LABEL,
+	'外れたときの損',
+	'出典',
+	BREAKDOWN_LABEL,
+]
+const UNMEASURED_BREAKDOWN = `expected-effect item names no command that measured it (add it in backticks): - ${BREAKDOWN_LABEL}`
 // The numbers the backlog ranking reads off the rate and the gain (joshuafolkken/kit#5302).
 const WEEK = '週'
 const COUNT = /(?<![\d.])(?<count>\d+) ?回/gu
@@ -92,15 +103,23 @@ function weekly_minutes(body = ''): number {
 	return weekly_hits(value_of(body, RATE_LABEL)) * minutes_per_hit(value_of(body, GAIN_LABEL))
 }
 
+// A stated breakdown that names no measuring command; an absent one is already a missing item.
+function breakdown_problems(breakdown: string | undefined): ReadonlyArray<string> {
+	if (breakdown === undefined || figure_source_lint.COMMAND.test(breakdown)) return []
+
+	return [UNMEASURED_BREAKDOWN]
+}
+
 // Every expected-effect problem a body has, or an empty array. A body without the declaration has none.
 function problems(body: string): ReadonlyArray<string> {
 	if (!is_target(body)) return []
 	if (!markdown_section.has_line(body, HEADING)) return [`missing heading: ${HEADING}`]
 	const lines = effect_lines(body)
-
-	return ITEM_LABELS.filter((label) => stated_value(lines, label) === undefined).map(
+	const missing = ITEM_LABELS.filter((label) => stated_value(lines, label) === undefined).map(
 		(label) => `missing expected-effect item: - ${label}: <value>`,
 	)
+
+	return [...missing, ...breakdown_problems(stated_value(lines, BREAKDOWN_LABEL))]
 }
 
 const expected_effect_lint = {

@@ -47,6 +47,22 @@ function is_yield_note(event: RunEvent): boolean {
 	return event.kind === run_event_stream.EVENT_KIND.NOTE && event.text.includes(YIELD_MARK)
 }
 
+// `run:merge` kept the yielded lane instead of closing it (joshuafolkken/kit#9766): the yield before it
+// waits on its holder, so the yield cap does not count it as a loop (joshuafolkken/kit#9773).
+const KEPT_MARK = ' kept its yielded lane: '
+const KEPT_REASON = 'its branch has commits on no remote'
+
+async function record_kept(issue: string): Promise<void> {
+	await run_event_stream_emit.emit(
+		run_event_stream.EVENT_KIND.NOTE,
+		`${issue_cite.plain_for('program', issue)}${KEPT_MARK}${KEPT_REASON}`,
+	)
+}
+
+function is_kept_note(event: RunEvent | undefined): boolean {
+	return event?.kind === run_event_stream.EVENT_KIND.NOTE && event.text.includes(KEPT_MARK)
+}
+
 // Whether `event` is the withdrawal `run:merge` closed a yielded lane with, rather than one that takes
 // the issue out of the run.
 function is_yield(event: RunEvent): boolean {
@@ -88,24 +104,32 @@ function holder_of(note: RunEvent): number | undefined {
 		.findLast((issue) => issue !== yielder)
 }
 
-function withdraw_reason(events: ReadonlyArray<RunEvent>, issue: string): string {
+// The holder's citation, or `undefined` where the newest yield names none. Stored in the withdrawal
+// event; its renderer supplies session citations.
+function holding_issue(events: ReadonlyArray<RunEvent>, issue: string): string | undefined {
 	const note = latest_yield(events, issue)
 	const holder = note === undefined ? undefined : holder_of(note)
-	// Stored in the withdrawal event; its renderer supplies session citations.
-	const holding_issue = issue_cite.plain_for('program', holder ?? '')
 
-	return holder === undefined
+	return holder === undefined ? undefined : issue_cite.plain_for('program', holder)
+}
+
+function withdraw_reason(events: ReadonlyArray<RunEvent>, issue: string): string {
+	const holding = holding_issue(events, issue)
+
+	return holding === undefined
 		? YIELD_REASON
-		: `yielded to ${holding_issue}, which held one of its planned files; re-queues after ${holding_issue} merges`
+		: `yielded to ${holding}, which held one of its planned files; re-queues after ${holding} merges`
 }
 
 const lane_yield = {
 	YIELD_REASON,
 	YIELD_TEXT,
 	holder_of,
+	is_kept_note,
 	is_yield,
 	is_yield_note,
 	is_yielded,
+	record_kept,
 	record_yield,
 	withdraw_reason,
 }

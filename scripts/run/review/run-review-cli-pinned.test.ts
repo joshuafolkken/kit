@@ -13,6 +13,9 @@ import { run_review_steps } from './run-review-steps'
 // joshuafolkken/kit#4793: its check runs in the background beside the pair, so the gate and the
 // reviewer start without waiting on it, and the reason rides on the launch for the join to judge by.
 
+vi.mock('#scripts/review/review-level-here', () => ({
+	review_level_here: { LOW_LINE: 'low: no review', is_low: async () => false },
+}))
 vi.mock('#scripts/gate/metrics-totals', () => ({
 	metrics_totals: { totals_refusal: async () => undefined },
 }))

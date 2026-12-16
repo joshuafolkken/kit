@@ -18,11 +18,13 @@ Print each issue's title, body and every comment on it, in one call.
 pnpm josh issue:read 1715
 pnpm josh issue:read 1715 1567 1605                    # several numbers, read concurrently
 pnpm josh issue:read 42 --repo joshuafolkken/app-kit   # an issue in another repo
+pnpm josh issue:read 1715 --json state,labels,body     # the named fields as JSON
 ```
 
 **Options:**
 
 - `--repo <owner/repo>` — read an issue in another repository; applies to every number.
+- `--json <fields>` — print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.
 
 <!-- /usage -->
 
@@ -31,6 +33,14 @@ The state is printed too. Attribute each block by its `issue:` line, never by po
 Output past the Bash cap is written as part files, only their paths printed — read every part with the Read tool in one turn. A number that resolves to nothing prints `does not resolve`; a failed read prints `could not read`; non-zero exit if any went unanswered. A non-numeric token refuses the whole call.
 
 `--repo` reads the body and the comments from the named repository; an empty, repeated or misspelled `--repo` refuses the call.
+
+`--json <fields>` is the rewrite `direct-issue-read` names for a `gh issue view <N> --json <fields>`:
+
+- One JSON object per issue per line: `number` and the named fields, read through REST (`labels` as REST's label objects).
+- `body` carries the untrusted-body heading when its author lacks write access.
+- `comments` lists `{author, created_at, trust, body}`, an untrusted body withheld; a failed listing prints the could-not-be-read line.
+- A field the REST read does not carry (`gh`'s `author`, `closed`, …) refuses the call and is named; `user` is REST's author.
+- An empty `--json` refuses the call.
 
 ### `josh issue:ack`
 
@@ -366,9 +376,31 @@ pnpm josh wip:verdict --record review-fix --rounds 1
 <!-- /usage -->
 
 A review attested before a merge of `main` still counts when the merge touched only files unrelated to the branch's change. It is asked again when main changed a file that reads the branch's change or one the branch also changed, or the branch was edited after the merge.
-The interaction review is asked again only when the merge moved run tooling and its brief predates the merge.
+
+A review again takes a new code brief, which voids the interaction attest: the interaction review is then run again after it, whatever the merge moved. Where the code review stands, the interaction review is asked again only when the merge moved run tooling and its brief predates the merge.
 
 The steps and what the run reuses: [`land-a-wip-branch.md`](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
+
+### `josh wip:finish`
+
+<!-- usage: wip:finish -->
+
+Run a wip branch's finish steps in one call — metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action.
+
+```bash
+pnpm josh wip:finish finish-speed                          # up to the report before the owner’s go
+pnpm josh wip:finish finish-speed --after-go               # on the owner’s go: gate to the brief
+pnpm josh wip:finish finish-speed --no-confirm --round 2   # at once after a review fix
+```
+
+**Options:**
+
+- `<name>` — the `wip/<name>` branch (prefix optional).
+- `--after-go` — the half after the owner’s go: `lane:limit`, the gate, the selfcheck and the brief.
+- `--no-confirm` — both halves in one run, where the owner said no confirmation is needed.
+- `--round <1|2>` — the review round; `2` passes `--round 2` to `review:brief`.
+
+<!-- /usage -->
 
 ### `josh issue:plan`
 
@@ -1001,6 +1033,7 @@ pnpm josh auto-ok:next --exclude 906   # skip the issue just merged
 Read-only. Uses **Ranking** below: priority, verification-path defects, defects, resumable work, then blockers.
 Ties use creation time ascending, then number ascending. Skips `epic`, `in-progress`, `needs-decision` and candidates whose `blockedBy` is open or whose `- 実施可能日:` (`YYYY-MM-DDTHH:MMZ`) has not arrived,
 or whose `- 実施可能条件: #<PR> のマージ後 <K> マージ` (or `#<issue> を閉じる PR のマージ後 <K> マージ`) is not yet met; `backlog:next` prints `#N not before <time>`, or for the condition `until #<PR> merges`, `<n>/<K> merges after #<PR>` or `until the merge of #<PR> is read` — `the pull request closing #<issue>` in place of `#<PR>` for the issue form.
+It also skips one whose `- 実施可能リリース: #<PR>` is not yet met — the latest published GitHub Release does not contain that pull request's merge commit — printing `until a published release contains #<PR>`, or `until the release of #<PR> is read` while it is unread.
 
 `josh start` creates the `auto-ok` label, and `josh sync` adds it to a repository that lacks it. stdout is the issue number, `none`, or empty with exit 1 if the listing could not be read; explanations to stderr.
 
@@ -1149,7 +1182,7 @@ is adoptable. An option whose `必要な権限` starts with `親` is carried out
 `- 順序の理由: <kind> — <理由>` line is refused as a serial carve-off (`run:park` refuses writing it).
 `親（issue:close）` needs no `--done`; the adopt closes it, lane returned.
 `親（lane:fold <N> --into #<M>）` needs no `--done`; the adopt runs `lane:fold` into `#M`, not requeued — one naming no `--into` is refused before any write.
-A park body naming `issue:file`, `issue:close` or `lane:fold` under any other permission is refused. Recovery guidance prints only when a read is due.
+A park body naming `issue:close`, `lane:fold` or `josh latest` under any other permission is refused; `issue:file` under another permission is the child's own filing (`observation-filing.md` → "Who files from a lane"). Recovery guidance prints only when a read is due.
 
 A lane park records its tree (`- Tree: <HEAD> · changes <n>`). If the latest park and the one before
 the last `--adopt` share it, the option was never taken: `--adopt` parks `run:stalled` (`park loop`, no

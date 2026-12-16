@@ -4,6 +4,7 @@ import { security_audit_provision_logic } from './security-audit-provision-logic
 const {
 	SCANNER_VERSION,
 	MINIMUM_SCANNER_VERSION,
+	SESSION_DOWNLOAD_TIMEOUT_MS,
 	build_asset_name,
 	build_download_timeout,
 	build_download_url,
@@ -51,15 +52,16 @@ describe('security_audit_provision_logic.build_download_url', () => {
 	})
 })
 
-// The asset is large enough that a slow link needs minutes for it. A SessionStart
-// hook is waited on, so the automatic attempt gives up long before that and says what to run, while
+// The asset is large enough that a slow link needs minutes for it. The first audit that needs it is
+// waited on, so the automatic attempt gives up long before that and says what to run, while
 // `--force` is someone asking for the download and willing to wait for it.
 describe('security_audit_provision_logic.build_download_timeout', () => {
-	it('gives an explicitly forced run far longer than the one at session start', () => {
+	it('gives an explicitly forced run far longer than the automatic one', () => {
 		expect(build_download_timeout(true)).toBeGreaterThan(build_download_timeout(false))
 	})
 
-	it('keeps the session-start bound short enough not to stall a session start', () => {
+	it('keeps the automatic bound short enough not to stall an audit', () => {
+		expect(build_download_timeout(false)).toBe(SESSION_DOWNLOAD_TIMEOUT_MS)
 		expect(build_download_timeout(false)).toBeLessThanOrEqual(SESSION_BOUND_CEILING_MS)
 	})
 })
@@ -114,7 +116,7 @@ describe('security_audit_provision_logic messages', () => {
 
 		expect(message).toContain(SAMPLE_URL)
 		expect(message).toContain('timed out')
-		expect(message).toContain('pre-push audit')
+		expect(message).toContain('`josh audit` will report the missing binary')
 	})
 
 	it('carries both digests and states that nothing was installed', () => {

@@ -45,9 +45,13 @@ const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
 const QUIET_NOTICE_LIMIT = 60
 // A list item under the close lines names one pending decision (`is_quiet_form`).
 const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
-// The exemption as the prompt-time lines that ask for the standing closing notes state it.
-const QUIET_NOTICE_EXEMPTION =
-	'a reply to a task notification or subagent hand-back that brings nothing new is its two close lines alone — the agent-instructions line, then the next-step line naming what it waits for —, repeats none of the other closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
+// A table row, read for the cells of a decision table (`column_pairs`).
+const TABLE_ROW_PATTERN = /^\s*\|/u
+// The row under a table's header (`| --- | :-: |`); the row above it is the header, not a decision.
+const TABLE_SEPARATOR_PATTERN = /^\s*\|[\s:|-]+$/u
+const TABLE_CELL = '|'
+// Emphasis and code markup around a label cell (`**D1**`, `` `D1` ``), dropped before it is compared.
+const LABEL_MARKUP_PATTERN = /[*_`]/gu
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
@@ -57,12 +61,12 @@ const BURIED_NOTE =
 // joshuafolkken/kit#9004: the nothing-left close is false while work this session launched still runs.
 const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
-// joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out holds only
-// answers no pending report can change; the hook cannot tell those apart, so it asks once and the
-// loop-breaker passes the one-line rewrite. A refused reply is already on screen, so the remedy never
-// sends it again: a resend shows the person the same reply twice.
-const SETTLED = 'answers no pending report can change'
-const WAITING_OPENING = `⛔ reply wait: a delegated report is out, so this reply holds only ${SETTLED}`
+// joshuafolkken/kit#9638: a turn a notice opened while a subagent delegated since the person's last
+// prompt is still out holds its close lines alone — the summary waits until every report from that
+// prompt is back. The loop-breaker passes the rewrite. A refused reply is already on screen, so the
+// remedy never sends it again: a resend shows the person the same reply twice.
+const WAITING_OPENING =
+	"⛔ reply wait: a delegated report is out, so this reply waits until every report from the person's last prompt is back"
 // joshuafolkken/kit#9662: a numbered row the person must act on, left off the close, is missed.
 const OMITTED_OPENING =
 	'⛔ reply close: your close paragraph leaves out numbered rows of your reply that wait on the user'
@@ -153,6 +157,44 @@ function is_quiet_form(text: string): boolean {
 	return has_close(lines) && lines.every((line) => is_quiet_line(line))
 }
 
+function is_separator(line: string | undefined): boolean {
+	return line !== undefined && TABLE_SEPARATOR_PATTERN.test(line)
+}
+
+function is_data_row(line: string, next: string | undefined): boolean {
+	return TABLE_ROW_PATTERN.test(line) && !is_separator(line) && !is_separator(next)
+}
+
+// A table row's cells, the leading one first, each without its markup and padding.
+function row_cells(line: string): Array<string> {
+	return line
+		.split(TABLE_CELL)
+		.slice(1)
+		.map((cell) => cell.replaceAll(LABEL_MARKUP_PATTERN, '').trim())
+}
+
+// The data rows' cells — a data row is a table row that is neither a header nor its separator.
+function data_cells(lines: Array<string>): Array<Array<string>> {
+	return lines
+		.filter((line, index) => is_data_row(line, lines[index + 1]))
+		.map((line) => row_cells(line))
+}
+
+// A header cell names a column when it holds the column's name, a suffixed header (`<column> (effect,
+// risk)`) included. The one match for both finding a decision table and reading its column.
+function names_column(cell: string, column: string): boolean {
+	return cell.includes(column)
+}
+
+// Each data row's label with its cell in the column the header names; none when no header names it.
+function column_pairs(lines: Array<string>, column: string): Array<[string, string]> {
+	const header = lines.find((_line, index) => is_separator(lines[index + 1]))
+	const at = row_cells(header ?? '').findIndex((cell) => names_column(cell, column))
+	if (at === -1) return []
+
+	return data_cells(lines).map((cells) => [cells[0] ?? '', cells[at] ?? ''])
+}
+
 // **A no-news reply to an automated notice is its close alone**: the reply that notice follows already
 // gave the standing notes, so the numbered-row check does not apply to it. `is_notice_turn` is
 // `last_prompt.is_notice_turn` — false on a turn the person opened, which keeps every rule. A
@@ -197,9 +239,10 @@ function none_word(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NONE : EN_NONE
 }
 
-// `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
-// An answer a pending report could change waits for it, so a reply other than its two short close
-// lines is sent back; the rewrite repeats nothing already shown.
+// `is_waiting` — the turn a notice opened while a subagent delegated since the person's last prompt has
+// not returned. A reply other than its two short close lines, with the pending user decisions' labels
+// listed under them, is sent back; the rewrite repeats nothing already shown — the decision table goes
+// on the reply to the user's next message.
 function waiting_reason(
 	message: string,
 	prompt: string | undefined,
@@ -209,7 +252,7 @@ function waiting_reason(
 	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming what you wait for; with user decisions pending, list them below \`${label}\` — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only the two close lines, \`${agent_label(lang)}\` then \`${label}\` naming the wait; user decisions pending: list their labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {
@@ -331,9 +374,9 @@ const ROW: MeasuredRule = {
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decisions under them allowed) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
+			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line or an `エージェント指示:` / `Agent instructions:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply other than its two close lines of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a subagent delegated since the person’s last prompt has not returned. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decisions listed under them, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a numbered row left off the close of a reply that is only the two close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decision labels listed under them and no table, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
@@ -343,7 +386,6 @@ const reply_close = {
 	JA_NEXT_LABEL,
 	OMITTED_OPENING,
 	PENDING_OPENING,
-	QUIET_NOTICE_EXEMPTION,
 	QUIET_NOTICE_LIMIT,
 	REASON_OPENING,
 	ROW,
@@ -351,6 +393,7 @@ const reply_close = {
 	build_pending_reason,
 	build_reason,
 	close_note,
+	column_pairs,
 	is_open,
 	is_premature,
 	is_quiet_notice,

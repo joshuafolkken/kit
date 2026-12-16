@@ -22,10 +22,12 @@ const TARGET_NOTE = '--wip needs `new` or one #N on the line'
 function ports(problem?: string): {
 	resolve: () => Promise<string | undefined>
 	write_row: ReturnType<typeof vi.fn<(issue: string) => Promise<string | undefined>>>
+	is_landed: () => Promise<boolean>
 } {
 	return {
 		resolve: async () => SHA,
 		write_row: vi.fn<(issue: string) => Promise<string | undefined>>(async () => problem),
+		is_landed: async () => false,
 	}
 }
 
@@ -48,6 +50,16 @@ describe('run_handoff_wip.environment_of', () => {
 		})
 
 		expect(result).toStrictEqual({ problem: '--wip: no branch wip/none in this repository' })
+	})
+
+	it('refuses a new line whose brief names an unlanded branch, with no --held given', async () => {
+		const handoff = { line: NEW_LINE, brief: 'Land wip/x into main.' }
+		const result = await run_handoff_wip.environment_of(handoff, ports())
+
+		expect(result).toStrictEqual({
+			problem:
+				'the brief names wip/x, not landed, without --wip or --held: pass `--wip x` to take it in, or `--held x` to wait on it (fence a passing mention)',
+		})
 	})
 
 	it('hands down the branch with the commit it resolves to on a new line', async () => {

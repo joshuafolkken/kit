@@ -31,6 +31,10 @@ const ISSUE_READ_ARGUMENTS = /\b(?:issue:read|run:entry|run:prep)\b([\s\d]*)/u
 const COMMENTS_ENDPOINT = /issues\/\d+\/comments\b/u
 const VIEW_WITH_COMMENTS = /\bissue\s+view\b[^\n]*--comments\b/u
 const ISSUE_READ_COMMAND = /\b(?:issue:read|run:entry|run:prep)\b/u
+// `issue:read --json <fields>` prints only the fields it names (joshuafolkken/kit#9781), so it reads
+// the comments only when `comments` is one of them.
+const ISSUE_READ_JSON_FIELDS = /\bissue:read\b[^\n]*--json[\s=]+['"]?([\w,]+)/u
+const COMMENTS_FIELD = 'comments'
 
 function add_issue_read_numbers(command: string, numbers: Set<number>): void {
 	const match = ISSUE_READ_ARGUMENTS.exec(command)
@@ -59,11 +63,19 @@ function issue_numbers_of(command: string): Set<number> {
 	return numbers
 }
 
+function projects_without_comments(command: string): boolean {
+	const fields = ISSUE_READ_JSON_FIELDS.exec(command)?.[1]
+
+	if (fields === undefined) return false
+
+	return !fields.split(',').includes(COMMENTS_FIELD)
+}
+
 function fetches_comments(command: string): boolean {
 	return (
 		COMMENTS_ENDPOINT.test(command) ||
 		VIEW_WITH_COMMENTS.test(command) ||
-		ISSUE_READ_COMMAND.test(command)
+		(ISSUE_READ_COMMAND.test(command) && !projects_without_comments(command))
 	)
 }
 

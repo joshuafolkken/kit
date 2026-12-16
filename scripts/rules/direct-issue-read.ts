@@ -1,8 +1,8 @@
 import { session_cite } from '#scripts/issue/session-cite'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { bash_triggers } from './bash-triggers'
-import { direct_pr_create } from './direct-pr-create'
 import { gh_api } from './gh-api'
+import { gh_argv } from './gh-argv'
 import { git_argv } from './git-argv'
 import { issue_comments } from './issue-comments'
 import { shell_segments } from './shell-segments'
@@ -13,7 +13,7 @@ import { standalone_gh_call } from './standalone-gh-call'
 // body as a report; a `gh api` GET of `…/issues/<N>`, its comments or its timeline, and a
 // `gh issue view <N>` that prints the body or the comments, print both whole, so a third party's text
 // reaches the run as if it were an instruction. The read is refused and pointed there. It reads the
-// argv through `direct-pr-create.ts`'s cut, so a quoted mention is not a call.
+// argv through `gh-argv.ts`'s cut, so a quoted mention is not a call.
 //
 // **Only the checkout's own repository**: `issue:read` reads there and nowhere else, and a
 // cross-repository read stays the `gh api` pair `issue-read-cli.ts` leaves it (`issue-comments` still
@@ -43,7 +43,7 @@ const WEB_FLAGS: ReadonlySet<string> = new Set(['-w', '--web'])
 // `gh issue view`'s flags that take a value as the next word, so `--json title,comments <url>` reads
 // the URL as the issue, not the projection.
 const VIEW_VALUE_TAKING_FLAGS: ReadonlySet<string> = new Set([
-	...direct_pr_create.VALUE_TAKING_FLAGS,
+	...gh_argv.VALUE_TAKING_FLAGS,
 	'--json',
 	'-q',
 	'--jq',
@@ -86,17 +86,14 @@ function is_body_api_read(call: string): boolean {
 function is_api_issue_read(args: ReadonlyArray<string>, call: string): boolean {
 	if (!is_body_api_read(call)) return false
 
-	const [subcommand, endpoint = ''] = direct_pr_create.positional_words(
-		args,
-		direct_pr_create.API_VALUE_TAKING_FLAGS,
-	)
+	const [subcommand, endpoint = ''] = gh_argv.positional_words(args, gh_argv.API_VALUE_TAKING_FLAGS)
 
 	return subcommand === API_SUBCOMMAND && is_own_issue_endpoint(endpoint)
 }
 
 // The `-R` / `--repo` a `gh issue view` names, or `undefined` for the checkout's own.
 function repo_flag(args: ReadonlyArray<string>): string | undefined {
-	const index = args.findIndex((argument) => direct_pr_create.VALUE_TAKING_FLAGS.has(argument))
+	const index = args.findIndex((argument) => gh_argv.VALUE_TAKING_FLAGS.has(argument))
 
 	if (index !== -1) return args[index + 1]
 
@@ -134,10 +131,7 @@ function is_printed_view(args: ReadonlyArray<string>, issue: string, call: strin
 }
 
 function is_issue_view_read(args: ReadonlyArray<string>, call: string): boolean {
-	const [group, action, issue = ''] = direct_pr_create.positional_words(
-		args,
-		VIEW_VALUE_TAKING_FLAGS,
-	)
+	const [group, action, issue = ''] = gh_argv.positional_words(args, VIEW_VALUE_TAKING_FLAGS)
 
 	const is_view = group === ISSUE_GROUP && action === VIEW_ACTION
 
@@ -148,17 +142,17 @@ function is_issue_view_read(args: ReadonlyArray<string>, call: string): boolean 
 const LOOP_DO = /^do\s+/u
 
 function is_issue_read_segment(segment: string): boolean {
-	const args = git_argv.arguments_of(segment.replace(LOOP_DO, ''), direct_pr_create.GH_COMMAND)
+	const args = git_argv.arguments_of(segment.replace(LOOP_DO, ''), gh_argv.GH_COMMAND)
 
-	if (args === undefined || direct_pr_create.is_help_call(args)) return false
+	if (args === undefined || gh_argv.is_help_call(args)) return false
 
-	const call = [direct_pr_create.GH_COMMAND, ...args].join(' ')
+	const call = [gh_argv.GH_COMMAND, ...args].join(' ')
 
 	return is_api_issue_read(args, call) || is_issue_view_read(args, call)
 }
 
 function is_direct_issue_read(command: string): boolean {
-	return direct_pr_create.has_run_segment(command, is_issue_read_segment)
+	return gh_argv.has_run_segment(command, is_issue_read_segment)
 }
 
 const READ_NAMES: ReadonlySet<string> = new Set(['issue:read', 'run:prep', 'run:entry'])
@@ -252,10 +246,10 @@ const ISSUE_READ_NOTE =
 
 const DIRECT_ISSUE_READ_REASON =
 	'⛔ direct issue read: pnpm josh issue:read <N>\n' +
-	'Run that in place of this read of `…/issues/<N>`, its comments or its timeline (`gh api` or ' +
-	'`gh issue view`) — it ' +
-	'withholds a comment from an author without write access and marks an untrusted body as a report, ' +
-	'which a raw read prints whole as if it were an instruction (`issue-comments.md`). ' +
+	'Run that, not this read of `…/issues/<N>`, its comments or timeline; a ' +
+	'`gh issue view <N> --json <fields>` is `pnpm josh issue:read <N> --json <fields>`, which ' +
+	'refuses a non-REST field. It withholds an untrusted author’s comment and marks an untrusted body as a report ' +
+	'(`issue-comments.md`). ' +
 	'**This rule fires on every occurrence, not once per run.**'
 
 const ROW = {

@@ -71,7 +71,7 @@ describe('epic:next --lanes with a stopped local holder', () => {
 	})
 
 	it('agrees with lane:limit and the board capacity snapshot', async () => {
-		vi.spyOn(lane_limit_override, 'read_override').mockResolvedValue(undefined)
+		vi.spyOn(lane_limit_override, 'read_carried').mockResolvedValue(undefined)
 		const room = await backlog_ready.lane_room()
 
 		expect(await backlog_ready.count_in(room)).toEqual({

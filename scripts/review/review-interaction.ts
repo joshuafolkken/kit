@@ -6,6 +6,7 @@ import { observation_ledger_home } from '#scripts/observations/observation-ledge
 import { review_attest, type ReviewSlot } from './review-attest'
 import { review_code_tree } from './review-code-tree'
 import { review_finding_ledger } from './review-finding-ledger'
+import { review_level_here } from './review-level-here'
 import { review_record_store } from './review-record-store'
 import { review_round2 } from './review-round2'
 
@@ -82,7 +83,9 @@ async function inert_line(due: ReadonlyArray<string>): Promise<string | undefine
 	return is_inert ? `${INERT_LINE_PREFIX}: ${due.join(', ')}` : undefined
 }
 
+// Level `low` is no review at all, the interaction pass included.
 async function unrecorded_reading(due: ReadonlyArray<string>): Promise<InteractionReading> {
+	if (await review_level_here.is_low()) return { status: NOT_REQUIRED }
 	const line = await inert_line(due)
 
 	return line === undefined ? { status: 'missing' } : { status: NOT_REQUIRED, inert_line: line }

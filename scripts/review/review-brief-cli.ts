@@ -23,12 +23,12 @@ import { review_diff_write } from './review-diff-write'
 import { review_fix_round, type RecordedRound } from './review-fix-round'
 import { review_interaction } from './review-interaction'
 import { review_level, type ReviewLevel } from './review-level'
+import { review_level_here } from './review-level-here'
 import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_round_one_blobs } from './review-round-one-blobs'
 import { review_round_one_skip } from './review-round-one-skip'
 import { review_rubric_file } from './review-rubric-file'
-import { review_size } from './review-size'
 import { review_spec_refusal } from './review-spec-refusal'
 import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
@@ -316,11 +316,7 @@ async function run_level(argv: ReadonlyArray<string>): Promise<number> {
 	return await path_decision.run_path_decision(argv, {
 		usage: USAGE,
 		key: LEVEL_KEY,
-		decide: async (paths, is_staged) => {
-			const lines = await review_size.read(paths, is_staged)
-
-			return review_level.level_for(paths, lines)
-		},
+		decide: async (paths, is_staged) => await review_level_here.level_of(paths, is_staged),
 		explain: review_level.format_reason,
 	})
 }
@@ -350,9 +346,8 @@ async function read_change(): Promise<ChangeReading> {
 	const { base, commit } = await read_bases()
 	const paths = await changed_paths.read_changed_paths(false)
 	const tree = await review_tree.read_changed_tree(paths)
-	const lines = await review_size.read(paths)
 
-	return { base, commit, paths, tree, level: review_level.level_for(paths, lines) }
+	return { base, commit, paths, tree, level: await review_level_here.level_of(paths) }
 }
 
 async function record_review(

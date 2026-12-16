@@ -6,13 +6,16 @@ import type {
 	ThemeAddonNames,
 } from '#scripts/run/board/theme/host/run-board-theme-host-addon'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
+import { run_board_theme_host_fonts } from '#scripts/run/board/theme/host/run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
 import { run_board_theme_host_role } from '#scripts/run/board/theme/host/run-board-theme-host-role'
+import { run_board_theme_host_sample } from '#scripts/run/board/theme/host/run-board-theme-host-sample'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type { ThemeFactory } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
+import { run_board_theme_rules } from '#scripts/run/board/theme/run-board-theme-rules'
 
 // The one public entry a theme add-on imports kit by (API v1 candidate): the add-on contract's types and
 // the stateless helpers a theme draws and sounds with — each a constant, or a function whose result depends
@@ -51,15 +54,21 @@ const {
 	BOLD,
 	ESC,
 	bg,
+	block,
 	cell_at,
 	cells_bar,
+	centered,
 	code_points,
 	digit,
+	dimmed,
 	fg,
+	is_rule,
+	level_x,
 	mixed,
 	pick,
 	put,
 	put_level,
+	repeated,
 	restyle,
 	set_cell,
 } = run_board_theme_host_grid
@@ -83,7 +92,20 @@ const {
 	share_of,
 	typed_share,
 } = run_board_theme_draw
-const { LINGER, PEAK_TICKS, active, read_time, ticks_of } = run_board_theme_host_state
+const {
+	LETTER_MS,
+	LINGER,
+	NOTICE_END,
+	PEAK_TICKS,
+	TRACE_END,
+	active,
+	letters_at,
+	read_time,
+	step_after,
+	ticks_of,
+	typing_ticks,
+} = run_board_theme_host_state
+const { banner, big_number, big_width } = run_board_theme_host_fonts
 const { beep, hiss, one, rest } = run_board_sound_voice
 
 const run_board_theme_addon_api = {
@@ -91,17 +113,27 @@ const run_board_theme_addon_api = {
 	BOLD,
 	ESC,
 	bg,
+	block,
 	cell_at,
 	cells_bar,
+	centered,
 	code_points,
 	digit,
+	dimmed,
 	fg,
+	is_rule,
+	level_x,
 	mixed,
 	pick,
 	put,
 	put_level,
+	repeated,
 	restyle,
 	set_cell,
+	// Banner letters and big digits.
+	banner,
+	big_number,
+	big_width,
 	// A theme color role's style. Pass `colors` as an immutable value: the cache keys on its identity.
 	role_style: run_board_theme_host_role.role_style,
 	// Panes, rings, glints and shares drawn without a demo.
@@ -123,19 +155,29 @@ const run_board_theme_addon_api = {
 	screen_pane,
 	share_of,
 	typed_share,
+	// A rule retitled over a cleared area: its lead put back, the label's column returned.
+	retitled_lead: run_board_theme_rules.retitled_lead,
 	// The state's channels and the NOTICE's trace and flash.
 	LINGER,
+	NOTICE_END,
 	PEAK_TICKS,
+	TRACE_END,
 	active,
 	read_time,
 	ticks_of,
+	// The typing clock: a letter's ms, the letters typed by a time, the ticks a text takes to type.
+	LETTER_MS,
+	letters_at,
+	step_after,
+	typing_ticks,
 	notice_trace: run_board_theme_host_flash.notice_trace,
 	peak_flash: run_board_theme_host_flash.peak_flash,
 	trace_on: run_board_theme_host_flash.trace_on,
 	eased: run_board_theme_host_parts.eased,
 	hash: run_board_theme_host_hash.hash,
-	// An issue number as the terminal shows it.
+	// An issue number as the terminal shows it, and the demo NOTICE's issue.
 	plain_for: issue_cite.plain_for,
+	NOTICE_ISSUE: run_board_theme_host_sample.NOTICE_ISSUE,
 	// A palette's sounds, as data.
 	beep,
 	hiss,
@@ -157,6 +199,7 @@ export type {
 } from '#scripts/run/board/theme/host/run-board-theme-host-addon'
 export type {
 	Cell,
+	Channel,
 	EventKey,
 	Grid,
 	Point,

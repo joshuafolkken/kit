@@ -158,10 +158,10 @@ describe('lane_withdraw_closed.withdraw_closed — a failure', () => {
 	})
 })
 
+const REASON = 'closed without a merge'
+
 // joshuafolkken/kit#4916: `run:merge` withdraws a lane closed without a merge through the same guard.
 describe('lane_withdraw_closed.withdraw_lane — as run:merge', () => {
-	const REASON = 'closed without a merge'
-
 	it('withdraws the lane as the named withdrawer', async () => {
 		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'merge')
 
@@ -181,15 +181,6 @@ describe('lane_withdraw_closed.withdraw_lane — as run:merge', () => {
 		expect(result.note).toContain(`pnpm josh lane:withdraw ${WITHDRAWN}`)
 	})
 
-	// joshuafolkken/kit#4926: a yielded lane's issue is open, so the note does not call it closed.
-	it('says a kept yielded lane gave its lane back', async () => {
-		unpushed.mockResolvedValue(2)
-		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'yield')
-
-		expect(result.note).toContain('gave its lane back')
-		expect(result.note).not.toContain('is closed without a merge')
-	})
-
 	it('asks for a retry when the withdrawal could not read the issue', async () => {
 		withdraw.mockResolvedValue({ kind: 'unreadable' })
 		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'merge')
@@ -202,10 +193,19 @@ describe('lane_withdraw_closed.withdraw_lane — as run:merge', () => {
 describe('lane_withdraw_closed.withdraw_lane — a kept lane', () => {
 	it('names a runnable lane:withdraw with its reason quoted (ac-d3f3a396)', async () => {
 		unpushed.mockResolvedValue(2)
-		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), "it's kept", 'yield')
+		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), "it's kept", 'merge')
 		const command = `pnpm josh lane:withdraw ${WITHDRAWN} --reason 'it'\\''s kept'`
 
-		expect(result.kept).toContain(command)
 		expect(result.note).toContain(command)
+		expect(result.note).toContain('is closed without a merge')
+	})
+
+	// joshuafolkken/kit#9766: a kept lane carries only its note; no re-admission advice rides along.
+	it('returns the note alone, with no separate kept reason', async () => {
+		unpushed.mockResolvedValue(2)
+		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'yield')
+
+		expect(Object.keys(result)).toStrictEqual(['note', 'is_retry'])
+		expect(result.note).not.toContain('run:add')
 	})
 })

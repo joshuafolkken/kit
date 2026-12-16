@@ -1,6 +1,6 @@
 # 性能 — 起動と操作の速さは設計で決める
 
-作業前サマリの方針を決めるときに当てる。レビューの観点は `prompts/review-rubric.md` → "3. Performance"。
+対策の提案・起票と、作業前サマリの方針を決めるときに当てる。レビューの観点は `prompts/review-rubric.md` → "3. Performance"。
 
 ## 待ちを作らない
 
@@ -29,6 +29,6 @@
 ## 計測と守り
 
 - 開始経路・操作経路に段を足す → 作るときに時間の印を付ける（例: `pnpm josh run:board --timing` の表）
-- 最適化の前に、いちばん大きい費用を測って特定する。推測で最適化しない。数値の書き方は `prompts/collaboration-workflow/principles.md` → "measured-figures"
+- 費用を減らす対策を選ぶ前に内訳と原因を測る → `prompts/collaboration-workflow/principles.md` → "measured-figures"
 - 速さを直す変更 → 退行したら落ちるテストを、ほかのテストと同じく作業前サマリで宣言する（例: 入口の import の閉包が重いモジュールに届かない・溜まった記録が増えても開始の時間が上限内）
 - 速さは遅い経路でも判定する: 遠隔・高遅延の回線、冷えたキャッシュ、負荷のあるマシン。localhost だけで判定しない

@@ -347,3 +347,25 @@ describe('run_ship_stop_cause.cause_of — no pull_request run', () => {
 		expect(cause_of('gate', { body: NO_RUNS })).toBe(CAUSE.CHECK)
 	})
 })
+
+// joshuafolkken/kit#9738: a followup red on the same checks at the same head as the stop before it parks
+// at once, so the checks of a stop compare equal however the wait listed them.
+describe('run_ship_stop_cause.failed_checks — the checks a followup stop compares on', () => {
+	const REPEATED = '❌ Error: PR checks failed (failed checks: Unit Tests, CodeQL, Unit Tests).'
+
+	it('names each failed check of a followup check stop once, sorted', () => {
+		expect(run_ship_stop_cause.failed_checks('followup', { body: REPEATED })).toStrictEqual([
+			'CodeQL',
+			'Unit Tests',
+		])
+	})
+
+	it('names none at another stage', () => {
+		expect(run_ship_stop_cause.failed_checks('gate', { body: REPEATED })).toStrictEqual([])
+	})
+
+	it('never reads the same-checks cause off the output', () => {
+		expect(cause_of('followup', { body: REPEATED })).toBe(CAUSE.CHECK)
+		expect(run_ship_stop_cause.parks_at_once('followup', { body: REPEATED })).toBe(false)
+	})
+})

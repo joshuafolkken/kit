@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { rmSync } from 'node:fs'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_attest } from './review-attest'
 import { review_attest_cli } from './review-attest-cli'
 import { review_checkout, type ReviewCheckout } from './review-checkout'
@@ -391,6 +391,22 @@ describe('review_attest.refusal_message — it names both trees and the way out'
 		expect(review_attest.refusal_message({ status: MISSING, expected: LANE })).toContain(
 			review_attest.MISSING_REASON,
 		)
+	})
+})
+
+describe('review_attest_cli.run <nonce> — a replaced nonce names the replacement', () => {
+	it('tells the review a later brief in its checkout replaced the nonce it was handed', async () => {
+		const root = fresh_root()
+		const first = review_attest.record_target(LANE, root)
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+		review_attest.record_target(LANE, root)
+
+		await expect(review_attest_cli.run([first])).resolves.toBe(1)
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining('replaced or cleared by a later brief or finish step'),
+		)
+		error.mockRestore()
 	})
 })
 
