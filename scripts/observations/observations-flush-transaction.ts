@@ -55,6 +55,17 @@ type State = z.infer<typeof state_schema>
 interface Steps {
 	prepare: () => Promise<number>
 	publish: (branch: string, archived: number) => Promise<void>
+	// `true` once the source checkout is on the fresh default branch and the flush must be recut there.
+	refresh: (branch: string) => Promise<boolean>
+}
+
+// What a recut discards: the progress made on the stale base, so it is redone on the fresh one.
+const RECUT_CLEARED = {
+	archived: undefined,
+	committed: undefined,
+	initialized: undefined,
+	installed: undefined,
+	reconciled: undefined,
 }
 
 function lock_failure(error: unknown): undefined {
@@ -121,25 +132,32 @@ async function capture(root: string): Promise<Array<SnapshotFile>> {
 	}))
 }
 
-function apply(root: string, files: ReadonlyArray<SnapshotFile>): void {
-	for (const file of files) write(root, file.name, file.content)
-}
-
 function reconciled_content(file: SnapshotFile, suffix: string): string | undefined {
 	if (suffix === '' && file.base === undefined) return undefined
 
 	return (file.base ?? '') + suffix
 }
 
-function reconciled_file(root: string, file: SnapshotFile): SnapshotFile {
-	const current = read(root, file.name) ?? ''
-	const original = file.content ?? ''
-
+// The lines `current` appended to `original`; anything else is refused before it can be carried.
+function appended(name: string, current = '', original = ''): string {
 	if (!current.startsWith(original)) {
-		throw new Error(`Ledger changed beyond an append: ${file.name}; recovery retained`)
+		throw new Error(`Ledger changed beyond an append: ${name}; recovery retained`)
 	}
 
-	return { ...file, content: reconciled_content(file, current.slice(original.length)) }
+	return current.slice(original.length)
+}
+
+// Base plus the appended lines, never the snapshot's whole text: a line the base removed stays removed.
+function apply(root: string, files: ReadonlyArray<SnapshotFile>): void {
+	for (const file of files) {
+		write(root, file.name, reconciled_content(file, appended(file.name, file.content, file.base)))
+	}
+}
+
+function reconciled_file(root: string, file: SnapshotFile): SnapshotFile {
+	const suffix = appended(file.name, read(root, file.name), file.content)
+
+	return { ...file, content: reconciled_content(file, suffix) }
 }
 
 function starts_with(current = '', expected = ''): boolean {
@@ -187,6 +205,15 @@ async function location(root: string): Promise<string> {
 	return path.join(directory, 'state.json')
 }
 
+// The source checkout's commit, index and ledger files — what the flush branch is cut from and carries.
+async function snapshot(root: string): Promise<Pick<State, 'base' | 'index' | 'files'>> {
+	return {
+		base: await git_command.head_commit(),
+		index: await git_spawn.read(['-C', root, 'diff', '--cached', '--binary']),
+		files: await capture(root),
+	}
+}
+
 async function create(root: string, branch: string, target: string): Promise<State> {
 	const existing = git_spawn_sync.read(
 		['show-ref', '--verify', `refs/heads/${branch}`],
@@ -194,10 +221,8 @@ async function create(root: string, branch: string, target: string): Promise<Sta
 	)
 	const state = {
 		branch: existing === undefined ? branch : `${branch}-${randomUUID()}`,
-		base: await git_command.head_commit(),
-		index: await git_spawn.read(['-C', root, 'diff', '--cached', '--binary']),
 		tree: `${path.dirname(target)}/tree`,
-		files: await capture(root),
+		...(await snapshot(root)),
 	}
 
 	save(target, state)
@@ -205,6 +230,8 @@ async function create(root: string, branch: string, target: string): Promise<Sta
 	return state
 }
 
+// The tree is reset to `base` because nothing was prepared on it yet — a recut moves `base` past
+// the branch's stale commit.
 async function initialize(root: string, state: State, target: string): Promise<void> {
 	if (state.initialized === true) return
 	const existing = git_spawn_sync.read(
@@ -220,6 +247,7 @@ async function initialize(root: string, state: State, target: string): Promise<v
 		)
 	}
 
+	await git_spawn.read(['-C', state.tree, 'reset', '--hard', state.base])
 	Object.assign(state, {
 		files: state.files.map((file) => ({ ...file, base: read(state.tree, file.name) })),
 		initialized: true,
@@ -227,9 +255,26 @@ async function initialize(root: string, state: State, target: string): Promise<v
 	save(target, state)
 }
 
-async function load(root: string, branch: string, target: string): Promise<State> {
+// **A resumed flush is recut from the fresh default branch unless it landed or may still land**
+// (joshuafolkken/kit#9821). Republishing its commit reopened a pull request cut from a base the
+// default branch had since moved past, which conflicted for good. The source checkout still holds
+// every appended line until `finish`, so the snapshot is retaken there and the flush redone on the
+// same branch, whose push replaces the stale commit.
+async function resumed(root: string, state: State, target: string, steps: Steps): Promise<State> {
+	if (state.landed === true || !(await steps.refresh(state.branch))) return state
+	Object.assign(state, RECUT_CLEARED, await snapshot(root))
+	save(target, state)
+
+	return state
+}
+
+function saved(target: string): State {
+	return state_schema.parse(JSON.parse(readFileSync(target, 'utf8')))
+}
+
+async function load(root: string, branch: string, target: string, steps: Steps): Promise<State> {
 	const state = existsSync(target)
-		? state_schema.parse(JSON.parse(readFileSync(target, 'utf8')))
+		? await resumed(root, saved(target), target, steps)
 		: await create(root, branch, target)
 
 	await initialize(root, state, target)
@@ -388,7 +433,7 @@ async function transact(root: string, branch: string, steps: Steps): Promise<str
 	const target = await location(root)
 
 	try {
-		const state = await load(root, branch, target)
+		const state = await load(root, branch, target, steps)
 
 		await inside(state, target, steps)
 		await finish(root, state, target)
@@ -396,7 +441,7 @@ async function transact(root: string, branch: string, steps: Steps): Promise<str
 		return state.committed === true ? state.branch : ''
 	} catch (error) {
 		throw new Error(
-			`${error_text.message_of(error)} — observations recovery: ${target}; rerun observations:flush; do not remove the recovery tree`,
+			`${error_text.message_of(error)} — observations recovery: ${target}; rerun observations:flush (an unlanded flush is cut again from the fresh default branch); do not remove the recovery tree`,
 			{ cause: error },
 		)
 	}

@@ -35,6 +35,9 @@ const STAGED_FILE = 'staged.txt'
 const USER_CHANGED = 'staged\nunstaged\n'
 const PUBLICATION_INTERRUPTED = 'publication interrupted'
 const INSTALLATION_REJECTED = 'installation rejected'
+const DROPPED = 'drop\nkeep\n'
+const KEPT = 'keep\n'
+const PENDING_STATE = 'state.json'
 
 interface TestContext {
 	fixture: ReturnType<typeof git_fixture_workspace.open_workspace>
@@ -108,8 +111,50 @@ async function publish(): Promise<void> {
 	context.committed = await git_spawn.read(['rev-parse', 'HEAD'])
 }
 
+// The flush's pull request may still land, so a resumed flush keeps its commit.
+async function keep(): Promise<boolean> {
+	return false
+}
+
+// The default branch moved on — dropping a line from `SECOND` — while the flush was pending, and its
+// pull request will not land, so the flush is cut again from the moved default branch.
+async function move_default_branch(): Promise<boolean> {
+	write(SECOND, KEPT)
+	await git(['add', SECOND])
+	await git(['commit', '-q', '-m', 'Drop a line on the default branch'])
+
+	return true
+}
+
 async function run(prepare: () => Promise<number> = archive): Promise<void> {
-	await observations_flush_transaction.run(context.root, BRANCH, { prepare, publish })
+	await observations_flush_transaction.run(context.root, BRANCH, {
+		prepare,
+		publish,
+		refresh: keep,
+	})
+}
+
+// A flush whose publication failed after its commit, so `state.json` is pending on a stale commit.
+async function interrupt_publication(): Promise<void> {
+	const interrupted = new Error(PUBLICATION_INTERRUPTED)
+
+	await expect(
+		observations_flush_transaction.run(context.root, BRANCH, {
+			prepare: archive,
+			publish: vi.fn().mockRejectedValue(interrupted),
+			refresh: keep,
+		}),
+	).rejects.toThrow(PUBLICATION_INTERRUPTED)
+}
+
+// An interrupted flush whose stale commit carries `SECOND` as the default branch held it then.
+async function interrupt_with_tracked_second(): Promise<string> {
+	write(SECOND, DROPPED)
+	await git(['add', SECOND])
+	await git(['commit', '-q', '-m', 'Track a second ledger'])
+	await interrupt_publication()
+
+	return await git(['rev-parse', BRANCH])
 }
 
 async function fingerprint(): Promise<ReadonlyArray<string>> {
@@ -196,7 +241,7 @@ it('leaves the primary index lock owned by another writer untouched', async () =
 })
 
 it('reuses a commit after publication interruption instead of preparing a second payload', async () => {
-	const steps = { prepare: vi.fn(archive), publish: vi.fn(publish) }
+	const steps = { prepare: vi.fn(archive), publish: vi.fn(publish), refresh: vi.fn(keep) }
 
 	steps.publish.mockRejectedValueOnce(new Error(PUBLICATION_INTERRUPTED))
 	await expect(observations_flush_transaction.run(context.root, BRANCH, steps)).rejects.toThrow(
@@ -205,10 +250,38 @@ it('reuses a commit after publication interruption instead of preparing a second
 	expect(contents(FILE)).toBe(ORIGINAL)
 	appendFileSync(path.join(context.root, FILE), LATER)
 	await observations_flush_transaction.run(context.root, BRANCH, steps)
+	expect(steps.refresh).toHaveBeenCalledWith(BRANCH)
 	expect(steps.prepare).toHaveBeenCalledOnce()
 	expect(await count_commits()).toBe('1')
 	expect(contents(FILE)).toBe(`base\n${LATER}`)
 })
+it('cuts a resumed flush again from the moved default branch without restoring its dropped line', async () => {
+	const stale = await interrupt_with_tracked_second()
+	const steps = { prepare: vi.fn(archive), publish: vi.fn(publish), refresh: move_default_branch }
+
+	await observations_flush_transaction.run(context.root, BRANCH, steps)
+	expect(steps.prepare).toHaveBeenCalledOnce()
+	expect(context.committed).not.toBe(stale)
+	expect(await git(['rev-parse', `${context.committed}^`])).toBe(await git(['rev-parse', 'HEAD']))
+	expect(await show_committed(SECOND)).toBe(KEPT.trimEnd())
+	expect(await show_committed(ARCHIVE)).toBe(ORIGINAL.trimEnd())
+	expect(await git(STATUS)).toBe('')
+})
+
+it('refuses to cut a resumed flush again over a ledger changed beyond an append', async () => {
+	await interrupt_with_tracked_second()
+	write(FILE, 'rewritten\n')
+	const steps = { prepare: vi.fn(archive), publish: vi.fn(publish), refresh: move_default_branch }
+
+	await expect(observations_flush_transaction.run(context.root, BRANCH, steps)).rejects.toThrow(
+		`Ledger changed beyond an append: ${FILE}`,
+	)
+	expect(steps.prepare).not.toHaveBeenCalled()
+	expect(steps.publish).not.toHaveBeenCalled()
+	expect(recovery_entries()).toContain(PENDING_STATE)
+	expect(contents(FILE)).toBe('rewritten\n')
+})
+
 it('bounds a persistent lock failure, retains recovery and retries with later appends intact', async () => {
 	let lock = ''
 	const before = await fingerprint()
@@ -281,6 +354,23 @@ it('reuses the committed payload after cleanup failure and protects a later appe
 	expect(await count_commits()).toBe('1')
 })
 
+it('finishes a landed flush after cleanup failure without cutting it again', async () => {
+	const steps = {
+		prepare: vi.fn(archive),
+		publish: vi.fn(publish),
+		refresh: vi.fn(async () => true),
+	}
+
+	vi.spyOn(git_worktree, 'worktree_remove').mockRejectedValueOnce(new Error(CLEANUP_REJECTED))
+	await expect(observations_flush_transaction.run(context.root, BRANCH, steps)).rejects.toThrow(
+		CLEANUP_REJECTED,
+	)
+	await observations_flush_transaction.run(context.root, BRANCH, steps)
+	expect(steps.refresh).not.toHaveBeenCalled()
+	expect(steps.prepare).toHaveBeenCalledOnce()
+	expect(recovery_entries()).toEqual([])
+})
+
 it('retains the snapshot if worktree dependency installation fails', async () => {
 	vi.spyOn(lane_install, 'install_dependencies').mockResolvedValueOnce({
 		is_installed: false,
@@ -302,6 +392,7 @@ it('refuses source cleanup if another writer changed the source index', async ()
 				write(STAGED_FILE, 'user work\n')
 				await git(['add', STAGED_FILE])
 			},
+			refresh: keep,
 		}),
 	).rejects.toThrow('Source index changed')
 	expect(contents(FILE)).toBe(ORIGINAL)
@@ -347,15 +438,8 @@ it('keeps an earlier flush branch holding the only copy of its commit and delete
 })
 
 it('keeps a pending recovery state and its branch after a failed flush', async () => {
-	const interrupted = vi.fn().mockRejectedValue(new Error(PUBLICATION_INTERRUPTED))
-
-	await expect(
-		observations_flush_transaction.run(context.root, BRANCH, {
-			prepare: archive,
-			publish: interrupted,
-		}),
-	).rejects.toThrow(PUBLICATION_INTERRUPTED)
-	expect(recovery_entries()).toContain('state.json')
+	await interrupt_publication()
+	expect(recovery_entries()).toContain(PENDING_STATE)
 	expect(await flush_branches()).toBe(BRANCH)
 })
 

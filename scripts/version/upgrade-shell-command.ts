@@ -74,7 +74,9 @@ function format_update_command(
 }
 
 function needs_migration(is_local: boolean, package_name: string, root: string): boolean {
-	return is_local && package_name === KIT_PACKAGE_NAME && !npm_acquisition.is_project_npm(root)
+	if (!is_local || package_name !== KIT_PACKAGE_NAME) return false
+
+	return !npm_acquisition.is_installed_from_npm(root)
 }
 
 // The migration entry verifies one exact release, so the `latest` tag is read from public npm here,
