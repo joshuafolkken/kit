@@ -62,6 +62,11 @@ describe('issue_not_before.waiting_date', () => {
 describe('issue_not_before.waiting_reason', () => {
 	it('names the time before it is due', () => {
 		expect(issue_not_before.waiting_reason(DATED_BODY, NOW_BEFORE)).toBe(`not before ${DATE}`)
+		expect(issue_not_before.waiting_reason(DATED_BODY, NOW_BEFORE, 'en')).toBe(`not before ${DATE}`)
+	})
+
+	it('words the time in Japanese for ja, keeping the date as declared', () => {
+		expect(issue_not_before.waiting_reason(DATED_BODY, NOW_BEFORE, 'ja')).toBe(`${DATE} 以降`)
 	})
 
 	it('says nothing once it is due', () => {
