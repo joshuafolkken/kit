@@ -42,14 +42,6 @@ function npm_result(exit_code: number, stderr = ''): ReturnType<typeof execaSync
 	return value as ReturnType<typeof execaSync>
 }
 
-// The options the last execaSync call was given; the call is read as a plain argument list, since
-// the mocked type keeps only execa's two-argument overload.
-function last_options(): unknown {
-	const call: ReadonlyArray<unknown> = vi.mocked(execaSync).mock.calls.at(-1) ?? []
-
-	return call.at(OPTIONS_INDEX)
-}
-
 function git_calls(): ReadonlyArray<string> {
 	return vi.mocked(start_exec.git_run).mock.calls.map(([args]) => args.join(' '))
 }
@@ -136,6 +128,15 @@ describe('theme_launch_steps.run_steps — npm trust fails', () => {
 		expect(start_exec.run_local).not.toHaveBeenCalled()
 	})
 
+	it('stops before any npm call when package.json names no GitHub repository', () => {
+		expect(() => theme_launch_steps.run_steps(['trust'], { ...CONTEXT, slug: undefined })).toThrow(
+			/no GitHub repository\.url, which npm trust needs/u,
+		)
+		expect(execaSync).not.toHaveBeenCalled()
+	})
+})
+
+describe('theme_launch_steps.run_steps — npm trust already set', () => {
 	// The registry's answer seen 2026-12-16 after the npmjs.com form had set the same publisher.
 	it('counts the 409 of a configuration already set as done and goes on to release', () => {
 		const conflict = [
@@ -155,20 +156,20 @@ describe('theme_launch_steps.run_steps — npm trust fails', () => {
 	it('runs npm trust with stdin and stdout on the terminal, for its browser 2FA', () => {
 		vi.mocked(execaSync).mockReturnValue(npm_result(0))
 		theme_launch_steps.run_steps(['trust'], CONTEXT)
-		expect(last_options()).toMatchObject({ stdio: ['inherit', 'inherit', ['pipe', 'inherit']] })
-	})
 
-	it('stops before any npm call when package.json names no GitHub repository', () => {
-		expect(() => theme_launch_steps.run_steps(['trust'], { ...CONTEXT, slug: undefined })).toThrow(
-			/no GitHub repository\.url, which npm trust needs/u,
+		expect(execaSync).toHaveBeenLastCalledWith(
+			'npm',
+			expect.arrayContaining(['trust', 'github']),
+			expect.objectContaining({ stdio: ['inherit', 'inherit', ['pipe', 'inherit']] }),
 		)
-		expect(execaSync).not.toHaveBeenCalled()
 	})
 })
 
-// The `cwd` the last execaSync call was given.
+// The `cwd` the last execaSync call was given; the call is read as a plain argument list, since the
+// mocked type keeps only execa's two-argument overload.
 function last_cwd(): unknown {
-	const options = last_options()
+	const call: ReadonlyArray<unknown> = vi.mocked(execaSync).mock.calls.at(-1) ?? []
+	const options = call.at(OPTIONS_INDEX)
 
 	return typeof options === 'object' && options !== null && 'cwd' in options
 		? options.cwd
