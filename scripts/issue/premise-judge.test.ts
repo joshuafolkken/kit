@@ -108,6 +108,6 @@ describe('premise_judge.run_of', () => {
 			output: STATS_TABLE,
 			verdict: { kind: 'unreadable' },
 		})
-		expect(trusted_measure.run_command).toHaveBeenCalledWith(STATS_COMMAND, source)
+		expect(trusted_measure.run_command).toHaveBeenCalledWith(STATS_COMMAND, source, undefined)
 	})
 })
