@@ -521,6 +521,7 @@ The bounds, per lane:
 - local checks — every `run:chain` stage but the review stages and `ship`, summed;
 - review — the review stages summed, plus the first review round's wait: the last pre-review `run:chain`'s end to the first `--join` run's start;
 - push → merge — the first `ship` chain stage's start to the last merge, split under it without overlap: the `ci-wait` stages, then `followup` beyond them (unlike `lane:breakdown`'s followup, its CI wait left out), then the other `josh ship` steps beyond both, and the rest no row covers as `unmeasured` — the parts and `unmeasured` sum to the span.
+- refusal loss (all phases) — not a span: the time the lane's transcripts lost to hook refusals, each refusal to the next call that came back clean (`scripts/rules/rule-refusal-loss.ts`); a lane with no transcript left to read gives no sample.
 
 A period is read with the ledger's window read (`lane_ledger_tail.read_since`), so the ledger older than `--since` is never held in memory; named Issues read the ledger and its archive.
 
@@ -602,6 +603,10 @@ A dispatched lane's plan (its child mark names the issue) before its first edit 
 After its first edit it never answers `split`: its first plan past any axis prints one `size warning`, notes nothing on the ledger, and its re-plans print none.
 
 A first plan re-runs each `- 前提:` line of its issue's trusted body (`scripts/lane/lane-plan-premise.ts`), printing `premise: <declaration> measured <value>` on stderr. One that does not hold, or an untrusted body, answers `premise`, exit 4, unrecorded: park the lane. No premise line runs nothing; a re-plan never re-runs them.
+
+A premise is measured in the lane worktree first; one whose command fails there is re-run in the main checkout, where filing measured it, so one reading an untracked file only the main checkout has holds in a lane too.
+
+The main checkout may lag `origin/main`, so it re-runs a failed premise only when its HEAD contains the lane's, and a value out of the bound is never re-measured: the lane's reading stands.
 
 A premise measurement that times out (past 300 s) prints `not measured, error (<message>)` and is not counted as unmet: the plan goes on, and the premise can be re-run by hand.
 

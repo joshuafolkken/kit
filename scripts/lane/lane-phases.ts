@@ -52,6 +52,8 @@ const PHASE = {
 	FOLLOWUP: '  of which followup',
 	OTHER_SHIP: '  of which other ship steps',
 	UNMEASURED: '  of which unmeasured',
+	// Not a span: the time the lane's transcripts lost to refusals, read beside unmeasured (#9844).
+	REFUSAL_LOSS: 'refusal loss (all phases)',
 } as const
 const PHASES: ReadonlyArray<string> = Object.values(PHASE)
 const SHIP_STAGE = 'ship'

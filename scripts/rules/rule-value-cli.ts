@@ -6,12 +6,13 @@ import { lane_stats_request } from '#scripts/lane/lane-stats-request'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
 import { delivered_rules } from './delivered-rules'
 import { piped_verification_shapes } from './piped-verification-shapes'
+import { rule_refusal_loss } from './rule-refusal-loss'
 import { rule_rephrase } from './rule-rephrase'
 import { rule_value, type RuleReading } from './rule-value'
 import { rule_value_cache, type FreshReading } from './rule-value-cache'
 import { rule_value_candidates } from './rule-value-candidates'
 import { rule_value_prose } from './rule-value-prose'
-import { rule_value_runs, type RunSummary } from './rule-value-runs'
+import { rule_value_runs, type RunSummary, type Tally } from './rule-value-runs'
 import { rule_value_trend } from './rule-value-trend'
 
 // `josh rule:value` — what each delivered rule earns on the channel that carries it, one row per rule.
@@ -40,30 +41,12 @@ const UNMEASURED = 'unmeasured'
 // A measurable rule no run reached: the denominator is zero, so no rate is taken over it.
 const UNREACHED = 'unreached'
 
-// Every transcript grouped by the run it belongs to: a session's own file and the units it delegated
-// share one `owning_session_id`, so a lane child is counted with its parent rather than as a run of
-// its own — the unit `rule_value.measure` reads. **Paths only**: no text is read here, so the
-// grouping never holds the corpus.
-function group_by_run(files: ReadonlyArray<SessionFile>): Map<string, Array<SessionFile>> {
-	const runs = new Map<string, Array<SessionFile>>()
-
-	for (const file of files) {
-		const owner = cost_transcript.owning_session_id(file)
-		const owned = runs.get(owner) ?? []
-
-		owned.push(file)
-		runs.set(owner, owned)
-	}
-
-	return runs
-}
-
 // Every run reachable from the working tree — the session's own transcript directory and any lane
 // slugs beneath its main checkout — summarized, reading again only the runs whose files moved since
 // the stored measurement (`rule-value-runs.ts`). Without a store every run is read.
 function gather_summaries(cwd: string): Array<RunSummary> {
 	const directories = cost_transcript.transcript_directories(cwd)
-	const runs = group_by_run(cost_transcript.list_sessions_across(directories))
+	const runs = rule_value_runs.group_by_run(cost_transcript.list_sessions_across(directories))
 	const store = rule_value_runs.open(cwd)
 	const summaries = rule_value_runs.summaries_of(runs, store ?? stamped_memo.create())
 
@@ -76,7 +59,7 @@ function gather_summaries(cwd: string): Array<RunSummary> {
 function window_runs(cwd: string, since_ms: number): Map<string, Array<SessionFile>> {
 	const files = cost_transcript.list_sessions_across(cost_transcript.transcript_directories(cwd))
 
-	return group_by_run(files.filter((file) => file.modified_ms >= since_ms))
+	return rule_value_runs.group_by_run(files.filter((file) => file.modified_ms >= since_ms))
 }
 
 // `--period`: the window's runs read into a memo of its own — the stored per-run counts hold whole
@@ -132,20 +115,30 @@ interface Rendered {
 	candidates?: string
 }
 
+// The measured-only sections: retirement candidates, the refusal shapes and each rule's refusal loss,
+// largest first (`rule-refusal-loss.ts`). Like the candidates, the loss list is not cached.
+function extra_sections(tally: Tally): string {
+	const judged = rule_value_candidates.judge(tally.readings, tally.runs)
+	const sections = [
+		`${rule_value_candidates.render(judged, tally.runs)}\n${piped_verification_shapes.render(tally.shapes)}`,
+		rule_refusal_loss.render(tally.losses, ID_WIDTH),
+	]
+
+	return sections.filter((section) => section !== undefined).join('\n\n')
+}
+
 // The reading as text, or `NO_TARGETS` when nothing measurable was found — never an empty output that
 // would read as a broken command.
 function render_summaries(summaries: Iterable<RunSummary>): Rendered {
-	const { runs, readings, shapes, rephrased } = rule_value_runs.tally(summaries)
+	const tally = rule_value_runs.tally(summaries)
 
-	if (runs === 0) return { table: NO_TARGETS }
-
-	const judged = rule_value_candidates.judge(readings, runs)
+	if (tally.runs === 0) return { table: NO_TARGETS }
 
 	return {
-		table: readings
-			.map((reading) => row(reading, rule_rephrase.rephrased_of(reading.id, rephrased)))
+		table: tally.readings
+			.map((reading) => row(reading, rule_rephrase.rephrased_of(reading.id, tally.rephrased)))
 			.join('\n'),
-		candidates: `${rule_value_candidates.render(judged, runs)}\n${piped_verification_shapes.render(shapes)}`,
+		candidates: extra_sections(tally),
 	}
 }
 
@@ -271,7 +264,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 
 const rule_value_cli = {
-	group_by_run,
 	render,
 	render_parts,
 	render_summaries,

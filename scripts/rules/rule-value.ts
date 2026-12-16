@@ -160,13 +160,15 @@ function observe_call(
 }
 
 // One transcript line, parsed once, as the things a reading is taken from: the calls it issued, the
-// refusals the harness wrote back (failed results and Stop-hook blocks), and the context a hook
+// refusals the harness wrote back (failed results and Stop-hook blocks), the results that came back
+// without failing — what closes a refusal's loss (`rule-refusal-loss.ts`) — and the context a hook
 // attached.
 interface DatedLine {
 	at_ms: number
 	message_id: string
 	calls: Array<IssuedCall>
 	errors: Array<string>
+	successes: number
 	contexts: Array<string>
 }
 
@@ -183,6 +185,12 @@ function errors_of(parsed: TranscriptLine): Array<string> {
 		.filter((block) => block.is_error === true)
 		.map((block) => block.error_text)
 		.filter((text) => text !== '')
+}
+
+function successes_of(parsed: TranscriptLine): number {
+	return parsed.blocks.filter(
+		(block) => block.type === cost_blocks.TOOL_RESULT_TYPE && block.is_error !== true,
+	).length
 }
 
 // **A Stop-hook block is a refusal too** — of ending the turn — so its reason joins the
@@ -203,6 +211,7 @@ function dated_line(line: string): DatedLine | undefined {
 		message_id: parsed.message_id,
 		calls: calls_of(parsed),
 		errors: refusals_of(parsed),
+		successes: successes_of(parsed),
 		contexts: hook_context_line.hook_contexts_of(line),
 	}
 }
@@ -367,14 +376,13 @@ function timeline_of(texts: ReadonlyArray<string>): Array<DatedLine> {
 		.toSorted((left, right) => left.at_ms - right.at_ms)
 }
 
-// Every text belonging to one run — the session transcript and the transcripts of the units it
-// delegated — read as one timeline. The lines are walked in timestamp order; `turns_by_key` supplies
-// each call the rest of its message as context, so grouping no longer reorders the reading,
-// and the run's own calls ride beside it for the one predicate that has to
+// A run's timeline already parsed, so a caller taking another reading off the run
+// (`rule-refusal-loss.ts`) parses its texts once. The lines are walked in timestamp order;
+// `turns_by_key` supplies each call the rest of its message as context, so grouping no longer
+// reorders the reading, and the run's own calls ride beside it for the one predicate that has to
 // ask about the run rather than the turn.
-function read_run(texts: ReadonlyArray<string>): Map<string, RuleState> {
+function read_entries(entries: ReadonlyArray<DatedLine>): Map<string, RuleState> {
 	const states = blank_states()
-	const entries = timeline_of(texts)
 	const turns = turns_by_key(entries)
 	const run = entries.flatMap((entry) => entry.calls)
 
@@ -385,6 +393,12 @@ function read_run(texts: ReadonlyArray<string>): Map<string, RuleState> {
 	}
 
 	return states
+}
+
+// Every text belonging to one run — the session transcript and the transcripts of the units it
+// delegated — read as one timeline.
+function read_run(texts: ReadonlyArray<string>): Map<string, RuleState> {
+	return read_entries(timeline_of(texts))
 }
 
 function credit(reading: RuleReading, state: RuleState): void {
@@ -472,9 +486,12 @@ const rule_value = {
 	is_credited,
 	measure,
 	measure_states,
-	read_run,
+	read_entries,
+	refused_id,
+	timeline_of,
+	turn_key,
 	unaided_rate,
 }
 
-export type { RuleReading, RuleState }
+export type { DatedLine, RuleReading, RuleState }
 export { rule_value }

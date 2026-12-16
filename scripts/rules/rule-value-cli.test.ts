@@ -72,6 +72,17 @@ describe('rule_value_cli.row — the three readings a row can carry', () => {
 	})
 })
 
+// The candidates of one run whose piped gate `piped-verification` refused.
+function piped_refusal_candidates(): string {
+	const refusal = rule_value_fixture.answered_call(
+		'pnpm josh gate | head -5',
+		1,
+		piped_verification.PIPED_VERIFICATION_REASON,
+	)
+
+	return rule_value_cli.render_parts([[refusal]]).candidates ?? ''
+}
+
 describe('rule_value_cli.render_parts — the candidates beside the table', () => {
 	it('carries no candidates when nothing measurable was found', () => {
 		expect(rule_value_cli.render_parts([])).toStrictEqual({ table: rule_value_cli.NO_TARGETS })
@@ -86,16 +97,19 @@ describe('rule_value_cli.render_parts — the candidates beside the table', () =
 
 	// joshuafolkken/kit#5266: the refusals of `piped-verification`, named by the filter that drew them.
 	it('ends the candidates with the piped-verification refusals counted by shape', () => {
-		const refusal = rule_value_fixture.answered_call(
-			'pnpm josh gate | head -5',
-			1,
-			piped_verification.PIPED_VERIFICATION_REASON,
-		)
-		const { candidates = '' } = rule_value_cli.render_parts([[refusal]])
-
-		expect(candidates.split('\n').at(-1)).toBe(
+		expect(piped_refusal_candidates()).toContain(
 			`${piped_verification_shapes.HEADING} head 1 · grep 0 · awk|sed|tee 0 · chain 0 · other 0`,
 		)
+	})
+
+	// joshuafolkken/kit#9844: each refusing rule's loss, listed after the candidates.
+	it('ends the candidates with the refusal loss of each refusing rule', () => {
+		const candidates = piped_refusal_candidates()
+
+		expect(candidates.split('\n').slice(-2)).toStrictEqual([
+			'refusal loss (refusal → next successful call), largest first:',
+			expect.stringMatching(/^piped-verification +refused 1 {2}recovered 0 {2}per refusal - /u),
+		])
 	})
 })
 
@@ -126,7 +140,7 @@ function sample_files(): Array<SessionFile> {
 	]
 }
 
-describe('rule_value_cli.group_by_run — a run owns every transcript that shares its id', () => {
+describe('rule_value_runs.group_by_run — a run owns every transcript that shares its id', () => {
 	it('groups a session and its delegated unit under the one run without reading any text', () => {
 		const read = spy_readers()
 		const parent = fake_file('parent', 'run1')
@@ -135,7 +149,7 @@ describe('rule_value_cli.group_by_run — a run owns every transcript that share
 		const other = fake_file('other', 'run2')
 
 		try {
-			const runs = rule_value_cli.group_by_run([parent, unit, unreadable, other])
+			const runs = rule_value_runs.group_by_run([parent, unit, unreadable, other])
 
 			expect([...runs]).toStrictEqual([
 				['run1', [parent, unit, unreadable]],
@@ -150,7 +164,7 @@ describe('rule_value_cli.group_by_run — a run owns every transcript that share
 
 // The grouped runs summarized with no store, every run read.
 function summarized(files: ReadonlyArray<SessionFile>): Array<RunSummary> {
-	return rule_value_runs.summaries_of(rule_value_cli.group_by_run(files), stamped_memo.create())
+	return rule_value_runs.summaries_of(rule_value_runs.group_by_run(files), stamped_memo.create())
 }
 
 describe('rule_value_cli.render_summaries — the grouped files read as the materialized runs', () => {
