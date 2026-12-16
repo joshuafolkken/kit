@@ -1,7 +1,0 @@
-{
-	"reason": "Release CI-conclusion guidance: +58 code lines for reading the CI run and failed jobs; the feature itself",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 58
-	}
-}

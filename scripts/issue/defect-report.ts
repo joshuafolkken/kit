@@ -1,4 +1,5 @@
 import { run_record_path } from '#scripts/josh/run-record-path'
+import { defect_escape, type EscapeClass } from './defect-escape'
 import { defect_origin_line } from './defect-origin-line'
 
 // Defects grouped by the pull request each one's origin line names: how many per pull request, per
@@ -50,6 +51,15 @@ interface DefectReport {
 	unknown: number
 	undeclared: number
 	added_within_week: ReadonlyMap<number, number>
+	by_escape: ReadonlyMap<EscapeClass, number>
+	soon_after_merge: SoonAfterMerge
+}
+
+// The traced defects whose cause pull request was read with a merge time (`dated`), and of those the
+// ones filed within a week of that merge (`within`).
+interface SoonAfterMerge {
+	within: number
+	dated: number
 }
 
 // One area's defect rate over a period: the merged pull requests that touched it, the period's
@@ -150,6 +160,30 @@ function soon_after_adding(
 	})
 }
 
+function after_merge(
+	items: ReadonlyArray<Attributed>,
+	prs: ReadonlyMap<number, OriginPr>,
+): SoonAfterMerge {
+	const dated = items
+		.map(({ issue, pr }) => ({ issue, origin: prs.get(pr) }))
+		.filter((item) => (item.origin?.merged_at ?? '') !== '')
+
+	return {
+		within: dated.filter(({ issue, origin }) => origin !== undefined && within_week(issue, origin))
+			.length,
+		dated: dated.length,
+	}
+}
+
+// Every counted defect's escape class, traced or not: the reason a check let it through.
+function by_escape(issues: ReadonlyArray<ReportIssue>): Map<EscapeClass, number> {
+	const counts = new Map<EscapeClass, number>()
+
+	for (const issue of issues) increment(counts, defect_escape.class_of(issue.body))
+
+	return counts
+}
+
 function count_origins(issues: ReadonlyArray<ReportIssue>, kind: 'unknown' | undefined): number {
 	return issues.filter((issue) => defect_origin_line.parse(issue.body)?.kind === kind).length
 }
@@ -167,6 +201,8 @@ function aggregate(
 		unknown: count_origins(issues, 'unknown'),
 		undeclared: count_origins(issues, undefined),
 		added_within_week: soon_after_adding(items, prs),
+		by_escape: by_escape(issues),
+		soon_after_merge: after_merge(items, prs),
 	}
 }
 
@@ -206,5 +242,5 @@ const defect_report = {
 	WEEK_DAYS,
 }
 
-export type { AreaRate, ChangeKind, DefectReport, OriginPr, PrFile, ReportIssue }
+export type { AreaRate, ChangeKind, DefectReport, OriginPr, PrFile, ReportIssue, SoonAfterMerge }
 export { defect_report }

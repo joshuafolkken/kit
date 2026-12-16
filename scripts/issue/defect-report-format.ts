@@ -1,3 +1,4 @@
+import { defect_escape } from './defect-escape'
 import { defect_report, type AreaRate, type DefectReport } from './defect-report'
 import { issue_cite } from './issue-cite'
 
@@ -43,10 +44,16 @@ function share(count: number, total: number): string {
 }
 
 // Each origin-line kind's count with its share of the counted defects.
-function summary(report: DefectReport): string {
-	let traced = 0
+function sum<K>(counts: ReadonlyMap<K, number>): number {
+	let total = 0
 
-	for (const count of report.by_pr.values()) traced += count
+	for (const count of counts.values()) total += count
+
+	return total
+}
+
+function summary(report: DefectReport): string {
+	const traced = sum(report.by_pr)
 	const total = traced + report.unknown + report.undeclared
 	const parts = [
 		`traced to a pull request: ${share(traced, total)}`,
@@ -68,6 +75,30 @@ function rate_section(period: Period): Array<string> {
 	return [title, ...(rows.length === 0 ? [NONE] : rows)]
 }
 
+// Each escape class a counted defect fell in, in the classifier's order: a reason's share is of the
+// defects that name one, and the defects naming none show their share of all.
+function escape_section(report: DefectReport): Array<string> {
+	const total = sum(report.by_escape)
+	const unnamed = report.by_escape.get(defect_escape.NO_LINE) ?? 0
+	const rows = defect_escape.CLASSES.filter((name) => report.by_escape.has(name)).map((name) => {
+		const count = report.by_escape.get(name) ?? 0
+		const whole = name === defect_escape.NO_LINE ? total : total - unnamed
+
+		return `${INDENT}${name}  ${share(count, whole)}`
+	})
+
+	return [
+		'by escape reason — share of the defects that name one:',
+		...(rows.length === 0 ? [NONE] : rows),
+	]
+}
+
+function soon_after_merge(report: DefectReport): string {
+	const { within, dated } = report.soon_after_merge
+
+	return `traced defects filed within ${String(defect_report.WEEK_DAYS)} days of their cause pull request's merge: ${String(within)} / ${String(dated)} (${percent(within, dated)})`
+}
+
 function format(report: DefectReport, period?: Period): string {
 	const week = `pull requests that added a mechanism — defects filed within ${String(defect_report.WEEK_DAYS)} days of the merge:`
 
@@ -77,6 +108,8 @@ function format(report: DefectReport, period?: Period): string {
 		...section('by change kind (add / fix / remove):', report.by_kind, String),
 		...section('by area:', report.by_area, String),
 		...section(week, report.added_within_week, pr_label),
+		...escape_section(report),
+		soon_after_merge(report),
 		...(period === undefined ? [] : rate_section(period)),
 	].join('\n')
 }

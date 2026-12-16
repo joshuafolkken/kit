@@ -16,6 +16,7 @@ import { direct_issue_read } from './direct-issue-read'
 import { direct_vitest_run } from './direct-vitest-run'
 import { early_heartbeat } from './early-heartbeat'
 import { file_edit_rows } from './file-edit-rows'
+import { from_user_quote } from './from-user-quote'
 import { git_force } from './git-force'
 import { implementation_cut } from './implementation-cut'
 import { investigator_foreground } from './investigator-foreground'
@@ -139,6 +140,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	// Before the body rows: a comment posted by hand is refused whatever its body, and the command it
 	// points at takes the body by path, so the body rows have nothing left to say.
 	direct_issue_comment.ROW,
+	// The comment through `issue:comment`: a `--from-user` relay quotes the person.
+	from_user_quote.ROW,
 	// Before `issue-comments`, whose rewrite would add the unfiltered comments to the same read.
 	direct_issue_read.ROW,
 	issue_comments.ROW,
