@@ -141,7 +141,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `session:resume`'s usage section (joshuafolkken/kit#9076) crossed the 61440 block.
 	// `producer:brief`'s `--owns` / `--others` (2026-12-05, no-filing F28) crossed the 65536 block.
 	// `measure:weekly`'s usage section (joshuafolkken/kit#9568) crossed the 65536 block.
-	{ path: 'docs/josh-commands-automation.md', bytes: 69_632 },
+	// The release bundle's install-free `create-release` job (joshuafolkken/kit#9793) crossed the 69632 block.
+	{ path: 'docs/josh-commands-automation.md', bytes: 73_728 },
 	// The run reference crossed a block in eleven lanes (joshuafolkken/kit#4775 …
 	// joshuafolkken/kit#6540), so joshuafolkken/kit#6676 split its board, lane and session commands
 	// into pages of their own, each at its smallest block.
