@@ -48,7 +48,7 @@ function is_installed_from_npm(root: string): boolean {
 	const npmrc = read(root, '.npmrc')
 	const is_scope_free = !fix_gh_packages_logic.parse_scope_registries(npmrc).has(SCOPE)
 
-	return (is_scope_free || is_npm(npmrc)) && has_npm_lock(root)
+	return is_project_npm(root) || (is_scope_free && has_npm_lock(root))
 }
 
 function is_npm_only(root: string): boolean {

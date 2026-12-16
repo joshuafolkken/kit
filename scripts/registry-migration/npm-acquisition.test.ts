@@ -98,6 +98,22 @@ describe('npm acquisition add-on installed from npm', () => {
 	it('still migrates a project whose scope points at GitHub Packages', () => {
 		expect(npm_acquisition.is_installed_from_npm(locked_project(GITHUB))).toBe(false)
 	})
+
+	it('migrates an unmapped project with no lockfile or a lockfile resolving from GitHub', () => {
+		const github_lock = project()
+
+		writeFileSync(
+			path.join(github_lock, LOCKFILE),
+			'packages:\n  "@joshuafolkken/kit@1.0.0":\n    resolution: {tarball: https://npm.pkg.github.com/old.tgz}\n',
+		)
+
+		expect(npm_acquisition.is_installed_from_npm(project())).toBe(false)
+		expect(npm_acquisition.is_installed_from_npm(github_lock)).toBe(false)
+	})
+
+	it('keeps an npm-mapped project with no lockfile out of the migration', () => {
+		expect(npm_acquisition.is_installed_from_npm(project(NPM))).toBe(true)
+	})
 })
 
 describe('npm acquisition migrated routing', () => {

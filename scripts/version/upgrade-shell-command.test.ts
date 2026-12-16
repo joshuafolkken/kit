@@ -92,8 +92,6 @@ describe('a project before migration upgrading to the latest tag', () => {
 	})
 })
 
-// An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
-// that floor to the version the install actually left, read back by `peer-floor-raise.ts` after it.
 describe('an add-on installed from npm without a migration mapping', () => {
 	it('takes the plain install path and never calls the migration entry', () => {
 		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(true)
@@ -105,6 +103,8 @@ describe('an add-on installed from npm without a migration mapping', () => {
 	})
 })
 
+// An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
+// that floor to the version the install actually left, read back by `peer-floor-raise.ts` after it.
 describe('an add-on that declares the toolkit as a peer', () => {
 	const APP_KIT = APP_KIT_CONFIG
 	const PEER_FLOOR_COMMAND = 'version:peer-floor'
