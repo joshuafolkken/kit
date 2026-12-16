@@ -297,6 +297,7 @@ describe('security_audit_provision.report — a fetch that cannot happen at all'
 		)
 
 		expect(message).toContain('--force')
+		expect(message).toContain('not retrying automatically')
 		expect(fetch_spy).not.toHaveBeenCalled()
 	})
 })
