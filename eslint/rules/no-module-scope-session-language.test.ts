@@ -25,6 +25,7 @@ describe('no-module-scope-session-language', () => {
 		["const HEADINGS = new Set([issue_body_keys.key('kind'), 'bug'])\n"],
 		["const VALUES = { bug: issue_body_keys.value('bug') }\n"],
 		['export const SIZE = issue_body_keys.size_value(1, 2)\n'],
+		['const COLUMN = issue_body_keys.column()\n'],
 	])('rejects a call at module scope: %s', (source) => {
 		expect(rule_messages(source)).toHaveLength(1)
 	})

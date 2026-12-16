@@ -7,7 +7,15 @@ const RULE_MESSAGE =
 	'`issue_body_keys.{{name}}` reads the session language: call it inside a function, not at module scope, so it follows a language that changes after import.'
 
 const OBJECT_NAME = 'issue_body_keys'
-const LANGUAGE_BOUND = new Set(['heading', 'prefix', 'key', 'value', 'line', 'size_value'])
+const LANGUAGE_BOUND = new Set([
+	'heading',
+	'prefix',
+	'key',
+	'value',
+	'line',
+	'size_value',
+	'column',
+])
 const FUNCTION_TYPES = new Set([
 	'FunctionDeclaration',
 	'FunctionExpression',
