@@ -55,7 +55,8 @@ function is_timeout(error: unknown): boolean {
 	return error instanceof Error && 'code' in error && error.code === 'ETIMEDOUT'
 }
 
-function run_command(command: string, source: TrustedBody): CommandRun {
+// `cwd` defaults to the process's own directory; `lane:plan` passes the main checkout (joshuafolkken/kit#9846).
+function run_command(command: string, source: TrustedBody, cwd?: string): CommandRun {
 	if (!declared_commands(source.body).includes(command)) {
 		return { kind: 'failed', message: 'command is not declared in the verified issue body' }
 	}
@@ -65,7 +66,7 @@ function run_command(command: string, source: TrustedBody): CommandRun {
 	try {
 		return {
 			kind: 'ok',
-			output: execSync(command, { encoding: 'utf8', timeout: MEASURE_TIMEOUT_MS }).trim(),
+			output: execSync(command, { cwd, encoding: 'utf8', timeout: MEASURE_TIMEOUT_MS }).trim(),
 		}
 	} catch (error) {
 		return { kind: 'failed', message: error_text.message_of(error), timed_out: is_timeout(error) }

@@ -15,8 +15,8 @@ type PremiseRun =
 	| { kind: 'failed'; declaration: MeasureDeclaration; message: string; timed_out: boolean }
 	| { kind: 'judged'; declaration: MeasureDeclaration; output: string; verdict: MeasureVerdict }
 
-function run_of(declaration: MeasureDeclaration, source: TrustedBody): PremiseRun {
-	const run = trusted_measure.run_command(declaration.command, source)
+function run_of(declaration: MeasureDeclaration, source: TrustedBody, cwd?: string): PremiseRun {
+	const run = trusted_measure.run_command(declaration.command, source, cwd)
 
 	if (run.kind === 'failed') {
 		return { kind: 'failed', declaration, message: run.message, timed_out: run.timed_out === true }
@@ -40,7 +40,8 @@ function is_inherited(declaration: MeasureDeclaration, inherited: string): boole
 }
 
 // The refusal of each premise of a draft body whose output cannot be read. A failed command or a
-// premise that no longer holds is not refused: the lane entry stops on those. A timed-out one is a
+// premise that no longer holds is not refused: the lane entry stops on those (a failed one after
+// its main-checkout re-run, `lane-plan-premise.ts`). A timed-out one is a
 // measurement error there, reported and not stopped on. A premise `inherited`
 // declares — an untrusted body the draft was built from — is not the filer's and is never run.
 function draft_problems(body: string, inherited = ''): ReadonlyArray<string> {
