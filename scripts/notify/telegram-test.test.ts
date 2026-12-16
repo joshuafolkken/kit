@@ -174,17 +174,17 @@ describe('telegram_test.run_cli — an unknown flag', () => {
 	})
 })
 
-describe('telegram_test.fetch_repo_name — the working directory lookup', () => {
-	it('returns only the repo name part after the slash', async () => {
+describe('telegram_test.fetch_repo_slug — the working directory lookup', () => {
+	it('returns the owner/repo slug', async () => {
 		repo_get_name_with_owner_mock.mockResolvedValue(REPO_NAME_WITH_OWNER)
 
-		expect(await telegram_test.fetch_repo_name()).toBe('my-repo')
+		expect(await telegram_test.fetch_repo_slug()).toBe(REPO_NAME_WITH_OWNER)
 	})
 
 	it('returns undefined when the repository could not be read', async () => {
 		repo_get_name_with_owner_mock.mockResolvedValue(undefined)
 
-		expect(await telegram_test.fetch_repo_name()).toBeUndefined()
+		expect(await telegram_test.fetch_repo_slug()).toBeUndefined()
 	})
 
 	// joshuafolkken/kit#6766: the reader throws an exhausted rate limit, which dropped the Stop confirmation.
@@ -192,7 +192,7 @@ describe('telegram_test.fetch_repo_name — the working directory lookup', () =>
 		repo_get_name_with_owner_mock.mockRejectedValue(new Error(RATE_LIMIT))
 		const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
 
-		expect(await telegram_test.fetch_repo_name()).toBeUndefined()
+		expect(await telegram_test.fetch_repo_slug()).toBeUndefined()
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining(RATE_LIMIT))
 	})
 
@@ -201,7 +201,7 @@ describe('telegram_test.fetch_repo_name — the working directory lookup', () =>
 	it('reads the name through the REST repository reader', async () => {
 		repo_get_name_with_owner_mock.mockResolvedValue(REPO_NAME_WITH_OWNER)
 
-		await telegram_test.fetch_repo_name()
+		await telegram_test.fetch_repo_slug()
 
 		expect(repo_get_name_with_owner_mock).toHaveBeenCalledWith()
 	})
@@ -247,7 +247,11 @@ describe('telegram_test.resolve_context — the issue URL names the repository',
 
 		const result = await telegram_test.resolve_context({ 'issue-url': OTHER_REPO_ISSUE_URL })
 
-		expect(result).toStrictEqual({ repo_name: OTHER_REPO, issue_title: ISSUE_TITLE })
+		expect(result).toStrictEqual({
+			repo_name: OTHER_REPO,
+			repo_slug: OTHER_REPO_NAME_WITH_OWNER,
+			issue_title: ISSUE_TITLE,
+		})
 	})
 
 	it('never asks the working directory which repository it is in', async () => {
@@ -289,12 +293,17 @@ describe('telegram_test.resolve_context — an explicit title answers already', 
 })
 
 describe('telegram_test.resolve_context — no issue URL to read', () => {
+	// The header shows the short name; the slug beside it is what the `#N` links resolve against.
 	it('falls back to the working directory repository', async () => {
 		repo_get_name_with_owner_mock.mockResolvedValue(REPO_NAME_WITH_OWNER)
 
 		const result = await telegram_test.resolve_context({})
 
-		expect(result).toStrictEqual({ repo_name: WORKING_DIRECTORY_REPO, issue_title: undefined })
+		expect(result).toStrictEqual({
+			repo_name: WORKING_DIRECTORY_REPO,
+			repo_slug: REPO_NAME_WITH_OWNER,
+			issue_title: undefined,
+		})
 		expect(issue_get_title_mock).not.toHaveBeenCalled()
 	})
 

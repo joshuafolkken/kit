@@ -3,9 +3,11 @@ import { telegram_test_logic, type ResolvedContext } from './telegram-test-logic
 
 const EMPTY_CONTEXT: ResolvedContext = {
 	repo_name: undefined,
+	repo_slug: undefined,
 	issue_title: undefined,
 }
 const FALLBACK_REPO = 'fallback-repo'
+const FALLBACK_SLUG = `o/${FALLBACK_REPO}`
 const FALLBACK_TITLE = 'fallback title'
 const AUTO_REPO = 'auto-repo'
 const AUTO_TITLE = 'auto title'
@@ -44,12 +46,14 @@ describe('telegram_test_logic.build_input — explicit flags win', () => {
 				'issue-url': OVERRIDE_ISSUE_URL,
 				'pr-url': OVERRIDE_PR_URL,
 			},
-			context: { repo_name: FALLBACK_REPO, issue_title: FALLBACK_TITLE },
+			context: { repo_name: FALLBACK_REPO, repo_slug: FALLBACK_SLUG, issue_title: FALLBACK_TITLE },
 		})
 
+		// `--repo-name` renames the header only; the `#N` links keep the resolved slug.
 		expect(result).toStrictEqual({
 			task_type: 'completion',
 			repo_name: OVERRIDE_REPO,
+			repo_slug: FALLBACK_SLUG,
 			issue_title: OVERRIDE_TITLE,
 			body: OVERRIDE_BODY,
 			choices: undefined,
@@ -158,11 +162,12 @@ describe('telegram_test_logic.build_input — resolved context fallback', () => 
 	it('falls back to resolved context when flags are missing', () => {
 		const result = telegram_test_logic.build_input({
 			values: {},
-			context: { repo_name: AUTO_REPO, issue_title: AUTO_TITLE },
+			context: { repo_name: AUTO_REPO, repo_slug: `o/${AUTO_REPO}`, issue_title: AUTO_TITLE },
 		})
 
 		expect(result.task_type).toBe('planning')
 		expect(result.repo_name).toBe(AUTO_REPO)
+		expect(result.repo_slug).toBe(`o/${AUTO_REPO}`)
 		expect(result.issue_title).toBe(AUTO_TITLE)
 		expect(result.body).toBeUndefined()
 	})
