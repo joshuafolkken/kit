@@ -19,16 +19,21 @@ interface Fake {
 	lines: Array<string>
 	requests: Array<LaunchRequest>
 	directories: Array<string>
+	removed: Array<string>
 	backlogrun: Mock<HandoffPorts['backlogrun']>
 }
 
-type RecordingKey = 'make_directory' | 'launch' | 'launch_attached' | 'backlogrun' | 'write'
+type RecordingKey =
+	'make_directory' | 'remove_directory' | 'launch' | 'launch_attached' | 'backlogrun' | 'write'
 
 // The ports that record what the run did into the fake's arrays.
 function recording_ports(record: Omit<Fake, 'ports'>): Pick<HandoffPorts, RecordingKey> {
 	return {
 		make_directory: (target) => {
 			record.directories.push(target)
+		},
+		remove_directory: (target) => {
+			record.removed.push(target)
 		},
 		launch: (request) => {
 			record.requests.push(request)
@@ -75,6 +80,7 @@ function fake(overrides: Partial<HandoffPorts> = {}): Fake {
 		lines: [],
 		requests: [],
 		directories: [],
+		removed: [],
 		backlogrun: vi.fn<HandoffPorts['backlogrun']>(async () => 0),
 	}
 	const ports: HandoffPorts = { ...QUIET_PORTS, ...recording_ports(record), ...overrides }

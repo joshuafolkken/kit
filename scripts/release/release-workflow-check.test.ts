@@ -7,6 +7,8 @@ const GITHUB_RELEASE = '.github/workflows/github-release.yml'
 const PUBLISH = '.github/workflows/publish.yml'
 const RELEASE_STEP_BODY =
 	'jobs:\n  create-release:\n    steps:\n      - run: pnpm josh release:github\n'
+const BUNDLE_STEP_BODY =
+	'jobs:\n  pack:\n    steps:\n      - run: pnpm josh release:bundle "$RUNNER_TEMP/github-release.mjs"\n'
 const NPM_ONLY_BODY = 'jobs:\n  publish:\n    steps:\n      - run: npm publish\n'
 
 function hold(listing: string, body = RELEASE_STEP_BODY): void {
@@ -59,6 +61,13 @@ describe('release_workflow_check.assert_release_workflow', () => {
 		await expect(release_workflow_check.assert_release_workflow(TIP)).rejects.toThrow(
 			release_workflow_check.missing_workflow_message(TIP),
 		)
+	})
+
+	// kit's own publish.yml builds josh release:github into one file and runs that (joshuafolkken/kit#9793).
+	it('passes a publish.yml that runs the josh release:bundle build', async () => {
+		hold(PUBLISH, BUNDLE_STEP_BODY)
+
+		await expect(release_workflow_check.assert_release_workflow(TIP)).resolves.toBeUndefined()
 	})
 
 	// A repository's own npm `publish.yml` shares the name but creates no GitHub Release.
