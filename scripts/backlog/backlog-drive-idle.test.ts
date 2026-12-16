@@ -3,7 +3,7 @@ import { issue_human_stops } from '#scripts/issue/issue-human-stops'
 import type { IdleHeading } from '#scripts/issue/issue-human-stops-labelled'
 import { session_language } from '#scripts/josh/session-language'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { backlog_drive } from './backlog-drive'
 import { backlog_drive_fixture } from './backlog-drive-fixture'
 import { backlog_drive_idle, type IdlePorts, type ShortfallPorts } from './backlog-drive-idle'
@@ -11,11 +11,9 @@ import { backlog_drive_idle_words } from './backlog-drive-idle-words'
 
 // joshuafolkken/kit#4015: the one notification an idle backlogrun sends — a watch with no child running.
 
-// The sent body follows the session language; the English assertions pin `en`.
-beforeEach(() => {
-	vi.stubEnv(session_language.ENV_KEY, 'en')
-})
-
+// A test about the sent body's language stubs it itself. No suite-wide stub: the dated declaration's
+// prefix is fixed at import in the import-time language, so a language switched after import no
+// longer reads the fixture's dated body.
 afterEach(() => {
 	vi.unstubAllEnvs()
 	vi.restoreAllMocks()
@@ -140,6 +138,7 @@ function shortfall_ports(overrides: Partial<ShortfallPorts>): ShortfallPorts {
 
 describe('backlog_drive_idle.shortfall', () => {
 	it('sends once, naming the free lanes and the running children', async () => {
+		vi.stubEnv(session_language.ENV_KEY, 'en')
 		const send = vi.fn(async (_body: string) => true)
 
 		await backlog_drive_idle.shortfall(state([FIRST_CHILD]), shortfall_ports({ send }))
@@ -363,6 +362,8 @@ describe('backlog_drive_idle.notify — the session language', () => {
 	})
 
 	it('sends the streamed English body unchanged under en', async () => {
+		vi.stubEnv(session_language.ENV_KEY, 'en')
+
 		const { streamed, sent } = await streamed_and_sent()
 
 		expect(sent).toStrictEqual(streamed)
@@ -524,6 +525,8 @@ async function unreadable_age(): Promise<number> {
 
 describe('backlog_drive_idle.notify — the oldest unreleased merge', () => {
 	it('adds one line once the oldest unreleased merge is past the limit', async () => {
+		vi.stubEnv(session_language.ENV_KEY, 'en')
+
 		expect(await sent_with(owed_age)).toContain(
 			`${RELEASE_OWED}: oldest unreleased merge ${String(OWED_HOURS)}h ago.`,
 		)
