@@ -293,6 +293,33 @@ describe('observations_flush — the merge progress of an earlier auto-merge flu
 	})
 })
 
+// joshuafolkken/kit#9821: a resumed flush is recut unless its pull request merged or may still land.
+describe('observations_flush_landing.needs_recut', () => {
+	beforeEach(() => {
+		on_default_branch()
+	})
+
+	it.each([
+		['merged', false],
+		['failed', true],
+	] as const)('answers %s merge progress with %s', async (progress, expected) => {
+		vi.mocked(git_pr_checks.read_merge_progress).mockResolvedValue(progress)
+		await expect(observations_flush_landing.needs_recut(FLUSH_BRANCH)).resolves.toBe(expected)
+	})
+
+	it('keeps a waiting flush whose own pull request is open', async () => {
+		vi.mocked(git_gh_command.pr_list_open_with_head_prefix).mockResolvedValue([FLUSH_PULL])
+		await expect(observations_flush_landing.needs_recut(FLUSH_BRANCH)).resolves.toBe(false)
+	})
+
+	it('cuts again a waiting flush with no pull request open on its exact branch', async () => {
+		vi.mocked(git_gh_command.pr_list_open_with_head_prefix).mockResolvedValue([
+			{ ...FLUSH_PULL, head_ref: `${FLUSH_BRANCH}-later` },
+		])
+		await expect(observations_flush_landing.needs_recut(FLUSH_BRANCH)).resolves.toBe(true)
+	})
+})
+
 // joshuafolkken/kit#7336: the closed issues' files are archived, and the pull request says it moved
 // them.
 describe('observations_flush — the archive', () => {

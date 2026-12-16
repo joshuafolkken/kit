@@ -236,12 +236,21 @@ async function return_to_default_branch(default_branch: string): Promise<void> {
 	if (exit_code !== SUCCESS_EXIT_CODE) throw new Error(RETURN_FAILURE_MESSAGE)
 }
 
-// Publication failures retain the isolated commit and the source records for retry.
-async function push_and_open(branch_name: string, body: string): Promise<string> {
-	try {
-		await git_command.push()
+// **Pushed with a lease even when its pull request is open**: a recut replaces the stale commit on the
+// same branch, so the open pull request is updated and auto-merge judges it again (joshuafolkken/kit#9821).
+async function push_and_open(branch_name: string, body: string): Promise<void> {
+	await git_command.push({}, 'force-with-lease')
+	const open = await git_gh_command.pr_list_open_with_head_prefix(branch_name)
 
-		return await git_gh_command.pr_create(COMMIT_MESSAGE, body, IGNORE_FOR_RELEASE_LABEL)
+	if (open.length === 0) {
+		console.info(await git_gh_command.pr_create(COMMIT_MESSAGE, body, IGNORE_FOR_RELEASE_LABEL))
+	}
+}
+
+// Publication failures retain the isolated commit and the source records for retry.
+async function publish_pull(branch_name: string, body: string): Promise<void> {
+	try {
+		await push_and_open(branch_name, body)
 	} catch (error) {
 		throw new Error(
 			`The ledger is committed on \`${branch_name}\` in the recovery worktree; publication failed: ${error_text.message_of(error)}. The source checkout and original records are preserved. Rerun \`pnpm josh observations:flush\` from the source checkout to resume.`,
@@ -302,15 +311,19 @@ async function prepare_isolated(): Promise<number> {
 
 async function publish_isolated(branch_name: string, archived_files: number): Promise<void> {
 	if ((await git_pr_checks.read_merge_progress(branch_name)) === 'merged') return
-	const open = await git_gh_command.pr_list_open_with_head_prefix(branch_name)
-
-	if (open.length === 0) {
-		console.info(await push_and_open(branch_name, pull_request_body(archived_files)))
-	}
-
+	await publish_pull(branch_name, pull_request_body(archived_files))
 	const is_auto_merge = await observations_flush_landing.request_auto_merge(branch_name)
 
 	await observations_flush_landing.wait_for_landing(branch_name, is_auto_merge)
+}
+
+// A resumed flush to recut brings this checkout to the fresh default branch first — the base it is
+// cut from again. `ready_default_branch` skipped that catch-up while the flush could still land.
+async function refresh_resumed(branch_name: string): Promise<boolean> {
+	if (!(await observations_flush_landing.needs_recut(branch_name))) return false
+	await catch_up_default(await git_command.get_default_branch())
+
+	return true
 }
 
 async function flush(now: Date): Promise<string> {
@@ -325,6 +338,7 @@ async function flush(now: Date): Promise<string> {
 	const committed_branch = await observations_flush_transaction.run(process.cwd(), branch_name, {
 		prepare: prepare_isolated,
 		publish: publish_isolated,
+		refresh: refresh_resumed,
 	})
 	if (committed_branch === '') return CLEAN_MESSAGE
 	await return_to_default_branch(default_branch)
