@@ -1,0 +1,7 @@
+{
+	"reason": "The upkeep pitfall entry for the trust-list 2FA / npm trust E409 case and the corrected theme-export.md note on reading trust state (+434 on-demand bytes)",
+	"date": "2026-12-16",
+	"growth": {
+		"ai_cost.on_demand_bytes": 434
+	}
+}
