@@ -14,8 +14,9 @@ const DECISION_COLUMNS = [
 	DECISION_COLUMN,
 	'選んだ場合の作業',
 ] as const
-// An item label (`D1`, `F12`, `Q3`) — the short handle a decision is asked and answered under.
-const LABEL_PATTERN = /\b[A-Z]{1,2}\d{1,3}\b/gu
+// An item label (`D1`, `F12`, `Q3`) — the short handle a decision is asked and answered under. One
+// letter only, so a token such as `PR1` or `IE11` is no label.
+const LABEL_PATTERN = /\b[A-Z]\d{1,3}\b/gu
 const TABLE_CELL = '|'
 const TABLE_BREAK = '\0'
 // A table row, read for the cells of a decision table (`column_pairs`).

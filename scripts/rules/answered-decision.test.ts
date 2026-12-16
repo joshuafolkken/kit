@@ -65,6 +65,10 @@ describe('answered_decision.repeated_asks — nothing re-asked', () => {
 		['a question about the label', 'D1 はどういう意味？'],
 		['a quoted label', '「D1 起票」と書いたのは別件'],
 		['no label at all', '続けて'],
+		['a request to explain the label', 'D1 を詳しく説明して'],
+		['a request in English', 'explain D1 first'],
+		['a deferral of the label', 'D1 は保留'],
+		['a deferral to later', 'D1 は後で決める'],
 	])('finds nothing for %s', (_name, prompt) => {
 		expect(labels_of(TABLE, after_table(prompt))).toStrictEqual([])
 	})

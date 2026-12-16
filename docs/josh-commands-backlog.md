@@ -1404,17 +1404,17 @@ Prints `file:line kind word` per reference, or `ok`. Exits 1 on a reference, 2 w
 
 <!-- usage: acceptance:check -->
 
-Check the ship body draft's acceptance map before the review: a criterion with no row stops it, a pending row passes.
+Settle, then check, the ship body draft's acceptance map before the review: adds a pending row to the draft for each criterion with none and ticks on the Issue each open criterion a met row claims.
 
 ```bash
-pnpm josh acceptance:check   # → `acceptance:check: pass`, or ship's acceptance-map refusal naming each criterion with no row (exit 1)
+pnpm josh acceptance:check   # → a line per draft or Issue edit, then `acceptance:check: pass`, or ship's acceptance-map refusal for what is left (exit 1)
 ```
 
 <!-- /usage -->
 
-`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`, so a criterion with no row stops there, not at ship's preflight. No body yet passes: ship writes every row.
+`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`. No body yet passes: ship writes every row.
 
-A met row whose criterion the Issue has not ticked stops there too.
+It writes before it asks (`acceptance-settle.ts`): a criterion the draft has no row for gets a pending row in the draft, and an open criterion a met row claims is ticked in the Issue body, as `josh issue:tick` would. What is left — a stale row, a deferral row the Issue has not marked — stops it.
 
 ### `josh preflight:check`
 

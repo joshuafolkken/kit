@@ -65,6 +65,10 @@ describe('decision_table.labels_in', () => {
 	it('reads each item label once, and no issue number', () => {
 		expect(decision_table.labels_in('D4・D5: 判断。D4 は #9803')).toEqual(['D4', 'D5'])
 	})
+
+	it('reads no label in a two-letter token such as PR1 or IE11', () => {
+		expect(decision_table.labels_in('PR1 を直す、IE11 は対象外、Q3 は判断待ち')).toEqual(['Q3'])
+	})
 })
 
 describe('decision_table.has_column_table', () => {

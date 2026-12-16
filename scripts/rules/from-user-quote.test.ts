@@ -80,6 +80,7 @@ describe('from_user_quote.ROW.already_satisfied', () => {
 	it.each([
 		['a paraphrase', '利用者はエージェント指示への記録を求めた'],
 		['a quote the person never wrote', '利用者の指示: 「起票して」'],
+		['only quotes shorter than three characters', '利用者の指示: 「に」 『記録』'],
 	])('holds on %s', (_name, body) => {
 		expect(is_quoted(`pnpm josh issue:comment 12 --body-file ${body_file(body)} --from-user`)).toBe(
 			false,

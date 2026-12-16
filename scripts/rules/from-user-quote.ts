@@ -33,6 +33,7 @@ const QUOTE_SPANS: ReadonlyArray<RegExp> = [
 	/^[ \t]*>(.+)$/gmu,
 ]
 const SPACES = /\s+/gu
+const MIN_SPAN_LENGTH = 3
 
 const REASON =
 	'⛔ from-user quote: `issue:comment --from-user` relays the person’s own instruction, and its body ' +
@@ -104,11 +105,14 @@ function quoted_spans(body: string): ReadonlyArray<string> {
 	).filter((span) => span !== '')
 }
 
-// The body quotes at least one span the person wrote in a prompt the read covers.
+// The body quotes at least one span the person wrote in a prompt the read covers — a span of
+// `MIN_SPAN_LENGTH` characters or more, since a one-character particle occurs in any prompt.
 function quotes_person(body: string, prompts: ReadonlyArray<string>): boolean {
 	const spoken = prompts.map((prompt) => normalized(prompt))
 
-	return quoted_spans(body).some((span) => spoken.some((prompt) => prompt.includes(span)))
+	return quoted_spans(body)
+		.filter((span) => [...span].length >= MIN_SPAN_LENGTH)
+		.some((span) => spoken.some((prompt) => prompt.includes(span)))
 }
 
 function is_quoted(tail: string, call: GuardedCall, run: GuardRun): boolean {

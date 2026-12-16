@@ -11,14 +11,16 @@ import { unasked_filing } from './unasked-filing'
 //
 // **The narrowest reliable form: the item label.** A decision is asked under a short label (`D1`, `E2`)
 // in a `DECISION_COLUMN` table. A label counts as answered when a prompt of the person's names it, in a
-// clause that is no question, after a table showing it. A reply listing it again — a table row's label,
+// clause that is no question, request or deferral, after a table showing it. A reply listing it again — a table row's label,
 // or a label under its next-step line — is refused with the answer. A later table showing the label
 // again starts it over, so a label reused for a new decision is refused once at most. Only the hook's
 // tail is read: an answer further back is out of sight, an accepted limit.
 
 const { labels_in } = decision_table
-const LABEL_CELL = /^[A-Z]{1,2}\d{1,3}$/u
+const LABEL_CELL = /^[A-Z]\d{1,3}$/u
 const CLAUSE_BREAK = /(?<=[。．！!？?])|\n/u
+// A clause asking about the item, or putting it off, names the label without answering it.
+const NOT_AN_ANSWER = /詳しく|説明|教えて|保留|後で|あとで|\b(?:explain|later|defer|hold)\b/iu
 
 const OPENING =
 	'⛔ answered decision: your reply asks again for a decision the person already answered'
@@ -53,13 +55,17 @@ function listed_labels(message: string): ReadonlyArray<string> {
 	return [...new Set([...table_labels(message), ...items])]
 }
 
-// The clauses of the person's own words that answer: no question, quotes removed.
+function is_answer(clause: string): boolean {
+	return clause !== '' && !stop_decision.is_question(clause) && !NOT_AN_ANSWER.test(clause)
+}
+
+// The clauses of the person's own words that answer: no question, request or deferral, quotes removed.
 function answer_clauses(prompt: string): ReadonlyArray<string> {
 	return unasked_filing
 		.own_words(prompt)
 		.split(CLAUSE_BREAK)
 		.map((clause) => clause.trim())
-		.filter((clause) => clause !== '' && !stop_decision.is_question(clause))
+		.filter((clause) => is_answer(clause))
 }
 
 function record_prompt(ledger: Ledger, prompt: string): void {
