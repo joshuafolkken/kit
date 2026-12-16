@@ -45,6 +45,7 @@ vi.mock('./observation-ledger-prepare', () => ({
 }))
 vi.mock('./observations-flush-transaction', () => ({
 	observations_flush_transaction: {
+		BRANCH_PREFIX: 'observations/',
 		pending: vi.fn(),
 		run: vi.fn(),
 	},
