@@ -1,5 +1,6 @@
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { issue_human_stops } from '#scripts/issue/issue-human-stops'
+import type { IdleHeading } from '#scripts/issue/issue-human-stops-labelled'
 import { session_language } from '#scripts/josh/session-language'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -245,7 +246,7 @@ describe('backlog_drive_idle.describe — the registry of a person stops', () =>
 			const body = backlog_drive_idle.describe({ merged: 0, issues: [waiting], now_ms: NOW_MS })
 
 			expect(body).toContain(
-				`${stop.idle_heading ?? ''}\n- #${String(PARKED)} Issue ${String(PARKED)}`,
+				`${stop.idle_heading?.en ?? ''}\n- #${String(PARKED)} Issue ${String(PARKED)}`,
 			)
 		},
 	)
@@ -403,6 +404,68 @@ describe('backlog_drive_idle.describe — the Japanese words', () => {
 		expect(empty).toContain(JA_WORDS.nothing_left)
 		expect(unreadable).toContain(JA_WORDS.unreadable)
 		expect(unreadable).toContain('リリース待ち: 未リリースの最も古いマージは 30h 前。')
+	})
+})
+
+// The labelled stops with their heading row, each one listed under its own label.
+function labelled_headings(): Array<{ key: string; label: string; heading: IdleHeading }> {
+	const rows: Array<{ key: string; label: string; heading: IdleHeading }> = []
+
+	for (const { key, label, idle_heading } of issue_human_stops.idle_stops()) {
+		if (label !== undefined && idle_heading !== undefined) {
+			rows.push({ key, label, heading: idle_heading })
+		}
+	}
+
+	return rows
+}
+
+const LABELLED_HEADINGS = labelled_headings()
+
+describe('backlog_drive_idle.describe — the Japanese headings and dated wait', () => {
+	it.each(LABELLED_HEADINGS)(
+		'heads an issue carrying $key with the Japanese column',
+		({ label, heading }) => {
+			const waiting = issue(PARKED, { labels: [{ name: label }] })
+			const reading = { merged: 0, issues: [waiting], now_ms: NOW_MS }
+			const body = backlog_drive_idle.describe(reading, JA_WORDS)
+
+			expect(body).toContain(`${heading.ja}\n- #${String(PARKED)}`)
+			expect(body).not.toContain(heading.en)
+		},
+	)
+
+	it('heads the untrusted author and the decision in Japanese', () => {
+		const untrusted = issue(UNTRUSTED, { author_trusted: false })
+		const reading = { merged: 0, issues: [...POOL, untrusted], now_ms: NOW_MS }
+		const body = backlog_drive_idle.describe(reading, JA_WORDS)
+
+		expect(body).toContain(`判断待ち（needs-decision）:\n- #${String(PARKED)}`)
+		expect(body).toContain(
+			`本文を保証する人待ち（書き込み権限のない作成者）:\n- #${String(UNTRUSTED)}`,
+		)
+	})
+
+	it('words the dated wait in Japanese and keeps the date as declared', () => {
+		const reading = { merged: 0, issues: POOL, now_ms: NOW_MS }
+
+		expect(backlog_drive_idle.describe(reading, JA_WORDS)).toContain(
+			`#${String(DATED)} Issue ${String(DATED)} — ${DATE} 以降`,
+		)
+		expect(backlog_drive_idle.describe(reading, EN_WORDS)).toContain(
+			`#${String(DATED)} Issue ${String(DATED)} — not before ${DATE}`,
+		)
+	})
+})
+
+describe('backlog_drive_idle.describe_shortfall — the lead', () => {
+	it('leads with the board phrase in English and its translation in Japanese', () => {
+		expect(backlog_drive_idle.describe_shortfall(1, FREE_LANES)).toBe(
+			`no issue ready to start: ${String(FREE_LANES)} lane(s) free, 1 running.`,
+		)
+		expect(backlog_drive_idle.describe_shortfall(1, FREE_LANES, JA_WORDS)).toBe(
+			`着手できる Issue がない: 空きレーン ${String(FREE_LANES)}、実行中 1。`,
+		)
 	})
 })
 

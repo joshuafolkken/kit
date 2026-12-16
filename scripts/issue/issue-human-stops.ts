@@ -16,7 +16,10 @@ const HUMAN_STOPS = [
 	{
 		key: UNTRUSTED_AUTHOR_KEY,
 		reason: 'An author without write access is untrusted input, never run unattended.',
-		idle_heading: 'Waiting on a person to vouch for the body (author without write access):',
+		idle_heading: {
+			ja: '本文を保証する人待ち（書き込み権限のない作成者）:',
+			en: 'Waiting on a person to vouch for the body (author without write access):',
+		},
 	},
 	{
 		key: 'third-party-write',

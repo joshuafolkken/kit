@@ -8,7 +8,6 @@ import { has_any_label, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
 import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { release_plan } from '#scripts/release/release-plan'
-import { run_board_seat } from '#scripts/run/board/run-board-seat'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import type { DrivePorts, DriveState, OfferRead, PassResult } from './backlog-drive'
@@ -119,11 +118,15 @@ function untrusted_lines(issues: ReadonlyArray<OpenIssueData>): Array<string> {
 		.map((issue) => cited(issue))
 }
 
-function dated_lines(issues: ReadonlyArray<OpenIssueData>, now_ms: number): Array<string> {
+function dated_lines(
+	issues: ReadonlyArray<OpenIssueData>,
+	now_ms: number,
+	words: IdleWords,
+): Array<string> {
 	const lines: Array<string> = []
 
 	for (const issue of issues) {
-		const reason = issue_not_before.waiting_reason(issue.body, now_ms)
+		const reason = issue_not_before.waiting_reason(issue.body, now_ms, words.column)
 
 		if (reason !== undefined) lines.push(cited(issue, ` — ${reason}`))
 	}
@@ -142,19 +145,21 @@ function waiting_lines(issues: ReadonlyArray<OpenIssueData>, stop: HumanStop): A
 }
 
 // The person's stops come from their single list (`issue-human-stops.ts`), so a new one is listed here too.
-function person_lines(issues: ReadonlyArray<OpenIssueData>): Array<string> {
+function person_lines(issues: ReadonlyArray<OpenIssueData>, words: IdleWords): Array<string> {
 	return issue_human_stops
 		.idle_stops()
-		.flatMap((stop) => section(stop.idle_heading ?? stop.key, waiting_lines(issues, stop)))
+		.flatMap((stop) =>
+			section(stop.idle_heading?.[words.column] ?? stop.key, waiting_lines(issues, stop)),
+		)
 }
 
 function remaining_lines(reading: IdleReading, words: IdleWords): Array<string> {
 	if (reading.issues === undefined) return [words.unreadable]
 
 	const lines = [
-		...person_lines(reading.issues),
+		...person_lines(reading.issues, words),
 		...section(words.stalled_heading, labelled_lines(reading.issues, RUN_STALLED_LABEL)),
-		...section(words.dated_heading, dated_lines(reading.issues, reading.now_ms)),
+		...section(words.dated_heading, dated_lines(reading.issues, reading.now_ms, words)),
 	]
 
 	return lines.length === 0 ? [words.nothing_left] : lines
@@ -261,7 +266,7 @@ function describe_shortfall(
 	free: number,
 	words = backlog_drive_idle_words.ENGLISH_IDLE_WORDS,
 ): string {
-	return `${run_board_seat.NO_CANDIDATE}: ${words.shortfall(free, running)}`
+	return `${words.no_candidate}: ${words.shortfall(free, running)}`
 }
 
 async function emit_shortfall(compose: () => Promise<string>): Promise<string | undefined> {

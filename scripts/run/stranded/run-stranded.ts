@@ -100,7 +100,7 @@ function is_stranded(input: StrandedInput): boolean {
 	return input.supervisor === GONE
 }
 
-// The frame around the carry summary, per session language; the summary itself stays English.
+// The frame around the carry summary, per session language; the summary follows the same language.
 const STRANDED_FRAME = {
 	en: (summary: string): string =>
 		`Run stranded — ${summary}. The owner is gone, no successor holds the budget, and no supervisor is watching.`,
@@ -114,7 +114,7 @@ const STRANDED_FRAME = {
 function describe(carry: RunCarry, lang = 'en'): string {
 	const frame = session_language.is_japanese(lang) ? STRANDED_FRAME.ja : STRANDED_FRAME.en
 
-	return frame(run_carry.describe_carry(carry))
+	return frame(run_carry.describe_carry(carry, lang))
 }
 
 function verdict_of(is_run_stranded: boolean): StrandedVerdict {

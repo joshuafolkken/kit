@@ -106,7 +106,7 @@ describe('run_stranded.supervisor_liveness', () => {
 	})
 })
 
-// The frame follows the session language; the carry summary inside it stays English.
+// The frame and the carry summary inside it follow the session language.
 describe('run_stranded.describe', () => {
 	it('frames the carry summary in English by default and for en', () => {
 		const record = carry({})
@@ -117,12 +117,27 @@ describe('run_stranded.describe', () => {
 		expect(run_stranded.describe(record, 'en')).toBe(english)
 	})
 
-	it('frames the same summary in Japanese for ja', () => {
-		const record = carry({})
-		const summary = run_carry.describe_carry(record)
+	it('frames the Japanese summary in Japanese for ja', () => {
+		const record = carry({ done: [1, 2] })
 
 		expect(run_stranded.describe(record, 'ja')).toBe(
-			`ランが取り残された — ${summary}。所有者は不在で、予算を引き継いだ後継も、見張る supervisor もいない。`,
+			`ランが取り残された — backlogrun（開始 ${STARTED_AT}）: マージ 0、起票 0、連続失敗 0、連続障害 0、通過したカット 0、完了した Issue 1, 2。所有者は不在で、予算を引き継いだ後継も、見張る supervisor もいない。`,
+		)
+	})
+})
+
+describe('run_carry.describe_carry — the session language', () => {
+	it('keeps English by default and for en, as stdout reads it', () => {
+		const record = carry({ done: [1, 2] })
+		const english = `backlogrun started ${STARTED_AT}; 0 merged, 0 filed, 0 failed in a row, 0 outage(s) in a row, 0 cut(s) crossed, issues 1, 2 done`
+
+		expect(run_carry.describe_carry(record)).toBe(english)
+		expect(run_carry.describe_carry(record, 'en')).toBe(english)
+	})
+
+	it('writes the summary in Japanese for ja', () => {
+		expect(run_carry.describe_carry(carry({}), 'ja')).toBe(
+			`backlogrun（開始 ${STARTED_AT}）: マージ 0、起票 0、連続失敗 0、連続障害 0、通過したカット 0`,
 		)
 	})
 })
