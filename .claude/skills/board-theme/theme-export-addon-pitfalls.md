@@ -94,12 +94,9 @@ step that now prevents it. A new failure → add an entry here and fix that step
 
 ## D: first publish
 
-- `pnpm login` ends in `ERR_PNPM_WEBAUTH_TIMEOUT` after the browser's "Authentication Successful",
-  inside `theme:launch` too (2026-12-16) → `pnpm josh theme:launch` runs under safe-chain, whose
-  registry proxy env every child inherits → `command pnpm login`. Prevented by: `theme:launch`
-  (`theme-launch-steps.ts` → `without_safe_chain_proxy`).
-- `pnpm publish`'s browser 2FA does not go on after the approval → the same proxy env. Prevented by:
-  `theme:launch` (`theme-launch-steps.ts` → `without_safe_chain_proxy`).
+- `pnpm login` / `publish` hang after the browser approval (`ERR_PNPM_WEBAUTH_TIMEOUT`) →
+  safe-chain's inherited proxy env → `command pnpm login`. Prevented by:
+  `theme:launch` (`without_safe_chain_proxy`).
 - `npm whoami` answers E401 with pnpm logged in → npm keeps its own login. Prevented by:
   `theme:launch` (its trust step logs npm in).
 - The first `josh release` fails "Could not find the commit that last changed the version within the
