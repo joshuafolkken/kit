@@ -79,7 +79,7 @@
 					{
 						"type": "command",
 						"command": "sh \"$CLAUDE_PROJECT_DIR/scripts/hooks/run-hook.sh\" audit-provision --session-start",
-						"timeout": 90
+						"timeout": 10
 					}
 				]
 			},
