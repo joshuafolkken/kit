@@ -96,23 +96,30 @@ function metrics_stop(mode: FinishMode): HoldStop {
 	}
 }
 
-// The stage runs no command: its hold is the check.
-function metrics_stage(mode: FinishMode, print: Print): ChainStage {
-	const stop = metrics_stop(mode)
+// A record `josh metrics --accept` refused: rerunning the same command fails the same way until what it
+// answered (printed above) is fixed, so the stop names that first (joshuafolkken/kit#9796).
+function record_failed_stop(mode: FinishMode): HoldStop {
+	return {
+		notice: '--accept-metrics could not record the growth',
+		next: () => `fix what \`josh metrics --accept\` answered above, ${rerun(mode, false)}`,
+	}
+}
+
+async function metrics_hold(mode: FinishMode, print: Print): Promise<HoldStop | undefined> {
 	const { accept_reason } = mode
 
+	if (accept_reason === undefined) return (await has_grown(print)) ? metrics_stop(mode) : undefined
+
+	return (await is_accept_refused(accept_reason, print)) ? record_failed_stop(mode) : undefined
+}
+
+// The stage runs no command: its hold is the check.
+function metrics_stage(mode: FinishMode, print: Print): ChainStage {
 	return {
 		name: 'metrics-totals',
 		argv: [],
-		next: stop.next,
-		hold: async () => {
-			const is_stopped =
-				accept_reason === undefined
-					? await has_grown(print)
-					: await is_accept_refused(accept_reason, print)
-
-			return is_stopped ? stop : undefined
-		},
+		next: metrics_stop(mode).next,
+		hold: async () => await metrics_hold(mode, print),
 	}
 }
 

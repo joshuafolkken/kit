@@ -183,8 +183,13 @@ describe('wip_finish_stages — the metrics stage with --accept-metrics', () => 
 		const print = vi.fn()
 		const [stage] = wip_finish_stages.stages_of(mode_of({ accept_reason: REASON }), print)
 
-		await expect(stage?.hold?.(NAME)).resolves.toBeDefined()
+		const stop = await stage?.hold?.(NAME)
+
 		expect(print).toHaveBeenCalledWith(failed)
+		expect(stop?.notice).toBe('--accept-metrics could not record the growth')
+		expect(stop?.next(NAME)).toMatch(
+			/^fix what `josh metrics --accept` answered above, then rerun /u,
+		)
 	})
 
 	it('keeps the reason in a first-half rerun', () => {
