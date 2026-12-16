@@ -18,11 +18,13 @@ Print each issue's title, body and every comment on it, in one call.
 pnpm josh issue:read 1715
 pnpm josh issue:read 1715 1567 1605                    # several numbers, read concurrently
 pnpm josh issue:read 42 --repo joshuafolkken/app-kit   # an issue in another repo
+pnpm josh issue:read 1715 --json state,labels,body     # the named fields as JSON
 ```
 
 **Options:**
 
 - `--repo <owner/repo>` — read an issue in another repository; applies to every number.
+- `--json <fields>` — print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.
 
 <!-- /usage -->
 
@@ -31,6 +33,14 @@ The state is printed too. Attribute each block by its `issue:` line, never by po
 Output past the Bash cap is written as part files, only their paths printed — read every part with the Read tool in one turn. A number that resolves to nothing prints `does not resolve`; a failed read prints `could not read`; non-zero exit if any went unanswered. A non-numeric token refuses the whole call.
 
 `--repo` reads the body and the comments from the named repository; an empty, repeated or misspelled `--repo` refuses the call.
+
+`--json <fields>` is the rewrite `direct-issue-read` names for a `gh issue view <N> --json <fields>`:
+
+- One JSON object per issue per line: `number` and the named fields, read through REST (`labels` as REST's label objects).
+- `body` carries the untrusted-body heading when its author lacks write access.
+- `comments` lists `{author, created_at, trust, body}`, an untrusted body withheld; a failed listing prints the could-not-be-read line.
+- A field the REST read does not carry (`gh`'s `author`, `closed`, …) refuses the call and is named; `user` is REST's author.
+- An empty `--json` refuses the call.
 
 ### `josh issue:ack`
 

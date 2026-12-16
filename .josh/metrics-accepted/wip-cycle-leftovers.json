@@ -1,0 +1,7 @@
+{
+	"reason": "regenerated tools/test/pure-files.ts adds 831 newly pure test entries (one line each); the issue:read --json projection, its refusal of fields the REST read does not carry, and their tests add the rest",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 970
+	}
+}

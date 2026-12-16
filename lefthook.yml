@@ -10,3 +10,10 @@ pre-commit:
     template-source-parity:
       glob: '{sonar-project.properties,.gitignore,templates/gitignore}'
       run: pnpm josh reconcile-templates --check
+
+# Kit has no pre-push command of its own (kit#9781 moved the audit and the unit suite to CI), but
+# lefthook still runs the base's `setup` install for a hook with no commands. The base keeps that
+# `setup` for consumers whose extended presets add pre-push commands (app-kit's `verify`); skipping
+# the hook here removes it for kit alone.
+pre-push:
+  skip: true

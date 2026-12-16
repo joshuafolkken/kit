@@ -1,0 +1,7 @@
+{
+	"reason": "CI fix: host sound desk cleanup in the shared showing fixture plus its regression test",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 979
+	}
+}

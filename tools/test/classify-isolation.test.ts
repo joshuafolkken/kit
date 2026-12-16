@@ -62,6 +62,14 @@ describe('classify_pure_files — the generated candidate list', () => {
 	it('classifies every returned file as a pure candidate', () => {
 		for (const file of candidates) expect(is_pure_candidate(file), file).toBe(true)
 	})
+
+	// A file that needs isolation no pattern can see stays isolated (kit#9781's regeneration).
+	it('leaves out a file known to need isolation though no pattern matches it', () => {
+		const memo_test = 'scripts/run/board/theme/run-board-theme-style-memo.test.ts'
+
+		expect(is_pure_candidate(memo_test)).toBe(false)
+		expect(candidates).not.toContain(memo_test)
+	})
 })
 
 describe('render_pure_files — the regenerated artifact', () => {
