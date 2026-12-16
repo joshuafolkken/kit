@@ -70,11 +70,12 @@ function packument_url(package_name: string): string {
 	return `${PUBLIC_REGISTRY}/${package_name.replace(SCOPE_SEPARATOR, () => ENCODED_SCOPE_SEPARATOR)}`
 }
 
-function failed_packument(
+// Throws for a failed request the caller's `failure` mode does not read as "no answer".
+function assert_tolerated(
 	package_name: string,
 	result: { exitCode?: number | undefined; stderr: string; timedOut?: boolean },
 	failure: FailureMode,
-): undefined {
+): void {
 	const is_absent = result.exitCode === NOT_FOUND_EXIT_CODE
 
 	if (failure === 'tolerate' || (failure === 'throw_unless_absent' && is_absent)) return
@@ -97,9 +98,11 @@ function read_packument(
 		{ reject: false, timeout: FETCH_TIMEOUT_MS },
 	)
 
-	if (result.exitCode !== 0) return failed_packument(package_name, result, failure)
+	const is_success = result.exitCode === 0
 
-	return json_value.parse_or_undefined(result.stdout)
+	if (!is_success) assert_tolerated(package_name, result, failure)
+
+	return is_success ? json_value.parse_or_undefined(result.stdout) : undefined
 }
 
 // The host is compared, not searched for, so a registry carrying it only in its path is not GitHub.

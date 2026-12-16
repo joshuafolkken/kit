@@ -176,8 +176,12 @@ function npm_outside_project(args: ReadonlyArray<string>, is_interactive: boolea
 	const stdio = is_interactive ? 'inherit' : 'pipe'
 
 	try {
-		const options = { cwd: directory, stdio, reject: false, ...web_auth_environment() }
-		const result = execaSync('npm', args, options)
+		const result = execaSync('npm', args, {
+			cwd: directory,
+			stdio,
+			reject: false,
+			...web_auth_environment(),
+		})
 
 		return { is_success: result.exitCode === 0, stdout: result.stdout ?? '' }
 	} finally {
