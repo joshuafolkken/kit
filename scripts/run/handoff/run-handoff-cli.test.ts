@@ -198,10 +198,10 @@ describe('run_handoff_cli.run — brief directory', () => {
 		const { cwd, file } = made_brief()
 		const { ports, removed } = fake({ cwd })
 
-		await run_handoff_cli.run(['fullrun', '#3', BRIEF_FLAG, file], ports)
-		await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, BRIEF_FILE], ports)
+		const detached = await run_handoff_cli.run(['fullrun', '#3', BRIEF_FLAG, file], ports)
+		const outside = await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, BRIEF_FILE], ports)
 
-		expect(removed).toEqual([])
+		expect([detached, outside, removed]).toEqual([0, 0, []])
 	})
 })
 
