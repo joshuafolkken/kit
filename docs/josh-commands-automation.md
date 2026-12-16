@@ -1157,7 +1157,7 @@ pnpm josh audit:provision --force   # ignore backoff, allow a longer download
 
 <!-- /usage -->
 
-Wired to the `SessionStart` hook of the distributed `.claude/settings.json`.
+`josh audit` runs the same provisioning before each scan it does not skip, so the scanner is fetched by the first audit that needs it; run this command by hand only to fetch ahead or to retry with `--force`.
 
 **Output / exit codes:** the version is pinned and its SHA256 verified before install. Any failure (network, non-OK response, checksum mismatch, no published build) is reported and exits `0`; the missing scanner surfaces when `josh audit` runs (inside `josh latest`).
 

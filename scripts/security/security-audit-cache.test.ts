@@ -4,15 +4,21 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { security_audit_cache, type AuditPorts } from './security-audit-cache'
 
-const { with_command_reservation, scanner_run } = vi.hoisted(() => ({
+const { with_command_reservation, scanner_run, provision_run } = vi.hoisted(() => ({
 	with_command_reservation: vi.fn(
 		async (_weight: number, step: () => Promise<number>) => await step(),
 	),
 	scanner_run: vi.fn(() => 0),
+	provision_run: vi.fn(async () => {
+		// Fetches nothing: the unit suite has no network.
+	}),
 }))
 
 vi.mock('#scripts/gate/core-budget', () => ({ core_budget: { with_command_reservation } }))
 vi.mock('./security-audit', () => ({ security_audit: { run: scanner_run } }))
+vi.mock('./security-audit-provision', () => ({
+	security_audit_provision: { run: provision_run },
+}))
 
 const { PASS_LIFETIME_MS, pass_directory, reserved_audit, run } = security_audit_cache
 const AUDIT_CORE_WEIGHT = 1
@@ -146,5 +152,12 @@ describe('security_audit_cache.reserved_audit', () => {
 			command: 'audit',
 		})
 		expect(scanner_run).toHaveBeenCalledOnce()
+	})
+
+	it('provisions the scanner before it runs, not only when none resolves', async () => {
+		await reserved_audit()
+
+		expect(provision_run).toHaveBeenCalledExactlyOnceWith([])
+		expect(provision_run).toHaveBeenCalledBefore(scanner_run)
 	})
 })

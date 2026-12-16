@@ -18,6 +18,6 @@ An agent runs your project in a cloud session or container instead of on your ma
 ## Common failures
 
 - `josh audit` (inside `josh latest`) fails: the vulnerability scan cannot reach its host. A blocked host shows up as a `Forbidden` response rather than a network error ([network policy](../cloud-session.md#network-policy--the-hosts-to-allow)).
-- The scanner is missing: it is installed at session start; retry with [`josh audit:provision`](../josh-commands-automation.md#josh-auditprovision).
+- The scanner is missing: it is installed by the first `josh audit` that needs it; retry with [`josh audit:provision`](../josh-commands-automation.md#josh-auditprovision).
 - A command says it could not read the repository from `git remote`: check that `gh` is installed first ([REST does not make `gh` optional](../cloud-session.md#rest-does-not-make-gh-optional)).
 - `fullrun` or `backlogrun` cannot merge: without `gh`, pull requests cannot be finalized.

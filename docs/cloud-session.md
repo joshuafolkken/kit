@@ -15,7 +15,7 @@ Check each section in your own container: two sessions of the same product can d
 | ---------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
 | `api.osv.dev`                                        | **Yes**   | Where `pnpm josh audit` queries vulnerabilities. Blocked, `josh audit` (run inside `josh latest`) cannot run at all |
 | `osv-vulnerabilities.storage.googleapis.com`         | Yes       | Distribution source of the offline vulnerability database (the alternative route below)                             |
-| `github.com`, `release-assets.githubusercontent.com` | Yes       | Fetching the pinned `osv-scanner` release asset at session start                                                    |
+| `github.com`, `release-assets.githubusercontent.com` | Yes       | Fetching the pinned `osv-scanner` release asset on the first `josh audit` that needs it                             |
 | `api.github.com`                                     | Yes       | Every `gh api` call — issues, pull requests, labels, the merge                                                      |
 | `api.telegram.org`                                   | Yes       | Workflow notifications (`josh notify`, `josh followup`)                                                             |
 | `registry.npmjs.org`                                 | Yes       | Dependency install                                                                                                  |
@@ -35,21 +35,23 @@ something to retry. Allow the host; there is nothing to fix in this repository.
 already in `pnpm-lock.yaml`, which every developer machine and every CI run
 (`.github/workflows/ci.yml` → the security audit step) already send.
 
-## osv-scanner — provisioned at session start
+## osv-scanner — fetched by the first audit that needs it
 
-Nothing has to be installed by hand. The distributed `.claude/settings.json` carries a `SessionStart`
-hook that runs `pnpm josh audit:provision`, which downloads a pinned `osv-scanner` build, verifies it
-against a pinned SHA256 and installs it into `node_modules/.cache/josh-tools/`.
+Nothing has to be installed by hand. Before each scan it does not skip, `pnpm josh audit` (run inside
+`josh latest`) runs the same provisioning as `pnpm josh audit:provision`: it downloads a pinned
+`osv-scanner` build, verifies it against a pinned SHA256 and installs it into
+`node_modules/.cache/josh-tools/`. A session start downloads nothing, so a container that never
+audits never pays for the asset.
 
-- **It looks on `PATH` first**, then in that managed directory. A machine that already has the
-  scanner installed is untouched, and the hook exits immediately.
-- **It never stops the session.** Every failure prints its reason and exits `0`; `josh audit` then
-  reports the missing binary exactly as it did before. A push does not need the scanner.
-- **The automatic attempt has a 60-second budget**, because `SessionStart` is awaited and the asset
-  is around 55 MB. A slow link runs out of time; `pnpm josh audit:provision --force` retries with a
+- **It looks on `PATH` first**, then in that managed directory. A machine that already has a scanner
+  at or above the version floor is untouched, and the audit goes straight to its scan.
+- **A failed fetch does not end the audit early.** It prints its reason; the scan then reports the
+  missing binary exactly as before. A push does not need the scanner.
+- **The automatic attempt has a 60-second budget**, because the audit waits on it and the asset is
+  around 55 MB. A slow link runs out of time; `pnpm josh audit:provision --force` retries with a
   ten-minute budget.
 - **A failure backs off for 6 hours**, so a container without the release hosts does not re-download
-  on every session. `--force` ignores the backoff.
+  on every audit. `--force` ignores the backoff.
 
 Details and the exact messages: [`josh audit:provision`](./josh-commands-automation.md#josh-auditprovision).
 

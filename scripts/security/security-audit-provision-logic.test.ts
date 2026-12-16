@@ -51,15 +51,15 @@ describe('security_audit_provision_logic.build_download_url', () => {
 	})
 })
 
-// The asset is large enough that a slow link needs minutes for it. A SessionStart
-// hook is waited on, so the automatic attempt gives up long before that and says what to run, while
+// The asset is large enough that a slow link needs minutes for it. The first audit that needs it is
+// waited on, so the automatic attempt gives up long before that and says what to run, while
 // `--force` is someone asking for the download and willing to wait for it.
 describe('security_audit_provision_logic.build_download_timeout', () => {
-	it('gives an explicitly forced run far longer than the one at session start', () => {
+	it('gives an explicitly forced run far longer than the automatic one', () => {
 		expect(build_download_timeout(true)).toBeGreaterThan(build_download_timeout(false))
 	})
 
-	it('keeps the session-start bound short enough not to stall a session start', () => {
+	it('keeps the automatic bound short enough not to stall an audit', () => {
 		expect(build_download_timeout(false)).toBeLessThanOrEqual(SESSION_BOUND_CEILING_MS)
 	})
 })
