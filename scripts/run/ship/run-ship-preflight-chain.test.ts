@@ -50,7 +50,6 @@ const REMOVED = '`board > shades` has no disposition'
 const UNPLANNED = 'unplanned: scripts/gate/gate-plan.ts'
 const LOCK_DRIFT = 'pnpm-lock.yaml does not match its inputs'
 const RUNTIME_PATHS = ['scripts/run/ship/run-ship-cli.ts']
-const LIVE_EVIDENCE = 'live-evidence'
 
 beforeEach(() => {
 	problems_mock.mockReset().mockResolvedValue([])
@@ -63,17 +62,16 @@ beforeEach(() => {
 })
 
 describe('run_ship_preflight.chain_problems — the tree judgments before the review', () => {
-	it('names classification, live-evidence, removed-tests and unplanned by their ship kinds', async () => {
+	it('names classification, removed-tests and unplanned by their ship kinds, not live-evidence', async () => {
 		problems_mock.mockResolvedValue([CLASSIFICATION_UNMET])
 		paths_mock.mockResolvedValue(RUNTIME_PATHS)
 		removed_mock.mockResolvedValue(REMOVED)
 		planned_mock.mockResolvedValue([UNPLANNED])
 
-		const problems = await run_ship_preflight.chain_problems()
+		const { unmet } = await run_ship_preflight.chain_problems()
 
-		expect(problems.map(({ kind }) => kind)).toStrictEqual([
+		expect(unmet.map(({ kind }) => kind)).toStrictEqual([
 			'classification',
-			LIVE_EVIDENCE,
 			'removed-tests',
 			'unplanned',
 		])
@@ -85,16 +83,17 @@ describe('run_ship_preflight.chain_problems — the tree judgments before the re
 		expect(problems_mock).toHaveBeenCalledWith({ cli_input: undefined, will_open_pr: true })
 	})
 
-	it('asks for the evidence as the draft when no body is written yet', async () => {
+	it('asks for missing evidence as the draft in a notice, leaving nothing unmet', async () => {
 		paths_mock.mockResolvedValue(RUNTIME_PATHS)
 
-		expect(await run_ship_preflight.chain_problems()).toStrictEqual([
-			{ kind: LIVE_EVIDENCE, problem: run_ship_preflight.EVIDENCE_PENDING },
-		])
+		expect(await run_ship_preflight.chain_problems()).toStrictEqual({
+			unmet: [],
+			notices: [run_ship_preflight.EVIDENCE_PENDING],
+		})
 	})
 
 	it('leaves the acceptance map and the lock file to their own checks', async () => {
-		expect(await run_ship_preflight.chain_problems()).toStrictEqual([])
+		expect(await run_ship_preflight.chain_problems()).toStrictEqual({ unmet: [], notices: [] })
 		expect(lock_mock).not.toHaveBeenCalled()
 		expect(acceptance_mock).not.toHaveBeenCalled()
 	})

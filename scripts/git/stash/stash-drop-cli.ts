@@ -1,4 +1,5 @@
 import { error_text } from '#scripts/lib/error-message'
+import { shell_quote } from '#scripts/lib/shell-quote'
 import { git_stash } from './git-stash'
 import { stash_args, type Request } from './stash-args'
 
@@ -28,8 +29,11 @@ function refuse_with(verdict: string, detail: string): number {
 	return FAILURE_EXIT_CODE
 }
 
-function restore_line(hash: string): string {
-	return `git stash apply ${hash}`
+// `git stash store` re-registers the entry under its message without touching the working tree, so
+// `stash:pop` reaches it again; the message is single-quoted, so the shell expands nothing in it, and
+// `worktree-guard.ts` lets exactly this shape through.
+function restore_line(message: string, hash: string): string {
+	return `git stash store -m ${shell_quote.single_quoted(message)} ${hash}`
 }
 
 async function drop_selected(hash: string, request: Request): Promise<number> {
@@ -39,7 +43,7 @@ async function drop_selected(hash: string, request: Request): Promise<number> {
 
 	report(
 		DROPPED_VERDICT,
-		`Dropped "${request.message}" ${hash} — restore it: ${restore_line(hash)}`,
+		`Dropped "${request.message}" ${hash} — restore it: ${restore_line(request.message, hash)}`,
 	)
 
 	return SUCCESS_EXIT_CODE
