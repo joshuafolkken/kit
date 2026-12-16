@@ -1,0 +1,7 @@
+{
+	"reason": "Per-rule refusal loss reading (rule-refusal-loss.ts) and its lane:phases row, with tests #9844",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 193
+	}
+}
