@@ -3,6 +3,7 @@ import { git_gh_command } from '#scripts/gh/git-gh-command'
 import type { PrStateSnapshot } from '#scripts/gh/git-pr-checks'
 import { git_pr_merge_checked, type WaitForGreen } from '#scripts/gh/git-pr-merge-checked'
 import { issue_body_or_comment } from '#scripts/issue/issue-body-or-comment'
+import { IN_PROGRESS_LABEL, NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { settled_together } from '#scripts/lib/settled-together'
 import { git_notify, type GitNotifyConfig } from '#scripts/notify/git-notify'
@@ -22,7 +23,9 @@ const COMPLETION_COMMENT_RECOVERY =
 
 // This step **has** a command that finishes it by hand, so it names one — unlike the epic
 // auto-close, whose absence of one is stated rather than papered over.
-const IN_PROGRESS_RECOVERY = 'gh api -X DELETE repos/{owner}/{repo}/issues/<N>/labels/in-progress'
+const LABEL_DELETE_PATH = 'gh api -X DELETE repos/{owner}/{repo}/issues/<N>/labels/'
+const IN_PROGRESS_RECOVERY = LABEL_DELETE_PATH + IN_PROGRESS_LABEL
+const NEEDS_HUMAN_MERGE_RECOVERY = LABEL_DELETE_PATH + NEEDS_HUMAN_MERGE_LABEL
 
 // Everything from the merge gate opening onwards. Split out of `git-pr-followup.ts` because that file
 // had eight code lines of headroom left, and cut here because this is where the run stops being able
@@ -174,6 +177,22 @@ async function in_progress_step(input: WrapupInput): Promise<void> {
 	})
 }
 
+// **The human-merge wait, taken off once the merge it waited on has landed.** `followup` stopped at
+// "Human merge required" and labelled the issue; the person merged on GitHub and re-ran `followup`,
+// which reaches this tail as an already-merged run (`git-followup-merged.ts`). Merged-only, like the
+// `in-progress` removal, and for the same reason: before the merge the wait is still true.
+async function needs_human_merge_step(input: WrapupInput): Promise<void> {
+	if (!input.should_merge) return
+
+	await git_followup_cleanup.run_guarded_step(input.should_merge, {
+		label: `The \`${NEEDS_HUMAN_MERGE_LABEL}\` label removal`,
+		recovery: NEEDS_HUMAN_MERGE_RECOVERY,
+		run: async () => {
+			await git_followup_label.strip_needs_human_merge(input.issue_number)
+		},
+	})
+}
+
 // **The merged issue's close, confirmed rather than assumed**: GitHub stopped
 // applying `closes #N` on some merges, and nothing noticed. The epic auto-close does not wait on it —
 // it already excludes the merged issue from its reads — so it runs beside the other steps. It acts on
@@ -229,6 +248,7 @@ async function run_tail_steps(input: WrapupInput): Promise<void> {
 		notify_step(input),
 		epic_close_step(input),
 		in_progress_step(input),
+		needs_human_merge_step(input),
 		issue_close_step(input),
 	])
 }
