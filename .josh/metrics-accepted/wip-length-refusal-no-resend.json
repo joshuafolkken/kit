@@ -1,7 +1,9 @@
 {
-	"reason": "principles.md concise-reply rule names the one-line follow-up to a length refusal and the language-rewrite exception (approved rows 8 and 10)",
+	"reason": "approved batch: wip:finish --accept-metrics, adopt-branch short sha, codex parity message, producer:brief --request-quote and their doc lines",
 	"date": "2026-12-16",
 	"growth": {
-		"ai_cost.on_demand_bytes": 126
+		"ai_cost.on_demand_bytes": 452,
+		"scripts.code_lines": 58,
+		"rules.lines": 1
 	}
 }
