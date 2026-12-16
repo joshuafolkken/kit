@@ -521,6 +521,7 @@ The bounds, per lane:
 - local checks — every `run:chain` stage but the review stages and `ship`, summed;
 - review — the review stages summed, plus the first review round's wait: the last pre-review `run:chain`'s end to the first `--join` run's start;
 - push → merge — the first `ship` chain stage's start to the last merge, split under it without overlap: the `ci-wait` stages, then `followup` beyond them (unlike `lane:breakdown`'s followup, its CI wait left out), then the other `josh ship` steps beyond both, and the rest no row covers as `unmeasured` — the parts and `unmeasured` sum to the span.
+- refusal loss (all phases) — not a span: the time the lane's transcripts lost to hook refusals, each refusal to the next call that came back clean (`scripts/rules/rule-refusal-loss.ts`); a lane with no transcript left to read gives no sample.
 
 A period is read with the ledger's window read (`lane_ledger_tail.read_since`), so the ledger older than `--since` is never held in memory; named Issues read the ledger and its archive.
 
