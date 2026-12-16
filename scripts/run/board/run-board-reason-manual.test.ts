@@ -64,6 +64,14 @@ it.each([RUN_MANUAL_LABEL, HANDOFF_IMPLEMENTING_LABEL])(
 	},
 )
 
+// joshuafolkken/kit#9807: a child parked with only a person's work left offers no retry.
+it('does not offer run:add --retry for a run:manual park', () => {
+	const found = reason([RUN_MANUAL_LABEL])
+
+	expect(found?.icon).toBe(WAIT_ICONS.manual)
+	expect(found?.tail).not.toContain('--retry')
+})
+
 it('names the repository in the command for a row in another one', () => {
 	const found = reason([RUN_MANUAL_LABEL], [], OTHER_REPO)
 

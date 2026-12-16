@@ -1,6 +1,8 @@
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_stalled } from '#scripts/run/park/run-stalled'
 import { describe, expect, it, vi } from 'vitest'
+import { run_merge_decision_fixture } from './run-merge-decision-fixture'
 
 const ship_cause_mock = vi.hoisted(() => vi.fn())
 
@@ -65,5 +67,15 @@ describe('run_merge_cap.park_cause', () => {
 		expect(run_merge_cap.park_cause(CHILD, undefined, undefined)).toBe(
 			run_stalled.SESSION_UNFINISHED,
 		)
+	})
+
+	// joshuafolkken/kit#9807: a retry can still fix the ship's mechanical stop, so it outranks run:manual.
+	it('keeps the ship’s cause over a child that names a person’s work', () => {
+		ship_cause_mock.mockReturnValue(SHIP_CAUSE)
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript('受け入れ条件 1 が人の作業として残っています。'),
+		)
+
+		expect(run_merge_cap.park_cause(CHILD, undefined, undefined, '/stub.log')).toBe(SHIP_CAUSE)
 	})
 })
