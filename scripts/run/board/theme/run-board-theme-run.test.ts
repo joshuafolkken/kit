@@ -42,7 +42,7 @@ describe('run_board_theme_run.run_of', () => {
 
 	it('draws nothing for none or a value the registry lacks', () => {
 		expect(is_drawn(run_of('', () => TICKING))).toBe(false)
-		expect(is_drawn(run_of('magi', () => undefined))).toBe(false)
+		expect(is_drawn(run_of('ghost', () => undefined))).toBe(false)
 	})
 })
 

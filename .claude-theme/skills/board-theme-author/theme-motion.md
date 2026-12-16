@@ -76,7 +76,7 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - An unrounded wash that costs more than it shows → the theme rounds its own:
   `run-board-theme-skynet-vignette.ts` (`stepped`).
 - A motion that begins right after another ends starts at the boundary where the earlier picture has
-  closed, so its first tick has no jump (codec's and magi's endings).
+  closed, so its first tick has no jump (codec's ending).
 - A value stepped per tick (quarters, tenths) fades linearly toward the next boundary's step (flux's
   thaw); a length in blocks takes the tick's cell count at each boundary, one cell at a time between
   (flux's `rule_reach`).

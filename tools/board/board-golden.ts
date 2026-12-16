@@ -29,7 +29,6 @@ const TICKS: Readonly<Record<GoldenTheme, number>> = {
 	codec: 140,
 	nixie: 100,
 	skynet: 60,
-	magi: 140,
 	rk800: 154,
 }
 const GOLDEN_DIRECTORY = fileURLToPath(new URL('golden/', import.meta.url))

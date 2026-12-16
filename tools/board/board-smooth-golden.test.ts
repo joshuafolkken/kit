@@ -18,7 +18,7 @@ const DIFF_LINE =
 const NEW_LINE =
 	'rk800 r         frames 1/1 bytes 1/1 close 0/0  boundaries EQUAL  saved: off NEW on NEW'
 const PARTED_LINE =
-	'magi r          frames 1/1 bytes 1/1 close 0/0  boundaries DIFFER 1 from 50 ms  saved: off SAME on SAME'
+	'nixie r         frames 1/1 bytes 1/1 close 0/0  boundaries DIFFER 1 from 50 ms  saved: off SAME on SAME'
 const SUMMARY_LINE = 'saved: on DIFF: 1 of 10 (skynet r)'
 
 function test_file_of(scene: string): string {
