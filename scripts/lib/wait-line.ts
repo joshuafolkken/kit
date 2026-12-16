@@ -15,9 +15,12 @@ const SECONDS_PER_MINUTE = 60
 const SECONDS_WIDTH = 2
 const CLEAR_LINE = '\r\u{1B}[2K'
 const FAILED_SUFFIX = ' (failed)'
+const ELLIPSIS = '…'
+const FIXED_WIDTH = 4 // `⏳` (two columns) and the two spaces around the label
 
 interface WaitOutput {
 	isTTY?: boolean | undefined
+	columns?: number | undefined
 	write: (text: string) => boolean
 }
 
@@ -42,12 +45,26 @@ function elapsed_line(label: string, elapsed_ms: number, is_failed: boolean): st
 	return `⏱️ ${label}: ${time_format.format_seconds(elapsed_ms)}${suffix}`
 }
 
+// A line wider than the terminal wraps, and the rewrite clears only the last row — so each second
+// would leave one more row behind. The label is cut with an ellipsis; the elapsed time stays. The
+// last column stays free (a full row can wrap early) and `⏳` counts as two columns.
+function fit_line(label: string, elapsed: string, columns: number | undefined): string {
+	if (columns === undefined) return `${waiting_line(label)} ${elapsed}`
+
+	const room = columns - 1 - FIXED_WIDTH - elapsed.length
+	const cut = label.length <= room ? label : `${label.slice(0, Math.max(room - 1, 0))}${ELLIPSIS}`
+
+	return room < 1 ? elapsed : `${waiting_line(cut)} ${elapsed}`
+}
+
 // Returns the stop: it ends the ticker and clears the line for the elapsed line that replaces it.
 function start_ticker(label: string, output: WaitOutput, now: Clock): () => void {
 	const started_at = now()
 
 	function paint(): void {
-		output.write(`${CLEAR_LINE}${waiting_line(label)} ${format_elapsed(now() - started_at)}`)
+		const elapsed = format_elapsed(now() - started_at)
+
+		output.write(CLEAR_LINE + fit_line(label, elapsed, output.columns))
 	}
 
 	paint()
