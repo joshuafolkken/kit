@@ -1,5 +1,6 @@
+import path from 'node:path'
+import { unit_durations } from '#scripts/test/unit-durations'
 import { duration_shard, type Durations } from '#tools/test/duration-shard'
-import { unit_duration_record } from '#tools/test/unit-duration-record'
 import { BaseSequencer, type TestSpecification } from 'vitest/node'
 
 // The unit suite's sequencer: vitest's own ordering, with `--shard` split by recorded duration
@@ -10,13 +11,18 @@ interface Shard {
 	count: number
 }
 
+// Repository-relative and `/`-separated, the key the record holds.
+function relative_file(root: string, module_id: string): string {
+	return path.relative(root, module_id).split(path.sep).join(path.posix.sep)
+}
+
 function shard_specs(
 	specs: ReadonlyArray<TestSpecification>,
 	shard: Shard,
 	root: string,
-	durations: Durations = unit_duration_record.read(root),
+	durations: Durations = unit_durations.read(root),
 ): Array<TestSpecification> {
-	const files = specs.map((spec) => unit_duration_record.relative_file(root, spec.moduleId))
+	const files = specs.map((spec) => relative_file(root, spec.moduleId))
 	const chosen = new Set(duration_shard.shard_files(files, durations, shard.index, shard.count))
 
 	return specs.filter((_, index) => chosen.has(files[index] ?? ''))

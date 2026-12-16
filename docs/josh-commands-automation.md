@@ -410,6 +410,19 @@ Run by a lane filing an overrun investigation, for the reach count its `## ãƒ™ãƒ
 
 - A path is read from the repository root (where `pnpm josh` runs) or as an absolute path; one that names no file is refused rather than printed as `0`.
 
+### `josh test:durations`
+
+<!-- usage: test:durations -->
+
+Rewrite the unit shards' duration record from the per-file median test time of the latest successful pull-request CI runs.
+
+```bash
+pnpm josh test:durations                       # the median of the latest 5 runs
+pnpm josh test:durations --runs 10 --dry-run   # print the record instead of writing it
+```
+
+<!-- /usage -->
+
 ### `josh usage:tee`
 
 <!-- usage: usage:tee -->
