@@ -6,6 +6,7 @@ import { telegram_notify } from '#scripts/notify/telegram-notify'
 import type { DriveState } from './backlog-drive'
 import { backlog_drive_after_merge } from './backlog-drive-after-merge'
 import { backlog_drive_idle } from './backlog-drive-idle'
+import { backlog_drive_idle_words } from './backlog-drive-idle-words'
 import { backlog_drive_notified_store } from './backlog-drive-notified-store'
 
 // The parks `backlog:drive` sweeps on every watch pass (joshuafolkken/kit#9485). It decides each park
@@ -62,10 +63,11 @@ function forget_gone(seen: Set<string>, present: ReadonlyArray<OpenIssueData>): 
 	return gone.length > 0
 }
 
+// The tail follows the session language; the citation and title stay as they are.
 function requeue_failed(issue: OpenIssueData): string {
-	const key = key_of(issue)
+	const tail = backlog_drive_idle_words.session_words().requeue_failed(key_of(issue))
 
-	return `- ${issue_cite.plain_for('telegram', issue.number)} ${issue.title} — decided, but \`run:add ${key} --retry\` failed`
+	return `- ${issue_cite.plain_for('telegram', issue.number)} ${issue.title} — ${tail}`
 }
 
 // `josh latest` updates the primary checkout for minutes, so its park waits for a pass with no lane in

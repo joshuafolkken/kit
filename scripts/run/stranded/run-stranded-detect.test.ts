@@ -1,3 +1,4 @@
+import { session_language } from '#scripts/josh/session-language'
 import { run_carry, type CarryRead, type RunCarry } from '#scripts/run/carry/run-carry'
 import type { RunWake } from '#scripts/run/wake/run-wake'
 import { describe, expect, it, vi } from 'vitest'
@@ -63,6 +64,19 @@ describe('run_stranded_detect.detect_and_report', () => {
 		expect(verdict).toBe(run_stranded.STRANDED)
 		expect(emit_stranded).toHaveBeenCalledOnce()
 		expect(notify_stranded).toHaveBeenCalledOnce()
+	})
+
+	it('streams the English line and notifies the Japanese one under ja', async () => {
+		vi.stubEnv(session_language.ENV_KEY, 'ja')
+
+		const emit_stranded = vi.fn(async (_text: string) => true)
+		const notify_stranded = vi.fn(async (_body: string) => true)
+
+		await run_stranded_detect.detect_and_report(ports({ emit_stranded, notify_stranded }))
+		vi.unstubAllEnvs()
+
+		expect(emit_stranded.mock.calls).toStrictEqual([[run_stranded.describe(carry())]])
+		expect(notify_stranded.mock.calls).toStrictEqual([[run_stranded.describe(carry(), 'ja')]])
 	})
 
 	it('holds the notification back when the marker was a duplicate', async () => {

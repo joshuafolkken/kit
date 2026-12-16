@@ -13,6 +13,7 @@ const CONFIRMATION_RECOVERY =
 
 interface TelegramContext {
 	repo_name: string | undefined
+	repo_slug?: string | undefined
 	issue_title: string | undefined
 	issue_url: string | undefined
 	pr_url: string | undefined
@@ -27,6 +28,7 @@ function build_confirmation_input(input: ConfirmationInput): TelegramSendInput {
 	return {
 		task_type: 'confirmation',
 		repo_name: input.context.repo_name,
+		repo_slug: input.context.repo_slug,
 		issue_title: input.context.issue_title,
 		body: input.body,
 		choices: confirmation_options.block(input),

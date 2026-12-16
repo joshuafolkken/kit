@@ -2,6 +2,7 @@ import { gh_spawn } from '#scripts/gh/gh-spawn'
 import type { HumanStopKey } from '#scripts/issue/issue-human-stops'
 import { timed_fetch } from '#scripts/lib/timed-fetch'
 import { token_shape } from '#scripts/lib/token-shape'
+import { issue_citation } from '#scripts/rules/issue-citation'
 import { z } from 'zod'
 import { confirmation_ledger } from './confirmation-ledger'
 import { confirmation_options, type ConfirmationOptions } from './confirmation-options'
@@ -12,6 +13,22 @@ const TELEGRAM_API_BASE = 'https://api.telegram.org'
 const TELEGRAM_TEXT_LIMIT = 4096
 const BODY_TRUNCATION_MARK = '\n...'
 const TRAILING_HIGH_SURROGATE = /[\uD800-\uDBFF]$/u
+// `sendMessage` accepts at most this many entities.
+const TELEGRAM_ENTITY_LIMIT = 100
+
+interface TelegramEntity {
+	length: number
+	offset: number
+	type: 'text_link'
+	url: string
+}
+
+interface TelegramPayload {
+	chat_id: string
+	entities?: Array<TelegramEntity>
+	link_preview_options: { is_disabled: boolean }
+	text: string
+}
 
 const telegram_environment_schema = z.object({
 	telegram_bot_token: z.string().min(1, { error: 'TELEGRAM_BOT_TOKEN is required' }),
@@ -48,6 +65,9 @@ type TelegramTaskType =
 interface TelegramSendInput {
 	task_type: TelegramTaskType
 	repo_name: string | undefined
+	// The `owner/repo` a same-repo `#N` links against, for a caller whose header shows the short name;
+	// without it the links read `repo_name`.
+	repo_slug?: string | undefined
 	issue_title: string | undefined
 	body: string | undefined
 	// A confirmation's recommended choice and the others — set beside the body rather than inside it
@@ -250,12 +270,48 @@ function outbound_text(input: TelegramSendInput): string {
 	return build_text(input)
 }
 
-async function post_message(config: TelegramConfig, text: string): Promise<void> {
+// **Each bare `#N` becomes a tappable link without leaving plain text**: a `text_link` entity covers
+// it, read off the final, already-cut text so no span runs past its end. A `parse_mode` would have to
+// escape every string a caller hands this path, and a cut could split a tag. With no `owner/repo` to
+// link a same-repo `#N` against, the text goes out with no entities, as before.
+function link_entities(text: string, repo_name: string | undefined): Array<TelegramEntity> {
+	if (repo_name === undefined || !issue_citation.is_owner_repo(repo_name)) return []
+
+	return issue_citation
+		.link_spans(text, repo_name)
+		.slice(0, TELEGRAM_ENTITY_LIMIT)
+		.map((span) => ({
+			type: 'text_link',
+			offset: span.start,
+			length: span.end - span.start,
+			url: span.url,
+		}))
+}
+
+// The `sendMessage` body. The link preview is always off: the card would repeat the issue title the
+// header already carries, and one rule beats one per link kind.
+function message_payload(
+	chat_id: string,
+	text: string,
+	repo_name: string | undefined,
+): TelegramPayload {
+	const entities = link_entities(text, repo_name)
+	const payload: TelegramPayload = { chat_id, text, link_preview_options: { is_disabled: true } }
+	if (entities.length > 0) payload.entities = entities
+
+	return payload
+}
+
+async function post_message(
+	config: TelegramConfig,
+	text: string,
+	repo_name: string | undefined,
+): Promise<void> {
 	const url = `${TELEGRAM_API_BASE}/bot${config.bot_token}/sendMessage`
 	const response = await timed_fetch(url, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ chat_id: config.chat_id, text }),
+		body: JSON.stringify(message_payload(config.chat_id, text, repo_name)),
 	})
 
 	if (!response.ok) {
@@ -300,7 +356,7 @@ async function send(input: TelegramSendInput): Promise<void> {
 	const text = outbound_text(input)
 
 	try {
-		await post_message(config, text)
+		await post_message(config, text, input.repo_slug ?? input.repo_name)
 	} catch (error) {
 		throw build_send_failure(error, config)
 	}
@@ -518,5 +574,11 @@ const telegram_notify = {
 	warn,
 }
 
-export { telegram_notify, build_text, TASK_DEFINITIONS, telegram_environment_schema }
+export {
+	telegram_notify,
+	build_text,
+	message_payload,
+	TASK_DEFINITIONS,
+	telegram_environment_schema,
+}
 export type { ConfirmInput, TelegramSendInput, TelegramTaskType }
