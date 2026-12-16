@@ -57,6 +57,7 @@ interface ChainArguments {
 }
 
 type StopFields = Pick<ChainRecord, 'stage' | 'reason' | 'exit_code' | 'refusal' | 'cause'>
+type RecordedStop = NonNullable<ChainRecord['stops']>[number]
 
 // A lane child merges main in ship's sync, so its opening half is the review stages alone
 // (`chain-rule.md` → "A lane child"); the metrics stage follows `check:related` in both. The opening
@@ -160,8 +161,7 @@ function refuse(message: string): number {
 
 // A stage that exited 0 stops the run only on its hold notice; a procedural stop names its kind, and
 // every stop its cause identifier, never the stage's output (joshuafolkken/kit#9492).
-function stop_fields(stop: ChainStop | undefined): StopFields {
-	if (stop === undefined) return {}
+function recorded_stop(stop: ChainStop): RecordedStop {
 	const facts = { stage: stop.stage.name, exit_code: stop.code, refusal: stop.refusal }
 
 	return {
@@ -171,6 +171,15 @@ function stop_fields(stop: ChainStop | undefined): StopFields {
 		...(stop.refusal !== undefined && { refusal: stop.refusal }),
 		cause: lane_chain_stop_cause.cause_of(facts),
 	}
+}
+
+// The first stop in the line's own fields, as every reader before `stops` reads it; `stops` carries
+// each stop of the group, the first included.
+function stop_fields(stops: ReadonlyArray<ChainStop>): StopFields & Pick<ChainRecord, 'stops'> {
+	const recorded = stops.map((stop) => recorded_stop(stop))
+	const [first] = recorded
+
+	return first === undefined ? {} : { ...first, stops: recorded }
 }
 
 // One ledger line per run, done or stopped, so `lane:stats` counts the stops by stage and reason and
@@ -185,7 +194,7 @@ async function record_run(
 		issue: Number(parsed.issue),
 		elapsed_ms: Date.now() - started_ms,
 		join: parsed.is_join,
-		...stop_fields(chain.stop),
+		...stop_fields(chain.stops),
 		stages: [...chain.stages],
 	})
 }
@@ -227,7 +236,7 @@ async function run_in_place(
 	})
 
 	await record_run(parsed, started_ms, chain)
-	if (chain.stop !== undefined) return refuse(run_chain.stop_report(chain.stop, parsed.issue))
+	if (chain.stops.length > 0) return refuse(run_chain.stops_report(chain.stops, parsed.issue))
 	console.info(run_chain.done_report(stages, parsed.issue))
 
 	return run_chain.SUCCESS_EXIT_CODE

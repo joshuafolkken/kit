@@ -4,6 +4,18 @@
 // imports the other for it.
 
 const DECISION_COLUMN = '推奨と理由'
+// The columns of the table a decision asked of the person is laid out in (`principles.md` →
+// "concise-reply"); the operational header (its suffixed form) names `DECISION_COLUMN` too.
+const DECISION_COLUMNS = [
+	'番号',
+	'何の話か',
+	'今の状態',
+	'選択肢',
+	DECISION_COLUMN,
+	'選んだ場合の作業',
+] as const
+// An item label (`D1`, `F12`, `Q3`) — the short handle a decision is asked and answered under.
+const LABEL_PATTERN = /\b[A-Z]{1,2}\d{1,3}\b/gu
 const TABLE_CELL = '|'
 const TABLE_BREAK = '\0'
 // A table row, read for the cells of a decision table (`column_pairs`).
@@ -77,12 +89,31 @@ function has_column_table(text: string, column: string): boolean {
 	return tables_of(text).some((table) => column_index(table, column) !== -1)
 }
 
+// The item labels a text names, each once.
+function labels_in(text: string): ReadonlyArray<string> {
+	return [...new Set(text.match(LABEL_PATTERN))]
+}
+
+// The decision columns a table's header does not name.
+function missing_columns(lines: Array<string>): ReadonlyArray<string> {
+	return DECISION_COLUMNS.filter((column) => column_index(lines, column) === -1)
+}
+
+// The labels the data rows of a table carry in their leading cell (`D1`, `F1 Q5`).
+function row_labels(lines: Array<string>): ReadonlyArray<string> {
+	return data_cells(lines).flatMap((cells) => labels_in(cells[0] ?? ''))
+}
+
 const decision_table = {
 	DECISION_COLUMN,
+	DECISION_COLUMNS,
 	TABLE_CELL,
 	column_pairs,
 	has_column_table,
 	is_table_line,
+	labels_in,
+	missing_columns,
+	row_labels,
 	tables_of,
 }
 

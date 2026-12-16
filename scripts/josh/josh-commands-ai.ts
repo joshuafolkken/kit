@@ -98,6 +98,23 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'stash:drop': {
+		script: 'scripts/git/stash/stash-drop-main.ts',
+		description:
+			'Drop the stash matching this message, not whichever a shared stack has on top, printing the line that restores it',
+		category: 'AI tools',
+		reference: ['<message>', 'automation', ['git']],
+		usage: {
+			examples: [{ arguments: '"9844: uncommitted work at withdraw"' }],
+			flags: [
+				{
+					names: [DIR],
+					description:
+						'runs git in that work tree (`git -C <path>`); the stack is shared, so it drops the same entry either way.',
+				},
+			],
+		},
+	},
 	...EPIC_COMMANDS,
 	...BACKLOG_COMMANDS,
 	cost: {

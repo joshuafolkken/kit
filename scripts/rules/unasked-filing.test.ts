@@ -142,6 +142,29 @@ describe('unasked_filing.is_unasked_filing', () => {
 	})
 })
 
+// joshuafolkken/kit#9845: a consultation main line handed `kickoff new` off on a prompt asking only to
+// record a note.
+describe('unasked_filing.is_unasked_filing — run:handoff new', () => {
+	it.each([
+		'pnpm josh run:handoff kickoff new --brief-file /tmp/b.md',
+		'pnpm josh run:handoff fullrun new --brief-file /tmp/new-brief.md',
+	])('fires on the handoff %s', (command) => {
+		expect(unasked_filing.is_unasked_filing(bash_call(command), INTERACTIVE)).toBe(true)
+	})
+
+	it.each([
+		'pnpm josh run:handoff fullrun 12 --brief-file /tmp/new-brief.md',
+		'pnpm josh run:handoff brief-path',
+		'echo "pnpm josh run:handoff kickoff new"',
+	])('stays silent on %s', (command) => {
+		expect(unasked_filing.is_unasked_filing(bash_call(command), INTERACTIVE)).toBe(false)
+	})
+
+	it('holds on a prompt asking to record, not to file', () => {
+		expect(is_satisfied('エージェント指示に記録しておいて')).toBe(false)
+	})
+})
+
 describe('unasked_filing.ROW.already_satisfied', () => {
 	it.each([
 		'これを起票して',

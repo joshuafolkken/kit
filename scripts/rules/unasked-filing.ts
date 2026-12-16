@@ -194,7 +194,19 @@ function is_unattended(context: HookContext): boolean {
 	return lane_child_marker.marked_issue(env) !== undefined || is_run_parent(context)
 }
 
+// joshuafolkken/kit#9845: `run:handoff <keyword> new` files through the child it starts, so it is a
+// filing too — the consultation main line handed one off on a prompt that asked for no filing.
+const HANDOFF_NAMES: ReadonlySet<string> = new Set(['run:handoff'])
+const NEW_WORD = /(?:^|\s)new(?=\s|$)/u
+
+function is_handoff_new(segment: string): boolean {
+	if (!shell_segments.is_josh_command(segment, HANDOFF_NAMES)) return false
+
+	return NEW_WORD.test(segment.replaceAll(QUOTED, ''))
+}
+
 function is_writing_segment(segment: string): boolean {
+	if (is_handoff_new(segment)) return true
 	if (!bash_triggers.is_issue_filing_segment(segment)) return false
 
 	return !NO_CREATE_FLAG.test(segment.replaceAll(QUOTED, ''))
@@ -224,9 +236,9 @@ const ROW = {
 		title: 'Unasked filing',
 		topic: '`.claude/skills/workflow-commands/observation-filing.md`',
 		fires:
-			'an interactive session’s `pnpm josh issue:file` when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence',
+			'an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence',
 		quiet:
-			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, or a prompt that asks for filing',
+			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, or a prompt that asks for filing',
 	},
 }
 
