@@ -58,8 +58,16 @@ const ISSUE_COMMANDS: Record<string, CommandEntry> = {
 				{ arguments: '1715' },
 				{ arguments: '1715 1567 1605', note: CONCURRENT },
 				{ arguments: '42 --repo joshuafolkken/app-kit', note: 'an issue in another repo' },
+				{ arguments: '1715 --json state,labels,body', note: 'the named fields as JSON' },
 			],
-			flags: [REPO_FLAG],
+			flags: [
+				REPO_FLAG,
+				{
+					names: ['--json <fields>'],
+					description:
+						"print one JSON object per issue holding `gh issue view --json`'s fields; the body and the comments keep their trust marking.",
+				},
+			],
 		},
 	},
 	'issue:state': {
