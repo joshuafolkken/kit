@@ -7,6 +7,8 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The `@typescript-eslint` parser's single-run switch, which `eslint/untyped.test.ts` turns off under `CI=true`.
+  - TSESTREE
   # The raised-cosine window `josh board:ear` frames its spectra with (`run-board-sound-ear-fft.ts`).
   - Hann
   - hann

@@ -71,6 +71,9 @@ afterEach(() => {
 
 function create_linter(is_untyped: boolean): ESLint {
 	if (is_untyped) vi.stubEnv(untyped_environment.ENVIRONMENT_VARIABLE, '1')
+	// Under `CI=true` typescript-estree infers a single run, and a typed lint earlier in this worker
+	// then hands its program to the untyped one; each linter here is its own run, as in the edit hook.
+	vi.stubEnv('TSESTREE_SINGLE_RUN', 'false')
 	const base_config = create_base_config({
 		gitignore_path: pathToFileURL(path.join(root, GITIGNORE)),
 		tsconfig_root_dir: root,
