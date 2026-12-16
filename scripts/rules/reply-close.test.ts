@@ -372,7 +372,7 @@ describe('reply_close.waiting_reason', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(
-			'send only the close lines, `次の一手:` naming the wait, with `エージェント指示:` above it only when something changed',
+			'send only `次の一手:` naming the wait, `エージェント指示:` above it only on a new gap or held change',
 		)
 	})
 
@@ -390,7 +390,7 @@ describe('reply_close.waiting_reason', () => {
 	it('lists the pending user decisions below the next-step line without a table', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
-		expect(reason).toContain('list their labels below `次の一手:`, no table')
+		expect(reason).toContain('pending decisions: labels below `次の一手:`, no table')
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
@@ -443,7 +443,7 @@ describe('reply_close.waiting_reason — the refused reply is already shown', ()
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(
-			"from the person's last prompt is back. Your reply is already shown: send only the close lines",
+			"from the person's last prompt is back. Your reply is already shown: send only `次の一手:`",
 		)
 		expect(reason).not.toMatch(/resend|unchanged/u)
 	})
@@ -460,7 +460,7 @@ describe('reply_close.waiting_reason — the session language', () => {
 	it('names the close labels of an English session', () => {
 		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'en')
 
-		expect(reason).toContain('`Next:` naming the wait, with `Agent instructions:` above it')
+		expect(reason).toContain('`Next:` naming the wait, `Agent instructions:` above it')
 		expect(reason).not.toContain('次の一手')
 	})
 })

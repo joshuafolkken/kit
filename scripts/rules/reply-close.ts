@@ -282,7 +282,7 @@ function waiting_reason(
 	if (!is_held || is_quiet_form(message.trim(), false)) return undefined
 	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Your reply is already shown: send only the close lines, \`${label}\` naming the wait, with \`${agent_label(lang)}\` above it only when something changed (a new gap or a new held change); user decisions pending: list their labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Your reply is already shown: send only \`${label}\` naming the wait, \`${agent_label(lang)}\` above it only on a new gap or held change; pending decisions: labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function next_form(lang: string): string {
