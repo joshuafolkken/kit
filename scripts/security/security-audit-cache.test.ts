@@ -154,10 +154,22 @@ describe('security_audit_cache.reserved_audit', () => {
 		expect(scanner_run).toHaveBeenCalledOnce()
 	})
 
-	it('provisions the scanner before it runs, not only when none resolves', async () => {
+	it('provisions the scanner before its reservation, not only when none resolves', async () => {
+		vi.clearAllMocks()
 		await reserved_audit()
 
 		expect(provision_run).toHaveBeenCalledExactlyOnceWith([])
+		expect(provision_run).toHaveBeenCalledBefore(with_command_reservation)
 		expect(provision_run).toHaveBeenCalledBefore(scanner_run)
+	})
+
+	it('fetches nothing when the pass cache skips the scan', async () => {
+		const { ports } = scenario()
+
+		await run(ports)
+		provision_run.mockClear()
+
+		expect(await run({ ...ports, audit: reserved_audit })).toBe(SUCCESS)
+		expect(provision_run).not.toHaveBeenCalled()
 	})
 })
