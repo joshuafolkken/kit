@@ -152,7 +152,7 @@ function is_unauthorized_worktree_change(command: string): boolean {
 
 // The instruction in the shape a refusal can carry: the authorized route — for one file, the restore,
 // limited to this run's own edit (another's uncommitted change is never discarded); for a stash, the
-// message form that is allowed; for a discard, `stash:drop`. The refused command is the caller's own,
+// message form that is allowed. The refused command is the caller's own,
 // so it is not listed back. The `headline:` opening is what `time-transcript-line.ts` names the guard
 // by. `pnpm josh git`, `stash:pop` and `stash:drop` are invisible to this trigger, so a run that uses
 // them is never refused.
@@ -162,8 +162,7 @@ const WORKTREE_MUTATION_REASON =
 	`\`${SINGLE_FILE_RESTORE}\`. A documented flow stashes with ` +
 	'`pnpm josh stash:push "<message>"`; a handed-over ' +
 	'stash is `pnpm josh stash:pop "<message>"`; record the substitution on the Issue (Tier A) unless ' +
-	'the plan says why the owner keeps the stash: then stop and confirm. A stash approved for discard ' +
-	'is `pnpm josh stash:drop "<message>"`, which prints the line that restores it. ' +
+	'the plan says why the owner keeps the stash: then stop and confirm. ' +
 	'It fires on every occurrence ' +
 	'(`operating-rules.md`).'
 // The opening before joshuafolkken/kit#4988, so `rule-value.ts` still credits a refusal it delivered.

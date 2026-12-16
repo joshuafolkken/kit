@@ -88,8 +88,6 @@ describe('worktree_guard.WORKTREE_MUTATION_REASON', () => {
 		// run's own edit only, never another's uncommitted change.
 		worktree_guard.SINGLE_FILE_RESTORE,
 		"undo only this run's edit",
-		// A refused `git stash drop` is led to the targeted, reversible discard.
-		'`pnpm josh stash:drop "<message>"`, which prints the line that restores it',
 	])('carries %j', (marker) => {
 		expect(worktree_guard.WORKTREE_MUTATION_REASON).toContain(marker)
 	})

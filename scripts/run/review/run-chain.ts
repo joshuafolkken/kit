@@ -406,9 +406,10 @@ async function run_traced(
 		// eslint-disable-next-line no-await-in-loop -- each group runs on the tree the earlier ones left
 		const ran = await timed_group(group, issue, io)
 		const stops = ran.flatMap((stage) => (stage.stop === undefined ? [] : [stage.stop]))
+		const [first_stop] = stops
 
 		timed.push(...ran.map((stage) => stage.entry))
-		if (stops.length > 0) return { stop: stops[0], stops, stages: timed }
+		if (first_stop !== undefined) return { stop: first_stop, stops, stages: timed }
 	}
 
 	return { stops: [], stages: timed }
