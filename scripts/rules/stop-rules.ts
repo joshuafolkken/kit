@@ -8,7 +8,7 @@ import { design_stop } from './design-consultation'
 import { filing_offer } from './filing-offer'
 import { lane_background } from './lane-background'
 import { lane_park } from './lane-park'
-import { reply_close } from './reply-close'
+import { reply_close, type CloseFacts } from './reply-close'
 import { reply_language } from './reply-language'
 import { stop_decision, type StopDecision } from './stop-decision'
 
@@ -324,13 +324,22 @@ function is_work_pending(context: StopContext): boolean {
 	)
 }
 
+// What the close checks read: pending work makes a nothing-left close false, and while a subagent
+// delegated since the person's last prompt is out the agent line is written only when something
+// changed. Not every pending task: a background command may never end, and the reply once every
+// delegated report is back must carry the agent line.
+function close_facts(context: StopContext): CloseFacts {
+	return { is_pending: is_work_pending(context), requires_agent: !context.delegated_out }
+}
+
 // **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply
 // has no person closing the session, a held stop's decision refusal already asks for the close, and a
 // one-line no-news reply to an automated notice follows a reply that already closed — unless it says
 // nothing is left while work is pending.
 function is_close_exempt(context: StopContext): boolean {
-	const is_pending = is_work_pending(context)
-	if (reply_close.is_quiet_notice(context.message, context.notice_turn, is_pending)) return true
+	if (reply_close.is_quiet_notice(context.message, context.notice_turn, close_facts(context))) {
+		return true
+	}
 
 	return is_unattended(context) || needs_decision(context)
 }
@@ -339,7 +348,7 @@ function close_reason(context: StopContext): string | undefined {
 	if (is_close_exempt(context)) return undefined
 	const { message, prompt, session_lang } = context
 
-	return reply_close.reason_of(message, prompt, session_lang, is_work_pending(context))
+	return reply_close.reason_of(message, prompt, session_lang, close_facts(context))
 }
 
 // joshuafolkken/kit#9638: a notice turn while a subagent delegated since the person's last prompt is
@@ -363,7 +372,7 @@ function with_close_note(context: StopContext, reason: string): string {
 	if (is_close_exempt(context)) return reason
 	const { message, prompt, session_lang } = context
 
-	return `${reason}${reply_close.note_of(message, prompt, session_lang, is_work_pending(context))}`
+	return `${reason}${reply_close.note_of(message, prompt, session_lang, close_facts(context))}`
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its

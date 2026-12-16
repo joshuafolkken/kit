@@ -17,6 +17,9 @@ const NONE_CLOSE_JA = 'エージェント指示: なし\n次の一手: なし'
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
 // A turn a notice opened while a subagent delegated since the person's last prompt is still out.
 const WAITING = { notice_turn: true, agent_pending: true, delegated_out: true }
+// The close the stop asks for while a delegated subagent is out: the agent line only when changed.
+const DELEGATED_CLOSE = { is_pending: true, requires_agent: false }
+const NEXT_ONLY = 'Next: wait for two reports'
 // Each thing that makes a nothing-left close false.
 const PENDING_WORK: ReadonlyArray<readonly [string, Partial<StopContext>]> = [
 	['a background task', { background_pending: true }],
@@ -237,15 +240,16 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
 		expect(reason).not.toContain(concise_reply.REASON_OPENING)
-		expect(reason).toContain(reply_close.close_note('en', true))
+		expect(reason).toContain(reply_close.close_note('en', DELEGATED_CLOSE))
 		expect(reason).not.toContain(reply_close.REASON_OPENING)
 		expect(reason?.split('do not repeat your previous reply')).toHaveLength(2)
 		expect(reason).not.toMatch(/resend/u)
 	})
 
-	it('passes the two close lines naming the wait', () => {
-		const message = `${AGENT_LINE}\nNext: wait for two reports`
-
+	it.each([
+		['the two close lines', `${AGENT_LINE}\n${NEXT_ONLY}`],
+		['a lone next-step line', NEXT_ONLY],
+	])('passes %s naming the wait', (_name, message) => {
 		expect(stop_rules.stop_outcome(context({ message, ...WAITING })).reason).toBeUndefined()
 	})
 
@@ -265,6 +269,36 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		)
 
 		expect(String(reason)).not.toContain(reply_close.WAITING_OPENING)
+	})
+})
+
+// While a subagent delegated since the person's last prompt is out, the agent line is written only
+// when something changed; the reply once every report is back carries it always.
+describe('stop_rules.stop_outcome — the agent line while a delegated subagent is out', () => {
+	const NEXT_ONLY_REPLY = `${OPEN_REPLY}\n\n${NEXT_ONLY}`
+
+	it('passes a next-only close on a turn the person opened while one is out', () => {
+		const person = context({ message: NEXT_ONLY_REPLY, agent_pending: true, delegated_out: true })
+
+		expect(stop_rules.stop_outcome(person).reason).toBeUndefined()
+	})
+
+	it('sends back a next-only close on a notice turn once every report is back', () => {
+		const settled = context({ message: NEXT_ONLY, notice_turn: true, agent_pending: true })
+
+		expect(stop_rules.stop_outcome(settled).reason).toContain(reply_close.REASON_OPENING)
+	})
+
+	it('sends back a next-only close on a turn the person opened with no subagent out', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: NEXT_ONLY_REPLY }))
+
+		expect(reason).toContain(reply_close.REASON_OPENING)
+	})
+
+	it('does not widen to a background command that may never end', () => {
+		const command = context({ message: NEXT_ONLY_REPLY, command_pending: true })
+
+		expect(stop_rules.stop_outcome(command).reason).toContain(reply_close.REASON_OPENING)
 	})
 })
 
@@ -300,7 +334,7 @@ describe('stop_rules.stop_outcome — the wait refusal carries the close and lan
 		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
 		const waiting = reply_close.waiting_reason(LONG_REPLY, '', true, 'ja') ?? ''
 		const language = stop_rules.build_language_reason('ja')
-		const expected = `${waiting} ${language}${reply_close.close_note('ja', true)}`
+		const expected = `${waiting} ${language}${reply_close.close_note('ja', DELEGATED_CLOSE)}`
 
 		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
 	})
