@@ -1,7 +1,0 @@
-{
-	"reason": "New eslint rule no-module-scope-session-language with its tests, and module-scope session-language consts turned into call-site functions across ~45 modules (#9800)",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 251
-	}
-}

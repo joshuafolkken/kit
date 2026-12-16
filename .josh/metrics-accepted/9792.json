@@ -1,7 +1,0 @@
-{
-	"reason": "New release wait-line helper and its callers: the live waiting mark josh release lacked (#9792)",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 65
-	}
-}
