@@ -1,9 +1,0 @@
-{
-	"reason": "Interaction review fix: state that a quiet notice reply leaves the main-unreflected note out, so the each-turn close line fits the reply-close quiet-notice cap",
-	"date": "2026-12-15",
-	"growth": {
-		"scripts.code_lines": 3,
-		"ai_cost.on_demand_bytes": 199,
-		"prose.long_paragraphs": 1
-	}
-}

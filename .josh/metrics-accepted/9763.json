@@ -1,9 +1,0 @@
-{
-	"reason": "wip/hook-text-sections lands its intended rule text: F-table and one-item-per-line rows in report-format.md, the wip:verdict cap paragraph in review.md and the unknown-nonce sentence in chain-rule.md; the producer brief and tests shrank in exchange",
-	"date": "2026-12-15",
-	"growth": {
-		"rules.lines": 9,
-		"ai_cost.on_demand_bytes": 1026,
-		"prose.long_paragraphs": 1
-	}
-}

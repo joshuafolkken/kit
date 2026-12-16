@@ -1,8 +1,0 @@
-{
-	"reason": "Theme add-on API and testing entries widened for magi (new exports, I/O-free demo comparators and their tests), plus the loader-free board-name module the round-1 review asked for; two long paragraphs come from the kit-side-checks skill text shared verbatim with wip/magi-remove",
-	"date": "2026-12-15",
-	"growth": {
-		"scripts.code_lines": 135,
-		"prose.long_paragraphs": 2
-	}
-}
