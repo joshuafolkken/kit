@@ -4,6 +4,7 @@ import { security_audit_provision_logic } from './security-audit-provision-logic
 const {
 	SCANNER_VERSION,
 	MINIMUM_SCANNER_VERSION,
+	SESSION_DOWNLOAD_TIMEOUT_MS,
 	build_asset_name,
 	build_download_timeout,
 	build_download_url,
@@ -60,6 +61,7 @@ describe('security_audit_provision_logic.build_download_timeout', () => {
 	})
 
 	it('keeps the automatic bound short enough not to stall an audit', () => {
+		expect(build_download_timeout(false)).toBe(SESSION_DOWNLOAD_TIMEOUT_MS)
 		expect(build_download_timeout(false)).toBeLessThanOrEqual(SESSION_BOUND_CEILING_MS)
 	})
 })
