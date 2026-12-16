@@ -28,7 +28,7 @@ describe('kit npm upgrade acquisition', () => {
 	})
 
 	it('uses the explicit project mapping after migration', () => {
-		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
+		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(true)
 		const command = build_upgrade_command(VERSION, true, CONFIG)
 
 		expect(command.steps[0]).toEqual(['pnpm', 'add', '-D', `${KIT}@${VERSION}`])
@@ -37,7 +37,7 @@ describe('kit npm upgrade acquisition', () => {
 
 	it('reads the consumer root passed by propagation rather than the supplier cwd', () => {
 		const root = '/consumer project'
-		const reader = vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
+		const reader = vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(true)
 		const command = build_upgrade_command(VERSION, true, CONFIG, { root })
 
 		expect(reader).toHaveBeenCalledWith(root)
@@ -45,7 +45,7 @@ describe('kit npm upgrade acquisition', () => {
 	})
 
 	it('verifies every existing scoped artifact before upgrading a project before migration', () => {
-		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(false)
+		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(false)
 		const command = build_upgrade_command(VERSION, true, CONFIG)
 
 		expect(command.steps[0]).toEqual([
@@ -61,7 +61,7 @@ describe('kit npm upgrade acquisition', () => {
 // `josh adopt` names the `latest` tag, which the migration entry refuses as not an exact version.
 describe('a project before migration upgrading to the latest tag', () => {
 	it('verifies and installs the exact release public npm tags latest', () => {
-		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(false)
+		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(false)
 		const reader = vi.spyOn(npm_registry, 'read_latest').mockReturnValue(VERSION)
 		const command = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
 
@@ -71,7 +71,7 @@ describe('a project before migration upgrading to the latest tag', () => {
 	})
 
 	it('keeps the tag when the registry cannot answer', () => {
-		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(false)
+		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(false)
 		vi.spyOn(npm_registry, 'read_latest').mockReturnValue(undefined)
 		const command = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
 
@@ -82,9 +82,9 @@ describe('a project before migration upgrading to the latest tag', () => {
 	it('asks the registry nothing for an exact version or a migrated project', () => {
 		const reader = vi.spyOn(npm_registry, 'read_latest')
 
-		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(false)
+		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(false)
 		build_upgrade_command(VERSION, true, CONFIG)
-		vi.spyOn(npm_acquisition, 'is_project_npm').mockReturnValue(true)
+		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(true)
 		const migrated = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
 
 		expect(reader).not.toHaveBeenCalled()
@@ -94,6 +94,17 @@ describe('a project before migration upgrading to the latest tag', () => {
 
 // An add-on declares its toolkit under `peerDependencies` at an open `>=` floor; the upgrade raises
 // that floor to the version the install actually left, read back by `peer-floor-raise.ts` after it.
+describe('an add-on installed from npm without a migration mapping', () => {
+	it('takes the plain install path and never calls the migration entry', () => {
+		vi.spyOn(npm_acquisition, 'is_installed_from_npm').mockReturnValue(true)
+		const command = build_upgrade_command(LATEST_DIST_TAG, true, CONFIG)
+
+		expect(command.steps[0]?.slice(0, 3)).toEqual(['pnpm', 'add', '-D'])
+		expect(command.steps[0]?.[3]).toBe(`${KIT}@${LATEST_DIST_TAG}`)
+		expect(command.steps.flat()).not.toContain('node')
+	})
+})
+
 describe('an add-on that declares the toolkit as a peer', () => {
 	const APP_KIT = APP_KIT_CONFIG
 	const PEER_FLOOR_COMMAND = 'version:peer-floor'
