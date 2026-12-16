@@ -84,7 +84,7 @@ Pitfalls: [kit session](theme-export-pitfalls.md).
 - After that release → in the add-on, `pnpm josh main:sync` (adopt refuses a dirty tree, another
   branch or a behind `main`), `pnpm josh adopt`, `pnpm josh followup "<title> #<N>"` with the title
   it prints, then `pnpm josh release` ([`josh adopt`](../../../docs/josh-commands.md#josh-adopt));
-  an add-on on an older kit bootstraps first ([add-on pitfalls](theme-export-addon-pitfalls.md) → D).
+  an add-on on an older kit bootstraps first ([upkeep pitfalls](theme-export-addon-pitfalls-upkeep.md)).
   Never `josh latest` + `josh release` by hand: that skips sync, gate, PR and merge, and `release`
   reads only `origin/<default>`. Every add-on at once: from kit, `pnpm josh propagate --dry-run`, then
   `pnpm josh propagate` (whether its targets include `josh-theme-*` is unverified).
@@ -97,8 +97,9 @@ Each: gap → what a person does now → the idea that would close it.
   none tried yet.
 - Setup is one pasted line → the user pastes it → `theme:new` gains a repeatable `--kit` and a
   `--start` that runs install and `josh start` (untried).
-- `has_trusted_publisher` parses the output of `npm trust list`, never yet run logged in
-  (unverified) → if that output lacks `publish.yml`, every launch stops at trust: set the form, then
-  run `pnpm josh release` by hand → none tried yet.
+- npm shows a package's trusted publishers only past browser 2FA (`npm trust list` included, seen
+  2026-12-16) → `theme:launch` reads no trust state: it runs the trust step until `publish.yml` has
+  released, an E409 "already exists" counting as done → each pass before that release asks one
+  browser approval.
 - The add-on follow-up after E is run by no step → a person runs `adopt`, `followup`, `release` →
   `propagate` right after kit's release, or auto-ok pickup by the add-on's backlogrun (untried).
