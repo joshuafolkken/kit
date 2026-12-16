@@ -74,7 +74,7 @@ describe('backlog_pool.classify_standalone with a declared start time', () => {
 })
 
 it('holds observation waits and offers them through the usual pool after all required evidence', () => {
-	const row = { ...dated(PAST), body: observation.BODY }
+	const row = { ...dated(PAST), body: observation.body() }
 
 	issue_observation_gate.record(observation.URL, observation.comment(['same-head']))
 	expect(classify(row).time.map((child) => child.number)).toEqual([OLD_ISSUE_NUMBER])

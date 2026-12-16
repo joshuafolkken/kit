@@ -14,13 +14,13 @@ const ISSUE_TEMPLATE = 'prompts/collaboration-workflow/issue-template.md'
 
 describe('issue-template.md carries the behavior-change declaration and headings', () => {
 	it('names the declaration line the target check reads', () => {
-		expect(read_repo_file(ISSUE_TEMPLATE)).toContain(behavior_change_lint.DECLARATION_LINE)
+		expect(read_repo_file(ISSUE_TEMPLATE)).toContain(behavior_change_lint.declaration_line())
 	})
 
 	it('carries every required behavior-change heading', () => {
 		const template = read_repo_file(ISSUE_TEMPLATE)
 
-		for (const heading of behavior_change_lint.REQUIRED_HEADINGS) {
+		for (const heading of behavior_change_lint.required_headings()) {
 			expect(template).toContain(heading)
 		}
 	})

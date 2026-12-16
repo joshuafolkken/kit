@@ -16,7 +16,7 @@ async function lines_of(
 	const minutes = await lane_net_read.net_minutes_of(Number(found_during))
 
 	if (minutes === undefined) return []
-	const line = `${issue_priority.LANE_PREFIX} ${String(minutes)} 分（${issue_cite.plain_for('github', found_during)}）`
+	const line = `${issue_priority.lane_prefix()} ${String(minutes)} 分（${issue_cite.plain_for('github', found_during)}）`
 
 	return [
 		`↳ the causing lane from \`josh lane:net ${found_during}\`, to paste under \`${issue_body_keys.heading('background')}\` when it caused this Issue:`,

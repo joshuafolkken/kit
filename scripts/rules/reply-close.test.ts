@@ -23,7 +23,7 @@ const NEXT_NONE_EN = 'Next: none'
 const { SETTLED } = reply_close
 const PENDING = { ...SETTLED, is_pending: true }
 // A subagent delegated since the person's last prompt is out: the agent line is optional.
-const DELEGATED = { is_pending: true, requires_agent: false }
+const DELEGATED = { is_pending: true, requires_agent: false, is_notice_turn: false }
 
 function reply(...lines: ReadonlyArray<string>): string {
 	return [BODY, '', ...lines].join('\n')
@@ -627,5 +627,98 @@ describe('reply_close close offered while work is pending', () => {
 
 		expect(reason).not.toContain('次の一手')
 		expect(reason).toContain('Next:')
+	})
+})
+
+// joshuafolkken/kit#9803: a close listing a decision on a turn the person opened needs a decision table.
+const DECISION_CLOSE = ['次の一手: 次の作業を選ぶ', '- 2. ログを確かめる（推奨：実行）']
+
+function decision_table_rows(column: string): ReadonlyArray<string> {
+	return [`| 番号 | 何の話か | ${column} |`, '| --- | --- | --- |', '| 2 | ログの確認 | 実行 |']
+}
+
+const NOTICE = { ...SETTLED, is_notice_turn: true }
+const TABLE_EXCEPTION =
+	'with a decision table above it only for a decision it lists that no table has shown'
+
+function decision_reply(
+	table: ReadonlyArray<string>,
+	close: ReadonlyArray<string> = DECISION_CLOSE,
+): string {
+	return [BODY, '', ...table, '', AGENT_JA, ...close].join('\n')
+}
+
+describe('reply_close.reason_of — a close listing a decision with no decision table', () => {
+	it('refuses a close list item recommending a step when the reply has no table', () => {
+		const reason = reply_close.reason_of(decision_reply([]), '', 'ja', SETTLED)
+
+		expect(reason).toBe(reply_close.build_table_reason())
+		expect(reason?.startsWith(reply_close.TABLE_OPENING)).toBe(true)
+	})
+
+	it('refuses a reply whose only table names the recommended-action column', () => {
+		const message = decision_reply(decision_table_rows('推奨対応'))
+
+		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBe(reply_close.build_table_reason())
+	})
+
+	it.each([
+		['the recommendation column', decision_table_rows('推奨と理由')],
+		['the operational column', decision_table_rows('推奨と理由（運用）')],
+	])('passes a reply with a table of %s', (_name, table) => {
+		expect(reply_close.reason_of(decision_reply(table), '', 'ja', SETTLED)).toBeUndefined()
+	})
+})
+
+describe('reply_close.reason_of — a close with no decision waiting on a table', () => {
+	it.each([
+		[
+			'a recommendation on the agent line only',
+			['エージェント指示: 推奨: 規則を足す', '次の一手: なし'],
+		],
+		['a decision already taken', [AGENT_JA, '次の一手: レビュー待ち', '- 判断不要', '- 承認済み']],
+		['an action of the user', [AGENT_JA, '次の一手: ユーザーが操作する']],
+		[
+			'a recommendation on the next-step line only',
+			[AGENT_JA, '次の一手: 推奨の A で実装を進める'],
+		],
+	])('passes a close with %s', (_name, close) => {
+		const message = [BODY, '', ...close].join('\n')
+
+		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBeUndefined()
+	})
+
+	it('passes a reply on a notice turn', () => {
+		expect(reply_close.reason_of(decision_reply([]), '', 'ja', NOTICE)).toBeUndefined()
+	})
+
+	it('passes a reply with a Recommended: decision', () => {
+		const message = `${decision_reply([])}\n\nRecommended: run the check`
+
+		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBeUndefined()
+	})
+})
+
+describe('reply_close refusals let the rewrite carry a decision table', () => {
+	it.each([
+		['the open-reply refusal', reply_close.build_reason('ja')],
+		[
+			'the omission refusal',
+			reply_close.reason_of(rows_reply(TABLE, NEXT_REVIEW), '', 'ja', SETTLED),
+		],
+	])('lets %s carry a table only for a decision no table has shown', (_name, reason) => {
+		expect(reason).toContain(TABLE_EXCEPTION)
+	})
+
+	it('asks for the table in the note another refusal carries for a table-owed reply', () => {
+		const note = reply_close.note_of(decision_reply([]), '', 'ja', SETTLED)
+
+		expect(note).toContain('Send the table (番号｜何の話か｜今の状態｜選択肢｜推奨と理由｜')
+		expect(note.endsWith('above the close paragraph.')).toBe(true)
+		expect(reply_close.note_of(decision_reply([]), '', 'ja', NOTICE)).toBe('')
+	})
+
+	it('keeps the table refusal within the hook-brevity limit', () => {
+		expect(reply_close.build_table_reason().length).toBeLessThanOrEqual(HOOK_BREVITY_LIMIT)
 	})
 })

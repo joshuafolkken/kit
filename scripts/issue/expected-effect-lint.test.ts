@@ -29,7 +29,7 @@ const ISSUE_3902_REST = [
 ]
 const DECLARED_3902 = [
 	...ISSUE_3902_BACKGROUND.slice(0, 5),
-	expected_effect_lint.DECLARATION_LINE,
+	expected_effect_lint.declaration_line(),
 	...ISSUE_3902_BACKGROUND.slice(5),
 	...ISSUE_3902_REST,
 ].join('\n')
@@ -171,7 +171,7 @@ describe('expected-effect lint — the declaration', () => {
 		const body = [...ISSUE_3902_BACKGROUND, ...ISSUE_3902_REST].join('\n')
 
 		expect(
-			expected_effect_lint.problems(`${body}${expected_effect_lint.DECLARATION_LINE}\n`),
+			expected_effect_lint.problems(`${body}${expected_effect_lint.declaration_line()}\n`),
 		).toEqual([])
 	})
 
@@ -179,7 +179,7 @@ describe('expected-effect lint — the declaration', () => {
 		const body = [
 			...ISSUE_3902_BACKGROUND.slice(0, 5),
 			'```',
-			expected_effect_lint.DECLARATION_LINE,
+			expected_effect_lint.declaration_line(),
 			'```',
 			...ISSUE_3902_BACKGROUND.slice(5),
 			...ISSUE_3902_REST,
@@ -193,8 +193,8 @@ describe('issue-template.md carries the expected-effect declaration and items', 
 	it('names the declaration, the heading and every item label the lint reads', () => {
 		const template = read_repo_file('prompts/collaboration-workflow/issue-template.md')
 
-		expect(template).toContain(expected_effect_lint.DECLARATION_LINE)
-		expect(template).toContain(expected_effect_lint.HEADING)
+		expect(template).toContain(expected_effect_lint.declaration_line())
+		expect(template).toContain(expected_effect_lint.heading())
 
 		for (const label of expected_effect_lint.ITEM_LABELS) expect(template).toContain(`- ${label}:`)
 	})

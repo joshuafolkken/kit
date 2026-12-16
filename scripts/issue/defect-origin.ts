@@ -18,7 +18,6 @@ const LOG_LIMIT = '--max-count=5'
 const ADDED_ONLY = '--diff-filter=A'
 const MAX_CANDIDATES = 5
 const DATE_LENGTH = 'YYYY-MM-DD'.length
-const ORIGIN_HINT = `\`${issue_body_keys.prefix('origin')} #<PR>\``
 const NO_CANDIDATES = '(no merged pull request changed what the issue names)'
 
 interface Merge {
@@ -151,9 +150,14 @@ function format_candidate(candidate: Candidate): string {
 	return `${issue_cite.plain_for('linked', candidate.pr)}  ${date}  ${candidate.title}\n  changed: ${changed}${introduced}`
 }
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function origin_hint(): string {
+	return `\`${issue_body_keys.prefix('origin')} #<PR>\``
+}
+
 // `subject` names what the candidates are for: a cited issue, or the body being filed.
 function format(subject: string, candidates: ReadonlyArray<Candidate>): string {
-	const header = `origin candidates for ${subject} (most targets first, then newest; declare one as ${ORIGIN_HINT}):`
+	const header = `origin candidates for ${subject} (most targets first, then newest; declare one as ${origin_hint()}):`
 	const lines =
 		candidates.length === 0
 			? [NO_CANDIDATES]

@@ -26,7 +26,7 @@ function problem(twins: ReadonlyArray<number>): string | undefined {
 	if (twins.length === 0) return undefined
 	const listed = twins.map((twin) => session_cite.issue(twin)).join(', ')
 
-	return `open issue(s) ${listed} already declare this \`${measure_declaration.PREFIX}\` — do not file it again; add this change to that issue's acceptance criteria with \`pnpm josh issue:comment <N>\`.`
+	return `open issue(s) ${listed} already declare this \`${measure_declaration.prefix()}\` — do not file it again; add this change to that issue's acceptance criteria with \`pnpm josh issue:comment <N>\`.`
 }
 
 const measure_twin = {

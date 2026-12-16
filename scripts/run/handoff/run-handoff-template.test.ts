@@ -124,21 +124,24 @@ describe('run_handoff_template.text — the no-split line over the cap', () => {
 	})
 })
 
-const CHOSEN = new Map<string, string>([
-	[issue_body_keys.prefix('kind'), issue_body_keys.value('non_bug')],
-	[issue_body_keys.prefix('purpose'), issue_body_keys.value('improvement')],
-	[issue_body_keys.prefix('judgement'), issue_body_keys.value('not_needed')],
-	[issue_body_keys.prefix('priority'), issue_body_keys.value('normal')],
-	[
-		issue_body_keys.prefix('no_split_reason'),
-		`${issue_body_keys.value('better_unsplit')} — one path`,
-	],
-])
+// Built at use, not import: the keys and choices follow the session language in force (#9800).
+function chosen_values(): Map<string, string> {
+	return new Map<string, string>([
+		[issue_body_keys.prefix('kind'), issue_body_keys.value('non_bug')],
+		[issue_body_keys.prefix('purpose'), issue_body_keys.value('improvement')],
+		[issue_body_keys.prefix('judgement'), issue_body_keys.value('not_needed')],
+		[issue_body_keys.prefix('priority'), issue_body_keys.value('normal')],
+		[
+			issue_body_keys.prefix('no_split_reason'),
+			`${issue_body_keys.value('better_unsplit')} — one path`,
+		],
+	])
+}
 
 // A choice line keeps its key and takes one choice; the size line keeps its format and takes numbers.
 function copied(line: string): string {
 	const key = line.slice(0, line.indexOf(':') + 1)
-	const chosen = CHOSEN.get(key)
+	const chosen = chosen_values().get(key)
 
 	if (chosen !== undefined) return `${key} ${chosen}`
 

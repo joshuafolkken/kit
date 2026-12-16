@@ -92,7 +92,7 @@ describe('explicit bug classification', () => {
 describe('defect origin line', () => {
 	it('refuses a bug body that names no origin', () => {
 		expect(issue_classification.problems(`${BODY}${BUG}\n`)).toEqual([
-			defect_origin_line.MISSING_ORIGIN,
+			defect_origin_line.missing_origin(),
 		])
 	})
 
@@ -102,7 +102,7 @@ describe('defect origin line', () => {
 
 	it('refuses an untraced bug body with no reproduction', () => {
 		expect(issue_classification.problems(`${BODY}${BUG}\n- 原因: 不明（追えない）\n`)).toEqual([
-			defect_origin_line.MISSING_REPRODUCTION,
+			defect_origin_line.missing_reproduction(),
 		])
 	})
 })

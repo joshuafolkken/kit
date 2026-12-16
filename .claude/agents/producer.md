@@ -40,14 +40,15 @@ already had the subject investigated; you build the requested change.
   confirmation (「確認不要」).
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
-  - After merging `main`, before any check, run
+  - Before the first `wip:finish`, run
     `pnpm install --frozen-lockfile` as its own Bash call: no `cd`, chain, pipe or redirect, which
     the hook refuses. Refused in another form → reissue it alone; refused alone → stop and return
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
-    `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, then
-    report. This round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate
-    `lint:related`, `test:related` or `gate` run. The bare call (totals, related checks, checkpoint)
+    dependencies installed, refactor, spell-check words and docs regeneration, then report. This
+    round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate
+    `lint:related`, `test:related` or `gate` run. The bare call (`main` merged in, totals, related
+    checks, checkpoint)
     before the report; `--after-go` (`gate --whole-tree`, `pnpm josh review:selfcheck`,
     `review:brief`; its step 4) on the owner's look — its `lane limit … · in use N` line with
     `in use` ≥ 1 goes in the report, the run does not stop for it; report its brief and never attest
@@ -90,8 +91,9 @@ already had the subject investigated; you build the requested change.
   - At the start, when the brief names `wip/<name>`: `pnpm josh git:checkpoint <name> "start"` on
     the clean tree — it commits nothing and brings `wip/<name>` in (the worktree starts at the
     current `main` tip, so the branch carries `main` too).
-  - Each git command runs alone from the worktree cwd (no `cd`, no `git -C`); bring `main` in with
-    `pnpm josh main:merge`, never a raw `git fetch`.
+  - Each git command runs alone from the worktree cwd (no `cd`, no `git -C`); `main` comes in with
+    the bare `pnpm josh wip:finish <name>`, which merges it — never a bare `main:merge` or a raw
+    `git fetch`.
   - Part of the branch moves to an Issue → revert those files by hand and checkpoint; no new branch.
   - When each request is finished, or before you stop (context too long, an edit refused):
     checkpoint, then reply with an interim report for that request. Requests may still arrive

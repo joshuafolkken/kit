@@ -10,9 +10,6 @@ import { markdown_section } from './markdown-section'
 // joshuafolkken/kit#9708: a saving was promised off a guessed cause and missed by far, so the section
 // also states the measured breakdown and the cause, with the command that measured them.
 
-const DECLARATION_LINE = issue_body_keys.line('purpose', 'time_saving')
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const HEADING = issue_body_keys.heading('expected_effect')
 const RATE_LABEL = '効く率'
 const GAIN_LABEL = '1 回あたりの得'
 const BREAKDOWN_LABEL = '内訳と原因'
@@ -37,11 +34,22 @@ const NONE = 0
 // value that only opens with `<` (an upper bound on a duration) is one, so the placeholder must close with `>` too.
 const PLACEHOLDER = /^<.*>$/u
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function declaration_line(): string {
+	return issue_body_keys.line('purpose', 'time_saving')
+}
+
+function heading(): string {
+	return issue_body_keys.heading('expected_effect')
+}
+
 // Whether the body declares a run-time-shortening aim under its background heading.
 function is_target(body: string): boolean {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = markdown_section
+		.section_lines(body, issue_body_keys.heading('background'))
+		.join('\n')
 
-	return markdown_section.has_unfenced_line(background, DECLARATION_LINE)
+	return markdown_section.has_unfenced_line(background, declaration_line())
 }
 
 function item_value(line: string, label: string): string | undefined {
@@ -61,7 +69,7 @@ function stated_value(lines: ReadonlyArray<string>, label: string): string | und
 }
 
 function effect_lines(body: string): ReadonlyArray<string> {
-	const section = markdown_section.section_lines(body, HEADING).join('\n')
+	const section = markdown_section.section_lines(body, heading()).join('\n')
 
 	return markdown_section.unfenced_lines(section)
 }
@@ -113,7 +121,12 @@ function breakdown_problems(breakdown: string | undefined): ReadonlyArray<string
 // Every expected-effect problem a body has, or an empty array. A body without the declaration has none.
 function problems(body: string): ReadonlyArray<string> {
 	if (!is_target(body)) return []
-	if (!markdown_section.has_line(body, HEADING)) return [`missing heading: ${HEADING}`]
+	const section_heading = heading()
+
+	if (!markdown_section.has_line(body, section_heading)) {
+		return [`missing heading: ${section_heading}`]
+	}
+
 	const lines = effect_lines(body)
 	const missing = ITEM_LABELS.filter((label) => stated_value(lines, label) === undefined).map(
 		(label) => `missing expected-effect item: - ${label}: <value>`,
@@ -123,8 +136,8 @@ function problems(body: string): ReadonlyArray<string> {
 }
 
 const expected_effect_lint = {
-	DECLARATION_LINE,
-	HEADING,
+	declaration_line,
+	heading,
 	ITEM_LABELS,
 	is_target,
 	problems,

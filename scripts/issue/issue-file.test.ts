@@ -1,4 +1,4 @@
-import { USER_PROHIBITION } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
+import { auto_ok_kickoff_fixture } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
 import { describe, expect, it } from 'vitest'
 import { issue_file, type FileArguments } from './issue-file'
 import { AUTO_OK_LABEL, RUN_LANE_LABEL, RUN_MANUAL_LABEL, RUN_SOLO_LABEL } from './issue-labels'
@@ -176,7 +176,7 @@ describe('issue_file.labels_of — every label in one create call', () => {
 
 // joshuafolkken/kit#9234: a filing the user kept from backlogrun is one they start, and no other is.
 describe('issue_file.labels_of — who starts the filing', () => {
-	const PROHIBITED_BODY = `${ENHANCEMENT_BODY}${USER_PROHIBITION}`
+	const PROHIBITED_BODY = `${ENHANCEMENT_BODY}${auto_ok_kickoff_fixture.user_prohibition()}`
 	const OPTED_OUT = args_of({ is_auto_ok_opted_out: true })
 
 	it('adds run:manual to an opt-out that records the prohibition', () => {

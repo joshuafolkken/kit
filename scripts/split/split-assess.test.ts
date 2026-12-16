@@ -204,7 +204,7 @@ describe('notice', () => {
 		expect(notice).toContain('12 changed file(s), 500 changed line(s)')
 		expect(notice).toContain('a warning, not a stop: go on')
 		expect(notice).not.toContain('stop implementation')
-		expect(notice).not.toContain(split_assess.REASON_PREFIX)
+		expect(notice).not.toContain(split_assess.reason_prefix())
 		expect(notice).not.toContain('--route split')
 		expect(notice).toContain('records an overrun past the cap as a pre-split miss')
 		expect(notice).toContain('Over the guide before the gate')

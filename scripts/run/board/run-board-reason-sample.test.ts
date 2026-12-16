@@ -60,7 +60,7 @@ afterEach(() => {
 
 it('shows unmet observation requirements and the evidence needed to resume', () => {
 	issue_observation_gate.record(observation.URL, observation.comment(['same-head']))
-	expect(reason(observation.BODY)).toStrictEqual({
+	expect(reason(observation.body())).toStrictEqual({
 		icon: WAIT_ICONS.not_before,
 		value: 'evidence',
 		tail: 'observation evidence required: multi-slot, comparison, cost',

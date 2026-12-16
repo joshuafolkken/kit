@@ -29,11 +29,17 @@ const LEDGER_READ = /lane:breakdown(?:[^`\n]*`)?\s*(?:の(?:出力|結果|表))?
 const CLOSING_NOTE = /（[^（）]*）\s*$/u
 const TEST_VERIFIED = 'テスト'
 const CITATION_PATTERN = /#[1-9]\d*/u
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const MISSING = `measurement follow-up without its start condition: declare \`${issue_sample_gate.DECLARATION}\`, or \`${issue_sample_gate.CLOSING_FORMAT}\` before that pull request exists, under ${BACKGROUND_HEADING} — prompts/collaboration-workflow/measurement.md → "効果を測る後続 Issue"`
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function missing(): string {
+	return `measurement follow-up without its start condition: declare \`${issue_sample_gate.declaration()}\`, or \`${issue_sample_gate.CLOSING_FORMAT}\` before that pull request exists, under ${issue_body_keys.heading('background')} — prompts/collaboration-workflow/measurement.md → "効果を測る後続 Issue"`
+}
+
 // joshuafolkken/kit#5144: one waiting K merges reads one value against a bound, which `backlog:drive`
 // does without a lane once it is declared; the declaration is the default, a stated reason the exception.
-const UNDECLARED = `measurement follow-up without a measure declaration: declare \`${measure_declaration.DECLARATION}\` (any \`lane:stats\` cell: \`pnpm josh lane:value cell\`), or \`${measure_declaration.ABSENT}\` when no one command prints the value, under ${BACKGROUND_HEADING} — prompts/collaboration-workflow/measurement.md → "効果を測る後続 Issue"\n${measure_declaration.EXAMPLE}`
+function undeclared(): string {
+	return `measurement follow-up without a measure declaration: declare \`${measure_declaration.declaration()}\` (any \`lane:stats\` cell: \`pnpm josh lane:value cell\`), or \`${measure_declaration.absent()}\` when no one command prints the value, under ${issue_body_keys.heading('background')} — prompts/collaboration-workflow/measurement.md → "効果を測る後続 Issue"\n${measure_declaration.example()}`
+}
 
 function measures_a_change(criterion: string): boolean {
 	if (AFTER_CITED_CHANGE.some((pattern) => pattern.test(criterion))) return true
@@ -63,10 +69,10 @@ function is_measurement(body: string): boolean {
 // measure declaration nor a reason for none; `undefined` for any other filing.
 function problem(body: string): string | undefined {
 	if (issue_sample_gate.cited_number(body) !== undefined) {
-		return measure_declaration.is_stated(body) ? undefined : UNDECLARED
+		return measure_declaration.is_stated(body) ? undefined : undeclared()
 	}
 
-	return is_measurement(body) ? MISSING : undefined
+	return is_measurement(body) ? missing() : undefined
 }
 
 const issue_sample_required = { problem }

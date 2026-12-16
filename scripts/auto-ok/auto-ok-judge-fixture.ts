@@ -13,9 +13,13 @@ const UPDATED_AT = '2026-10-15T00:00:00Z'
 const TRUSTED = 'OWNER'
 const UNTRUSTED = 'NONE'
 const DECLINED = { is_applied: false, reason: 'a policy decision is needed' }
+
 // The shape joshuafolkken/kit#7824 carried: a person's judgement declared needed, with its reason in
-// full-width parentheses (joshuafolkken/kit#7856).
-const NEEDS_JUDGEMENT_BODY = `Move the check.\n\n${issue_body_keys.heading('background')}\n\n${issue_body_keys.line('judgement', 'needed')}（方針の判断: マージ後のツリーの検証をローカルから CI に移すか）\n`
+// full-width parentheses (joshuafolkken/kit#7856). Read at use, not import: the session language may
+// change after import (joshuafolkken/kit#9800).
+function needs_judgement_body(): string {
+	return `Move the check.\n\n${issue_body_keys.heading('background')}\n\n${issue_body_keys.line('judgement', 'needed')}（方針の判断: マージ後のツリーの検証をローカルから CI に移すか）\n`
+}
 
 function judgement_comments(): string {
 	return JSON.stringify([
@@ -51,13 +55,12 @@ function labels_and_body(labels: ReadonlyArray<string>): string {
 	return JSON.stringify({ labels: labels.map((name) => ({ name })), body: BODY })
 }
 
-const auto_ok_judge_fixture = { comments_of, labels_and_body, row }
+const auto_ok_judge_fixture = { comments_of, labels_and_body, needs_judgement_body, row }
 
 export {
 	auto_ok_judge_fixture,
 	DECLINED,
 	JUDGED_NUMBER,
-	NEEDS_JUDGEMENT_BODY,
 	OPTED_IN_NUMBER,
 	OWED_NUMBER,
 	TRUSTED,

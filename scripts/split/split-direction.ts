@@ -21,7 +21,6 @@ import { test_related_pins } from '#scripts/test/test-related-pins'
 // #5953's criteria named `run:cut`, which the relay passes on, and never its module); a hit refuses
 // the independent split and points at `run:split --prerequisite`.
 
-const KEPT_HEADINGS = [issue_body_keys.heading('expected'), issue_body_keys.heading('criteria')]
 const CODE_SPAN = /`([^`]+)`/gu
 const NOT_A_NAME = /[\s:]/u
 const LINE_SUFFIX = /:\d+(?:[-:]\d+)?$/u
@@ -72,9 +71,14 @@ function commands_of(span: string): Array<string> {
 	return span.split(WORD).filter((word) => is_command(word))
 }
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function kept_headings(): ReadonlyArray<string> {
+	return [issue_body_keys.heading('expected'), issue_body_keys.heading('criteria')]
+}
+
 // The names the kept Issue's expected result and criteria write in code spans.
 function kept_names(body: string): ReadonlySet<string> {
-	const text = KEPT_HEADINGS.flatMap((heading) => markdown_section.section_lines(body, heading))
+	const text = kept_headings().flatMap((heading) => markdown_section.section_lines(body, heading))
 	const spans = [...text.join('\n').matchAll(CODE_SPAN)].map((match) => match[1] ?? '')
 	const stems = spans.map((span) => stem_of(span)).filter((stem) => stem !== undefined)
 

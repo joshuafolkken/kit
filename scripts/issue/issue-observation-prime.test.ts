@@ -34,8 +34,8 @@ function serve_comment(): void {
 
 it('primes observation facts through the existing shared primer without a merge condition', async () => {
 	serve_comment()
-	await issue_sample_prime.prime([fixture.BODY])
-	expect(issue_observation_gate.wait_of(fixture.BODY)).toBeUndefined()
+	await issue_sample_prime.prime([fixture.body()])
+	expect(issue_observation_gate.wait_of(fixture.body())).toBeUndefined()
 	expect(git_gh_etag_read.read).toHaveBeenCalledWith(COMMENT_PATH)
 })
 
@@ -53,21 +53,21 @@ it('reads an unchanged evidence comment from the previous body on a 304', async 
 		.mockResolvedValueOnce({ kind: 'changed', etag: ETAG, body })
 		.mockResolvedValueOnce({ kind: 'unchanged' })
 
-	await issue_observation_prime.prime([fixture.BODY])
+	await issue_observation_prime.prime([fixture.body()])
 	issue_observation_gate.reset()
-	await issue_observation_prime.prime([fixture.BODY])
-	expect(issue_observation_gate.wait_of(fixture.BODY)).toBeUndefined()
+	await issue_observation_prime.prime([fixture.body()])
+	expect(issue_observation_gate.wait_of(fixture.body())).toBeUndefined()
 	expect(conditional).toHaveBeenLastCalledWith(COMMENT_PATH, ETAG, undefined)
 })
 
 it('reads each source once per prime and rechecks previously satisfied evidence', async () => {
 	const read = vi.fn().mockResolvedValue(fixture.comment(fixture.KEYS))
 
-	await issue_observation_prime.prime([fixture.BODY, fixture.BODY], read)
+	await issue_observation_prime.prime([fixture.body(), fixture.body()], read)
 	expect(read).toHaveBeenCalledOnce()
 	read.mockRejectedValue(new Error('offline'))
-	await issue_observation_prime.prime([fixture.BODY], read)
-	expect(issue_observation_gate.wait_of(fixture.BODY)?.reason).toContain('unread')
+	await issue_observation_prime.prime([fixture.body()], read)
+	expect(issue_observation_gate.wait_of(fixture.body())?.reason).toContain('unread')
 })
 
 const LEDGER_BODY = fixture.ledger_body(lane_early_push_count.MULTI_SLOT_EARLY_PUSH)
@@ -92,7 +92,7 @@ it('reads no ledger without a ledger condition, and counts nothing on a failed r
 	const read = vi.fn().mockResolvedValue(fixture.comment([]))
 	const ledger = vi.fn().mockRejectedValue(new Error('unreadable'))
 
-	await issue_observation_prime.prime([fixture.BODY], read, ledger)
+	await issue_observation_prime.prime([fixture.body()], read, ledger)
 	expect(ledger).not.toHaveBeenCalled()
 	await issue_observation_prime.prime([LEDGER_BODY], read, ledger)
 	expect(issue_observation_gate.wait_of(LEDGER_BODY)?.reason).toContain('required')
@@ -101,9 +101,9 @@ it('reads no ledger without a ledger condition, and counts nothing on a failed r
 it('withholds an unreadable or untrusted evidence comment', async () => {
 	serve_comment()
 	vi.spyOn(gh_author_association, 'is_trusted').mockResolvedValue(false)
-	await issue_observation_prime.prime([fixture.BODY])
-	expect(issue_observation_gate.wait_of(fixture.BODY)?.reason).toContain('unread')
+	await issue_observation_prime.prime([fixture.body()])
+	expect(issue_observation_gate.wait_of(fixture.body())?.reason).toContain('unread')
 	vi.mocked(git_gh_etag_read.read).mockResolvedValue('invalid json')
-	await issue_observation_prime.prime([fixture.BODY])
-	expect(issue_observation_gate.wait_of(fixture.BODY)?.reason).toContain('unread')
+	await issue_observation_prime.prime([fixture.body()])
+	expect(issue_observation_gate.wait_of(fixture.body())?.reason).toContain('unread')
 })

@@ -7,35 +7,63 @@ import { reproduction_measure } from './reproduction-measure'
 // introduced the defect, or "unknown" with the reason it could not be traced. `defect:report` groups
 // defects by it, so a bug filed without one is a defect nobody can attribute.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const ORIGIN_PREFIX = issue_body_keys.prefix('origin')
-const UNKNOWN_PREFIX = issue_body_keys.line('origin', 'unknown')
-const PR_LINE = new RegExp(String.raw`^${ORIGIN_PREFIX} #(?<pr>\d+)$`, 'u')
-const UNKNOWN_LINE = new RegExp(`^${UNKNOWN_PREFIX}（(?<reason>[^）]*)）$`, 'u')
-const ORIGIN_FORMS = `\`${ORIGIN_PREFIX} #<PR>\` or \`${UNKNOWN_PREFIX}（<reason>）\``
-const MISSING_ORIGIN = `missing origin line: a \`${issue_bug_label.BUG_DECLARATION_LINE}\` body declares ${ORIGIN_FORMS} under ${BACKGROUND_HEADING} (\`pnpm josh defect:origin <N>\` lists candidates)`
-const MALFORMED_ORIGIN = `malformed origin line: write ${ORIGIN_FORMS} with a non-empty reason`
-const MISSING_REPRODUCTION = `missing reproduction: a \`${UNKNOWN_PREFIX}（<reason>）\` bug carries ${issue_body_keys.heading('reproduction')} with a backticked command and its actual output in a fenced block`
-
 type DefectOrigin = { kind: 'pr'; pr: number } | { kind: 'unknown'; reason: string }
 
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function origin_prefix(): string {
+	return issue_body_keys.prefix('origin')
+}
+
+function unknown_prefix(): string {
+	return issue_body_keys.line('origin', 'unknown')
+}
+
+function pr_line(): RegExp {
+	return new RegExp(String.raw`^${origin_prefix()} #(?<pr>\d+)$`, 'u')
+}
+
+function unknown_line(): RegExp {
+	return new RegExp(`^${unknown_prefix()}（(?<reason>[^）]*)）$`, 'u')
+}
+
+function origin_forms(): string {
+	return `\`${origin_prefix()} #<PR>\` or \`${unknown_prefix()}（<reason>）\``
+}
+
+function missing_origin(): string {
+	return `missing origin line: a \`${issue_bug_label.bug_declaration_line()}\` body declares ${origin_forms()} under ${background_heading()} (\`pnpm josh defect:origin <N>\` lists candidates)`
+}
+
+function malformed_origin(): string {
+	return `malformed origin line: write ${origin_forms()} with a non-empty reason`
+}
+
+function missing_reproduction(): string {
+	return `missing reproduction: a \`${unknown_prefix()}（<reason>）\` bug carries ${issue_body_keys.heading('reproduction')} with a backticked command and its actual output in a fenced block`
+}
+
 function origin_lines(body: string): ReadonlyArray<string> {
-	const background = markdown_section.section_lines(body, BACKGROUND_HEADING).join('\n')
+	const background = markdown_section.section_lines(body, background_heading()).join('\n')
+	const prefix = origin_prefix()
 
 	return markdown_section
 		.unfenced_lines(background)
 		.map((line) => line.trim())
-		.filter((line) => line.startsWith(ORIGIN_PREFIX))
+		.filter((line) => line.startsWith(prefix))
 }
 
 function parse_unknown(line: string): DefectOrigin | undefined {
-	const reason = (UNKNOWN_LINE.exec(line)?.groups?.['reason'] ?? '').trim()
+	const reason = (unknown_line().exec(line)?.groups?.['reason'] ?? '').trim()
 
 	return reason === '' ? undefined : { kind: 'unknown', reason }
 }
 
 function parse_line(line: string): DefectOrigin | undefined {
-	const pr = PR_LINE.exec(line)?.groups?.['pr']
+	const pr = pr_line().exec(line)?.groups?.['pr']
 
 	return pr === undefined ? parse_unknown(line) : { kind: 'pr', pr: Number(pr) }
 }
@@ -53,9 +81,9 @@ function problem(body: string): string | undefined {
 
 	const lines = origin_lines(body)
 
-	if (lines.length === 0) return MISSING_ORIGIN
+	if (lines.length === 0) return missing_origin()
 
-	return lines.every((line) => parse_line(line) !== undefined) ? undefined : MALFORMED_ORIGIN
+	return lines.every((line) => parse_line(line) !== undefined) ? undefined : malformed_origin()
 }
 
 // An untraced bug owes the lane a way to see it: without a reproduction the run starts by
@@ -63,13 +91,13 @@ function problem(body: string): string | undefined {
 function reproduction_problem(body: string): string | undefined {
 	if (!issue_bug_label.is_bug_fix(body) || parse(body)?.kind !== 'unknown') return undefined
 
-	return reproduction_measure.has_command_output(body) ? undefined : MISSING_REPRODUCTION
+	return reproduction_measure.has_command_output(body) ? undefined : missing_reproduction()
 }
 
 const defect_origin_line = {
-	MALFORMED_ORIGIN,
-	MISSING_ORIGIN,
-	MISSING_REPRODUCTION,
+	malformed_origin,
+	missing_origin,
+	missing_reproduction,
 	parse,
 	problem,
 	reproduction_problem,

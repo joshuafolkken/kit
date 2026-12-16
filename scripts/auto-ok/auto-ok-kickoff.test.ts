@@ -6,12 +6,7 @@ import { issue_watch_diff } from '#scripts/issue/issue-watch-diff'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { auto_ok_judge } from './auto-ok-judge'
 import { auto_ok_judge_cli } from './auto-ok-judge-cli'
-import {
-	auto_ok_kickoff_fixture,
-	KICKOFF_BODY,
-	KICKOFF_PLAN,
-	USER_PROHIBITION,
-} from './auto-ok-kickoff-fixture'
+import { auto_ok_kickoff_fixture, KICKOFF_PLAN } from './auto-ok-kickoff-fixture'
 
 const ISSUE = 7379
 const SUCCESS = 0
@@ -26,7 +21,7 @@ beforeEach(() => {
 	vi.spyOn(git_gh_command, 'issue_apply_label').mockResolvedValue({ is_applied: true })
 	vi.spyOn(git_gh_command, 'issue_get_labels_and_body').mockResolvedValue(
 		JSON.stringify({
-			body: KICKOFF_BODY,
+			body: auto_ok_kickoff_fixture.kickoff_body(),
 			labels: LABELS.map((name) => ({ name })),
 		}),
 	)
@@ -43,7 +38,7 @@ describe('the shared Claude/Codex kickoff-to-judgement contract', () => {
 				{
 					number: ISSUE,
 					title: TITLE,
-					body: KICKOFF_BODY,
+					body: auto_ok_kickoff_fixture.kickoff_body(),
 					labels: [],
 					updatedAt: 'unchanged',
 					author_association: 'OWNER',
@@ -62,7 +57,9 @@ describe('the shared Claude/Codex kickoff-to-judgement contract', () => {
 			JSON.stringify([{ id: ISSUE, body: posted, author_association: 'OWNER' }]),
 		)
 
-		expect(auto_ok_judge.is_judged(KICKOFF_BODY, comments ?? [])).toBe(true)
+		expect(auto_ok_judge.is_judged(auto_ok_kickoff_fixture.kickoff_body(), comments ?? [])).toBe(
+			true,
+		)
 	})
 })
 
@@ -71,7 +68,12 @@ describe('the shared Claude/Codex source distinction', () => {
 		const comments = await issue_read.parse_comments(auto_ok_kickoff_fixture.legacy_comments())
 		const report = issue_read.format_issue(
 			String(ISSUE),
-			{ title: TITLE, state: 'OPEN', body: KICKOFF_BODY, is_body_trusted: true },
+			{
+				title: TITLE,
+				state: 'OPEN',
+				body: auto_ok_kickoff_fixture.kickoff_body(),
+				is_body_trusted: true,
+			},
 			comments,
 		)
 
@@ -81,7 +83,7 @@ describe('the shared Claude/Codex source distinction', () => {
 	})
 
 	it('keeps a verified original user prohibition at filing and refuses a later apply', async () => {
-		const body = `${KICKOFF_BODY}${USER_PROHIBITION}`
+		const body = `${auto_ok_kickoff_fixture.kickoff_body()}${auto_ok_kickoff_fixture.user_prohibition()}`
 		const filing = { body, labels: LABELS, is_opted_out: true, is_cross_repository: false }
 
 		vi.mocked(git_gh_command.issue_get_labels_and_body).mockResolvedValue(
