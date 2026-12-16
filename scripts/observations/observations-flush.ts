@@ -26,7 +26,7 @@ import { observations_flush_transaction } from './observations-flush-transaction
 
 const COMMIT_MESSAGE = 'Record observation ledger entries'
 const CLEAN_MESSAGE = `clean — ${OBSERVATION_LEDGER_DIRECTORY} matches the commit it sits on, so there is nothing to flush`
-const BRANCH_PREFIX = 'observations/'
+const { BRANCH_PREFIX } = observations_flush_transaction
 const SUCCESS_EXIT_CODE = 0
 const RETURN_FAILURE_MESSAGE =
 	'Could not return this checkout to the default branch; `pnpm josh ms` printed the reason above.'

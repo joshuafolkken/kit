@@ -4,6 +4,7 @@ import {
 	existsSync,
 	lstatSync,
 	mkdirSync,
+	readdirSync,
 	readFileSync,
 	renameSync,
 	rmSync,
@@ -26,6 +27,9 @@ const LOCK_WAIT_MS = 30_000
 const COMMIT_MESSAGE = 'Record observation ledger entries'
 const ATTEMPTS = 5
 const INTERVAL_MS = 250
+const BRANCH_PREFIX = 'observations/'
+// Recovery entries a landed flush leaves behind; `state.json` itself is removed last.
+const FINISHED_ENTRY = /^(?:attempt-\d+|state\.json\.completed-.+)$/u
 const snapshot_schema = z.object({
 	name: z.string(),
 	content: z.string().optional(),
@@ -313,6 +317,37 @@ async function inside(state: State, target: string, steps: Steps): Promise<void>
 	}
 }
 
+function remove_finished_entries(directory: string): void {
+	for (const name of readdirSync(directory)) {
+		if (FINISHED_ENTRY.test(name)) {
+			rmSync(path.join(directory, name), { recursive: true, force: true })
+		}
+	}
+}
+
+// git deletes each named branch it can and refuses one still checked out in a worktree — a pending
+// recovery's tree — so that branch is kept; a non-zero exit (a refusal, or no branch left to name)
+// is not an error here.
+async function remove_flush_branches(root: string): Promise<void> {
+	const output = await git_spawn.read([
+		'-C',
+		root,
+		'for-each-ref',
+		'--format=%(refname:short)',
+		`refs/heads/${BRANCH_PREFIX}`,
+	])
+	const branches = output.split('\n').filter((name) => name !== '')
+
+	git_spawn_sync.read(['branch', '-D', ...branches], git_spawn_sync.located(root))
+}
+
+// The state file goes last, so a crash mid-cleanup reruns this idempotent finish.
+async function clean_up(root: string, target: string): Promise<void> {
+	remove_finished_entries(path.dirname(target))
+	await remove_flush_branches(root)
+	rmSync(target, { force: true })
+}
+
 async function finish(root: string, state: State, target: string): Promise<void> {
 	const index = await git_spawn.read(['-C', root, 'diff', '--cached', '--binary'])
 	if (index !== state.index) throw new Error('Source index changed during flush; recovery retained')
@@ -320,7 +355,7 @@ async function finish(root: string, state: State, target: string): Promise<void>
 	save(target, state)
 	restore(root, state.files, state.reconciled)
 	if (existsSync(state.tree)) await git_worktree.worktree_remove(state.tree)
-	renameSync(target, `${target}.completed-${path.basename(state.branch)}`)
+	await clean_up(root, target)
 }
 
 async function transact(root: string, branch: string, steps: Steps): Promise<string> {
@@ -353,6 +388,6 @@ async function run(root: string, branch: string, steps: Steps): Promise<string> 
 	return result
 }
 
-const observations_flush_transaction = { pending, run }
+const observations_flush_transaction = { BRANCH_PREFIX, pending, run }
 
 export { observations_flush_transaction }
