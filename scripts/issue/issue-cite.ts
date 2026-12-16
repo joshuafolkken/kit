@@ -45,7 +45,8 @@ function plain(number: number | string, repo = ''): string {
 // Why a bare `#N` is right where it is assembled, declared at the call rather than in a central list
 // (joshuafolkken/kit#6807):
 // - `github`: GitHub renders it — a commit message, a PR or Issue title or body, a comment, a query.
-// - `telegram`: a person reads it on Telegram.
+// - `telegram`: a person reads it on Telegram, where the send boundary links it (`text_link` entities
+//   in `telegram-notify.ts`).
 // - `program`: a program reads it back — the run event stream, a process pattern, a child prompt, a
 //   parse key, a stash name.
 // - `terminal`: a person reads it in a terminal frame or a detached driver's stderr, unlinked.
