@@ -15,6 +15,7 @@ const COMMAND = init_logic.GUARDED_FIX_GH_PACKAGES_CMD
 const PREPARE = init_logic.get_suggested_scripts()['prepare'] ?? ''
 const LOCKFILE = 'pnpm-lock.yaml'
 const HOOK_INSTALL = 'lefthook install'
+const NPM_LOCK = 'packages:\n  "@joshuafolkken/kit@1.0.0":\n    resolution: {integrity: sha512-x}\n'
 
 function project(npmrc = ''): string {
 	const root = make_directory('npm-acquisition-')
@@ -78,6 +79,40 @@ describe('npm acquisition existing dependencies', () => {
 		)
 
 		expect(init_logic.merge_npmrc('', root)).toBe('')
+	})
+})
+
+function locked_project(npmrc: string): string {
+	const root = project(npmrc)
+
+	writeFileSync(path.join(root, LOCKFILE), NPM_LOCK)
+
+	return root
+}
+
+describe('npm acquisition add-on installed from npm', () => {
+	it('treats an npm-locked project without a scope mapping as installed from npm', () => {
+		expect(npm_acquisition.is_installed_from_npm(locked_project(''))).toBe(true)
+	})
+
+	it('still migrates a project whose scope points at GitHub Packages', () => {
+		expect(npm_acquisition.is_installed_from_npm(locked_project(GITHUB))).toBe(false)
+	})
+
+	it('migrates an unmapped project with no lockfile or a lockfile resolving from GitHub', () => {
+		const github_lock = project()
+
+		writeFileSync(
+			path.join(github_lock, LOCKFILE),
+			'packages:\n  "@joshuafolkken/kit@1.0.0":\n    resolution: {tarball: https://npm.pkg.github.com/old.tgz}\n',
+		)
+
+		expect(npm_acquisition.is_installed_from_npm(project())).toBe(false)
+		expect(npm_acquisition.is_installed_from_npm(github_lock)).toBe(false)
+	})
+
+	it('keeps an npm-mapped project with no lockfile out of the migration', () => {
+		expect(npm_acquisition.is_installed_from_npm(project(NPM))).toBe(true)
 	})
 })
 

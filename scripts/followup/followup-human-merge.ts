@@ -4,15 +4,24 @@ import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { require_pr_number } from '#scripts/gh/git-gh-pr-read'
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_closes_keyword } from '#scripts/git/git-closes-keyword'
+import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { main_merge } from '#scripts/git/main-merge'
 import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { REPOSITORY_LABELS } from '#scripts/issue/issue-label-definitions'
 import { NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
 import { json_value } from '#scripts/lib/json-value'
+import { run_ship_behind_default } from '#scripts/run/ship/run-ship-behind-default'
 import { z } from 'zod'
 
 const WORKFLOW_PREFIX = '.github/workflows/'
 const HEAD_CHANGED = 'The pull request head changed; rerun followup'
+const CAUGHT_UP =
+	'The default branch moved since the last CI; merged it once and pushed — rerun followup once the new head is green'
+const MERGE_GUIDE = [
+	'Read the diff on GitHub and merge the pull request there.',
+	'If the default branch moves before you merge, rerun `pnpm josh followup` first.',
+].join('\n')
 // `--no-relative` keeps every path root-relative whatever the `diff.relative` setting or cwd.
 const DIFF_NAMES = ['diff', '--name-only', '--no-renames', '--no-relative', '-z']
 const PULL_SCHEMA = z.object({
@@ -105,6 +114,34 @@ async function assert_head(branch: string, expected_head: string | undefined): P
 	}
 }
 
+async function merge_default_once(): Promise<boolean> {
+	const outcome = await main_merge.merge()
+
+	if (outcome.kind === 'merged') return true
+	if (outcome.kind === 'conflict') await git_spawn.read(['merge', '--abort'])
+
+	return false
+}
+
+// joshuafolkken/kit#9829: a human merge lands hours after the last CI, so the merge-ref result
+// joshuafolkken/kit#7058 relies on goes stale. Before the wait only — never after the person reads the
+// diff — a default branch that moved is merged once and pushed, and the person reads only the new head,
+// whose CI the rerun's `assert_head` checks. No loop: a later move waits for the next rerun. A local
+// HEAD other than the checked PR head, a refused merge or a conflict leaves the wait as before.
+async function catch_up(head: string): Promise<boolean> {
+	if (
+		(await git_command.head_commit()) !== head ||
+		!(await run_ship_behind_default.is_merge_ahead()) ||
+		!(await merge_default_once())
+	) {
+		return false
+	}
+
+	await git_command.push()
+
+	return true
+}
+
 // Compare immutable commits so a head moving away and back cannot substitute another diff.
 async function assert_allowed(
 	branch: string,
@@ -116,13 +153,12 @@ async function assert_allowed(
 	await assert_head(branch, expected_head)
 	await assert_adopted(issue, head)
 	if (!touches_workflow(paths)) return
+	if (await catch_up(head)) throw new Error(CAUGHT_UP)
 	const url = await git_gh_command.pr_get_url(branch)
 
 	if (url === undefined) throw new Error('Could not read the workflow pull request URL')
 	await mark_waiting(branch, issue)
-	throw new HumanMergeRequiredError(
-		`Human merge required: ${url}\nRead the diff on GitHub and merge the pull request there.`,
-	)
+	throw new HumanMergeRequiredError(`Human merge required: ${url}\n${MERGE_GUIDE}`)
 }
 
 const followup_human_merge = { assert_allowed }

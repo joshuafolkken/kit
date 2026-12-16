@@ -35,6 +35,22 @@ function is_project_npm(root: string = process.cwd()): boolean {
 	return is_npm(read(root, '.npmrc')) && migrate_lock.has_npm_sources(read(root, LOCKFILE))
 }
 
+// A project that already installs kit from npm needs no migration: its lockfile resolves from npm
+// and `.npmrc` does not point the scope elsewhere. `theme:new` add-ons never ran the migration, so
+// they have no `.npmrc` mapping at all.
+function has_npm_lock(root: string): boolean {
+	const lock = read(root, LOCKFILE)
+
+	return lock !== '' && migrate_lock.has_npm_sources(lock)
+}
+
+function is_installed_from_npm(root: string): boolean {
+	const npmrc = read(root, '.npmrc')
+	const is_scope_free = !fix_gh_packages_logic.parse_scope_registries(npmrc).has(SCOPE)
+
+	return is_project_npm(root) || (is_scope_free && has_npm_lock(root))
+}
+
 function is_npm_only(root: string): boolean {
 	const npmrc = read(root, '.npmrc')
 
@@ -109,6 +125,7 @@ function merge_lifecycle(content: string, root: string, command: string): string
 const npm_acquisition = {
 	is_npm,
 	is_project_npm,
+	is_installed_from_npm,
 	is_npm_only,
 	is_script_value,
 	can_manage,

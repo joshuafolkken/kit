@@ -124,6 +124,16 @@ describe('git_command.push runs the pre-push hook outside the push budget', () =
 		expect(last_call()).toStrictEqual(['push', NO_VERIFY])
 	})
 
+	// joshuafolkken/kit#9821: a recut observation flush replaces its own branch's stale commit.
+	it('prunes deleted origin branches, then pushes with --force-with-lease in that mode', async () => {
+		await git_command.push({}, 'force-with-lease')
+
+		const git_commands = execa_mock.state.calls.filter((call) => call[0] !== 'config')
+
+		expect(git_commands.at(-2)).toStrictEqual(['remote', 'prune', 'origin'])
+		expect(last_call()).toStrictEqual(['push', NO_VERIFY, '--force-with-lease'])
+	})
+
 	it('runs the hook once and keeps --no-verify when the push falls back to --set-upstream', async () => {
 		execa_mock.state.fail_plain_push = true
 		execa_mock.state.branch_name = FEATURE_BRANCH

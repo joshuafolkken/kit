@@ -152,7 +152,7 @@ async function merge_and_tag(
 
 	const is_tagged = await release_tag.wait_for_tag(plan.next_version)
 
-	console.info(release_tag.format_result(plan.next_version, is_tagged))
+	console.info(await release_tag.report(plan.next_version, is_tagged))
 	if (!is_tagged) return FAILURE_EXIT_CODE
 
 	const exit_code = await release_progress.wait_for_distribution(plan.next_version)

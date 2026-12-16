@@ -45,6 +45,7 @@ vi.mock('./observation-ledger-prepare', () => ({
 }))
 vi.mock('./observations-flush-transaction', () => ({
 	observations_flush_transaction: {
+		BRANCH_PREFIX: 'observations/',
 		pending: vi.fn(),
 		run: vi.fn(),
 	},
@@ -149,6 +150,41 @@ it('does not open a second pull request for an existing flush branch', async () 
 	await flush()
 	expect(git_gh_command.pr_create).not.toHaveBeenCalled()
 	expect(git_pr_checks.wait_for_pr_merged).toHaveBeenCalledWith(FLUSH_BRANCH)
+})
+
+// joshuafolkken/kit#9821: a recut replaces the stale commit on the branch its open pull request tracks.
+it('pushes with a lease even when the flush pull request is already open', async () => {
+	vi.mocked(observations_flush_transaction.pending).mockResolvedValue(true)
+	vi.mocked(git_gh_command.pr_list_open_with_head_prefix).mockResolvedValue([
+		{ number: 1, head_ref: FLUSH_BRANCH, has_auto_merge: true },
+	])
+	await flush()
+	expect(git_command.push).toHaveBeenCalledWith({}, 'force-with-lease')
+	expect(git_gh_command.pr_create).not.toHaveBeenCalled()
+})
+
+describe('observations_flush — refreshing a resumed flush', () => {
+	beforeEach(() => {
+		vi.mocked(observations_flush_transaction.pending).mockResolvedValue(true)
+		vi.mocked(git_command.commit_count_beyond).mockResolvedValue(1)
+		vi.mocked(observations_flush_transaction.run).mockImplementation(async (_root, branch, steps) =>
+			String(await steps.refresh(branch)),
+		)
+	})
+
+	it('catches the checkout up to the default branch when the flush must be recut', async () => {
+		vi.mocked(git_pr_checks.read_merge_progress).mockResolvedValue('failed')
+		await expect(flush()).resolves.toBe(observations_flush.merged_message(String(true)))
+		expect(git_command.merge_fast_forward).toHaveBeenCalledWith('main')
+	})
+
+	it('leaves the checkout alone while the flush pull request may still land', async () => {
+		vi.mocked(git_gh_command.pr_list_open_with_head_prefix).mockResolvedValue([
+			{ number: 1, head_ref: FLUSH_BRANCH, has_auto_merge: true },
+		])
+		await expect(flush()).resolves.toBe(observations_flush.merged_message(String(false)))
+		expect(git_command.merge_fast_forward).not.toHaveBeenCalled()
+	})
 })
 
 it('retains the old off-default refusal before any transaction starts', async () => {

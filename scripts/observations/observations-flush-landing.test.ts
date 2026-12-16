@@ -60,8 +60,14 @@ vi.mock('./observation-ledger-prepare', () => ({
 vi.mock('./observation-ledger-archive', () => ({
 	observation_ledger_archive: { archive: vi.fn(async () => 0) },
 }))
+const { FLUSH_PREFIX } = vi.hoisted(() => ({ FLUSH_PREFIX: 'observations/' }))
+
 vi.mock('./observations-flush-transaction', () => ({
-	observations_flush_transaction: { pending: vi.fn(), run: vi.fn() },
+	observations_flush_transaction: {
+		BRANCH_PREFIX: FLUSH_PREFIX,
+		pending: vi.fn(),
+		run: vi.fn(),
+	},
 }))
 
 const NO_COMMITS = 0
@@ -256,7 +262,7 @@ describe('observations_flush — an earlier flush pull request still open', () =
 	it('looks only at flush branches', async () => {
 		await flush_message()
 
-		expect(git_gh_command.pr_list_open_with_head_prefix).toHaveBeenCalledWith('observations/')
+		expect(git_gh_command.pr_list_open_with_head_prefix).toHaveBeenCalledWith(FLUSH_PREFIX)
 	})
 })
 
@@ -284,6 +290,33 @@ describe('observations_flush — the merge progress of an earlier auto-merge flu
 		expect(message).toBe(observations_flush_landing.stuck_flush_message([LANDING_PULL]))
 		expect(git_pr_checks.read_merge_progress).toHaveBeenCalledWith(LANDING_PULL.head_ref)
 		expect(git_command.checkout_b).not.toHaveBeenCalled()
+	})
+})
+
+// joshuafolkken/kit#9821: a resumed flush is recut unless its pull request merged or may still land.
+describe('observations_flush_landing.needs_recut', () => {
+	beforeEach(() => {
+		on_default_branch()
+	})
+
+	it.each([
+		['merged', false],
+		['failed', true],
+	] as const)('answers %s merge progress with %s', async (progress, expected) => {
+		vi.mocked(git_pr_checks.read_merge_progress).mockResolvedValue(progress)
+		await expect(observations_flush_landing.needs_recut(FLUSH_BRANCH)).resolves.toBe(expected)
+	})
+
+	it('keeps a waiting flush whose own pull request is open', async () => {
+		vi.mocked(git_gh_command.pr_list_open_with_head_prefix).mockResolvedValue([FLUSH_PULL])
+		await expect(observations_flush_landing.needs_recut(FLUSH_BRANCH)).resolves.toBe(false)
+	})
+
+	it('cuts again a waiting flush with no pull request open on its exact branch', async () => {
+		vi.mocked(git_gh_command.pr_list_open_with_head_prefix).mockResolvedValue([
+			{ ...FLUSH_PULL, head_ref: `${FLUSH_BRANCH}-later` },
+		])
+		await expect(observations_flush_landing.needs_recut(FLUSH_BRANCH)).resolves.toBe(true)
 	})
 })
 

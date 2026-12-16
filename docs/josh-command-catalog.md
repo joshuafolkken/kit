@@ -38,6 +38,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh subagent:stop` | — | automation | none | Claude Code SubagentStop hook: refuse a producer report while its worktree has uncommitted changes (reads the SubagentStop payload on stdin) |
 | `josh test` · `josh t` | — | developer | processes | Run unit and E2E tests |
 | `josh test:declared` · `josh td` | `[--match]` | developer | processes | Report whether the working-tree change needs a test (required/exempt/satisfied); --match checks Step 0 declarations on stdin |
+| `josh test:durations` · `josh tdu` · **kit only** | `[--runs <n>] [--dry-run]` | maintainer | network, files | Rewrite the unit shards' duration record from the per-file median test time of the latest successful pull-request CI runs |
 | `josh test:e2e` · `josh te` | `[filters...]` | developer | processes | Run E2E tests with Playwright (skips when absent or no e2e files) |
 | `josh test:pinned` · `josh tpn` | `[--max <n>] [--record <token>] [--origin <run-review\|pre-detach\|manual>] [--first-unpinned] [--continue-cut] [--reasoned]` | developer | git, processes | Revert each changed hunk outside tests and fixtures only they reach, and replace each added file's top-level function bodies with a throw, in a HEAD worktree, run the related tests, and list what no test went red on |
 | `josh test:reach` | `<files...> \| --count <file>` | automation | none | Print how many test files a change to each file selects — the count test:related sizes its claim by — one '<count> <file>' line per file, or with --count one file's count alone |
