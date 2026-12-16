@@ -1,7 +1,8 @@
 {
-	"reason": "The upkeep pitfall entry for the trust-list 2FA / npm trust E409 case and the corrected theme-export.md note on reading trust state (+434 on-demand bytes)",
+	"reason": "install_command: the uninstalled-theme hint resolves an alias kit holds to its value and prints the runnable scoped pnpm add (+3 code lines)",
 	"date": "2026-12-16",
 	"growth": {
-		"ai_cost.on_demand_bytes": 434
+		"ai_cost.on_demand_bytes": 434,
+		"scripts.code_lines": 3
 	}
 }
