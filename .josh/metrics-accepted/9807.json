@@ -2,7 +2,7 @@
 	"reason": "run:manual park adds a third park kind with its own prose, and run:park --clear removes run:stalled; the doc paragraph on run:stalled retries gains the clear/manual sentence",
 	"date": "2026-12-16",
 	"growth": {
-		"scripts.code_lines": 42,
+		"scripts.code_lines": 49,
 		"prose.long_paragraphs": 1
 	}
 }
