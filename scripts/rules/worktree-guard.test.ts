@@ -5,6 +5,11 @@ import { worktree_guard } from './worktree-guard'
 // Issue's premise got wrong — an authorized stash push is a raw `git stash push -m`, not a node call —
 // so the message form and the read-only forms pass, alongside `pnpm josh git` and `pnpm josh stash:pop`.
 
+const STORE_HASH = 'ddc73bddd49e61e0dc9f9d69445131f763899db1'
+const SHORT_HASH_LENGTH = 7
+const REFUSES_TITLE = 'refuses %j'
+const SILENT_TITLE = 'is silent on %j'
+
 describe('worktree_guard.is_unauthorized_worktree_change — refuses', () => {
 	it.each([
 		'git checkout -- src/app.ts',
@@ -19,7 +24,7 @@ describe('worktree_guard.is_unauthorized_worktree_change — refuses', () => {
 		'git clean -fdx',
 		'git -C . clean --force',
 		'true | git stash',
-	])('refuses %j', (command) => {
+	])(REFUSES_TITLE, (command) => {
 		expect(worktree_guard.is_unauthorized_worktree_change(command)).toBe(true)
 	})
 
@@ -35,8 +40,33 @@ describe('worktree_guard.is_unauthorized_worktree_change — refuses', () => {
 		'pnpm josh git -y "title #1"',
 		'pnpm josh stash:pop "fullrun: paused #1 for prerequisite #2"',
 		'pnpm josh stash:drop "9844: uncommitted work at withdraw"',
-	])('is silent on %j', (command) => {
+	])(SILENT_TITLE, (command) => {
 		expect(worktree_guard.is_unauthorized_worktree_change(command)).toBe(false)
+	})
+})
+
+// The restore line `josh stash:drop` prints is the one `store` that passes; `apply` stays refused.
+describe('worktree_guard.is_unauthorized_worktree_change — the stash:drop restore', () => {
+	it.each([
+		`git stash store -m '9844: uncommitted work at withdraw' ${STORE_HASH}`,
+		String.raw`git stash store -m 'it'\''s $HOME' ${STORE_HASH}`,
+	])(SILENT_TITLE, (command) => {
+		expect(worktree_guard.is_unauthorized_worktree_change(command)).toBe(false)
+	})
+
+	it.each([
+		`git stash apply ${STORE_HASH}`,
+		`git stash store ${STORE_HASH}`,
+		`git stash store -m 'withdraw' ${STORE_HASH.slice(0, SHORT_HASH_LENGTH)}`,
+		`git stash store --message 'withdraw' ${STORE_HASH}`,
+		`git stash store -m "$(whoami)" ${STORE_HASH}`,
+		`git stash store -m 'withdraw' ${STORE_HASH} extra`,
+	])(REFUSES_TITLE, (command) => {
+		expect(worktree_guard.is_unauthorized_worktree_change(command)).toBe(true)
+	})
+
+	it('names the restore among the quiet forms', () => {
+		expect(worktree_guard.ROW.about.quiet).toContain('`git stash store -m <message> <full hash>`')
 	})
 })
 

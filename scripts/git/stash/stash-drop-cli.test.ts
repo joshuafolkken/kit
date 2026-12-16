@@ -44,7 +44,19 @@ describe('josh stash:drop targeting', () => {
 
 		await stash_drop_cli.run([MESSAGE])
 
-		expect(detail()).toContain(`git stash apply ${HASH}`)
+		expect(detail()).toContain(`git stash store -m '${MESSAGE}' ${HASH}`)
+	})
+
+	it('single-quotes a message the shell would otherwise expand', async () => {
+		const message = "it's $HOME"
+
+		vi.mocked(git_stash.list_by_hash).mockResolvedValue([
+			{ selector: HASH, subject: `On main: ${message}` },
+		])
+
+		await stash_drop_cli.run([message])
+
+		expect(detail()).toContain(String.raw`git stash store -m 'it'\''s $HOME' ${HASH}`)
 	})
 
 	it('reads the stack in the work tree named by --dir', async () => {
