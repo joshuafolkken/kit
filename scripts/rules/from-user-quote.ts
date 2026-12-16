@@ -111,7 +111,7 @@ function quotes_person(body: string, prompts: ReadonlyArray<string>): boolean {
 	const spoken = prompts.map((prompt) => normalized(prompt))
 
 	return quoted_spans(body)
-		.filter((span) => [...span].length >= MIN_SPAN_LENGTH)
+		.filter((span) => span.length >= MIN_SPAN_LENGTH)
 		.some((span) => spoken.some((prompt) => prompt.includes(span)))
 }
 
