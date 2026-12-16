@@ -13,6 +13,8 @@ const PREFLIGHT_CHECK = 'preflight:check'
 const EXPORTS_UNUSED = 'exports:unused'
 const GUARD_TESTS = 'guard-tests'
 const BEFORE_REVIEW = [ACCEPTANCE_CHECK, PREFLIGHT_CHECK, EXPORTS_UNUSED, GUARD_TESTS]
+// check:related and the paperwork stages that run beside it.
+const CHECK_GROUP_NAMES = [CHECK_RELATED, ACCEPTANCE_CHECK, PREFLIGHT_CHECK]
 const RUN_REVIEW = 'run:review'
 const RUN_CUT = 'run:cut'
 const [DERIVE_CHECK] = derive_check.DERIVE_CHECK_ARGV
@@ -65,12 +67,9 @@ describe('run_chain — a run', () => {
 		const chain = await run_chain.run_stages(stages, ISSUE, vi.fn(), runner)
 
 		expect(chain.stop?.stage.name).toBe(CHECK_RELATED)
-		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([SELFCHECK, CHECK_RELATED])
+		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([SELFCHECK, ...CHECK_GROUP_NAMES])
 		expect(chain.stages.every((stage) => stage.elapsed_ms >= 0)).toBe(true)
-		expect(chain.stages.map((stage) => Number.isNaN(Date.parse(stage.at)))).toStrictEqual([
-			false,
-			false,
-		])
+		expect(chain.stages.some((stage) => Number.isNaN(Date.parse(stage.at)))).toBe(false)
 	})
 
 	it('runs no command for a stage with no argv, only its hold', async () => {
@@ -205,12 +204,13 @@ describe('run_chain — the lane child handover refusal', () => {
 describe('run_chain — the generated pages', () => {
 	const stages = run_chain.review_stages([], true)
 
-	it('checks them in kit just before run:review, with the argv the pre-detach runs', () => {
+	it('checks them in kit after the check:related group, with the argv the pre-detach runs', () => {
 		expect(stages.map((stage) => stage.name)).toStrictEqual([
 			SELFCHECK,
-			CHECK_RELATED,
+			...CHECK_GROUP_NAMES,
 			DERIVE_CHECK,
-			...BEFORE_REVIEW,
+			EXPORTS_UNUSED,
+			GUARD_TESTS,
 			RUN_REVIEW,
 		])
 		expect(stages.map((stage) => stage.argv)).toContainEqual(derive_check.DERIVE_CHECK_ARGV)
@@ -352,7 +352,7 @@ describe('run_chain — the concurrent stages beside the serial ones', () => {
 		expect(print.mock.calls.map(([text]) => text)).toStrictEqual(COMMANDS)
 	})
 
-	it('runs check:related alone and starts the pair only after it ends', async () => {
+	it('starts the pair only after the check:related group ends, though both are adjacent', async () => {
 		const order: Array<string> = []
 		const runner = vi.fn<StageRunner>(async (argv) => {
 			order.push(`start ${argv[0] ?? ''}`)
@@ -362,13 +362,88 @@ describe('run_chain — the concurrent stages beside the serial ones', () => {
 			return { code: 0, out: '' }
 		})
 
-		expect(stage_named(CHECK_RELATED).concurrent).toBeUndefined()
 		await run_chain.run_stages([stage_named(CHECK_RELATED), ...PAIR], ISSUE, vi.fn(), runner)
 		expect(order.slice(0, 3)).toStrictEqual([
 			`start ${CHECK_RELATED}`,
 			`end ${CHECK_RELATED}`,
 			`start ${EXPORTS_UNUSED}`,
 		])
+	})
+})
+
+// The paperwork stages run beside check:related, and one run names every stop of the group.
+const CHECK_GROUP = CHECK_GROUP_NAMES.map((name) => stage_named(name))
+
+describe('run_chain — the check:related group', () => {
+	it('starts the paperwork stages before check:related ends', async () => {
+		const events: Array<string> = []
+		const runner = vi.fn<StageRunner>(async (argv) => {
+			events.push(`start ${argv[0] ?? ''}`)
+			await new Promise((resolve) => setTimeout(resolve, 1))
+			events.push(`end ${argv[0] ?? ''}`)
+
+			return { code: 0, out: '' }
+		})
+
+		await run_chain.run_stages(CHECK_GROUP, ISSUE, vi.fn(), runner)
+		expect(events.slice(0, 3)).toStrictEqual(CHECK_GROUP_NAMES.map((name) => `start ${name}`))
+	})
+
+	it('keeps every stop of the group in stage order, the first as the run stop', async () => {
+		const codes = { [PREFLIGHT_CHECK]: 1, [CHECK_RELATED]: STOP_EXIT }
+		const chain = await run_chain.run_stages(CHECK_GROUP, ISSUE, vi.fn(), failing(codes))
+
+		expect(chain.stops.map((stop) => stop.stage.name)).toStrictEqual([
+			CHECK_RELATED,
+			PREFLIGHT_CHECK,
+		])
+		expect(chain.stop?.stage.name).toBe(CHECK_RELATED)
+	})
+
+	it('runs no later group once one stopped', async () => {
+		const runner = vi.fn<StageRunner>(failing({ [ACCEPTANCE_CHECK]: STOP_EXIT }))
+		const stages = run_chain.review_stages([], false)
+
+		await run_chain.run_stages(stages, ISSUE, vi.fn(), runner)
+		expect(runner).not.toHaveBeenCalledWith([EXPORTS_UNUSED])
+		expect(runner).not.toHaveBeenCalledWith([RUN_REVIEW])
+	})
+
+	it('answers an empty stop list for a run that went through', async () => {
+		const chain = await run_chain.run_stages(CHECK_GROUP, ISSUE, vi.fn(), failing({}))
+
+		expect(chain.stops).toStrictEqual([])
+	})
+})
+
+describe('run_chain.stops_report', () => {
+	const acceptance = stage_named(ACCEPTANCE_CHECK)
+	const check = stage_named(CHECK_RELATED)
+	const stops = [
+		{ stage: check, code: STOP_EXIT, next: check.next },
+		{ stage: acceptance, code: 1, next: acceptance.next },
+	]
+
+	it('reads a lone stop as stop_report does', () => {
+		const [first] = stops
+
+		if (first === undefined) throw new Error('no stop')
+		expect(run_chain.stops_report([first], ISSUE)).toBe(run_chain.stop_report(first, ISSUE))
+	})
+
+	it('names every stop with its own next action and the rerun to take', () => {
+		const report = run_chain.stops_report(stops, ISSUE)
+
+		expect(report.split('\n')).toStrictEqual([
+			`run:chain ${ISSUE} — stopped at 2 stages: ${CHECK_RELATED} (exit 2), ${ACCEPTANCE_CHECK} (exit 1)`,
+			`next: settle each stop below, then take the rerun named first (${CHECK_RELATED}), which asks the others again`,
+			`- ${CHECK_RELATED}: ${check.next(ISSUE)}`,
+			`- ${ACCEPTANCE_CHECK}: ${acceptance.next(ISSUE)}`,
+		])
+	})
+
+	it('answers nothing for no stop', () => {
+		expect(run_chain.stops_report([], ISSUE)).toBe('')
 	})
 })
 
@@ -392,7 +467,7 @@ describe('run_chain.run_untraced', () => {
 		)
 
 		expect(chain.stop?.stage.name).toBe(CHECK_RELATED)
-		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([SELFCHECK, CHECK_RELATED])
+		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([SELFCHECK, ...CHECK_GROUP_NAMES])
 		expect(record).not.toHaveBeenCalled()
 		expect(mark).not.toHaveBeenCalled()
 	})
