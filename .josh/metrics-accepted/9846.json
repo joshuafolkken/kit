@@ -1,7 +1,0 @@
-{
-	"reason": "#9846 threads an optional cwd through the premise run so lane:plan measures in the main checkout",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 21
-	}
-}
