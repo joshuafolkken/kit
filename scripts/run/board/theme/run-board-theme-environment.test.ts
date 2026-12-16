@@ -20,9 +20,9 @@ describe('run_board_theme_environment.save_theme', () => {
 	it('replaces the theme line, touching no other line', () => {
 		const file = environment_file('A=1\nJOSH_BOARD_THEME=wargames\n# note\nB=2\n')
 
-		save_theme('magi', file)
+		save_theme('skynet', file)
 
-		expect(readFileSync(file, 'utf8')).toBe('A=1\nJOSH_BOARD_THEME=magi\n# note\nB=2\n')
+		expect(readFileSync(file, 'utf8')).toBe('A=1\nJOSH_BOARD_THEME=skynet\n# note\nB=2\n')
 	})
 
 	it('adds the theme line where the file has none, or no file is there', () => {

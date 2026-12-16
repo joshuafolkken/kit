@@ -49,12 +49,12 @@ describe('run_board_sound_prepare_queue — single sounds an effect waits on', (
 		request(queue, row(7))
 		request(queue, part_ask('rk800', ['ending', 2000]))
 		request(queue, row(7))
-		request(queue, theme_ask('magi'))
+		request(queue, theme_ask('skynet'))
 
 		expect(order(queue)).toStrictEqual([
 			'rk800:ending:2000',
 			'rk800:row:7',
-			'magi',
+			'skynet',
 			'rk800',
 			'wopr',
 		])
@@ -71,7 +71,7 @@ describe('run_board_sound_prepare_queue — single sounds an effect waits on', (
 	})
 
 	it('is idle once every job is taken and settled', () => {
-		const queue = queue_of(['magi'])
+		const queue = queue_of(['skynet'])
 
 		expect(is_idle(queue)).toBe(false)
 		take(queue)

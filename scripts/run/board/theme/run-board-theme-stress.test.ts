@@ -17,7 +17,7 @@ import { run_board_theme_stress_fixture, type StressBoard } from './run-board-th
 
 // joshuafolkken/kit#8917: every theme on boards of other sizes than the demo's, at and above the
 // smallest panel a theme is drawn on (`run-board-theme-layout.ts`: six panel rows, forty columns).
-// Every event, the opening and the ending of all seven themes is drawn at sampled ticks; none may
+// Every event, the opening and the ending of all six themes is drawn at sampled ticks; none may
 // throw, every frame keeps the terminal's rows and columns, and while IDLE no theme's panel parts
 // paint over the section under the panel — every character the board writes in the panel's columns
 // on the two rows under its area (the gap and the next section's rule) stays. The demo's idle touches
@@ -161,7 +161,7 @@ function problems_of(value: ThemeValue, board: Board): Array<string> {
 }
 
 describe('run_board_theme themes on boards of every size', () => {
-	// One case a theme and a board, so no case carries all seven themes' frames at once.
+	// One case a theme and a board, so no case carries all six themes' frames at once.
 	const cases = MATRIX.flatMap((stress) => THEMES.map((value) => ({ stress, value })))
 
 	it.each(cases)(

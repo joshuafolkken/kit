@@ -134,10 +134,10 @@ describe('run_board_sound_prepare_thread.listened — a thread that ran', () => 
 	it('starts another on the next ask once it has ended', () => {
 		const threads = offered()
 
-		void book.ask('magi')
+		void book.ask('nixie')
 		last(threads).emit('message', LOADED)
 		last(threads).emit('exit', 0)
-		void book.ask('magi')
+		void book.ask('nixie')
 
 		expect([book.can_prepare(), threads.started.length]).toStrictEqual([true, 2])
 	})

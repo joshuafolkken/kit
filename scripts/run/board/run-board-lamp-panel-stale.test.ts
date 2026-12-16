@@ -26,7 +26,7 @@ const PANEL_WIDTH = 41
 const FOUR_DIGITS = 1128
 const THREE_DIGITS = 128
 const PANEL_ROWS = 5
-const THEMES: ReadonlyArray<Theme> = ['wopr', 'trace', 'magi']
+const THEMES: ReadonlyArray<Theme> = ['wopr', 'trace', 'skynet']
 
 afterEach(() => {
 	vi.unstubAllEnvs()
