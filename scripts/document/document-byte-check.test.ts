@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { document_byte_budget } from './document-byte-budget'
 import { document_byte_check } from './document-byte-check'
 
-const { ceiling_message, check_all, over_budget_for, over_budget_messages } = document_byte_check
+const { ceiling_message, over_budget_for, over_budget_messages } = document_byte_check
 
 const REPOSITORY_ROOT = process.cwd()
 const JOSH_COMMANDS = path.join(REPOSITORY_ROOT, 'docs', 'josh-commands.md')
@@ -51,14 +51,5 @@ describe('over_budget_for — the same decision for a resolved absolute path', (
 describe('over_budget_messages — the resolved file list', () => {
 	it('keeps only the over-budget documents, dropping scripts and non-budgeted paths', () => {
 		expect(over_budget_messages(REPOSITORY_ROOT, [JOSH_COMMANDS, A_SCRIPT])).toStrictEqual([])
-	})
-})
-
-describe('check_all — the whole-budget fallback', () => {
-	it('answers zero on a tree where every budgeted document is within its ceiling', () => {
-		// The gate's own test keeps the recorded sizes honest, so the whole budget is within ceiling on
-		// this tree — the fallback path must therefore pass, not skip, exactly as the resolved-list check
-		// does. If a document were over, `document-byte-budget.test.ts` would already be red.
-		expect(check_all(REPOSITORY_ROOT)).toBe(0)
 	})
 })

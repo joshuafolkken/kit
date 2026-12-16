@@ -109,11 +109,7 @@ function pinned_tests(changed: Iterable<string>): Array<string> {
 	return [...new Set(PIN_ROWS.filter((row) => reaches(row, files)).flatMap((row) => row.tests))]
 }
 
-function with_pins(file: string, tests: ReadonlyArray<string>): Array<string> {
-	return [...new Set([...tests, ...pinned_tests([file])])]
-}
-
-const test_related_pins = { PIN_ROWS, REGISTRY_TESTS, is_registry_source, pinned_tests, with_pins }
+const test_related_pins = { PIN_ROWS, REGISTRY_TESTS, is_registry_source, pinned_tests }
 
 export type { PinRow }
 export { test_related_pins }

@@ -118,7 +118,7 @@ function repeated_asks(message: string, tail: string): ReadonlyArray<AnsweredDec
 function build_reason(asks: ReadonlyArray<AnsweredDecision>): string {
 	const answers = asks.map(({ label, answer }) => `${label}: 「${answer}」`).join(', ')
 
-	return `${OPENING} this session — ${answers}. Act on that answer and do not list it again; a new decision under a reused label takes a new label. Reply with one line saying what you did with it, then the close paragraph — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "loop-cost".`
+	return `${OPENING} this session — ${answers}. Act on that answer and do not list it again; a new decision under a reused label takes a new label. Reply with one line saying what you did with it, then the close paragraph — do not repeat your previous reply: \`prompts/collaboration-workflow/measurement.md\` → "loop-cost".`
 }
 
 const answered_decision = { OPENING, build_reason, listed_labels, repeated_asks }
