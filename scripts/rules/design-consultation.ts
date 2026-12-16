@@ -8,9 +8,9 @@ import { time_reported_failure } from '#scripts/time-runtime/time-reported-failu
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { z } from 'zod'
+import { decision_table } from './decision-table'
 import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
-import { reply_close } from './reply-close'
 import { stop_decision } from './stop-decision'
 import { turn_filings } from './turn-filings'
 
@@ -32,8 +32,7 @@ import { turn_filings } from './turn-filings'
 // the design model. A delegated unit never reaches this rule — it ends on `SubagentStop`, not `Stop`.
 
 const AUTO_DECIDED = 'Auto-decided:'
-const DECISION_COLUMN = '推奨と理由'
-const TABLE_CELL = '|'
+const { DECISION_COLUMN, TABLE_CELL, is_table_line } = decision_table
 const PROMPT_WORDS_KEY = 'JOSH_DESIGN_PROMPT_WORDS'
 // Words that ask for thinking. A word a mechanical request uses too ("organize this") stays out.
 const DEFAULT_PROMPT_WORDS: ReadonlyArray<string> = [
@@ -62,8 +61,6 @@ const QUEUED_SCHEMA = z.object({
 const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
 	design_unit
 const ASSISTANT = 'assistant'
-// Stands in for a non-table line while a text is cut into its tables; no reply text holds it.
-const TABLE_BREAK = '\0'
 
 // The turn facts the reply's signal is read against.
 interface TurnFacts {
@@ -101,10 +98,6 @@ function is_design_prompt(prompt: string | undefined, environment: NodeJS.Proces
 	return prompt_words(environment).some((word) => holds_word(text, word))
 }
 
-function is_table_line(line: string): boolean {
-	return line.trimStart().startsWith(TABLE_CELL)
-}
-
 // A table row with a cell that is the recommendation column exactly: the operational column (the same
 // name with a suffix) and the name inside a cell's prose do not count.
 function is_decision_row(line: string): boolean {
@@ -119,21 +112,12 @@ function is_auto_decided_line(line: string): boolean {
 	return stop_decision.bare_line(line).startsWith(AUTO_DECIDED)
 }
 
-// Each run of consecutive table lines in a text.
-function tables_of(text: string): Array<Array<string>> {
-	return text
-		.split('\n')
-		.map((line) => (is_table_line(line) ? line : TABLE_BREAK))
-		.join('\n')
-		.split(TABLE_BREAK)
-		.map((table) => table.split('\n').filter((line) => is_table_line(line)))
-}
-
 // Each decision row of the text's `DECISION_COLUMN` tables, keyed on its label and that column's cell:
 // the other cells (the current state) change between turns without making a new decision.
 function decision_rows(text: string): Array<string> {
-	return tables_of(text)
-		.flatMap((table) => reply_close.column_pairs(table, DECISION_COLUMN))
+	return decision_table
+		.tables_of(text)
+		.flatMap((table) => decision_table.column_pairs(table, DECISION_COLUMN))
 		.map((pair) => JSON.stringify(pair))
 }
 
@@ -326,7 +310,8 @@ function reason(environment: NodeJS.ProcessEnv = process.env): string {
 		`or a \`${PROMPT_WORDS_KEY}\` request word in the prompt) without the \`${UNIT_TYPE}\`. Dispatch it ` +
 		`with \`model: "${model}"\` (\`${DESIGN_MODEL_KEY}\`) and \`run_in_background: false\`, then write the ` +
 		`decision from its recommendation (\`${DELEGATION}\` → "A design decision goes to the design model"). ` +
-		`An operational choice (park release, retry, ordering) is logged as \`Auto-decided（運用）:\` instead.`
+		`An operational choice (park release, retry, ordering) is logged as \`Auto-decided（運用）:\` instead; ` +
+		`an operational-only table names its column \`${DECISION_COLUMN}（運用）\`.`
 	)
 }
 
