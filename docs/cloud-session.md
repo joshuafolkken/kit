@@ -37,11 +37,9 @@ already in `pnpm-lock.yaml`, which every developer machine and every CI run
 
 ## osv-scanner — fetched by the first audit that needs it
 
-Nothing has to be installed by hand. Before each scan it does not skip, `pnpm josh audit` (run inside
-`josh latest`) runs the same provisioning as `pnpm josh audit:provision`: it downloads a pinned
-`osv-scanner` build, verifies it against a pinned SHA256 and installs it into
-`node_modules/.cache/josh-tools/`. A session start downloads nothing, so a container that never
-audits never pays for the asset.
+Nothing has to be installed by hand. The first `pnpm josh audit` that scans (run inside
+`josh latest`) downloads a pinned `osv-scanner` build, verifies it against a pinned SHA256 and
+installs it into `node_modules/.cache/josh-tools/`. A session start downloads nothing.
 
 - **It looks on `PATH` first**, then in that managed directory. A machine that already has a scanner
   at or above the version floor is untouched, and the audit goes straight to its scan.
