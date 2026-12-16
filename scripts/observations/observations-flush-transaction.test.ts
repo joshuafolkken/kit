@@ -354,6 +354,23 @@ it('reuses the committed payload after cleanup failure and protects a later appe
 	expect(await count_commits()).toBe('1')
 })
 
+it('finishes a landed flush after cleanup failure without cutting it again', async () => {
+	const steps = {
+		prepare: vi.fn(archive),
+		publish: vi.fn(publish),
+		refresh: vi.fn(async () => true),
+	}
+
+	vi.spyOn(git_worktree, 'worktree_remove').mockRejectedValueOnce(new Error(CLEANUP_REJECTED))
+	await expect(observations_flush_transaction.run(context.root, BRANCH, steps)).rejects.toThrow(
+		CLEANUP_REJECTED,
+	)
+	await observations_flush_transaction.run(context.root, BRANCH, steps)
+	expect(steps.refresh).not.toHaveBeenCalled()
+	expect(steps.prepare).toHaveBeenCalledOnce()
+	expect(recovery_entries()).toEqual([])
+})
+
 it('retains the snapshot if worktree dependency installation fails', async () => {
 	vi.spyOn(lane_install, 'install_dependencies').mockResolvedValueOnce({
 		is_installed: false,
