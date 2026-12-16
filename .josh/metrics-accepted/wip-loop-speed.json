@@ -1,0 +1,11 @@
+{
+	"reason": "loop-speed feature work: stash:drop command, defect-escape, acceptance-settle, answered-decision and from-user-quote rules, sonar duplications, concurrent run-chain groups, plus the loop-cost principle lines in CLAUDE.md and measurement.md",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 804,
+		"rules.lines": 15,
+		"ai_cost.resident_bytes": 288,
+		"ai_cost.on_demand_bytes": 2850,
+		"prose.excess_bold": 6
+	}
+}

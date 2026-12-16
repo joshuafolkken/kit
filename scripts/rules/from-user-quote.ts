@@ -136,6 +136,6 @@ const ROW: DeliveredRule = {
 	},
 }
 
-const from_user_quote = { REASON, ROW, quotes_person, quoted_spans }
+const from_user_quote = { ROW, quoted_spans }
 
 export { from_user_quote }
