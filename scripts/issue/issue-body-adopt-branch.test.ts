@@ -104,6 +104,22 @@ describe('issue_body_adopt_branch.with_row', () => {
 
 		expect(result).toHaveProperty('problem')
 	})
+
+	it('leaves a body naming the short sha of the handed-down full sha unchanged', () => {
+		const body = `${BODY}\n${JA_LINE}`
+		const full = { ...ROW, sha: `${SHA}${'0'.repeat(30)}` }
+
+		expect(issue_body_adopt_branch.with_row(body, full)).toStrictEqual({ body })
+	})
+
+	it('refuses the same sha on another branch', () => {
+		const result = issue_body_adopt_branch.with_row(`${BODY}\n${JA_LINE}`, {
+			...ROW,
+			branch: 'wip/y',
+		})
+
+		expect(result).toHaveProperty('problem')
+	})
 })
 
 describe('issue_body_adopt_branch.with_rewritten_row', () => {

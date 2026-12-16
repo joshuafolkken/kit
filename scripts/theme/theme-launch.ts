@@ -76,12 +76,15 @@ function kit_state(
 	return {
 		kit_spec: manifest.devDependencies?.[theme_launch_steps.KIT_PACKAGE],
 		kit_installed: kit_installed(root),
-		kit_latest: npm_registry.read_latest(theme_launch_steps.KIT_PACKAGE),
+		kit_latest: npm_registry.read_latest(theme_launch_steps.KIT_PACKAGE, 'throw_unless_absent'),
 	}
 }
 
 function publish_state(name: string): Pick<LaunchState, 'is_published' | 'release_count'> {
-	const count = theme_launch_plan.release_count(npm_registry.read_release_times(name))
+	// A failed registry read stops the launch: taken for "not published", it would plan the publish
+	// again for a package npm already carries. Only the registry's own 404 reads as not published.
+	const release_times = npm_registry.read_release_times(name, 'throw_unless_absent')
+	const count = theme_launch_plan.release_count(release_times)
 
 	return {
 		release_count: count,
