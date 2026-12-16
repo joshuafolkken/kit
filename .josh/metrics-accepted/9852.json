@@ -1,0 +1,7 @@
+{
+	"reason": "registry wait stage and publish-npm state reader added by #9852",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 25
+	}
+}

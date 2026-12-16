@@ -28,6 +28,8 @@ const WORKFLOWS_DIRECTORY = '.github/workflows/'
 const PUBLISH_WORKFLOW = 'publish.yml'
 const RELEASE_WORKFLOW = 'github-release.yml'
 const PUBLISH_RUN = 'Publish run'
+const NPM_LABEL = `Waiting for npm to list ${PACKAGE}@${VERSION} (publish.yml: pack → publish-npm)`
+const registry_label = `Waiting for the npm registry to list ${PACKAGE}@${VERSION} (publish-npm succeeded; npm usually takes several minutes)`
 
 function given_manifest(manifest: object): void {
 	vi.spyOn(file_reader, 'read_if_readable').mockReturnValue(JSON.stringify(manifest))
@@ -199,7 +201,7 @@ describe('release_progress.wait_for_distribution waiting lines', () => {
 
 		await release_progress.wait_for_distribution(VERSION)
 
-		const npm_label = `Waiting for npm to list ${PACKAGE}@${VERSION} (publish.yml: pack → publish-npm)`
+		const npm_label = NPM_LABEL
 		const release_label = `Waiting for the GitHub Release ${TAG}`
 
 		// The elapsed seconds depend on the machine, so they are masked before the lines are compared.
@@ -321,6 +323,58 @@ describe('release_progress.wait_for_distribution when the Publish run fails', ()
 
 		expect(await release_progress.wait_for_distribution(VERSION)).toBe(SUCCESS)
 		expect(printed()).toContain(COMPLETE_LINE)
+	})
+})
+
+// After publish-npm succeeds, the wait left is npm's own listing lag, shown under its own line.
+describe('release_progress.wait_for_distribution — the npm registry lag', () => {
+	it('moves to the registry wait once publish-npm succeeded ahead of the listing', async () => {
+		vi.spyOn(npm_registry, 'has_public_version').mockReturnValueOnce(false).mockReturnValue(true)
+		given_gh(RELEASE_URL, [publish_run('in_progress')], [job(NPM_JOB, 'success')])
+
+		expect(await release_progress.wait_for_distribution(VERSION)).toBe(SUCCESS)
+		expect(waited()).toContain(`⏳ ${NPM_LABEL}\n⏱️ ${NPM_LABEL}: `)
+		expect(waited()).toContain(`⏳ ${registry_label}\n`)
+		expect(printed()).toContain(`📦 Published to npm: ${NPM_URL}`)
+	})
+
+	it('names npm as not reached when the registry wait times out', async () => {
+		given_npm(false)
+		given_gh(RELEASE_URL, [publish_run('completed', 'success')], [job(NPM_JOB, 'success')])
+
+		expect(await release_progress.wait_for_distribution(VERSION)).toBe(FAILURE)
+		expect(waited()).toContain(registry_label)
+		expect(printed()).toContain(MISSED_NPM)
+		expect(release_reads()).toBe(0)
+	})
+
+	it('ends with the first wait when npm lists the version before publish-npm succeeds', async () => {
+		given_npm(true)
+		given_gh(RELEASE_URL, [publish_run('in_progress')])
+
+		expect(await release_progress.wait_for_distribution(VERSION)).toBe(SUCCESS)
+		expect(waited()).not.toContain(registry_label)
+	})
+})
+
+// Without word of publish-npm the npm wait stays the one it was before the registry wait existed.
+describe('release_progress.wait_for_distribution — no registry wait without publish-npm', () => {
+	it('stays in the first wait when the runs cannot be read', async () => {
+		given_npm(false)
+		vi.spyOn(git_gh_exec, 'exec_gh_api').mockRejectedValue(new Error('HTTP 404'))
+
+		expect(await release_progress.wait_for_distribution(VERSION)).toBe(FAILURE)
+		expect(waited()).not.toContain(registry_label)
+		expect(printed()).toContain(MISSED_NPM)
+	})
+
+	it('reports the failed run without the registry wait when the Publish run fails', async () => {
+		given_npm(false)
+		given_gh(RELEASE_URL, [publish_run('completed', 'failure')])
+
+		expect(await release_progress.wait_for_distribution(VERSION)).toBe(FAILURE)
+		expect(waited()).not.toContain(registry_label)
+		expect(printed()).toContain(`❌ Publish ${TAG} failed (run ${String(RUN_ID)})`)
 	})
 })
 
