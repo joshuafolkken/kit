@@ -235,14 +235,19 @@ async function push_with_upstream(
 //
 // `force-with-lease` replaces the branch only while origin still holds the commit this repository
 // last saw there — a recut observation flush rewrites its own branch this way
-// (joshuafolkken/kit#9821).
+// (joshuafolkken/kit#9821). Origin's deleted branches are pruned first: a tracking ref left behind by a
+// branch origin deleted would make the lease expect a commit origin no longer holds and refuse every
+// push, while no tracking ref leases on the branch being absent.
 async function push_flags(
 	hook_environment: HookEnvironment,
 	mode: PushMode,
 ): Promise<Array<string>> {
 	const verify_flags = (await git_pre_push_hook.run(hook_environment)) ? [NO_VERIFY_FLAG] : []
 
-	return mode === 'force-with-lease' ? [...verify_flags, FORCE_WITH_LEASE_FLAG] : verify_flags
+	if (mode === 'plain') return verify_flags
+	await git_spawn.read_remote(['remote', 'prune', 'origin'])
+
+	return [...verify_flags, FORCE_WITH_LEASE_FLAG]
 }
 
 async function push(
