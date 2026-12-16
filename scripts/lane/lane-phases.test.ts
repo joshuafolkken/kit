@@ -23,14 +23,19 @@ function merge(minute: number, issue = ISSUE): LedgerEntry {
 	return { kind: 'merge', at: at(minute), issue }
 }
 
-function ci_wait(minute: number, minutes: number): LedgerEntry {
+// A `stage` row ending at `minute`, `minutes` long.
+function stage_row(name: string, minute: number, minutes: number): LedgerEntry {
 	return {
 		kind: 'stage',
 		at: at(minute),
-		stage: 'ci-wait',
+		stage: name,
 		elapsed_ms: minutes * MS_PER_MINUTE,
 		issue: ISSUE,
 	}
+}
+
+function ci_wait(minute: number, minutes: number): LedgerEntry {
+	return stage_row('ci-wait', minute, minutes)
 }
 
 // A run:chain whose stages run back to back from `from`, each `[name, minutes]`.
@@ -87,6 +92,7 @@ describe('lane_phases.phases_of', () => {
 			[PHASE.REVIEW]: 7,
 			[PHASE.SHIP]: 19,
 			[PHASE.CI_WAIT]: 4,
+			[PHASE.UNMEASURED]: 15,
 		})
 	})
 
@@ -104,7 +110,48 @@ describe('lane_phases.phases_of', () => {
 		const events = [plan_event(3, OTHER), plan_event(12)]
 		const phases = lane_phases.phases_of(LANE, events, ISSUE).map((sample) => sample.phase)
 
-		expect(phases).toEqual([PHASE.CHECK, PHASE.REVIEW, PHASE.SHIP, PHASE.CI_WAIT])
+		expect(phases).toEqual([PHASE.CHECK, PHASE.REVIEW, PHASE.SHIP, PHASE.CI_WAIT, PHASE.UNMEASURED])
+	})
+})
+
+// joshuafolkken/kit#9827: push → merge splits without overlap into CI wait, followup beyond it, the
+// other ship steps beyond both, and the rest as unmeasured. The ship runs from minute 21 to the merge at 40.
+const SPLIT = [PHASE.CI_WAIT, PHASE.FOLLOWUP, PHASE.OTHER_SHIP, PHASE.UNMEASURED] as const
+
+// LANE with its `stage` rows replaced by `rows`, as phase minutes.
+function split_of(rows: ReadonlyArray<LedgerEntry>): Record<string, number> {
+	const lane = LANE.filter((entry) => entry.kind !== 'stage')
+
+	return minutes_of(lane_phases.phases_of([...lane, ...rows], [], ISSUE))
+}
+
+describe('lane_phases.phases_of — push → merge split', () => {
+	// gate 21–24, commit 26–30, followup 27–39, CI wait 34–38: the gap 24–26 and 39–40 is unmeasured.
+	it('counts a CI wait inside the followup once, and the parts plus unmeasured fill the span', () => {
+		const minutes = split_of([
+			stage_row('gate', 24, 3),
+			stage_row('followup', 39, 12),
+			ci_wait(38, 4),
+			stage_row('commit', 30, 4),
+		])
+
+		expect(minutes).toMatchObject({
+			[PHASE.CI_WAIT]: 4,
+			[PHASE.FOLLOWUP]: 8,
+			[PHASE.OTHER_SHIP]: 4,
+			[PHASE.UNMEASURED]: 3,
+		})
+		expect(SPLIT.reduce((total, phase) => total + (minutes[phase] ?? 0), 0)).toBe(
+			minutes[PHASE.SHIP],
+		)
+	})
+
+	it('reads the whole span as unmeasured where no ship step was recorded', () => {
+		const minutes = split_of([stage_row('gate', 15, 2)])
+
+		expect(minutes).toMatchObject({ [PHASE.SHIP]: 19, [PHASE.UNMEASURED]: 19 })
+		expect(minutes).not.toHaveProperty(PHASE.OTHER_SHIP)
+		expect(minutes).not.toHaveProperty(PHASE.FOLLOWUP)
 	})
 })
 
