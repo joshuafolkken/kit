@@ -1,7 +1,0 @@
-{
-	"reason": "new josh release:bundle command builds the plain-node release file create-release runs without installing (#9793)",
-	"date": "2026-12-16",
-	"growth": {
-		"scripts.code_lines": 50
-	}
-}

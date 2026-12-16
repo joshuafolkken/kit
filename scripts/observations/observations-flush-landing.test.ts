@@ -60,8 +60,14 @@ vi.mock('./observation-ledger-prepare', () => ({
 vi.mock('./observation-ledger-archive', () => ({
 	observation_ledger_archive: { archive: vi.fn(async () => 0) },
 }))
+const { FLUSH_PREFIX } = vi.hoisted(() => ({ FLUSH_PREFIX: 'observations/' }))
+
 vi.mock('./observations-flush-transaction', () => ({
-	observations_flush_transaction: { pending: vi.fn(), run: vi.fn() },
+	observations_flush_transaction: {
+		BRANCH_PREFIX: FLUSH_PREFIX,
+		pending: vi.fn(),
+		run: vi.fn(),
+	},
 }))
 
 const NO_COMMITS = 0
@@ -256,7 +262,7 @@ describe('observations_flush — an earlier flush pull request still open', () =
 	it('looks only at flush branches', async () => {
 		await flush_message()
 
-		expect(git_gh_command.pr_list_open_with_head_prefix).toHaveBeenCalledWith('observations/')
+		expect(git_gh_command.pr_list_open_with_head_prefix).toHaveBeenCalledWith(FLUSH_PREFIX)
 	})
 })
 
