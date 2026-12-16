@@ -10,6 +10,7 @@ import { lane_background } from './lane-background'
 import { lane_park } from './lane-park'
 import { reply_close, type CloseFacts } from './reply-close'
 import { reply_language } from './reply-language'
+import { reply_url } from './reply-url'
 import { stop_decision, type StopDecision } from './stop-decision'
 
 // The stop-time rules, delivered on the `Stop` hook.
@@ -263,6 +264,16 @@ function command_reason(context: StopContext): string | undefined {
 	return command_block.has_inline_command(context.message) ? command_block.REASON : undefined
 }
 
+// **A bare URL run into a non-ASCII character is sent back once** — `reply-url.ts`.
+function url_reason(context: StopContext): string | undefined {
+	return reply_url.has_run_on_url(context.message) ? reply_url.REASON : undefined
+}
+
+// The rules on how the reply is marked up: its inline commands, then its URLs.
+function markup_reason(context: StopContext): string | undefined {
+	return command_reason(context) ?? url_reason(context)
+}
+
 // The sessions no person answers: one kit launched under `claude -p` (a lane child, a woken session), a
 // dispatched lane child, or the `backlogrun` parent the user handed the backlog to.
 function is_unattended(context: StopContext): boolean {
@@ -380,14 +391,14 @@ function with_close_note(context: StopContext, reason: string): string {
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
-// length, its inline commands, then its close. The loop-breaker lets the follow-up stop unchecked, so a
+// length, its inline commands and URLs, then its close. The loop-breaker lets the follow-up stop unchecked, so a
 // wait, language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
 	const reason =
 		waiting_reason(context) ??
 		language_reason(context) ??
 		concise_reason(context) ??
-		command_reason(context)
+		markup_reason(context)
 	if (reason === undefined) return close_reason(context)
 
 	return with_close_note(context, reason)

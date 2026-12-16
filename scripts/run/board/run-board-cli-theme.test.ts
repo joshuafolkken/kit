@@ -115,7 +115,9 @@ describe('run_board_cli.run --theme refused', () => {
 		const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
 
 		expect(await frame_of(['--once'])).toContain(RULE)
-		expect(stderr).toHaveBeenCalledWith(expect.stringContaining('install josh-theme-nope'))
+		expect(stderr).toHaveBeenCalledWith(
+			expect.stringContaining('pnpm add -D @joshuafolkken/josh-theme-nope'),
+		)
 		stderr.mockRestore()
 	})
 
