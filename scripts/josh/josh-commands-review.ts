@@ -81,7 +81,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			"Run a wip branch's finish steps in one call — metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action",
 		category: 'AI tools',
 		reference: [
-			'<name> [--after-go | --no-confirm] [--round <1|2>]',
+			'<name> [--after-go | --no-confirm] [--round <1|2>] [--accept-metrics <why>]',
 			'automation',
 			['processes', 'files', 'git'],
 		],
@@ -105,6 +105,11 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: [ROUND_FLAG],
 					description: 'the review round; `2` passes `--round 2` to `review:brief`.',
+				},
+				{
+					names: ['--accept-metrics <why>'],
+					description:
+						'records a grown metrics total under this reason instead of stopping; the checkpoint stage commits the record. Not with `--after-go`, which has no metrics stage.',
 				},
 			],
 		},

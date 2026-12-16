@@ -137,19 +137,19 @@ describe('wip_finish_stages.done_next', () => {
 
 // The totals check is `run:review`'s own judgment: a growth stops with its output and the accept step.
 describe('wip_finish_stages — the metrics stage', () => {
-	it('stops with the totals output and names metrics --accept', async () => {
+	it('stops with the totals output and names the --accept-metrics rerun', async () => {
 		vi.spyOn(metrics_totals, 'totals_check').mockResolvedValue({
 			output: GROWN_OUTPUT,
 			exit_code: 1,
 			elapsed_ms: 0,
 		})
 		const print = vi.fn()
-		const [stage] = wip_finish_stages.stages_of(mode_of(), print)
+		const [stage] = wip_finish_stages.stages_of(mode_of({ is_second_round: true }), print)
 		const stop = await stage?.hold?.(NAME)
 
 		expect(print).toHaveBeenCalledWith(GROWN_OUTPUT)
 		expect(stop?.notice).toBe('a metrics total grew past its approval')
-		expect(stop?.next(NAME)).toContain('pnpm josh metrics --accept --reason "<why>"')
+		expect(stop?.next(NAME)).toContain(`\`${COMMAND} --accept-metrics '<why>' --round 2\``)
 	})
 
 	it('goes on when no total grew', async () => {
@@ -161,6 +161,48 @@ describe('wip_finish_stages — the metrics stage', () => {
 		const [stage] = wip_finish_stages.stages_of(mode_of(), vi.fn())
 
 		await expect(stage?.hold?.(NAME)).resolves.toBeUndefined()
+	})
+})
+
+// `--accept-metrics` records the growth in the same pass; only a failed record stops.
+describe('wip_finish_stages — the metrics stage with --accept-metrics', () => {
+	const REASON = 'the approved rule text'
+
+	it('records the growth under the reason, naming wip:finish, and goes on', async () => {
+		const refusal = vi.spyOn(metrics_totals, 'totals_refusal').mockResolvedValue(undefined)
+		const [stage] = wip_finish_stages.stages_of(mode_of({ accept_reason: REASON }), vi.fn())
+
+		await expect(stage?.hold?.(NAME)).resolves.toBeUndefined()
+		expect(refusal).toHaveBeenCalledWith(expect.any(String), REASON, 'wip:finish')
+	})
+
+	it('stops with the output of a record that failed', async () => {
+		const failed = 'could not record'
+
+		vi.spyOn(metrics_totals, 'totals_refusal').mockResolvedValue(failed)
+		const print = vi.fn()
+		const [stage] = wip_finish_stages.stages_of(mode_of({ accept_reason: REASON }), print)
+
+		const stop = await stage?.hold?.(NAME)
+
+		expect(print).toHaveBeenCalledWith(failed)
+		expect(stop?.notice).toBe('--accept-metrics could not record the growth')
+		expect(stop?.next(NAME)).toMatch(
+			/^fix what `josh metrics --accept` answered above, then rerun /u,
+		)
+	})
+
+	it('keeps the reason in a first-half rerun', () => {
+		const next = stage_of(mode_of({ accept_reason: REASON }), CHECK_RELATED).next(NAME)
+
+		expect(next).toContain(`\`${COMMAND} --no-confirm --accept-metrics '${REASON}'\``)
+	})
+
+	it('single-quotes the reason, so a backtick, `$` or quote in it stays literal in the shell', () => {
+		const reason = "the `josh` rule's $HOME"
+		const next = stage_of(mode_of({ accept_reason: reason }), CHECK_RELATED).next(NAME)
+
+		expect(next).toContain(String.raw`--accept-metrics 'the ${'`'}josh${'`'} rule'\''s $HOME'`)
 	})
 })
 

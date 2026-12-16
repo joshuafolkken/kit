@@ -233,6 +233,35 @@ describe('producer_brief.run — several producers on the branch', () => {
 	})
 })
 
+const REQUEST_FLAG = '--request-quote'
+const REQUEST_ONE = '同じものを2回送らず'
+const REQUEST_TWO = '仕上げが遅い'
+
+// The user's request words reach the producer numbered, each a criterion the deliverable is held to.
+describe('producer_brief.run — the request quotes', () => {
+	it('numbers each quote Q1, Q2, … in the order given', () => {
+		expect(producer_brief.run([NAME, REQUEST_FLAG, REQUEST_ONE, REQUEST_FLAG, REQUEST_TWO])).toBe(0)
+		expect(printed()).toContain(`  - Q1「${REQUEST_ONE}」\n  - Q2「${REQUEST_TWO}」`)
+	})
+
+	it('holds the deliverable, the report and the acceptance criteria to each Qn', () => {
+		expect(producer_brief.run([NAME, REQUEST_FLAG, REQUEST_ONE, ...OWNERSHIP])).toBe(0)
+		expect(printed()).toContain('the deliverable must satisfy each Qn')
+		expect(printed()).toContain("the hand-off brief's acceptance criteria name each Qn")
+		expect(printed()).toContain(`Files you own: ${OWNS}.`)
+	})
+
+	it('prints no request line without a quote', () => {
+		expect(producer_brief.run([NAME])).toBe(0)
+		expect(printed()).not.toContain('Q1')
+	})
+
+	it('refuses a blank quote with the usage', () => {
+		expect(producer_brief.run([NAME, REQUEST_FLAG, ' '])).toBe(USAGE_ERROR_EXIT_CODE)
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining(REQUEST_FLAG))
+	})
+})
+
 // The brief points at the rules instead of copying them: a renamed heading would leave a dead pointer.
 const NO_FILING_POINTER = /`prompts\/collaboration-workflow\/no-filing\.md` → "([^"]+)"/gu
 

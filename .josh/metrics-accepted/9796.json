@@ -1,0 +1,9 @@
+{
+	"reason": "totals_refusal names its caller (run:review or wip:finish) in its accept lines, with tests for the wip wording",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 86,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 452
+	}
+}

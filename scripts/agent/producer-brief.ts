@@ -16,8 +16,11 @@ const FINISH_FLAG = '--finish-quote'
 // together (`prompts/collaboration-workflow/no-filing.md` → "handoff").
 const OWNS_FLAG = '--owns'
 const OTHERS_FLAG = '--others'
+// The user's request words, repeatable: the brief numbers them Q1, Q2, … so the deliverable, its report
+// and the hand-off brief's acceptance criteria are held to each (`no-filing.md` → "handoff").
+const REQUEST_FLAG = '--request-quote'
 const FLAG_AND_VALUE = 2
-const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>"] [${OWNS_FLAG} "<files>" ${OTHERS_FLAG} "<files>"]`
+const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>"] [${OWNS_FLAG} "<files>" ${OTHERS_FLAG} "<files>"] [${REQUEST_FLAG} "<the user's words>"]…`
 const REFUSAL =
 	`josh producer:brief: ${QUOTE_FLAG} does not carry the user's own request for the tests and the ` +
 	'gate now (「テストと gate も」, "tests and the gate too") — pass their words bare. The main ' +
@@ -101,6 +104,7 @@ interface BriefRequest {
 	name: string
 	quote: Quoted | undefined
 	ownership: Ownership | undefined
+	requests: ReadonlyArray<string>
 }
 
 type Flags = ReadonlyMap<string, string>
@@ -170,14 +174,24 @@ function is_owned_pair(flags: Flags): boolean {
 	)
 }
 
-// The flags after the name; undefined for an odd count, an unknown or repeated flag, both quote
-// flags, or an ownership flag without its partner.
-function flags_of(rest: ReadonlyArray<string>): Flags | undefined {
-	if (rest.length % FLAG_AND_VALUE !== 0) return undefined
-	const pairs = pairs_of(rest)
-	const flags: Flags = new Map(pairs)
+function is_request(pair: FlagPair): boolean {
+	return pair[0] === REQUEST_FLAG
+}
 
-	return is_each_once(pairs, flags) && is_owned_pair(flags) ? flags : undefined
+// The request quotes in their order; undefined when one is blank.
+function requests_of(pairs: ReadonlyArray<FlagPair>): ReadonlyArray<string> | undefined {
+	const words = pairs.filter((pair) => is_request(pair)).map(([, value]) => words_of(value))
+
+	return words.includes('') ? undefined : words
+}
+
+// The flags but the repeatable request quote; undefined for an unknown or repeated flag, both quote
+// flags, or an ownership flag without its partner.
+function flags_of(pairs: ReadonlyArray<FlagPair>): Flags | undefined {
+	const named = pairs.filter((pair) => !is_request(pair))
+	const flags: Flags = new Map(named)
+
+	return is_each_once(named, flags) && is_owned_pair(flags) ? flags : undefined
 }
 
 function quote_of(flags: Flags): Quoted | undefined {
@@ -196,12 +210,23 @@ function ownership_of(flags: Flags): Ownership | undefined {
 	return { owns: words_of(owns), others: words_of(others) }
 }
 
+// The flags and the request quotes after a valid name; undefined for an odd count or a bad flag.
+function parts_of(rest: ReadonlyArray<string>): Omit<BriefRequest, 'name'> | undefined {
+	if (rest.length % FLAG_AND_VALUE !== 0) return undefined
+	const pairs = pairs_of(rest)
+	const flags = flags_of(pairs)
+	const requests = requests_of(pairs)
+	if (flags === undefined || requests === undefined) return undefined
+
+	return { quote: quote_of(flags), ownership: ownership_of(flags), requests }
+}
+
 function request_of(argv: ReadonlyArray<string>): BriefRequest | undefined {
 	const [name = '', ...rest] = argv
-	const flags = flags_of(rest)
-	if (flags === undefined || !git_checkpoint.is_name(name)) return undefined
+	const parts = parts_of(rest)
+	if (parts === undefined || !git_checkpoint.is_name(name)) return undefined
 
-	return { name, quote: quote_of(flags), ownership: ownership_of(flags) }
+	return { name, ...parts }
 }
 
 // The refusal for a quote that does not say what its flag needs; none where it does.
@@ -227,12 +252,23 @@ function ownership_lines(name: string, ownership: Ownership | undefined): Readon
 	]
 }
 
+// The user's request words, numbered: each is a criterion the deliverable is held to.
+function request_lines(requests: ReadonlyArray<string>): ReadonlyArray<string> {
+	if (requests.length === 0) return []
+
+	return [
+		"- The user's request words — the deliverable must satisfy each Qn; the report and the hand-off brief's acceptance criteria name each Qn and the part of it, if any, that is not met:",
+		...requests.map((words, index) => `  - Q${String(index + 1)}「${words}」`),
+	]
+}
+
 function brief(request: BriefRequest): string {
 	const { name } = request
 
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
+		...request_lines(request.requests),
 		`- Build on this branch only; merge another in only when the main line names it (\`${NO_FILING_FILE}\` → "work-branches").`,
 		`- After each finished request: checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`), then report it, as \`${PRODUCER_FILE}\` states; delete a file with \`pnpm josh git:remove <path>\`.`,
 		...ownership_lines(name, request.ownership),

@@ -251,7 +251,7 @@ function language_reason(context: StopContext): string | undefined {
 	return build_language_reason(context.session_lang)
 }
 
-// **A reply's narrative over the limit is sent back once to be shortened** — `concise-reply.ts`.
+// **A reply's narrative over the limit is refused once, asking for no resend** — `concise-reply.ts`.
 function concise_reason(context: StopContext): string | undefined {
 	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
 
@@ -261,13 +261,6 @@ function concise_reason(context: StopContext): string | undefined {
 // **A command in a table cell or list item is sent back once** — `command-block.ts`.
 function command_reason(context: StopContext): string | undefined {
 	return command_block.has_inline_command(context.message) ? command_block.REASON : undefined
-}
-
-// The length named inside another refusal whose rewrite the loop-breaker lets stop unchecked.
-function length_note(context: StopContext): string | undefined {
-	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
-
-	return concise_reply.build_note(context.message)
 }
 
 // The sessions no person answers: one kit launched under `claude -p` (a lane child, a woken session), a
@@ -362,19 +355,19 @@ function close_reason(context: StopContext): string | undefined {
 // still out replies its close lines alone, so the summary comes once, after every report from that
 // prompt is back. An unattended session has no reader to spare.
 // The loop-breaker lets its one-line rewrite stop unchecked, so a drifted language is named in the
-// same refusal, and so is an over-long one; the refused reply is already shown and never sent again.
+// same refusal; the refused reply is already shown and never sent again.
 function waiting_reason(context: StopContext): string | undefined {
 	if (is_unattended(context)) return undefined
 	const { message, prompt, session_lang } = context
 	const is_waiting = context.notice_turn && context.delegated_out
 	const waiting = reply_close.waiting_reason(message, prompt, is_waiting, session_lang)
 	if (waiting === undefined) return undefined
-	const notes = [waiting, language_reason(context), length_note(context)]
+	const notes = [waiting, language_reason(context)]
 
 	return notes.filter((note) => note !== undefined).join(' ')
 }
 
-// Another refusal of the reply carries the close instruction too, so one rewrite fixes both.
+// Another refusal of the reply carries the close instruction too, so one follow-up answers both.
 function with_close_note(context: StopContext, reason: string): string {
 	if (is_close_exempt(context)) return reason
 	const { message, prompt, session_lang } = context
@@ -383,8 +376,8 @@ function with_close_note(context: StopContext, reason: string): string {
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
-// length, its inline commands, then its close. The loop-breaker lets the rewrite stop unchecked, so a wait,
-// language or length refusal asks for the close too — only the next-step line while work is pending.
+// length, its inline commands, then its close. The loop-breaker lets the follow-up stop unchecked, so a
+// wait, language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
 	const reason =
 		waiting_reason(context) ??

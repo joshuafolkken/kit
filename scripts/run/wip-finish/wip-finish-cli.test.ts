@@ -3,9 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wip_finish_cli } from './wip-finish-cli'
 
 const NAME = 'finish-speed'
-const USAGE = 'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2>]'
+const USAGE =
+	'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2>] [--accept-metrics <why>]'
 const STOP_EXIT = 2
 const AFTER_GO = '--after-go'
+const CHECK_RELATED = 'check:related'
+const ACCEPT_METRICS = '--accept-metrics'
 
 function stage_names(): ReadonlyArray<string> {
 	const [call] = vi.mocked(run_chain.run_untraced).mock.calls
@@ -33,6 +36,7 @@ describe('wip_finish_cli.run — the arguments', () => {
 		[[NAME, AFTER_GO, '--no-confirm']],
 		[[NAME, '--round', '3']],
 		[[NAME, '--unknown']],
+		[[NAME, AFTER_GO, ACCEPT_METRICS, 'why']],
 	])('refuses %j with the usage line', async (argv) => {
 		untraced_returns({ stages: [] })
 
@@ -46,6 +50,16 @@ describe('wip_finish_cli.run — the arguments', () => {
 
 		await expect(wip_finish_cli.run([`wip/${NAME}`])).resolves.toBe(0)
 		expect(vi.mocked(run_chain.run_untraced).mock.calls[0]?.[1]).toBe(NAME)
+	})
+
+	it('carries --accept-metrics into the stages, so a rerun keeps it', async () => {
+		untraced_returns({ stages: [] })
+
+		await wip_finish_cli.run([NAME, ACCEPT_METRICS, 'why'])
+		const [call] = vi.mocked(run_chain.run_untraced).mock.calls
+		const related = call?.[0].find((stage) => stage.name === CHECK_RELATED)
+
+		expect(related?.next(NAME)).toContain("--accept-metrics 'why'")
 	})
 
 	it('runs the second half on --after-go', async () => {
@@ -70,7 +84,7 @@ describe('wip_finish_cli.run — the report', () => {
 	})
 
 	it('reports the stop and its next action, exiting 1', async () => {
-		const stage: ChainStage = { name: 'check:related', argv: [], next: () => 'fix the red check' }
+		const stage: ChainStage = { name: CHECK_RELATED, argv: [], next: () => 'fix the red check' }
 
 		untraced_returns({ stop: { stage, code: STOP_EXIT, next: stage.next }, stages: [] })
 
