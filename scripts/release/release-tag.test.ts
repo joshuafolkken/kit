@@ -133,6 +133,15 @@ describe('release_tag.report', () => {
 		expect(text).toContain('https://example.test/run/7')
 	})
 
+	it('falls back to the neutral text when no run matches the release commit', async () => {
+		vi.spyOn(git_gh_exec, 'exec_gh_api').mockResolvedValue('null')
+
+		const text = await release_tag.report(VERSION, false)
+
+		expect(text).toContain(NEVER_APPEARED)
+		expect(text).not.toContain(ENDED_IN_FAILURE)
+	})
+
 	it('falls back to the neutral text when the read fails', async () => {
 		vi.spyOn(git_gh_exec, 'exec_gh_api').mockRejectedValue(new Error('gh down'))
 
