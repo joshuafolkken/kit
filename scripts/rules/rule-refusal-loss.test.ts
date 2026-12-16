@@ -14,6 +14,7 @@ const GATE = 'pnpm josh gate'
 const RETRY_SECONDS = 30
 const SECOND_RETRY_SECONDS = 40
 const WIDTH = 20
+const SECONDS_PER_MINUTE = 60
 const START_MS = Date.parse(rule_value_fixture.TIMESTAMP)
 
 function at(seconds: number): string {
@@ -40,8 +41,18 @@ function loss_of(lines: ReadonlyArray<string>): RefusalLoss | undefined {
 	return rule_refusal_loss.read_entries(entries).get(PIPED)
 }
 
-function loss(refusals: number, lost_ms: number): RefusalLoss {
-	return { refusals, recovered: refusals, lost_ms, lost_trips: refusals }
+function loss(refusals: number, lost_ms: number, waited_ms = 0): RefusalLoss {
+	return { refusals, recovered: refusals, lost_ms, waited_ms, lost_trips: refusals }
+}
+
+// A person's prompt: a user line whose content is text, not a tool result.
+function prompted(seconds: number, extra: Record<string, unknown> = {}): string {
+	return JSON.stringify({
+		type: 'user',
+		timestamp: at(seconds),
+		message: { content: 'go on' },
+		...extra,
+	})
 }
 
 describe('rule_refusal_loss.read_entries', () => {
@@ -56,6 +67,7 @@ describe('rule_refusal_loss.read_entries', () => {
 			refusals: 1,
 			recovered: 0,
 			lost_ms: 0,
+			waited_ms: 0,
 			lost_trips: 0,
 		})
 	})
@@ -64,6 +76,48 @@ describe('rule_refusal_loss.read_entries', () => {
 		const lines = [...refused(0), ...refused(RETRY_SECONDS), ...succeeded(SECOND_RETRY_SECONDS)]
 
 		expect(loss_of(lines)).toStrictEqual(loss(2, SECOND_RETRY_SECONDS * MS_PER_SECOND))
+	})
+})
+
+// The split this reading exists for: a loss that spans input from outside the run is a wait.
+describe('rule_refusal_loss.read_entries — retry and wait', () => {
+	const LOST_MS = SECOND_RETRY_SECONDS * MS_PER_SECOND
+
+	it('counts a loss that spans a prompt as waited', () => {
+		const lines = [...refused(0), prompted(RETRY_SECONDS), ...succeeded(SECOND_RETRY_SECONDS)]
+
+		expect(loss_of(lines)).toStrictEqual(loss(1, LOST_MS, LOST_MS))
+	})
+
+	it('counts a loss that spans a background task notice as waited', () => {
+		const notice = '<task-notification>\n<task-id>b1</task-id>\n</task-notification>'
+		const line = JSON.stringify({
+			type: 'queue-operation',
+			timestamp: at(RETRY_SECONDS),
+			content: notice,
+		})
+		const lines = [...refused(0), line, ...succeeded(SECOND_RETRY_SECONDS)]
+
+		expect(loss_of(lines)).toStrictEqual(loss(1, LOST_MS, LOST_MS))
+	})
+
+	it.each([
+		['a harness reminder', { isMeta: true }],
+		["a subagent's line", { isSidechain: true }],
+	])('keeps a loss that spans %s a retry', (_label, extra) => {
+		const lines = [
+			...refused(0),
+			prompted(RETRY_SECONDS, extra),
+			...succeeded(SECOND_RETRY_SECONDS),
+		]
+
+		expect(loss_of(lines)).toStrictEqual(loss(1, LOST_MS))
+	})
+
+	it('counts no prompt before the refusal against it', () => {
+		const lines = [prompted(0), ...refused(1), ...succeeded(SECOND_RETRY_SECONDS)]
+
+		expect(loss_of(lines)?.waited_ms).toBe(0)
 	})
 })
 
@@ -76,6 +130,13 @@ describe('rule_refusal_loss.render', () => {
 		const lines = rule_refusal_loss.render(losses, WIDTH)?.split('\n') ?? []
 
 		expect(lines.map((line) => line.split(' ', 1)[0])).toStrictEqual(['refusal', 'large', 'small'])
+	})
+
+	it('shows the loss split into retry and wait minutes', () => {
+		const minute_ms = SECONDS_PER_MINUTE * MS_PER_SECOND
+		const losses = new Map([['split', loss(1, 3 * minute_ms, 2 * minute_ms)]])
+
+		expect(rule_refusal_loss.render(losses, WIDTH)).toContain('lost 3 min (retry 1 / wait 2)')
 	})
 
 	it('returns undefined when no rule refused', () => {

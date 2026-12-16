@@ -166,6 +166,22 @@ function person_prompt(tail: string): string | undefined {
 		.findLast((text) => text !== undefined)
 }
 
+// **Every prompt of the person's on the text**, oldest first — what a rule tracing a claim to the
+// person's own words reads (`from-user-quote.ts`, `answered-decision.ts`).
+function person_prompts(text: string): ReadonlyArray<string> {
+	return text
+		.split('\n')
+		.map((line) => person_text(line))
+		.filter((prompt) => prompt !== undefined)
+}
+
+// **The session's transcript as far back as `PROMPT_REACH_BYTES`** — the tail when the file is missing.
+function session_reach(tail: string, transcript_path: string): string {
+	if (!existsSync(transcript_path)) return tail
+
+	return transcript_tail.read_tail(transcript_path, PROMPT_REACH_BYTES)
+}
+
 // **The transcript text the person's last prompt is read from** — the tail when it carries one, else a
 // wider read reaching `PROMPT_REACH_BYTES` back: a large read after the prompt (a skill, a template)
 // pushes it off the tail (joshuafolkken/kit#7781). A missing transcript leaves the tail as it is.
@@ -261,11 +277,14 @@ const last_prompt = {
 	call_prompt_at,
 	is_beyond_reach,
 	is_notice_turn,
+	is_send_back,
 	pause_start,
 	person_prompt,
+	person_prompts,
 	person_turn,
 	prompt_reach,
 	prompt_reach_bytes: PROMPT_REACH_BYTES,
+	session_reach,
 	since_person,
 	turn_prompt,
 }

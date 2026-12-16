@@ -2,6 +2,7 @@ import { delivered_rules_harness } from '#tools/rules/delivered-rules-harness'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { delivered_rules } from './delivered-rules'
 import { direct_vitest_run } from './direct-vitest-run'
+import { lane_direct_tool } from './lane-direct-tool'
 import { poll_loop } from './poll-loop'
 
 // joshuafolkken/kit#7144: a hand-typed `vitest run` that `pnpm josh test:related` can carry is pointed
@@ -14,6 +15,8 @@ const NOW_MS = 1_700_000_000_000
 const LATER_MS = NOW_MS + 1000
 const ROW_ID = 'direct-vitest-run'
 const PNPM_VITEST_RUN = 'pnpm vitest run'
+const FILE = 'scripts/rules/poll-loop.test.ts'
+const RELATED = 'pnpm josh test:related'
 
 beforeEach(() => {
 	process.env[delivered_rules.SWITCH_ENV_KEY] = ''
@@ -113,6 +116,52 @@ describe('direct-vitest-run — delivered through the guard', () => {
 	})
 
 	it('points the refusal at test:related', () => {
-		expect(direct_vitest_run.DIRECT_VITEST_RUN_REASON).toContain('pnpm josh test:related')
+		expect(direct_vitest_run.DIRECT_VITEST_RUN_REASON).toContain(RELATED)
+	})
+})
+
+// A one-command run `test:related` carries is rewritten to it in any session, not refused; the
+// exclusions above stay silent and a line it cannot carry keeps the refusal.
+describe('lane_direct_tool.test_related_command — the rewrite to test:related', () => {
+	it.each([
+		[`vitest run ${FILE}`, `${RELATED} ${FILE}`],
+		[`${PNPM_VITEST_RUN} ${FILE}`, `${RELATED} ${FILE}`],
+		[`npx vitest run ${FILE} -u`, `${RELATED} ${FILE} -u`],
+		[`pnpm exec vitest ${FILE} --reporter=dot`, `${RELATED} ${FILE} --reporter=dot`],
+	])('rewrites %j to %j', (command, expected) => {
+		expect(lane_direct_tool.test_related_command(command)).toBe(expected)
+	})
+
+	it.each([
+		`${PNPM_VITEST_RUN} ${FILE} | tail -5`,
+		`pnpm josh ms && ${PNPM_VITEST_RUN} ${FILE}`,
+		`CI=1 ${PNPM_VITEST_RUN} ${FILE}`,
+		`time ${PNPM_VITEST_RUN} ${FILE}`,
+		`${PNPM_VITEST_RUN} --project unit`,
+		`${PNPM_VITEST_RUN} --config vitest.harness.config.ts`,
+		`${PNPM_VITEST_RUN} -t "a title"`,
+		`vitest bench ${FILE}`,
+	])('leaves %j to the refusal', (command) => {
+		expect(lane_direct_tool.test_related_command(command)).toBeUndefined()
+	})
+})
+
+describe('direct-vitest-run — the rewrite on the row', () => {
+	it('is the row this rule rewrites with, outside a lane too', () => {
+		const row = delivered_rules.DELIVERED_RULES.find((rule) => rule.id === ROW_ID)
+
+		expect(row?.rewrite).toBe(lane_direct_tool.test_related_input)
+		expect(row?.rewrite_note).toBe(direct_vitest_run.TEST_RELATED_NOTE)
+	})
+
+	it('lands the rewritten line on the run the row keeps', () => {
+		const input = lane_direct_tool.test_related_input({
+			name: 'Bash',
+			input: { command: `vitest run ${FILE}` },
+		})
+		const call = { name: 'Bash', input: input ?? {} }
+
+		expect(direct_vitest_run.ROW.keeps(call)).toBe(true)
+		expect(direct_vitest_run.ROW.is_trigger(call)).toBe(false)
 	})
 })

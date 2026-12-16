@@ -75,5 +75,7 @@
 - **Tier C との境界**: マージ・ブランチ削除・force push・スコープ外の変更は、自分が招いた問題でも Tier C（例外は "git-rules" に挙げたもの）。確認を外しても監査証跡は外さない
 - 既に merge 済みの Issue の close → コマンドが決める（`issue-comments.md` → "When the work turns out to be already merged"、`followup.md`）
 - blocked-by 関係の削除 → `pnpm josh backlog:triage --apply <N> --unblock <M> --reason <text>`。`--blocked-by` で戻せるので取り消し可能。生の `gh api -X DELETE …/dependencies/blocked_by/…` は `destructive-command` 行が拒否する（`scripts/rules/destructive-command.ts`）
+- Issue 本文の修正 → `pnpm josh issue:body <N> --body-file <path>`（`issue:lint` で検証してから書く）。`gh issue view … | gh issue edit` のパイプをユーザーに渡さない
+- stash の破棄（承認の後）→ `pnpm josh stash:drop "<message>"`。消した stash のハッシュと戻す行 `git stash apply <hash>` を出すので取り消し可能。生の `git stash drop` は `worktree-mutation` 行が拒否する（`scripts/rules/worktree-guard.ts`）
 - **major のバージョン bump は Tier C**: `pnpm josh bump major` は自分の判断で実行も提案もしない。既定は minor / patch で、major はユーザーがそのターンで明示したときだけ（0.x の major は 1.0.0 になり戻せない）。`josh bump` が版を変えたら、変わった挙動の `docs/` をコミット前に更新する
 - 自動判断を記録する Issue コメントは `pnpm josh issue:comment <N> --body-file <path>` で投稿する（`<path>` は `shell-body.md`）

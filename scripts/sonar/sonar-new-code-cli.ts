@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
+import { sonar_duplications } from './sonar-duplications'
 import {
 	CLEAN,
 	FINDINGS,
@@ -10,7 +11,7 @@ import {
 	type NewCodeIssue,
 	type NewCodeReading,
 } from './sonar-new-code'
-import { sonar_project } from './sonar-project'
+import { sonar_project, type SonarTarget } from './sonar-project'
 
 // `josh sonar:new-code <PR>` — fail when a pull request adds any new SonarCloud issue or duplicated
 // block.
@@ -18,8 +19,9 @@ import { sonar_project } from './sonar-project'
 // `sonar-qube.yml` runs it after the scan on every pull request, so the `SonarQube` check turns red on
 // a single finding instead of only when the Quality Gate's ratios tip over. The verdict lives in
 // `sonar-new-code.ts`; this file is the I/O around it: two SonarCloud API reads, one line per issue,
-// and the verdict line. A read that fails is `unreadable` and fails the check too, so an outage never
-// passes a pull request as clean.
+// where the new duplicated blocks are (`sonar-duplications.ts`, display only), and the verdict line.
+// A read that fails is `unreadable` and fails the check too, so an outage never passes a pull request
+// as clean.
 
 const ARGV_OFFSET = 2
 const USAGE = 'Usage: josh sonar:new-code <PR>'
@@ -43,14 +45,8 @@ const issue_schema = z.looseObject({
 	message: z.string(),
 })
 const issues_schema = z.looseObject({ total: z.number(), issues: z.array(issue_schema) })
-const period_schema = z.looseObject({ value: z.string().optional() })
-const measure_schema = z.looseObject({
-	metric: z.string(),
-	value: z.string().optional(),
-	periods: z.array(period_schema).optional(),
-})
 const measures_schema = z.looseObject({
-	component: z.looseObject({ measures: z.array(measure_schema) }),
+	component: z.looseObject({ measures: z.array(sonar_duplications.measure_schema) }),
 })
 
 function issues_url(project_key: string, pull_request: string): string {
@@ -109,8 +105,11 @@ function findings_line(reading: NewCodeReading): string {
 	return `${FINDINGS}: ${counts} — fix them, or resolve a deliberate exception in SonarCloud`
 }
 
-// The report, and whether it passes: one line per issue, then the verdict line.
-function report(fetched: NewCodeFetch): { lines: ReadonlyArray<string>; is_clean: boolean } {
+// The report, and whether it passes: one line per issue, the duplication lines, then the verdict line.
+function report(
+	fetched: NewCodeFetch,
+	duplication_lines: ReadonlyArray<string> = [],
+): { lines: ReadonlyArray<string>; is_clean: boolean } {
 	const verdict = sonar_new_code.verdict_of(fetched)
 
 	if ('error' in fetched) return { lines: [`${UNREADABLE}: ${fetched.error}`], is_clean: false }
@@ -118,14 +117,28 @@ function report(fetched: NewCodeFetch): { lines: ReadonlyArray<string>; is_clean
 
 	const issue_lines = fetched.issues.map((issue) => format_issue(issue))
 
-	return { lines: [...issue_lines, findings_line(fetched)], is_clean: false }
+	return {
+		lines: [...issue_lines, ...duplication_lines, findings_line(fetched)],
+		is_clean: false,
+	}
+}
+
+// Where the new duplicated blocks are — read only when the count says there are some.
+async function locate_duplications(
+	fetched: NewCodeFetch,
+	target: SonarTarget,
+): Promise<ReadonlyArray<string>> {
+	if ('error' in fetched || fetched.duplicated_blocks === 0) return []
+
+	return await sonar_duplications.locate(target.project_key, target.pull_request)
 }
 
 async function run(argv: ReadonlyArray<string>): Promise<number> {
 	const target = await sonar_project.resolve_target(argv, USAGE)
 	if (target === undefined) return FAILURE_EXIT_CODE
 
-	const { lines, is_clean } = report(await fetch_new_code(target.project_key, target.pull_request))
+	const fetched = await fetch_new_code(target.project_key, target.pull_request)
+	const { lines, is_clean } = report(fetched, await locate_duplications(fetched, target))
 
 	for (const line of lines) console.info(line)
 

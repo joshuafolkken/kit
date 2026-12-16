@@ -32,8 +32,9 @@ import { standalone_gh_call } from './standalone-gh-call'
 // line is that one call with no flag but `-R` / `--repo <owner>/<repo>`, so `issue:read` takes every
 // argument it carries. The rewrite is `issue:read` itself, so an untrusted comment is still withheld.
 // `--comments`, a `cd <dir>;` lead and a `for` loop over literal numbers are rewritten too
-// (joshuafolkken/kit#9537). A pipe, another chain, a redirect, a quote, a URL or any other flag (a
-// `--json` projection a later stage reads) keeps the refusal.
+// (joshuafolkken/kit#9537). A `--json <fields>` projection and a bare `gh api` GET of
+// `…/issues/<N>` or its comments are rewritten too, to `issue:read <N> [--json <fields>]`. A pipe,
+// another chain, a redirect, a quote, a URL, a query, the timeline or any other flag keeps the refusal.
 
 const API_SUBCOMMAND = 'api'
 const ISSUE_GROUP = 'issue'
@@ -182,26 +183,53 @@ const CD_LEAD = /^(?<lead>cd [\w./-]+ ?(?:;|&&) ?)(?<call>.+)$/u
 const VIEW_LOOP =
 	/^for (?<name>\w+) in (?<numbers>[1-9]\d*(?: [1-9]\d*)*); do gh (?:issue view |api repos\/\{owner\}\/\{repo\}\/issues\/)\$\{?\k<name>\}?(?:\/comments)?(?<flags>(?: [\w./=-]+)*); done$/u
 
-// The `--repo` pair `issue:read` takes for the view's flags: none, or one `<owner>/<repo>`.
-function carried_repo(flags: string): ReadonlyArray<string> | undefined {
-	const spelled = flags
-		.split(' ')
-		.filter((word) => word !== COMMENTS_FLAG)
-		.join(' ')
-		.trim()
+// The `--json <fields>` projection (or `--json=<fields>`), carried to `issue:read` as it is: that read
+// answers each REST field and refuses one it lacks by name (joshuafolkken/kit#9781).
+const JSON_SPELLING = /(?:^| )--json[ =](?<fields>[\w,]+)(?= |$)/u
+const JSON_FLAG = '--json'
 
+// The `--repo` pair `issue:read` takes for the view's flags: none, or one `<owner>/<repo>`.
+function carried_repo(spelled: string): ReadonlyArray<string> | undefined {
 	if (spelled === '') return []
 	const repo = REPO_SPELLING.exec(spelled)?.groups?.['repo']
 
 	return repo === undefined ? undefined : [REPO_FLAG, repo]
 }
 
-function read_of(numbers: ReadonlyArray<string>, flags: string): string | undefined {
-	const repo = carried_repo(flags)
+// The flags `issue:read` takes for the view's: `--comments` dropped, a `--json` projection and a
+// `--repo` carried, `undefined` for anything else.
+function carried_flags(flags: string): ReadonlyArray<string> | undefined {
+	const joined = flags
+		.split(' ')
+		.filter((word) => word !== COMMENTS_FLAG)
+		.join(' ')
+	const fields = JSON_SPELLING.exec(joined)?.groups?.['fields']
+	const repo = carried_repo(joined.replace(JSON_SPELLING, '').trim())
 
-	return repo === undefined
+	if (repo === undefined) return undefined
+
+	return fields === undefined ? repo : [...repo, JSON_FLAG, fields]
+}
+
+function read_of(numbers: ReadonlyArray<string>, flags: string): string | undefined {
+	const carried = carried_flags(flags)
+
+	return carried === undefined
 		? undefined
-		: standalone_gh_call.line_of([ISSUE_READ_COMMAND, ...numbers, ...repo])
+		: standalone_gh_call.line_of([ISSUE_READ_COMMAND, ...numbers, ...carried])
+}
+
+// `gh api repos/<o>/<r>/issues/<N>[/comments]` and nothing else — no flag, query or quote — which
+// `issue:read <N>` prints whole. The repository is the checkout's own: `is_direct_issue_read` refuses
+// no other, and a read it does not refuse is never rewritten. The timeline is not `issue:read`'s, so
+// it keeps the refusal.
+const API_READ =
+	/^gh api (?:https:\/\/api\.github\.com)?\/?repos\/[\w.{}-]+\/[\w.{}-]+\/issues\/(?<issue>[1-9]\d*)(?:\/comments)?\/?$/u
+
+function api_read_of(call: string): string | undefined {
+	const issue = API_READ.exec(call)?.groups?.['issue']
+
+	return issue === undefined ? undefined : read_of([issue], '')
 }
 
 function loop_read_of(call: string): string | undefined {
@@ -215,7 +243,9 @@ function loop_read_of(call: string): string | undefined {
 function call_read_of(call: string): string | undefined {
 	const view = standalone_gh_call.call_of(call, VIEW_WORDS)
 
-	return view === undefined ? loop_read_of(call) : read_of([view.issue], view.flags)
+	if (view !== undefined) return read_of([view.issue], view.flags)
+
+	return api_read_of(call) ?? loop_read_of(call)
 }
 
 // The `cd <dir>;` lead a call may carry, and the call after it.
@@ -241,7 +271,7 @@ function issue_read_input(call: GuardedCall): Record<string, unknown> | undefine
 }
 
 const ISSUE_READ_NOTE =
-	'↻ direct issue read: this `gh issue view <N>` ran as `pnpm josh issue:read <N>`, which withholds ' +
+	'↻ direct issue read: this issue read ran as `pnpm josh issue:read <N>`, which withholds ' +
 	'a comment from an author without write access (`issue-comments.md`).'
 
 const DIRECT_ISSUE_READ_REASON =
@@ -265,7 +295,7 @@ const ROW = {
 		title: 'Direct issue read',
 		topic: '`issue-comments.md`',
 		fires:
-			"a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, with at most `-R` / `--repo <owner>/<repo>`), or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>…`; every other form is refused, every occurrence",
+			"a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, `--json <fields>`, at most `-R` / `--repo <owner>/<repo>`), only `gh api repos/<o>/<r>/issues/<N>[/comments]`, or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>… [--json <fields>]`; every other form is refused, every occurrence",
 		quiet:
 			'`pnpm josh issue:read` / `run:prep` / `run:entry`, a `--jq` / `--json` projection without the body or the comments, `gh issue view --web`, or another repository named outright',
 	},

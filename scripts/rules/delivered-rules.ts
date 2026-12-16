@@ -16,6 +16,7 @@ import { direct_issue_read } from './direct-issue-read'
 import { direct_vitest_run } from './direct-vitest-run'
 import { early_heartbeat } from './early-heartbeat'
 import { file_edit_rows } from './file-edit-rows'
+import { from_user_quote } from './from-user-quote'
 import { git_force } from './git-force'
 import { implementation_cut } from './implementation-cut'
 import { investigator_foreground } from './investigator-foreground'
@@ -139,6 +140,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	// Before the body rows: a comment posted by hand is refused whatever its body, and the command it
 	// points at takes the body by path, so the body rows have nothing left to say.
 	direct_issue_comment.ROW,
+	// The comment through `issue:comment`: a `--from-user` relay quotes the person.
+	from_user_quote.ROW,
 	// Before `issue-comments`, whose rewrite would add the unfiltered comments to the same read.
 	direct_issue_read.ROW,
 	issue_comments.ROW,
@@ -227,11 +230,17 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	// A `TaskStop` call on the consultation main line; disjoint from every other row.
 	unordered_stop.ROW,
 	lane_carry_conflict.ROW,
+	// A one-command run `test:related` carries is rewritten to it on `lane-direct-tool`'s reading, which
+	// imports this row's module, so the rewrite is joined here rather than in the row.
 	// Before `timed-rerun` and `lane-direct-tool`, its overlaps (a timed or lane `vitest run`):
 	// `test:related` replaces the direct run, so neither the record nor the reservation comes first. A lane
 	// child's plain `vitest run` never reaches this order: `lane-direct-tool`'s rewrite runs before
 	// judgment (`rule-rewrite.ts`), and this row is silent on the `reserved-run` it produces.
-	direct_vitest_run.ROW,
+	{
+		...direct_vitest_run.ROW,
+		rewrite: lane_direct_tool.test_related_input,
+		rewrite_note: direct_vitest_run.TEST_RELATED_NOTE,
+	},
 	// Before `lane-direct-tool`, its one overlap (a timed tool in a lane): the record is the right first
 	// act, and `lane-direct-tool` delivers on the reissue of a `time`-prefixed tool.
 	timed_rerun.ROW,

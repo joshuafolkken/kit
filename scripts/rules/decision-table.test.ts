@@ -29,6 +29,44 @@ describe('decision_table.column_pairs', () => {
 	})
 })
 
+// The progress report's 3-column "undecided" table: no decision columns but the label one.
+const UNDECIDED_TABLE = [
+	'| 番号 | 未確定のこと | 推奨の扱いと理由 |',
+	SEPARATOR,
+	'| D4 Q2 | 広げるか | 広げる |',
+]
+
+describe('decision_table.missing_columns', () => {
+	it('names the decision columns a table header lacks', () => {
+		expect(decision_table.missing_columns(UNDECIDED_TABLE)).toEqual([
+			'何の話か',
+			'今の状態',
+			'選択肢',
+			DECISION_COLUMN,
+			'選んだ場合の作業',
+		])
+	})
+
+	it('names none for a header with every column, the operational one included', () => {
+		const header = '| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由（運用） | 選んだ場合の作業 |'
+
+		expect(decision_table.missing_columns([header, SEPARATOR, '| F1 | a |'])).toEqual([])
+	})
+})
+
+describe('decision_table.row_labels', () => {
+	it('reads every label of each data row leading cell, not the header', () => {
+		expect(decision_table.row_labels(UNDECIDED_TABLE)).toEqual(['D4', 'Q2'])
+		expect(decision_table.row_labels(DESIGN_TABLE)).toEqual(['D1'])
+	})
+})
+
+describe('decision_table.labels_in', () => {
+	it('reads each item label once, and no issue number', () => {
+		expect(decision_table.labels_in('D4・D5: 判断。D4 は #9803')).toEqual(['D4', 'D5'])
+	})
+})
+
 describe('decision_table.has_column_table', () => {
 	it.each([
 		['the recommendation column', DESIGN_TABLE],
