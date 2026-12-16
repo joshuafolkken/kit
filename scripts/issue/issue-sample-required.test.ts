@@ -36,7 +36,7 @@ describe('issue_sample_required.problem — a measurement follow-up with no star
 	it('refuses one reading lane:stats about a cited change, naming the declaration line', () => {
 		const found = issue_sample_required.problem(body_of(NO_FILES, [MEASURING, FOLLOW_UP]))
 
-		expect(found).toContain(issue_sample_gate.DECLARATION)
+		expect(found).toContain(issue_sample_gate.declaration())
 		expect(found).toContain(issue_sample_gate.CLOSING_FORMAT)
 	})
 
@@ -97,7 +97,7 @@ describe('issue_sample_required.problem — a criterion read through lane:breakd
 			body_of(SOME_FILES, ['- [ ] 競合下のレーンの `lane:breakdown` の出力で子行が親行を説明する']),
 		],
 	])('refuses %s with no start condition', (_case, body) => {
-		expect(issue_sample_required.problem(body)).toContain(issue_sample_gate.DECLARATION)
+		expect(issue_sample_required.problem(body)).toContain(issue_sample_gate.declaration())
 	})
 
 	it.each([
@@ -143,9 +143,9 @@ describe('issue_sample_required.problem — a measurement follow-up with no meas
 	])('refuses one that %s, naming both ways out', (_case, body) => {
 		const found = issue_sample_required.problem(body)
 
-		expect(found).toContain(measure_declaration.DECLARATION)
-		expect(found).toContain(measure_declaration.ABSENT)
-		expect(found?.split('\n').at(-1)).toBe(measure_declaration.EXAMPLE)
+		expect(found).toContain(measure_declaration.declaration())
+		expect(found).toContain(measure_declaration.absent())
+		expect(found?.split('\n').at(-1)).toBe(measure_declaration.example())
 	})
 
 	it.each([

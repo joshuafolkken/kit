@@ -11,7 +11,7 @@ const UNTRUSTED_AUTHOR_KEY = 'untrusted-author'
 
 // `satisfies` rather than an annotation, so each `key` stays a literal and `HumanStopKey` can refuse
 // a reason this list does not hold (joshuafolkken/kit#7889).
-const HUMAN_STOPS = [
+const STOPS_BEFORE_FILING = [
 	...issue_human_stops_labelled.LABELLED_STOPS,
 	{
 		key: UNTRUSTED_AUTHOR_KEY,
@@ -39,10 +39,11 @@ const HUMAN_STOPS = [
 		key: 'unauthenticated',
 		reason: 'Only a person can run `/login`; the batch waits without stopping.',
 	},
-	{
-		key: 'filing-exclusion',
-		reason: `\`release\`, \`breaking-change\`, \`deferred\`, \`epic\` and \`${issue_body_keys.line('judgement', 'needed')}\` keep an issue out of the pool by a person's choice (\`issue-auto-ok.ts\`).`,
-	},
+] as const satisfies ReadonlyArray<HumanStop>
+
+const FILING_EXCLUSION_KEY = 'filing-exclusion'
+
+const STOPS_AFTER_FILING = [
 	{
 		key: 'run-stopped',
 		reason: 'A run stopped or paused on a cause it cannot settle itself; a person restarts it.',
@@ -75,9 +76,28 @@ const HUMAN_STOPS = [
 	},
 ] as const satisfies ReadonlyArray<HumanStop>
 
-type HumanStopKey = (typeof HUMAN_STOPS)[number]['key']
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function filing_exclusion_stop(): { key: typeof FILING_EXCLUSION_KEY; reason: string } {
+	return {
+		key: FILING_EXCLUSION_KEY,
+		reason: `\`release\`, \`breaking-change\`, \`deferred\`, \`epic\` and \`${issue_body_keys.line('judgement', 'needed')}\` keep an issue out of the pool by a person's choice (\`issue-auto-ok.ts\`).`,
+	}
+}
 
-const HUMAN_STOP_KEYS: ReadonlySet<HumanStopKey> = new Set(HUMAN_STOPS.map((stop) => stop.key))
+type HumanStopKey =
+	| (typeof STOPS_BEFORE_FILING)[number]['key']
+	| typeof FILING_EXCLUSION_KEY
+	| (typeof STOPS_AFTER_FILING)[number]['key']
+
+function human_stops(): ReadonlyArray<HumanStop> {
+	return [...STOPS_BEFORE_FILING, filing_exclusion_stop(), ...STOPS_AFTER_FILING]
+}
+
+const HUMAN_STOP_KEYS: ReadonlySet<HumanStopKey> = new Set<HumanStopKey>([
+	...STOPS_BEFORE_FILING.map((stop) => stop.key),
+	FILING_EXCLUSION_KEY,
+	...STOPS_AFTER_FILING.map((stop) => stop.key),
+])
 
 function is_key(value: string): value is HumanStopKey {
 	const keys: ReadonlySet<string> = HUMAN_STOP_KEYS
@@ -90,16 +110,14 @@ const AUTO_RESOLVED_PARK_LABELS: ReadonlyMap<string, string> = new Map([
 	[RUN_STALLED_LABEL, 'backlog-drive-stalled-retry.ts'],
 ])
 
-const STOPS: ReadonlyArray<HumanStop> = HUMAN_STOPS
-
 function idle_stops(): ReadonlyArray<HumanStop> {
-	return STOPS.filter((stop) => stop.idle_heading !== undefined)
+	return human_stops().filter((stop) => stop.idle_heading !== undefined)
 }
 
 const issue_human_stops = {
 	AUTO_RESOLVED_PARK_LABELS,
 	HUMAN_STOP_KEYS,
-	HUMAN_STOPS: STOPS,
+	human_stops,
 	UNTRUSTED_AUTHOR_KEY,
 	idle_stops,
 	is_key,

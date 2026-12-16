@@ -39,12 +39,6 @@ const REPO_NAME_DOT = '.'
 // No epic in view, so no dotted name can be confirmed against one. Shared rather than allocated per
 // call: it is never written to.
 const NO_KNOWN_REPOS: ReadonlySet<string> = new Set()
-// Where a child states what it must deliver. Both spellings, because the bodies are written in
-// whichever language the session was in.
-const ACCEPTANCE_HEADINGS: ReadonlySet<string> = new Set([
-	issue_body_keys.heading('criteria'),
-	'## Acceptance criteria',
-])
 
 type FindingLevel = 'error' | 'warning'
 
@@ -170,8 +164,15 @@ function parse_references(text: string, repo = ''): Array<number> {
 		.map((reference) => reference.number)
 }
 
+// Where a child states what it must deliver. Both spellings, because the bodies are written in
+// whichever language the session was in. Read at use, not import: the session language may change
+// after import (joshuafolkken/kit#9800).
+function acceptance_headings(): ReadonlySet<string> {
+	return new Set([issue_body_keys.heading('criteria'), '## Acceptance criteria'])
+}
+
 function is_acceptance_heading(line: string): boolean {
-	return ACCEPTANCE_HEADINGS.has(line.trim())
+	return acceptance_headings().has(line.trim())
 }
 
 // The acceptance-criteria section of a child's body, up to the next unfenced `##`, or an empty string.
@@ -193,7 +194,7 @@ interface SignalReference {
 }
 
 // What marks a line as naming the issue's parent, in both spellings for the same reason as
-// `ACCEPTANCE_HEADINGS`. `epic:audit`'s orphan search matches it anywhere in the line, then asks
+// `acceptance_headings`. `epic:audit`'s orphan search matches it anywhere in the line, then asks
 // whether the same line names the epic.
 const PARENT_MARKERS: ReadonlyArray<string> = ['親:', '親：', 'Parent:', 'parent:']
 

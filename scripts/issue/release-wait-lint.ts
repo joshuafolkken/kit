@@ -6,15 +6,17 @@ import { markdown_section } from './markdown-section'
 // joshuafolkken/kit#9715). Refused at filing: a criterion that waits on a later release. Fenced examples
 // do not count. `scripts/review/acceptance-map.ts` still stops the merge of one this misses.
 
-const CRITERIA_HEADING = issue_body_keys.heading('criteria')
 const RELEASE_WAIT = /リリース後|変更後のリリース/u
 
 const REWRITE =
 	'a criterion only a later release can meet is not met by this Issue’s PR: split it into a follow-up Issue that waits (`measurement.md`, `issue-template.md` → "受け入れ条件とリリース後の条件"), or rewrite it as a condition this PR proves'
 
-// Every release-wait criterion a body has, or an empty array.
+// Every release-wait criterion a body has, or an empty array. The heading is read at use, not
+// import: the session language may change after import (joshuafolkken/kit#9800).
 function problems(body: string): ReadonlyArray<string> {
-	const section = markdown_section.section_lines(body, CRITERIA_HEADING).join('\n')
+	const section = markdown_section
+		.section_lines(body, issue_body_keys.heading('criteria'))
+		.join('\n')
 
 	return markdown_section
 		.unfenced_lines(section)

@@ -23,7 +23,7 @@ function duplicate_lines(loss_lines: string): ReadonlyArray<string> {
 		'another mechanism, or is only cited, is distinct — reissue with `--distinct <N,…>`; an open one that',
 		'fixes the same mechanism is not filed again but gets a comment recording the recurrence with those four',
 		`and ${loss_lines}, and gets those lines added under its background heading too, the cause-loss line`,
-		`appended beside the ones already there, since ranking sums every \`${issue_priority.CAUSE_PREFIX}\` line`,
+		`appended beside the ones already there, since ranking sums every \`${issue_priority.cause_prefix()}\` line`,
 		'and reads only the body (`gh api -X PATCH repos/{owner}/{repo}/issues/<N> -F body=@<file>`). Then',
 		`run \`${PRIORITY_COMMAND}\`, which labels it once the sum reaches the high floor. One`,
 		'closed before this lane yet recurring here is filed anew as a recurrence, its number in `--distinct`.',
@@ -120,7 +120,7 @@ function cause_handling(rules: CauseHandling): string {
 function loss_lines_of(issue: number, minutes: string): string {
 	const cite = issue_cite.plain_for('program', issue)
 
-	return `\`${issue_priority.LANE_PREFIX} ${minutes} 分（${cite}）\` and \`${issue_priority.CAUSE_PREFIX} <分> 分\``
+	return `\`${issue_priority.lane_prefix()} ${minutes} 分（${cite}）\` and \`${issue_priority.cause_prefix()} <分> 分\``
 }
 
 // The breakdown the overrun's prompt leads with orders the search (joshuafolkken/kit#4995); a stage no

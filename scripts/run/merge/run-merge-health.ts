@@ -42,37 +42,42 @@ function is_filed(events: ReadonlyArray<RunEvent>): boolean {
 }
 
 // The lines `issue:file` requires of a defect whose origin is unknown (`issue:file --check`), after the
-// plain-language summary it requires first.
-const DECLARATIONS = [
-	issue_body_keys.heading('summary'),
-	'',
-	'**The verification gate fails on `main`, so every lane is held until it is repaired.**',
-	'',
-	'Several lanes failed one after another, and the same verification then failed on `main` twice in a row, so the cause is on `main` rather than in any one lane. Fix whatever makes the verification fail on `main`; the output is under the reproduction below.',
-	'',
-	issue_body_keys.heading('background'),
-	'',
-	issue_body_keys.line('kind', 'bug'),
-	issue_body_keys.line('purpose', 'bug_fix'),
-	issue_body_keys.line('judgement', 'not_needed'),
-	`${issue_body_keys.line('origin', 'unknown')}（found by the backlogrun health check, not traced yet）`,
-	`${issue_body_keys.prefix('escape_reason')} each lane's gate reads only its changed files, so none ran the whole-tree verification on \`main\``,
-	`${issue_body_keys.prefix('size')} ${issue_body_keys.size_value('1', '20')}`,
-]
-const SYMPTOM = [
-	issue_body_keys.heading('symptom'),
-	'',
-	`${COMMANDS} fail on \`main\`, twice in a row.`,
-]
-const EXPECTED = [
-	issue_body_keys.heading('expected'),
-	'',
-	`${COMMANDS} pass on \`main\`.`,
-	'',
-	issue_body_keys.heading('criteria'),
-	'',
-	`- [ ] ${COMMANDS} pass on \`main\`.`,
-]
+// plain-language summary it requires first. Read at use, not import: the session language may change
+// after import (joshuafolkken/kit#9800).
+function declarations(): ReadonlyArray<string> {
+	return [
+		issue_body_keys.heading('summary'),
+		'',
+		'**The verification gate fails on `main`, so every lane is held until it is repaired.**',
+		'',
+		'Several lanes failed one after another, and the same verification then failed on `main` twice in a row, so the cause is on `main` rather than in any one lane. Fix whatever makes the verification fail on `main`; the output is under the reproduction below.',
+		'',
+		issue_body_keys.heading('background'),
+		'',
+		issue_body_keys.line('kind', 'bug'),
+		issue_body_keys.line('purpose', 'bug_fix'),
+		issue_body_keys.line('judgement', 'not_needed'),
+		`${issue_body_keys.line('origin', 'unknown')}（found by the backlogrun health check, not traced yet）`,
+		`${issue_body_keys.prefix('escape_reason')} each lane's gate reads only its changed files, so none ran the whole-tree verification on \`main\``,
+		`${issue_body_keys.prefix('size')} ${issue_body_keys.size_value('1', '20')}`,
+	]
+}
+
+function symptom(): ReadonlyArray<string> {
+	return [issue_body_keys.heading('symptom'), '', `${COMMANDS} fail on \`main\`, twice in a row.`]
+}
+
+function expected(): ReadonlyArray<string> {
+	return [
+		issue_body_keys.heading('expected'),
+		'',
+		`${COMMANDS} pass on \`main\`.`,
+		'',
+		issue_body_keys.heading('criteria'),
+		'',
+		`- [ ] ${COMMANDS} pass on \`main\`.`,
+	]
+}
 
 function body_of(child: string, output: string): string {
 	const tail = output.split('\n').slice(-OUTPUT_TAIL_LINES).join('\n')
@@ -87,9 +92,17 @@ function body_of(child: string, output: string): string {
 		'```',
 	]
 
-	return [...DECLARATIONS, '', origin, '', ...SYMPTOM, '', ...reproduction, '', ...EXPECTED].join(
-		'\n',
-	)
+	return [
+		...declarations(),
+		'',
+		origin,
+		'',
+		...symptom(),
+		'',
+		...reproduction,
+		'',
+		...expected(),
+	].join('\n')
 }
 
 async function file_solo(child: string, output: string): Promise<void> {

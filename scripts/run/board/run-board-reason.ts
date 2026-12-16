@@ -328,7 +328,7 @@ function sample_wait_of(child: EpicChild): RowReason | undefined {
 	return { icon: WAIT_ICONS.not_before, value: `${String(wait.counted)}/${String(wait.needed)}` }
 }
 
-// `📅 9715`: the body's release gate (`issue_release_gate.DECLARATION`) is not met — no published release contains that pull
+// `📅 9715`: the body's release gate (`issue_release_gate.declaration()`) is not met — no published release contains that pull
 // request, or that is unread; the tail says which.
 function release_wait_of(child: EpicChild): RowReason | undefined {
 	const wait = issue_release_gate.wait_of(child.body)

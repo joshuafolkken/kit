@@ -14,17 +14,26 @@ import { markdown_section } from './markdown-section'
 // the files and lines they need, so the follow-up's size-estimate line is built from `--estimate`,
 // and its reason for staying one Issue only from `--reason` — #N's own reason was about #N.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const EXPECTED_HEADING = issue_body_keys.heading('expected')
 const HEADING_PREFIX = '## '
-const ESTIMATE_PREFIX = issue_body_keys.prefix('size')
-const SIZING_PREFIXES: ReadonlyArray<string> = [ESTIMATE_PREFIX, split_assess.REASON_PREFIX]
 const UNCHECKED_PATTERN = /^\s*[-*+]\s+\[ \]\s+\S/u
 const CHECKED_PATTERN = /^\s*[-*+]\s+\[[xX]\]\s+\S/u
 // No line's indent is negative, so this owner stands for "not inside an unchecked criterion".
 const OUTSIDE = -1
 const DECLARATION_PATTERN = /^-\s+[^:：\s][^:：]*[:：]/u
 const ESTIMATE_PATTERN = /^(?:約\s*)?(?<files>\d+)\s*ファイル\s*\/\s*(?<lines>\d+)\s*行$/u
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function background_heading(): string {
+	return issue_body_keys.heading('background')
+}
+
+function estimate_prefix(): string {
+	return issue_body_keys.prefix('size')
+}
+
+function sizing_prefixes(): ReadonlyArray<string> {
+	return [estimate_prefix(), split_assess.reason_prefix()]
+}
 
 interface SpillSubject {
 	issue_number: number
@@ -105,7 +114,7 @@ function estimate_line(estimate: string): string | undefined {
 
 	if (groups === undefined) return undefined
 
-	return `${ESTIMATE_PREFIX} 約 ${String(groups['files'])} ファイル / ${String(groups['lines'])} 行（テスト含む）`
+	return `${estimate_prefix()} 約 ${String(groups['files'])} ファイル / ${String(groups['lines'])} 行（テスト含む）`
 }
 
 // `--reason "<reason>"` as the reason line `size_estimate` excuses the size bar with, or
@@ -113,18 +122,20 @@ function estimate_line(estimate: string): string | undefined {
 function reason_line(reason: string): string | undefined {
 	const trimmed = reason.trim()
 
-	return trimmed === '' ? undefined : `${split_assess.REASON_PREFIX} ${trimmed}`
+	return trimmed === '' ? undefined : `${split_assess.reason_prefix()} ${trimmed}`
 }
 
-function is_sizing(line: string): boolean {
-	return SIZING_PREFIXES.some((prefix) => line.startsWith(prefix))
+function is_sizing(line: string, prefixes: ReadonlyArray<string>): boolean {
+	return prefixes.some((prefix) => line.startsWith(prefix))
 }
 
 // #N's background declarations (`- <key>: <value>`), its own sizing left out for the caller's.
 function declarations(body: string): ReadonlyArray<string> {
+	const prefixes = sizing_prefixes()
+
 	return markdown_section
-		.section_lines(body, BACKGROUND_HEADING)
-		.filter((line) => DECLARATION_PATTERN.test(line) && !is_sizing(line))
+		.section_lines(body, background_heading())
+		.filter((line) => DECLARATION_PATTERN.test(line) && !is_sizing(line, prefixes))
 }
 
 // The escape reason `issue:file` requires of a bug (`escape-reason-lint.ts`), for a bug #N filed before
@@ -140,9 +151,10 @@ function escape_reason_lines(body: string, origin: string): ReadonlyArray<string
 // #N's expected-effect section, heading included, or nothing when #N has none: a run-time-shortening
 // aim carried over in the declarations makes `issue:file` require it (`expected-effect-lint.ts`).
 function effect_section(body: string): ReadonlyArray<string> {
-	const lines = markdown_section.section_lines(body, expected_effect_lint.HEADING)
+	const heading = expected_effect_lint.heading()
+	const lines = markdown_section.section_lines(body, heading)
 
-	return lines.length === 0 ? [] : [expected_effect_lint.HEADING, ...lines]
+	return lines.length === 0 ? [] : [heading, ...lines]
 }
 
 function follow_up_title(subject: SpillSubject): string {
@@ -159,7 +171,7 @@ function opening_lines(origin: string): ReadonlyArray<string> {
 		'',
 		`${origin} は一度に収まらなかったため、残った条件をここへ移し、${origin} は終わった分だけで閉じます。下の受け入れ条件を満たせば完了です。`,
 		'',
-		BACKGROUND_HEADING,
+		background_heading(),
 		'',
 		`${origin} から切り出し。`,
 		'',
@@ -169,6 +181,7 @@ function opening_lines(origin: string): ReadonlyArray<string> {
 // `sizing` is the caller's size lines: the estimate, then a reason line when one was given.
 function follow_up_body(subject: SpillSubject, sizing: ReadonlyArray<string>): string {
 	const origin = issue_cite.plain_for('github', subject.issue_number)
+	const expected = issue_body_keys.heading('expected')
 
 	return [
 		...opening_lines(origin),
@@ -180,9 +193,9 @@ function follow_up_body(subject: SpillSubject, sizing: ReadonlyArray<string>): s
 		'',
 		`${origin} の受け入れ条件のうち、下の行が未完了のまま残った。`,
 		'',
-		EXPECTED_HEADING,
+		expected,
 		'',
-		`${origin} の \`${EXPECTED_HEADING}\` のうち、下の受け入れ条件が求める部分を満たす。`,
+		`${origin} の \`${expected}\` のうち、下の受け入れ条件が求める部分を満たす。`,
 		'',
 		...effect_section(subject.body),
 		issue_body_keys.heading('criteria'),

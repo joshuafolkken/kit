@@ -17,8 +17,12 @@ import { trusted_measure, type TrustedBody } from './trusted-measure'
 const FAILURE_EXIT_CODE = 1
 const ARGV_OFFSET = 2
 const USAGE = 'Usage: josh measure:rerun <issue-number>'
-const NO_BASELINE = `no \`command → value\` baseline found in ${issue_body_keys.heading('baseline')} — nothing to re-run`
 const DATE_END = 10
+
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function no_baseline(): string {
+	return `no \`command → value\` baseline found in ${issue_body_keys.heading('baseline')} — nothing to re-run`
+}
 
 interface Outcome {
 	pair: string
@@ -56,7 +60,7 @@ async function rerun(source: TrustedBody, now: Date): Promise<number> {
 	const baselines = baseline_measure.parse_baselines(source.body)
 
 	if (baselines.length === 0) {
-		console.error(NO_BASELINE)
+		console.error(no_baseline())
 
 		return FAILURE_EXIT_CODE
 	}

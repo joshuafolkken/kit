@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { session_language } from '#scripts/josh/session-language'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { issue_lint_cli } from './issue-lint-cli'
 import { issue_not_before } from './issue-not-before'
 
@@ -31,6 +32,36 @@ describe('issue_not_before.is_due', () => {
 		const body = `${body_with('')}\n- 実施可能日: ${DATE}\n`
 
 		expect(issue_not_before.is_due(body, NOW_BEFORE)).toBe(true)
+	})
+})
+
+// joshuafolkken/kit#9800: one module instance, the language switched under it — no `resetModules`,
+// which would re-read the heading at import and pass even with a module const.
+describe('issue_not_before under a session language that changes after import', () => {
+	const EN_BODY = `## Background\n\n- Not before: ${DATE}\n`
+	const JA_BODY = `## 背景\n\n- 実施可能日: ${DATE}\n`
+	const AT_MS = Date.parse('2026-10-21T09:00Z')
+
+	afterEach(() => {
+		vi.unstubAllEnvs()
+	})
+
+	it('reads the dated wait from a body in the language of each call', () => {
+		vi.stubEnv(session_language.ENV_KEY, 'en')
+		expect(issue_not_before.waiting_date(EN_BODY, NOW_BEFORE)).toBe(DATE)
+		vi.stubEnv(session_language.ENV_KEY, 'ja')
+		expect(issue_not_before.waiting_date(JA_BODY, NOW_BEFORE)).toBe(DATE)
+	})
+
+	it('writes the heading and declaration of the language of each call', () => {
+		vi.stubEnv(session_language.ENV_KEY, 'en')
+		expect(issue_not_before.with_date('Body', AT_MS)).toBe(
+			'Body\n\n## Background\n\n- Not before: 2026-10-21T09:00Z\n',
+		)
+		vi.stubEnv(session_language.ENV_KEY, 'ja')
+		expect(issue_not_before.with_date('Body', AT_MS)).toBe(
+			'Body\n\n## 背景\n\n- 実施可能日: 2026-10-21T09:00Z\n',
+		)
 	})
 })
 

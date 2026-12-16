@@ -18,6 +18,7 @@ import { early_return_one_liner_rule } from './rules/early-return-one-liner.js'
 import { formatting_rules } from './rules/formatting.js'
 import { import_rules } from './rules/import.js'
 import { namespace_object_export_rule } from './rules/namespace-object-export.js'
+import { no_module_scope_session_language_rule } from './rules/no-module-scope-session-language.js'
 import { promise_rules } from './rules/promise.js'
 import { sonarjs_rules } from './rules/sonarjs.js'
 import {
@@ -170,6 +171,7 @@ export function create_base_config({ gitignore_path, tsconfig_root_dir }) {
 					rules: {
 						'namespace-object-export': namespace_object_export_rule,
 						'early-return-one-liner': early_return_one_liner_rule,
+						'no-module-scope-session-language': no_module_scope_session_language_rule,
 					},
 				},
 			},
@@ -178,6 +180,7 @@ export function create_base_config({ gitignore_path, tsconfig_root_dir }) {
 				'no-undef': 'off',
 				'local/namespace-object-export': 'error',
 				'local/early-return-one-liner': 'error',
+				'local/no-module-scope-session-language': 'error',
 				...untyped_lint.naming_convention(process.env),
 				...typescript_rules,
 				...code_quality_rules,

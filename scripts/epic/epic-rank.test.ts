@@ -49,7 +49,7 @@ describe('epic_rank.rank', () => {
 
 	// joshuafolkken/kit#7912: the body's defect declaration reaches the defect key, with no label.
 	it('puts the child whose body declares a defect ahead of an older one (ac-ac7a05a2)', () => {
-		const children = [child(1), child(2, defect_rate.DEFECT_DECLARATION_LINE)]
+		const children = [child(1), child(2, defect_rate.defect_declaration_line())]
 
 		expect(epic_rank.rank(children, children).map((entry) => entry.number)).toStrictEqual([2, 1])
 	})

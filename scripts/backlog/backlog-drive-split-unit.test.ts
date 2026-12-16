@@ -27,7 +27,9 @@ function subject_of(body: string, labels: ReadonlyArray<string> = [], state = 'O
 }
 
 const OVER = subject_of(body_of(OVER_LINES))
-const REASONED = subject_of(`${body_of(OVER_LINES)}\n${split_assess.REASON_PREFIX} one deliverable`)
+const REASONED = subject_of(
+	`${body_of(OVER_LINES)}\n${split_assess.reason_prefix()} one deliverable`,
+)
 
 interface Fake {
 	ports: SplitPorts

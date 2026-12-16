@@ -43,14 +43,14 @@ describe('issue_cap_files — a named file near its cap', () => {
 		expect(problem).toContain(NAMED)
 		expect(problem).toContain('prompts/refactoring.md')
 		expect(problem).toContain(BLOCKED_BY)
-		expect(problem).toContain(issue_cap_files.NO_LINES_PREFIX)
+		expect(problem).toContain(issue_cap_files.no_lines_prefix())
 	})
 
 	it('passes the same body when it declares it adds no lines', async () => {
 		const counted = vi.spyOn(line_budget, 'budgets_for').mockResolvedValue([budget_at(AT_CAP)])
 
 		const problem = await problem_of(
-			body_of(`${issue_cap_files.NO_LINES_PREFIX} 呼び出しを差し替えるだけ`),
+			body_of(`${issue_cap_files.no_lines_prefix()} 呼び出しを差し替えるだけ`),
 		)
 
 		expect(problem).toBeUndefined()
@@ -61,16 +61,16 @@ describe('issue_cap_files — a named file near its cap', () => {
 		vi.spyOn(line_budget, 'budgets_for').mockResolvedValue([budget_at(AT_CAP)])
 		const refused = await problem_of(body_of())
 
-		const problem = await problem_of(body_of(`${issue_cap_files.REFACTOR_PREFIX} #7200`))
+		const problem = await problem_of(body_of(`${issue_cap_files.refactor_prefix()} #7200`))
 
-		expect(refused).toContain(`${issue_cap_files.REFACTOR_PREFIX} #<refactor>`)
+		expect(refused).toContain(`${issue_cap_files.refactor_prefix()} #<refactor>`)
 		expect(problem).toBeUndefined()
 	})
 
 	it('still refuses a refactor declaration that cites no Issue', async () => {
 		vi.spyOn(line_budget, 'budgets_for').mockResolvedValue([budget_at(AT_CAP)])
 
-		const problem = await problem_of(body_of(`${issue_cap_files.REFACTOR_PREFIX} あとで`))
+		const problem = await problem_of(body_of(`${issue_cap_files.refactor_prefix()} あとで`))
 
 		expect(problem).toContain(NAMED)
 	})
@@ -124,6 +124,6 @@ describe('issue_cap_files — what is counted', () => {
 		const note = issue_cap_files.note([budget_at(AT_CAP)])
 
 		expect(note).toContain('270/300 code lines')
-		expect(note).toContain(`no \`${issue_cap_files.NO_LINES_PREFIX}\``)
+		expect(note).toContain(`no \`${issue_cap_files.no_lines_prefix()}\``)
 	})
 })

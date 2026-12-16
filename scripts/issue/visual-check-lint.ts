@@ -10,12 +10,6 @@ import { measure_declaration } from './measure-declaration'
 // reason is a visual check alone, and an acceptance criterion only a person looking can meet. A body
 // that declares why the change cannot be fixed after the merge passes. Fenced examples do not count.
 
-const BACKGROUND_HEADING = issue_body_keys.heading('background')
-const CRITERIA_HEADING = issue_body_keys.heading('criteria')
-const JUDGEMENT_NEEDED = issue_body_keys.line('judgement', 'needed')
-const JUDGEMENT_NOT_NEEDED = issue_body_keys.line('judgement', 'not_needed')
-const POST_MERGE_CHECK = issue_body_keys.prefix('post_merge_check')
-const REASON_PREFIX = issue_body_keys.prefix('pre_merge_visual_reason')
 const PLACEHOLDER_PREFIX = '<'
 
 const VISUAL = /目視|見た目|visual|appearance/iu
@@ -55,10 +49,17 @@ const NON_LETTERS = /[^a-z]+/u
 // The template's other judgement kinds: a reason naming one is not a visual check alone.
 const OTHER_JUDGEMENT = /方針|外部|アカウント|policy|external|account/iu
 
-const REWRITE = `a display change is checked after merge and fixed in a follow-up Issue: declare \`${JUDGEMENT_NOT_NEEDED}\` and \`${POST_MERGE_CHECK} <where to look>\` under ${BACKGROUND_HEADING}; only a change that cannot be fixed after merge declares \`${REASON_PREFIX} <why>\` (${issue_template_section.pointer('judgement')})`
+// Read at use, not import: the session language may change after import (joshuafolkken/kit#9800).
+function reason_prefix(): string {
+	return issue_body_keys.prefix('pre_merge_visual_reason')
+}
+
+function rewrite(): string {
+	return `a display change is checked after merge and fixed in a follow-up Issue: declare \`${issue_body_keys.line('judgement', 'not_needed')}\` and \`${issue_body_keys.prefix('post_merge_check')} <where to look>\` under ${issue_body_keys.heading('background')}; only a change that cannot be fixed after merge declares \`${reason_prefix()} <why>\` (${issue_template_section.pointer('judgement')})`
+}
 
 function declares_reason(body: string): boolean {
-	const value = measure_declaration.background_value(body, REASON_PREFIX)
+	const value = measure_declaration.background_value(body, reason_prefix())
 
 	return value !== undefined && value !== '' && !value.startsWith(PLACEHOLDER_PREFIX)
 }
@@ -68,7 +69,7 @@ function judgement_problem(body: string): string | undefined {
 
 	if (reason === undefined || !VISUAL.test(reason) || OTHER_JUDGEMENT.test(reason)) return undefined
 
-	return `\`${JUDGEMENT_NEEDED}\` names only a pre-merge visual check — ${REWRITE}`
+	return `\`${issue_body_keys.line('judgement', 'needed')}\` names only a pre-merge visual check — ${rewrite()}`
 }
 
 function names_person(line: string): boolean {
@@ -81,13 +82,16 @@ function names_person(line: string): boolean {
 }
 
 function criteria_problems(body: string): ReadonlyArray<string> {
-	const section = markdown_section.section_lines(body, CRITERIA_HEADING).join('\n')
+	const section = markdown_section
+		.section_lines(body, issue_body_keys.heading('criteria'))
+		.join('\n')
+	const advice = rewrite()
 
 	return markdown_section
 		.unfenced_lines(section)
 		.map((line) => line.trim())
 		.filter((line) => VISUAL.test(line) && names_person(line))
-		.map((line) => `a criterion asks a person to look: \`${line}\` — ${REWRITE}`)
+		.map((line) => `a criterion asks a person to look: \`${line}\` — ${advice}`)
 }
 
 // Every pre-merge visual-check problem a body has, or an empty array.

@@ -4,7 +4,7 @@ import { test_red, type RedRun } from './test-red'
 import { test_red_logic } from './test-red-logic'
 
 // The commit-stage half of `josh test:red`: `josh git -y` on an Issue that declares itself a
-// bug fix (`test_red_logic.BUG_DECLARATION_LINE`) refuses a commit whose tests are all green on the
+// bug fix (`test_red_logic.bug_declaration_line`) refuses a commit whose tests are all green on the
 // pre-fix tree.
 //
 // **It lives in the commit flow, not in a `PreToolUse` row beside `test-declared-commit.ts`.** A hook
@@ -23,7 +23,7 @@ const DEFAULT_PORTS: RedCommitPorts = {
 
 function reason_for(issue_number: string, files: ReadonlyArray<string>): string {
 	return (
-		`⛔ test:red — ${session_cite.issue(issue_number)} declares \`${test_red_logic.BUG_DECLARATION_LINE}\`, but every ` +
+		`⛔ test:red — ${session_cite.issue(issue_number)} declares \`${test_red_logic.bug_declaration_line()}\`, but every ` +
 		'changed test passes on the pre-fix tree (the merge-base), so none of them reproduces the ' +
 		`reported symptom:\n  ${files.join('\n  ')}\n` +
 		'Write a regression test at the grain the user saw the symptom (the whole output, not a ' +

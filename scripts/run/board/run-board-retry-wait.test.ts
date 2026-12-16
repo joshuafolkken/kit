@@ -78,7 +78,8 @@ afterEach(() => {
 describe('run_board_layout.layout_of — an issue queued by run:add --retry', () => {
 	it('draws an unmet observation wait in the waiting section with its missing keys and evidence', () => {
 		issue_observation_gate.record(observation.URL, observation.comment(['same-head']))
-		const layout = layout_of(plan_of([], [child(WAITS, observation.BODY)]), RETRIED)
+		const waits = child(WAITS, observation.body())
+		const layout = layout_of(plan_of([], [waits]), RETRIED)
 		const text = lines_of(header({ layout, comment_link: markdown_link })).join('\n')
 
 		expect(numbers_of(layout.active)).toStrictEqual([])
@@ -99,7 +100,8 @@ describe('run_board_layout.layout_of — an issue queued by run:add --retry', ()
 	})
 
 	it('keeps an issue that already launched in this run in the lanes', () => {
-		const layout = layout_of(plan_of([], [child(WAITS, observation.BODY)]), RELAUNCHED)
+		const waits = child(WAITS, observation.body())
+		const layout = layout_of(plan_of([], [waits]), RELAUNCHED)
 
 		expect(numbers_of(layout.active)).toStrictEqual([WAITS])
 		expect(numbers_of(layout.unreached)).toStrictEqual([])
