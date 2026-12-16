@@ -52,14 +52,22 @@ const ISSUE_COMMANDS: Record<string, CommandEntry> = {
 		script: 'scripts/issue/issue-read-main.ts',
 		description: "Print each issue's title, body and every comment on it, in one call",
 		category: 'AI tools',
-		reference: [ISSUES_WITH_REPO, 'automation', ['network']],
+		reference: [`${ISSUES_WITH_REPO} [--json <fields>]`, 'automation', ['network']],
 		usage: {
 			examples: [
 				{ arguments: '1715' },
 				{ arguments: '1715 1567 1605', note: CONCURRENT },
 				{ arguments: '42 --repo joshuafolkken/app-kit', note: 'an issue in another repo' },
+				{ arguments: '1715 --json state,labels,body', note: 'the named fields as JSON' },
 			],
-			flags: [REPO_FLAG],
+			flags: [
+				REPO_FLAG,
+				{
+					names: ['--json <fields>'],
+					description:
+						'print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.',
+				},
+			],
 		},
 	},
 	'issue:state': {

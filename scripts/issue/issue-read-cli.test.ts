@@ -24,6 +24,9 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 				comments_json: await comments_mock(issue_number, undefined, repo),
 			}
 		},
+		// The `--json` projection's two reads.
+		issue_view_json_classified: classified_mock,
+		issue_list_comments: comments_mock,
 	},
 }))
 
@@ -108,6 +111,51 @@ describe('issue_read_cli.parse_request', () => {
 		expect(issue_read_cli.parse_request([ISSUE, '--repo='])).toBeUndefined()
 		expect(issue_read_cli.parse_request([ISSUE, '--repo', REPO, '--repo', REPO])).toBeUndefined()
 		expect(issue_read_cli.parse_request([ISSUE, `--rep=${REPO}`])).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#9781: `--json <fields>` is the rewrite `direct-issue-read` names for a
+// `gh issue view --json` read.
+describe('issue_read_cli.parse_request — --json', () => {
+	it('reads the fields beside the numbers and --repo', () => {
+		expect(issue_read_cli.parse_request([ISSUE, '--json', 'state,body', '--repo', REPO])).toEqual({
+			issue_numbers: [ISSUE],
+			repo: REPO,
+			fields: ['state', 'body'],
+		})
+	})
+
+	it('refuses a --json naming no field', () => {
+		expect(issue_read_cli.parse_request([ISSUE, '--json', ''])).toBeUndefined()
+		expect(issue_read_cli.parse_request([ISSUE, '--json'])).toBeUndefined()
+	})
+})
+
+describe('issue_read_cli.run — --json', () => {
+	it('prints one JSON object per issue, each carrying its number', async () => {
+		classified_mock.mockResolvedValue(READ)
+
+		expect(await issue_read_cli.run([ISSUE, OTHER_ISSUE, '--json', 'state'])).toBe(SUCCESS)
+		expect(printed().split('\n')).toEqual([
+			JSON.stringify({ number: Number(ISSUE), state: 'open' }),
+			JSON.stringify({ number: Number(OTHER_ISSUE), state: 'open' }),
+		])
+	})
+
+	it('reports a number that resolves to nothing and prints no object for it', async () => {
+		classified_mock.mockResolvedValue({ kind: 'missing' })
+
+		expect(await issue_read_cli.run([ISSUE, '--json', 'state'])).toBe(FAILURE)
+		expect(printed()).toBe('')
+		expect(reported()).toContain('does not resolve')
+	})
+
+	it('refuses a field the REST read does not carry, naming it, and prints no object', async () => {
+		classified_mock.mockResolvedValue(READ)
+
+		expect(await issue_read_cli.run([ISSUE, '--json', 'closed,state'])).toBe(FAILURE)
+		expect(printed()).toBe('')
+		expect(reported()).toContain('no --json field closed')
 	})
 })
 
