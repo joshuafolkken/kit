@@ -278,8 +278,8 @@ function waiting_reason(
 	is_waiting: boolean,
 	lang: string,
 ): string | undefined {
-	if (!is_waiting || !is_checked(message, prompt)) return undefined
-	if (is_quiet_form(message.trim(), false)) return undefined
+	const is_held = is_waiting && is_checked(message, prompt)
+	if (!is_held || is_quiet_form(message.trim(), false)) return undefined
 	const label = next_label(lang)
 
 	return `${WAITING_OPENING}. Your reply is already shown: send only the close lines, \`${label}\` naming the wait, with \`${agent_label(lang)}\` above it only when something changed (a new gap or a new held change); user decisions pending: list their labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
