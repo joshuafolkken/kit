@@ -52,7 +52,7 @@ const ISSUE_COMMANDS: Record<string, CommandEntry> = {
 		script: 'scripts/issue/issue-read-main.ts',
 		description: "Print each issue's title, body and every comment on it, in one call",
 		category: 'AI tools',
-		reference: [ISSUES_WITH_REPO, 'automation', ['network']],
+		reference: [`${ISSUES_WITH_REPO} [--json <fields>]`, 'automation', ['network']],
 		usage: {
 			examples: [
 				{ arguments: '1715' },

@@ -1493,7 +1493,6 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'scripts/run/board/theme/run-board-theme-sound-demo.test.ts',
 	'scripts/run/board/theme/run-board-theme-sound.test.ts',
 	'scripts/run/board/theme/run-board-theme-stress.test.ts',
-	'scripts/run/board/theme/run-board-theme-style-memo.test.ts',
 	'scripts/run/board/theme/skynet/run-board-theme-skynet-acquire.test.ts',
 	'scripts/run/board/theme/skynet/run-board-theme-skynet-blocks.test.ts',
 	'scripts/run/board/theme/skynet/run-board-theme-skynet-circuit.test.ts',
