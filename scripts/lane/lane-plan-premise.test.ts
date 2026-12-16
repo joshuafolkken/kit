@@ -100,15 +100,15 @@ describe('lane:plan premise directory', () => {
 		expect(run_command).toHaveBeenLastCalledWith(COMMAND, expect.anything(), MAIN_ROOT)
 	})
 
-	it('re-measures in the main checkout a value out of the bound in the lane', async () => {
+	it('stops on a value out of the bound in the lane, never re-measured in the main checkout', async () => {
 		run_command
 			.mockReturnValueOnce({ kind: 'ok', output: '9' })
 			.mockReturnValueOnce({ kind: 'ok', output: '3' })
 
 		const code = await plan_with(HOLDS)
 
-		expect(code).toBe(0)
-		expect(run_command).toHaveBeenLastCalledWith(COMMAND, expect.anything(), MAIN_ROOT)
+		expect(code).toBe(lane_plan_check.PREMISE_EXIT_CODE)
+		expect(run_command).toHaveBeenCalledOnce()
 	})
 
 	it('never re-runs a premise that timed out in the lane', async () => {

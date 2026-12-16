@@ -44,12 +44,13 @@ function measured(premise: PremiseRun): Measured {
 
 // joshuafolkken/kit#9846: filing measures in the main checkout, so a premise reading a file only it has
 // (an untracked record) fails in the lane worktree. The lane, cut from `origin/main`, measures first — the
-// main checkout may lag it — and a premise that does not hold there, by a failed command or by a value a
-// pipe produced from a missing file, is re-measured in the main checkout. A timeout is not re-run.
+// main checkout may lag it — and only a command that failed there is re-run in the main checkout. A value
+// out of the bound is kept: a lagging main checkout could pass a premise that no longer holds (#7022). A
+// timeout is not re-run.
 function measured_in(declaration: MeasureDeclaration, source: TrustedBody, root: string): Measured {
-	const lane = measured(premise_judge.run_of(declaration, source))
+	const lane = premise_judge.run_of(declaration, source)
 
-	if (!lane.unmet) return lane
+	if (lane.kind !== 'failed' || lane.timed_out) return measured(lane)
 
 	return measured(premise_judge.run_of(declaration, source, root))
 }
