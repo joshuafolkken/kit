@@ -1,0 +1,8 @@
+{
+	"reason": "rule-delivery-rationale documents that a subagent ending with no notice keeps delegated_out true until the next person prompt (#9790 AC)",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 31,
+		"ai_cost.on_demand_bytes": 437
+	}
+}

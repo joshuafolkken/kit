@@ -2,6 +2,7 @@ import { hook_context } from '#scripts/hooks/hook-context'
 import { describe, expect, it } from 'vitest'
 import { delivered_rules } from './delivered-rules'
 import { lane_background } from './lane-background'
+import { last_prompt } from './last-prompt'
 import { stop_rules } from './stop-rules'
 import { stop_rules_fixture } from './stop-rules-fixture'
 
@@ -356,6 +357,19 @@ describe('lane_background.pending_agent_ids', () => {
 		const tail = [agent_launch_line(AGENT_ID), finish_line(AGENT_ID)].join('\n')
 
 		expect(lane_background.pending_agent_ids(tail)).toStrictEqual([])
+	})
+
+	// joshuafolkken/kit#9790: a subagent that ends with no notice stays out until the person's next prompt.
+	it('drops a subagent with no finish notice once the person prompts again', () => {
+		const prompt = JSON.stringify({
+			type: 'user',
+			timestamp: TIMESTAMP,
+			message: { role: 'user', content: 'next' },
+		})
+		const tail = [agent_launch_line(AGENT_ID), prompt].join('\n')
+
+		expect(lane_background.pending_agent_ids(tail)).toStrictEqual([AGENT_ID])
+		expect(lane_background.pending_agent_ids(last_prompt.since_person(tail))).toStrictEqual([])
 	})
 })
 
