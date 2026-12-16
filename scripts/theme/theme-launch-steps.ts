@@ -24,7 +24,7 @@ type StepAction = (context: LaunchContext) => void
 
 interface NpmResult {
 	is_success: boolean
-	stdout: string
+	stderr: string
 }
 
 const MAIN = 'main'
@@ -32,6 +32,12 @@ const KIT_PACKAGE = '@joshuafolkken/kit'
 // `gh` resolves these placeholders from the repository it runs in, the add-on root.
 const GH_REPOSITORY = '{owner}/{repo}'
 const WORKFLOW_FILE = path.basename(npm_publish_files.PUBLISH_WORKFLOW)
+// npm's 2FA prompt (npm `lib/utils/auth.js`) runs only while its stdin and stdout are a terminal, so
+// an interactive run keeps those and tees stderr, where npm prints its error code.
+const INTERACTIVE_STDIO = ['inherit', 'inherit', ['pipe', 'inherit']] as const
+// The registry's answer when the package already carries a trusted publisher npm would match: the
+// one the npmjs.com form or an earlier run set (seen 2026-12-16).
+const ALREADY_TRUSTED = /\bcode E409\b/u
 
 function git(args: ReadonlyArray<string>, root: string): void {
 	start_exec.git_run(args, root)
@@ -141,12 +147,12 @@ function trust_fallback(context: LaunchContext, slug: string): string {
 // (EBADDEVENGINES, `npm-registry.ts` → `view`). Interactive runs answer on this terminal.
 function npm_outside_project(args: ReadonlyArray<string>, is_interactive: boolean): NpmResult {
 	const directory = mkdtempSync(path.join(tmpdir(), 'josh-theme-launch-'))
-	const stdio = is_interactive ? 'inherit' : 'pipe'
+	const stdio = is_interactive ? INTERACTIVE_STDIO : 'pipe'
 
 	try {
 		const result = execaSync('npm', args, { cwd: directory, stdio, reject: false })
 
-		return { is_success: result.exitCode === 0, stdout: result.stdout ?? '' }
+		return { is_success: result.exitCode === 0, stderr: result.stderr }
 	} finally {
 		rmSync(directory, { recursive: true, force: true })
 	}
@@ -171,9 +177,10 @@ function trust(context: LaunchContext): void {
 	const args = ['trust', 'github', context.state.package_name, '--file', WORKFLOW_FILE]
 	const repository_args = ['--repo', slug, '--allow-publish', '--yes']
 
-	if (!npm_outside_project([...args, ...repository_args], true).is_success) {
-		throw new Error(trust_fallback(context, slug))
-	}
+	const result = npm_outside_project([...args, ...repository_args], true)
+
+	if (result.is_success || ALREADY_TRUSTED.test(result.stderr)) return
+	throw new Error(trust_fallback(context, slug))
 }
 
 function release({ root }: LaunchContext): void {
