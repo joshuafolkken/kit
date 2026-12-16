@@ -38,7 +38,7 @@ describe('wip_finish_cli.run — the arguments', () => {
 		[[NAME, '--unknown']],
 		[[NAME, AFTER_GO, ACCEPT_METRICS, 'why']],
 	])('refuses %j with the usage line', async (argv) => {
-		untraced_returns({ stages: [] })
+		untraced_returns({ stops: [], stages: [] })
 
 		await expect(wip_finish_cli.run(argv)).resolves.toBe(1)
 		expect(console.error).toHaveBeenCalledWith(USAGE)
@@ -46,14 +46,14 @@ describe('wip_finish_cli.run — the arguments', () => {
 	})
 
 	it('takes the branch with or without its wip/ prefix', async () => {
-		untraced_returns({ stages: [] })
+		untraced_returns({ stops: [], stages: [] })
 
 		await expect(wip_finish_cli.run([`wip/${NAME}`])).resolves.toBe(0)
 		expect(vi.mocked(run_chain.run_untraced).mock.calls[0]?.[1]).toBe(NAME)
 	})
 
 	it('carries --accept-metrics into the stages, so a rerun keeps it', async () => {
-		untraced_returns({ stages: [] })
+		untraced_returns({ stops: [], stages: [] })
 
 		await wip_finish_cli.run([NAME, ACCEPT_METRICS, 'why'])
 		const [call] = vi.mocked(run_chain.run_untraced).mock.calls
@@ -63,7 +63,7 @@ describe('wip_finish_cli.run — the arguments', () => {
 	})
 
 	it('runs the second half on --after-go', async () => {
-		untraced_returns({ stages: [] })
+		untraced_returns({ stops: [], stages: [] })
 
 		await wip_finish_cli.run([NAME, AFTER_GO])
 		expect(stage_names()[0]).toBe('lane:limit')
@@ -73,7 +73,7 @@ describe('wip_finish_cli.run — the arguments', () => {
 
 describe('wip_finish_cli.run — the report', () => {
 	it('prints the stages it ran and the next step', async () => {
-		untraced_returns({ stages: [] })
+		untraced_returns({ stops: [], stages: [] })
 
 		await expect(wip_finish_cli.run([NAME])).resolves.toBe(0)
 		expect(console.info).toHaveBeenCalledWith(
@@ -87,7 +87,9 @@ describe('wip_finish_cli.run — the report', () => {
 	it('reports the stop and its next action, exiting 1', async () => {
 		const stage: ChainStage = { name: CHECK_RELATED, argv: [], next: () => 'fix the red check' }
 
-		untraced_returns({ stop: { stage, code: STOP_EXIT, next: stage.next }, stages: [] })
+		const stop = { stage, code: STOP_EXIT, next: stage.next }
+
+		untraced_returns({ stop, stops: [stop], stages: [] })
 
 		await expect(wip_finish_cli.run([NAME])).resolves.toBe(1)
 		expect(console.error).toHaveBeenCalledWith(

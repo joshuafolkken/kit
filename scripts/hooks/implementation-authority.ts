@@ -18,7 +18,7 @@ import { role_command } from './role-command'
 import { step_zero_notice } from './step-zero-notice'
 
 const HANDOFF =
-	' Implementation refused before execution. Record the plan with issue:plan or issue:comment and hand it to lane:dispatch; repeating the request does not grant authority.'
+	' Implementation refused before execution. Record the plan with issue:plan or issue:comment and hand it to lane:dispatch; an Issue body fix is `pnpm josh issue:body <N> --body-file <path>`; repeating the request does not grant authority.'
 const UNKNOWN =
 	' Cannot verify the write targets of this shell or patch input. Use explicit Edit/Write paths for operational records, or hand implementation to a worker lane; a producer deletes one file in its own worktree with `pnpm josh git:remove <path>`.'
 

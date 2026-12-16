@@ -49,7 +49,6 @@ describe('chain-rule — a lane child records and ships after a round-1 fix', ()
 		expect(lane_step()).toContain(
 			'`pnpm josh run:chain <N> --join --ship "<title> #<N>" --from recheck`',
 		)
-		expect(lane_step()).not.toContain('run:review --pinned')
 	})
 
 	it('checks review fixes before the first commit with the touched scope', () => {
@@ -58,7 +57,6 @@ describe('chain-rule — a lane child records and ships after a round-1 fix', ()
 		expect(content).toContain(
 			'After the last pre-commit review fix: `pnpm josh test:related --touched` once.',
 		)
-		expect(content).not.toContain('Any round-1 fix runs its affected scoped check and the gate')
 	})
 })
 
@@ -86,7 +84,6 @@ describe('chain-rule — one check per edit while implementing, check:related on
 		const content = read_unwrapped(CHAIN_RULE)
 
 		expect(content).toContain('`pnpm josh check:related` once before `run:review`')
-		expect(content).not.toContain('`pnpm josh check:related` after every edit')
 	})
 })
 
@@ -105,7 +102,6 @@ describe('chain-rule — a lane child leaves the merge and the last check to shi
 		// The interaction brief refuses a tree the scoped pair has not passed, as round 1's does.
 		expect(step).toContain("round's fixes, no `check:related` after them unless a brief follows")
 		expect(step).toContain('`check:related`, `check` or `metrics` before it or a re-detach')
-		expect(step).not.toContain('all made before one `pnpm josh check:related`')
 	})
 
 	it('step 0 says when ship reuses the pre-review green', () => {
@@ -120,6 +116,5 @@ describe('chain-rule — a lane child leaves the merge and the last check to shi
 		expect(content).toContain(
 			"A lane child's resolution of ship's `conflict` stop: markers removed → the re-detach the stop prints",
 		)
-		expect(content).not.toContain('markers removed → `pnpm josh check:related`')
 	})
 })

@@ -107,7 +107,7 @@ describe('rule_value_cli.render_parts — the candidates beside the table', () =
 		const candidates = piped_refusal_candidates()
 
 		expect(candidates.split('\n').slice(-2)).toStrictEqual([
-			'refusal loss (refusal → next successful call), largest first:',
+			'refusal loss (refusal → next successful call; wait = spans a prompt or a notice), largest first:',
 			expect.stringMatching(/^piped-verification +refused 1 {2}recovered 0 {2}per refusal - /u),
 		])
 	})

@@ -795,6 +795,26 @@ pnpm josh stash:pop "backlogrun: josh latest before lanes" --dir "$dir"   # into
 
 Detail: `docs/maintainers/josh-commands-backlog-rationale.md` → "`josh stash:pop` in detail".
 
+### `josh stash:drop`
+
+<!-- usage: stash:drop -->
+
+Drop the stash matching this message, not whichever a shared stack has on top, printing the line that restores it.
+
+```bash
+pnpm josh stash:drop "9844: uncommitted work at withdraw"
+```
+
+**Options:**
+
+- `--dir <path>` — runs git in that work tree (`git -C <path>`); the stack is shared, so it drops the same entry either way.
+
+<!-- /usage -->
+
+The discard route once the user approved it; a raw `git stash drop` is refused (`worktree-guard.ts`).
+
+**Verdicts:** `dropped` (exit 0), `no-match` and `ambiguous` (exit 1). `dropped` prints the entry's hash and `git stash store -m '<message>' <hash>`, which restores it for `stash:pop`. `ambiguous` names each matching entry's hash.
+
 ### `josh tree:status`
 
 <!-- usage: tree:status -->
@@ -1384,23 +1404,23 @@ Prints `file:line kind word` per reference, or `ok`. Exits 1 on a reference, 2 w
 
 <!-- usage: acceptance:check -->
 
-Check the ship body draft's acceptance map before the review: a criterion with no row stops it, a pending row passes.
+Settle, then check, the ship body draft's acceptance map before the review: adds a pending row to the draft for each criterion with none and ticks on the Issue each open criterion a met row claims.
 
 ```bash
-pnpm josh acceptance:check   # → `acceptance:check: pass`, or ship's acceptance-map refusal naming each criterion with no row (exit 1)
+pnpm josh acceptance:check   # → a line per draft or Issue edit, then `acceptance:check: pass`, or ship's acceptance-map refusal for what is left (exit 1)
 ```
 
 <!-- /usage -->
 
-`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`, so a criterion with no row stops there, not at ship's preflight. No body yet passes: ship writes every row.
+`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`. No body yet passes: ship writes every row.
 
-A met row whose criterion the Issue has not ticked stops there too.
+It writes before it asks (`acceptance-settle.ts`): a criterion the draft has no row for gets a pending row in the draft, and an open criterion a met row claims is ticked in the Issue body, as `josh issue:tick` would. What is left — a stale row, a deferral row the Issue has not marked — stops it.
 
 ### `josh preflight:check`
 
 <!-- usage: preflight:check -->
 
-Ask ship's preflight judgments that need no PR — classification, live-evidence, removed-tests, unplanned — before the review.
+Ask ship's preflight judgments that need no PR — classification, removed-tests, unplanned — before the review.
 
 ```bash
 pnpm josh preflight:check   # → `preflight:check: pass`, or each unmet ship precondition named by its kind (exit 1)

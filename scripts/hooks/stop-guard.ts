@@ -12,6 +12,7 @@ import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { error_text } from '#scripts/lib/error-message'
 import { stdout_on_stderr } from '#scripts/lib/stdout-on-stderr'
+import { answered_decision } from '#scripts/rules/answered-decision'
 import { design_stop } from '#scripts/rules/design-consultation'
 import { lane_background } from '#scripts/rules/lane-background'
 import { lane_park } from '#scripts/rules/lane-park'
@@ -155,10 +156,11 @@ function design_facts(
 	message: string,
 	tail: string,
 	transcript_path: string,
-): Pick<StopContext, 'decision_repeated' | 'design_consulted'> {
+): Pick<StopContext, 'decision_repeated' | 'design_consulted' | 'repeated_asks'> {
 	return {
 		design_consulted: design_stop.is_consulted(tail, process.env, transcript_path),
 		decision_repeated: design_stop.is_decision_repeated(message, tail),
+		repeated_asks: answered_decision.repeated_asks(message, tail),
 	}
 }
 

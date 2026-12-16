@@ -11,6 +11,7 @@ describe('standalone_gh_call.call_of', () => {
 		['gh issue view 7', { issue: '7', flags: '' }],
 		['  gh issue view 7 -R o/r  ', { issue: '7', flags: '-R o/r' }],
 		['gh issue view --repo=o/r 7', { issue: '7', flags: '--repo=o/r' }],
+		['gh issue view 7 --json title,body', { issue: '7', flags: '--json title,body' }],
 	])('reads %j as %j', (line, call) => {
 		expect(standalone_gh_call.call_of(line, VIEW)).toEqual(call)
 	})

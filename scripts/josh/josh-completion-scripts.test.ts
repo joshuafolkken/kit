@@ -13,8 +13,8 @@ const SYNTAX_CHECK_FLAGS: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
 
 // Stubs for the bash completion run: `josh` and `pnpm` answer a fixed name list, and an earlier
 // pnpm completer stands in for pnpm's own so the delegation is visible.
-const BASH_STUBS = `
-josh() { printf '%s\\n' run:step run:entry gate; }
+const BASH_STUBS = String.raw`
+josh() { printf '%s\n' run:step run:entry gate; }
 pnpm() { josh; }
 _pnpm_previous() { COMPREPLY=(delegated); }
 complete -F _pnpm_previous pnpm
@@ -25,8 +25,8 @@ function has_shell(shell: string): boolean {
 }
 
 // bash-completion 2's lazy loader: no pnpm spec until it runs, then pnpm's own completer.
-const BASH_LAZY_STUBS = `
-josh() { printf '%s\\n' gate; }
+const BASH_LAZY_STUBS = String.raw`
+josh() { printf '%s\n' gate; }
 _pnpm_lazy() { COMPREPLY=(lazy); }
 _completion_loader() { [[ $1 == pnpm ]] && complete -F _pnpm_lazy pnpm; }
 `

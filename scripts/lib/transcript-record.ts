@@ -48,6 +48,9 @@ const LINE_SCHEMA = z.object({
 	content: z.unknown().nullish(),
 	attachment: z.unknown().nullish(),
 	message: MESSAGE_SCHEMA.nullish(),
+	// A harness reminder written as a user line, and a subagent's line (its opening brief included).
+	isMeta: z.boolean().nullish(),
+	isSidechain: z.boolean().nullish(),
 })
 
 type TranscriptBlock = z.infer<typeof BLOCK_SCHEMA>

@@ -292,15 +292,51 @@ function compare(criteria: ReadonlyArray<Criterion>, rows: MapRows): MapComparis
 
 // What `josh pr` writes when the caller's body carries no table: every criterion as a pending row,
 // which the merge refuses until it is filled in.
+function has_map(pr_body = ''): boolean {
+	return markdown_section.has_unfenced_line(pr_body, MAP_HEADING)
+}
+
+function pending_row(criterion: Criterion): string {
+	return `- \`${criterion.id}\` ${criterion.text} ${PENDING_SUFFIX}`
+}
+
 function skeleton(issue_body: string | undefined): string | undefined {
 	const criteria = criteria_of(issue_body)
 
 	if (criteria.length === 0) return undefined
-	const rows = criteria.map(
-		(criterion) => `- \`${criterion.id}\` ${criterion.text} ${PENDING_SUFFIX}`,
-	)
 
-	return [MAP_HEADING, '', ...rows].join('\n')
+	return [MAP_HEADING, '', ...criteria.map((criterion) => pending_row(criterion))].join('\n')
+}
+
+function is_list_line(line: string): boolean {
+	return /^[-*]\s/u.test(line.trimStart())
+}
+
+// The rows go after the section's last list line, above the format hints the draft keeps under it.
+function inserted(section: string, rows: ReadonlyArray<string>): string {
+	const lines = section.split(/(?<=\n)/u)
+	const at = lines.findLastIndex((line) => is_list_line(line)) + 1
+	const added = rows.map((row) => `${row}\n`)
+
+	return [...lines.slice(0, at), ...added, ...lines.slice(at)].join('')
+}
+
+// **A criterion added or reworded after the draft was written gets a pending row in it**, built as the
+// skeleton builds its rows (joshuafolkken/kit#7727). A pending row is no row at the ship or the merge,
+// so the criterion still blocks both until the row is filled in; a stale row is left for the refusal.
+function with_missing_rows(pr_body: string, issue_body: string | undefined): string {
+	const { missing } = compare(criteria_of(issue_body), with_pending(pr_body))
+
+	if (missing.length === 0) return pr_body
+	const rows = missing.map((criterion) => pending_row(criterion))
+
+	if (!has_map(pr_body)) return `${[MAP_HEADING, '', ...rows].join('\n')}\n\n${pr_body}`
+
+	return markdown_section.map_section(
+		pr_body,
+		(line) => line.trim() === MAP_HEADING,
+		(section) => inserted(section, rows),
+	)
 }
 
 function met_line(line: string, titles: ReadonlyArray<string>): string {
@@ -320,10 +356,6 @@ function with_test_rows(body: string, titles: ReadonlyArray<string>): string {
 		.split('\n')
 		.map((line) => met_line(line, titles))
 		.join('\n')
-}
-
-function has_map(pr_body = ''): boolean {
-	return markdown_section.has_unfenced_line(pr_body, MAP_HEADING)
 }
 
 function listed(title: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
@@ -363,6 +395,7 @@ const acceptance_map = {
 	ROW_FORMAT,
 	rows_of,
 	skeleton,
+	with_missing_rows,
 	with_pending,
 	with_test_rows,
 	tick,

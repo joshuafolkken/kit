@@ -1,6 +1,7 @@
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
+import { answered_decision, type AnsweredDecision } from './answered-decision'
 import { command_block } from './command-block'
 import { concise_reply } from './concise-reply'
 import { deferral_owner } from './deferral-owner'
@@ -88,6 +89,9 @@ interface StopContext {
 	design_consulted: boolean
 	// The reply's decision table repeats one an earlier turn showed — `design_stop.is_decision_repeated`.
 	decision_repeated: boolean
+	// The decisions the reply lists that the person already answered this session —
+	// `answered_decision.repeated_asks`.
+	repeated_asks: ReadonlyArray<AnsweredDecision>
 	// The owner of the repository the session runs in, or `undefined` when it cannot be read.
 	session_owner: string | undefined
 	// This session is a headless `backlogrun` parent with lanes still in flight and no cut handed its
@@ -433,6 +437,14 @@ function design_reason(context: StopContext): string | undefined {
 	return design_stop.has_signal(message, prompt, turn) ? design_stop.reason() : undefined
 }
 
+// A reply re-asking a decision the person already answered (joshuafolkken/kit#9845) —
+// `answered-decision.ts`. An unattended session has no person who answered.
+function answered_reason(context: StopContext): string | undefined {
+	if (is_unattended(context) || context.repeated_asks.length === 0) return undefined
+
+	return answered_decision.build_reason(context.repeated_asks)
+}
+
 // Sent back once; past the loop-breaker the run has said nothing is awaited, and nothing is sent.
 function decision_reason(context: StopContext): string | undefined {
 	return needs_decision(context) ? stop_decision.DECISION_REASON : undefined
@@ -496,6 +508,7 @@ function model_reason(context: StopContext): string | undefined {
 	const reasons = [
 		park_reason(context),
 		reply_reason(context),
+		answered_reason(context),
 		design_reason(context),
 		decision_reason(context),
 	].filter((reason) => reason !== undefined)

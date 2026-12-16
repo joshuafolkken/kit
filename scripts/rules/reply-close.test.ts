@@ -638,6 +638,8 @@ function decision_table_rows(column: string): ReadonlyArray<string> {
 }
 
 const NOTICE = { ...SETTLED, is_notice_turn: true }
+const RECOMMENDATION = '推奨と理由'
+const OPERATIONAL = '推奨と理由（運用）'
 const TABLE_EXCEPTION =
 	'with a decision table above it only for a decision it lists that no table has shown'
 
@@ -663,10 +665,66 @@ describe('reply_close.reason_of — a close listing a decision with no decision 
 	})
 
 	it.each([
-		['the recommendation column', decision_table_rows('推奨と理由')],
-		['the operational column', decision_table_rows('推奨と理由（運用）')],
+		['the recommendation column', decision_table_rows(RECOMMENDATION)],
+		['the operational column', decision_table_rows(OPERATIONAL)],
 	])('passes a reply with a table of %s', (_name, table) => {
 		expect(reply_close.reason_of(decision_reply(table), '', 'ja', SETTLED)).toBeUndefined()
+	})
+})
+
+// The incident: a progress report put proposals awaiting the user (D4, D5) in the 3-column "undecided"
+// table and listed them under the close; an F decision table elsewhere hid the gap.
+const FULL_HEADER = [
+	'| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由 | 選んだ場合の作業 |',
+	'|---|---|---|---|---|---|',
+]
+const F_TABLE = [...FULL_HEADER, '| F1 Q5 | 上限 | 固定 | (a) (b) | (a)。一つのため | 設定を足す |']
+const D_TABLE = [
+	'| 番号 | 未確定のこと | 推奨の扱いと理由 |',
+	'|---|---|---|',
+	'| D4 | test:related を広げる | 広げる |',
+	'| D5 | Sonar の規則 id を出す | 出す |',
+]
+const LABEL_CLOSE = ['次の一手: 回答を待つ', '- D4・D5: あなたが判断']
+const D_GAP = '(its table lacks 何の話か｜今の状態｜選択肢｜推奨と理由｜選んだ場合の作業)'
+
+describe('reply_close.reason_of — a listed label with no row in a full decision table', () => {
+	it('refuses labels only the 3-column undecided table shows, naming each and its missing columns', () => {
+		const reason = reply_close.reason_of(
+			decision_reply([...F_TABLE, '', ...D_TABLE], LABEL_CLOSE),
+			'',
+			'ja',
+			SETTLED,
+		)
+
+		expect(reason).toBe(reply_close.build_table_reason([`D4 ${D_GAP}`, `D5 ${D_GAP}`]))
+		expect(reason).toContain('Not a row of a decision table: D4 (its table lacks')
+	})
+
+	it('refuses a listed label no table shows at all', () => {
+		const reason = reply_close.reason_of(decision_reply(F_TABLE, LABEL_CLOSE), '', 'ja', SETTLED)
+
+		expect(reason).toContain('D4 (no table row), D5 (no table row)')
+	})
+
+	it.each([
+		['every decision column', FULL_HEADER],
+		[
+			'every decision column, its recommendation one operational',
+			[FULL_HEADER[0]?.replace('推奨と理由 ', '推奨と理由（運用） ') ?? '', FULL_HEADER[1] ?? ''],
+		],
+	])('passes labels that are rows of a table with %s', (_name, header) => {
+		const table = [...header, '| D4 | a | b | c | d | e |', '| D5 | a | b | c | d | e |']
+
+		expect(
+			reply_close.reason_of(decision_reply(table, LABEL_CLOSE), '', 'ja', SETTLED),
+		).toBeUndefined()
+	})
+
+	it('carries the label gap in the note another refusal carries', () => {
+		const note = reply_close.note_of(decision_reply(D_TABLE, LABEL_CLOSE), '', 'ja', SETTLED)
+
+		expect(note).toContain(`D5 ${D_GAP}`)
 	})
 })
 

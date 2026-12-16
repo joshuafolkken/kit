@@ -6,7 +6,7 @@ import { review_brief_cli } from '#scripts/review/review-brief-cli'
 import { run_chain, type ChainStage, type HoldStop } from './run-chain'
 
 // Two stops `run:review` makes, asked by `run:chain` where the rerun after them is cheapest
-// (joshuafolkken/kit#7926). A metrics total grown past its approval stops right after `check:related`
+// (joshuafolkken/kit#7926). A metrics total grown past its approval stops right after `check:related`'s group
 // with the `--accept-metrics` rerun, not inside `run:review` one stage run later; a reason given goes
 // to `run:review`, which records the acceptance as before. A `--from run:review` entry on a tree whose
 // scoped checks are not green stops before any stage runs, with the `--from check:related` rerun. Each
@@ -61,15 +61,30 @@ function metrics_stage(review_args: ReadonlyArray<string>, print: Print): ChainS
 	}
 }
 
-// The opening list with the metrics stage right after `check:related`.
+// Where the metrics stage goes: after the concurrent group `check:related` leads. The totals measure
+// the code its lint fix writes, so the stage never runs beside it; -1 when no stage is `check:related`.
+function metrics_index(stages: ReadonlyArray<ChainStage>): number {
+	const start = stages.findIndex((stage) => stage.name === CHECK_RELATED)
+	if (start === -1) return -1
+	const group = stages[start]?.concurrent
+	const end = stages.findIndex(
+		(stage, index) => index > start && (group === undefined || stage.concurrent !== group),
+	)
+
+	return end === -1 ? stages.length : end
+}
+
+// The opening list with the metrics stage right after `check:related`'s group.
 function opening(
 	stages: ReadonlyArray<ChainStage>,
 	review_args: ReadonlyArray<string>,
 	print: Print = console.info,
 ): ReadonlyArray<ChainStage> {
-	return stages.flatMap((stage) =>
-		stage.name === CHECK_RELATED ? [stage, metrics_stage(review_args, print)] : [stage],
-	)
+	const index = metrics_index(stages)
+
+	if (index === -1) return stages
+
+	return [...stages.slice(0, index), metrics_stage(review_args, print), ...stages.slice(index)]
 }
 
 function scoped_next(review_args: ReadonlyArray<string>): (issue: string) => string {

@@ -1,8 +1,8 @@
 import { git_branch } from '#scripts/git/git-branch'
-import { run_ship_preflight } from '#scripts/run/ship/run-ship-preflight'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { acceptance_check_cli } from './acceptance-check-cli'
 import { acceptance_map_check } from './acceptance-map-check'
+import { acceptance_settle } from './acceptance-settle'
 
 // joshuafolkken/kit#7727: ship's acceptance-map refusal asked of the draft before the review.
 
@@ -15,7 +15,7 @@ const USAGE_EXIT = 2
 
 beforeEach(() => {
 	vi.spyOn(git_branch, 'current').mockResolvedValue(BRANCH)
-	vi.spyOn(run_ship_preflight, 'body_text').mockResolvedValue(DRAFT)
+	vi.spyOn(acceptance_settle, 'settle').mockResolvedValue({ body: DRAFT, lines: [] })
 	vi.spyOn(console, 'info').mockReturnValue()
 	vi.spyOn(console, 'error').mockReturnValue()
 })
@@ -30,7 +30,7 @@ describe('acceptance_check_cli.run', () => {
 
 		await expect(acceptance_check_cli.run([])).resolves.toBe(0)
 
-		expect(run_ship_preflight.body_text).toHaveBeenCalledWith(undefined)
+		expect(acceptance_settle.settle).toHaveBeenCalledWith(ISSUE)
 		expect(refusal).toHaveBeenCalledWith(ISSUE, DRAFT, { pending_present: true })
 		expect(console.info).toHaveBeenCalledWith(acceptance_check_cli.PASS)
 	})
@@ -44,7 +44,7 @@ describe('acceptance_check_cli.run', () => {
 	})
 
 	it('passes with no body yet, which ship writes in full', async () => {
-		vi.mocked(run_ship_preflight.body_text).mockResolvedValue(undefined)
+		vi.mocked(acceptance_settle.settle).mockResolvedValue({ body: undefined, lines: [] })
 		const refusal = vi.spyOn(acceptance_map_check, 'body_refusal')
 
 		await expect(acceptance_check_cli.run([])).resolves.toBe(0)
@@ -65,5 +65,18 @@ describe('acceptance_check_cli.run', () => {
 		await expect(acceptance_check_cli.run(['7727'])).resolves.toBe(USAGE_EXIT)
 
 		expect(console.error).toHaveBeenCalledWith(acceptance_check_cli.USAGE)
+	})
+})
+
+describe('acceptance_check_cli.run — settling first', () => {
+	it('prints what it settled before asking', async () => {
+		const settled = 'acceptance:check: ticked on the Issue from their met rows: ac-11111111'
+
+		vi.mocked(acceptance_settle.settle).mockResolvedValue({ body: DRAFT, lines: [settled] })
+		vi.spyOn(acceptance_map_check, 'body_refusal').mockResolvedValue(undefined)
+
+		await expect(acceptance_check_cli.run([])).resolves.toBe(0)
+
+		expect(console.info).toHaveBeenCalledWith(settled)
 	})
 })

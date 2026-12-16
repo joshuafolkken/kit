@@ -29,8 +29,7 @@ const REFUSED_ANSWER = { status: REFUSED, stdout: 'denied', stderr: 'why' }
 const ROOT_PREFIX = 'hook-daemon-'
 // The launcher's side of one call (`scripts/hooks/run-hook.sh`): hold the reply FIFO open, queue the
 // call directory, then print the first reply line.
-const CLIENT_SCRIPT =
-	'exec 4<>"$1/reply"; printf \'%s\\n\' "$1" 1<>"$2/requests"; read -r reply <&4; printf %s "$reply"'
+const CLIENT_SCRIPT = String.raw`exec 4<>"$1/reply"; printf '%s\n' "$1" 1<>"$2/requests"; read -r reply <&4; printf %s "$reply"`
 const started: Array<Daemon> = []
 // Pids of daemons started as processes, stopped after each test.
 const detached: Array<number> = []

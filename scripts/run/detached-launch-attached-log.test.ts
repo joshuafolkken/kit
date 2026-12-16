@@ -11,11 +11,11 @@ import { detached_launch } from './detached-launch'
 const make_directory = temporary_directory()
 
 const STAMP_SCHEMA = z.object({ timestamp: z.string() })
-const SOURCE = `
+const SOURCE = String.raw`
 process.stdout.write('{"type":"item.started","item":');
 setTimeout(() => {
-  process.stdout.write('{"type":"command_execution","command":"pwd"}}\\n');
-  process.stderr.write('diagnostic\\n');
+  process.stdout.write('{"type":"command_execution","command":"pwd"}}\n');
+  process.stderr.write('diagnostic\n');
   process.stdout.write('{"type":"turn.completed"}');
 }, 10);
 `
