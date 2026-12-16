@@ -109,6 +109,13 @@ const PERSON_WORK_MESSAGES = [
 	'実装は完了しました。受け入れ条件はリリース後に人が確かめるしかないため、ここで止めます。',
 	'受け入れ条件 1 が人の作業として残っています。',
 ]
+// A negated mention of a person's work is still a mechanical stop.
+const MECHANICAL_MESSAGES = [
+	'The gate failed on lint.',
+	'lint で止まりました。人の作業は残っていません。',
+	'lint で止まりました。人の作業が残っていません。',
+	'lint で止まりました。人の作業が残らないので再試行できます。',
+]
 
 describe('run_merge_steps — a person’s work parks as run:manual', () => {
 	it.each(PERSON_WORK_MESSAGES)('parks run:manual, not run:stalled: %s', async (message) => {
@@ -128,23 +135,19 @@ describe('run_merge_steps — a person’s work parks as run:manual', () => {
 		expect(apply).not.toHaveBeenCalled()
 	})
 
-	// A negated mention of a person's work is still a mechanical stop.
-	it.each(['The gate failed on lint.', 'lint で止まりました。人の作業は残っていません。'])(
-		'keeps a mechanical stop on run:stalled: %s',
-		async (message) => {
-			vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
-				run_merge_decision_fixture.transcript(message),
-			)
+	it.each(MECHANICAL_MESSAGES)('keeps a mechanical stop on run:stalled: %s', async (message) => {
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript(message),
+		)
 
-			await run_merge_steps.do_failed(CONTEXT)
+		await run_merge_steps.do_failed(CONTEXT)
 
-			expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
-				CHILD,
-				'run:stalled',
-				expect.any(String),
-			)
-		},
-	)
+		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
+			CHILD,
+			'run:stalled',
+			expect.any(String),
+		)
+	})
 })
 
 describe('run_merge_decision.park_event — a person’s work', () => {

@@ -27,7 +27,8 @@ const HOOK_CONFIRMATION = '📱 stop:guard sent the confirmation notify ('
 const INPUT_SCHEMA = z.object({ command: z.string() })
 const AWAITING_CONFIRMATION =
 	/(?:確認|回答|返答|承認)(?:[をの]?待っています|待ちです|後に(?:続行|再開)します)/u
-const PERSON_WORK = /人の作業(?:として|が)残|人が(?:確かめる|確認する)しかない/u
+const PERSON_WORK =
+	/人の作業(?:として|が)残(?!っていな|っていません|ってな|ってません|らな|りません)|人が(?:確かめる|確認する)しかない/u
 const COMMAND_SCHEMA = z.looseObject({
 	type: z.literal('item.completed'),
 	item: z.looseObject({
