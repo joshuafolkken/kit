@@ -1,0 +1,7 @@
+{
+	"reason": "Fix: the TTY wait line is cut to the terminal width (fit_line) plus its tests; the growth is the fix itself",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 10
+	}
+}

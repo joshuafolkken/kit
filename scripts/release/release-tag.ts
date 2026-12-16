@@ -2,6 +2,7 @@ import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { poll, type PollOptions } from '#scripts/lib/poll'
 import { wait_line } from '#scripts/lib/wait-line'
+import { z } from 'zod'
 
 // **The release is not finished when the pull request merges — it is finished when the tag exists.**
 //
@@ -12,6 +13,14 @@ import { wait_line } from '#scripts/lib/wait-line'
 // person would walk away believing something shipped when nothing did.
 //
 // So this waits for the tag and **reports its absence as a failure**.
+
+interface CiRun {
+	conclusion: string | null
+	url: string
+	failed_jobs: Array<string>
+}
+
+const run_schema = z.object({ id: z.number(), conclusion: z.string().nullable(), url: z.string() })
 
 const HTTP_OK = 200
 const TAG_POLL_INTERVAL_MS = 5000
@@ -84,20 +93,86 @@ async function wait_for_tag(
 // cannot know which link broke — only that the tag it was waiting for is not there, and that nothing
 // downstream of the tag can have run. **The tag is not the release**: npm and
 // the GitHub Release follow it, so the success line names only the tag.
-function format_result(version: string, is_tagged: boolean): string {
-	if (is_tagged) return `🏷 Tag ${tag_name(version)} created`
-
+function missing_lines(version: string): Array<string> {
 	return [
 		`❌ ${tag_name(version)} never appeared.`,
 		`  The release pull request merged, but no tag was created, so nothing was published.`,
+	]
+}
+
+function format_failure(version: string, run: CiRun): string {
+	const jobs = run.failed_jobs.length > 0 ? ` Failed jobs: ${run.failed_jobs.join(', ')}.` : ''
+
+	return [
+		...missing_lines(version),
+		`  CI on main ended in failure, which skips the tag.${jobs}`,
+		`  Run: ${run.url}`,
+		`  Make main green again, then run \`pnpm josh release\` again — it ships as the next version.`,
+	].join('\n')
+}
+
+function format_cancelled(version: string): string {
+	return [
+		...missing_lines(version),
 		`  Check the CI run on main: a later push cancels the release commit's run, which skips the tag (joshuafolkken/kit#1481).`,
 	].join('\n')
+}
+
+function format_missing(version: string, run?: CiRun): string {
+	if (run?.conclusion === 'failure') return format_failure(version, run)
+	if (run?.conclusion === 'cancelled') return format_cancelled(version)
+
+	return missing_lines(version).join('\n')
+}
+
+function format_result(version: string, is_tagged: boolean, run?: CiRun): string {
+	if (is_tagged) return `🏷 Tag ${tag_name(version)} created`
+
+	return format_missing(version, run)
+}
+
+async function read_failed_jobs(run_id: number): Promise<Array<string>> {
+	try {
+		const text = await git_gh_exec.exec_gh_api({
+			path: `${git_gh_api_path.repo_api_path()}/actions/runs/${String(run_id)}/jobs?per_page=100`,
+			jq_filter: '[.jobs[] | select(.conclusion == "failure") | .name]',
+		})
+
+		return z.array(z.string()).parse(JSON.parse(text))
+	} catch {
+		return []
+	}
+}
+
+// The release commit's `ci.yml` push run on main, matched by the version its commit message names
+// (`release/v<version>`). Any read failure is "unknown": the report must still print.
+async function read_ci_run(version: string): Promise<CiRun | undefined> {
+	try {
+		const text = await git_gh_exec.exec_gh_api({
+			path: `${git_gh_api_path.repo_api_path()}/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=20`,
+			jq_filter: `[.workflow_runs[] | select(.head_commit.message | contains("${tag_name(version)}")) | {id, conclusion, url: .html_url}][0]`,
+		})
+		const run = run_schema.parse(JSON.parse(text))
+
+		return { ...run, failed_jobs: await read_failed_jobs(run.id) }
+	} catch {
+		return undefined
+	}
+}
+
+// The text `josh release` prints once the tag wait ends. The CI run is read only when the tag is
+// missing, so a tagged release costs no extra request.
+async function report(version: string, is_tagged: boolean): Promise<string> {
+	if (is_tagged) return format_result(version, true)
+
+	return format_result(version, false, await read_ci_run(version))
 }
 
 const release_tag = {
 	attempts_for,
 	configured_timeout_seconds,
 	format_result,
+	report,
 	poll_options_for,
 	tag_name,
 	wait_for_tag,

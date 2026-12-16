@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { git_location_environment } from '#scripts/git/git-location-environment'
@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 const GIT = 'git'
 const GITIGNORE = '.gitignore'
+const GITIGNORES = [GITIGNORE, 'templates/gitignore']
 const make_directory = temporary_directory()
 // Under the pre-push hook git exports GIT_DIR / GIT_INDEX_FILE, which beat `cwd` — cleared so each
 // call answers about the scratch repository instead of the checkout the hook is firing in.
@@ -35,7 +36,7 @@ function is_ignored_by(gitignore_source: string, relative_path: string): boolean
 // .josh/tmp/ holds any agent's throwaway drafts (Issue / PR bodies, plans, handoffs, logs), and
 // .claude/tmp/ the ones written before it; the distributed template carries the rule to every
 // consumer through josh sync.
-describe.each([GITIGNORE, 'templates/gitignore'])('%s', (gitignore_source) => {
+describe.each(GITIGNORES)('%s', (gitignore_source) => {
 	it.each([
 		'.josh/tmp/4091-decision.md',
 		'.josh/tmp/pr-body-1.md',
@@ -78,6 +79,15 @@ describe.each([GITIGNORE, 'templates/gitignore'])('%s', (gitignore_source) => {
 			expect(is_ignored_by(gitignore_source, relative_path)).toBe(false)
 		},
 	)
+})
+
+// joshuafolkken/kit#9833: the run timing history was retired with `josh time`, so no rule for it stays.
+describe.each(GITIGNORES)('%s retired rules', (gitignore_source) => {
+	it('carries no rule for .time-history.jsonl', () => {
+		expect(readFileSync(package_path(gitignore_source), 'utf8')).not.toContain(
+			'.time-history.jsonl',
+		)
+	})
 })
 
 // An ignore rule does not untrack a file already committed, so the rule alone would leave the notes

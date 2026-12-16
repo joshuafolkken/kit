@@ -71,7 +71,7 @@ function arrange_merge(): void {
 	vi.spyOn(git_gh_command, 'pr_merge').mockResolvedValue(undefined)
 	vi.spyOn(git_pr_checks, 'wait_for_pr_success').mockResolvedValue(PR_SNAPSHOT)
 	vi.spyOn(release_tag, 'wait_for_tag').mockResolvedValue(true)
-	vi.spyOn(release_tag, 'format_result').mockReturnValue('tagged')
+	vi.spyOn(release_tag, 'report').mockResolvedValue('tagged')
 	vi.spyOn(release_progress, 'wait_for_distribution').mockResolvedValue(
 		release_publish.SUCCESS_EXIT_CODE,
 	)

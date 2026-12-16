@@ -149,6 +149,66 @@ describe('wait_line.during on a terminal', () => {
 	})
 })
 
+const LONG_LABEL =
+	'Waiting for npm to list @joshuafolkken/kit@1.4087.0 (publish.yml: pack → publish-npm)'
+const NARROW = 40
+const WIDE = 200
+const TINY = 6
+
+function sized_output(columns: number | undefined): RecordedOutput {
+	return { ...recorded_output(true), columns }
+}
+
+// Every rewrite a wait made, without the clear-only line that ends it.
+async function rewrites(output: RecordedOutput, label: string): Promise<Array<string>> {
+	const { work, finish } = pending_work()
+	const waiting = wait_line.during(label, work, output, Date.now)
+
+	await vi.advanceTimersByTimeAsync(wait_line.TICK_MS * TICKS_PAST_A_MINUTE)
+	finish()
+	await waiting
+
+	return output.written.filter((text) => text.startsWith(CLEAR_LINE) && text !== CLEAR_LINE)
+}
+
+describe('wait_line.during on a narrow terminal', () => {
+	it('cuts the label so every rewritten line fits and the elapsed time stays', async () => {
+		const written = await rewrites(sized_output(NARROW), LONG_LABEL)
+		const lines = written.map((text) => text.slice(CLEAR_LINE.length))
+
+		expect(lines.length).toBeGreaterThan(1)
+
+		for (const line of lines) {
+			expect(line.length + 1).toBeLessThanOrEqual(NARROW)
+			expect(line).toMatch(/…? \d+:\d{2}$/u)
+		}
+
+		expect(lines.at(-1)).toContain('…')
+		expect(lines.at(-1)?.endsWith(' 1:02')).toBe(true)
+	})
+
+	it('keeps only the elapsed time when the width has no room for a label', async () => {
+		const written = await rewrites(sized_output(TINY), LONG_LABEL)
+
+		expect(written[0]).toBe(`${CLEAR_LINE}0:00`)
+	})
+
+	it('does not cut the elapsed line that follows', async () => {
+		const output = sized_output(NARROW)
+
+		await rewrites(output, LONG_LABEL)
+		expect(output.written.at(-1)).toBe(`⏱️ ${LONG_LABEL}: 62.0 s\n`)
+	})
+})
+
+describe('wait_line.during on a terminal that is wide or has no columns', () => {
+	it.each([[WIDE], [undefined]])('writes the uncut line at columns %s', async (columns) => {
+		const written = await rewrites(sized_output(columns), LABEL)
+
+		expect(written[0]).toBe(`${CLEAR_LINE}⏳ ${LABEL} 0:00`)
+	})
+})
+
 describe('wait_line.during on a terminal when the work throws', () => {
 	it('stops the timer and leaves the elapsed line marked failed', async () => {
 		const output = recorded_output(true)

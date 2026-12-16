@@ -183,7 +183,7 @@ async function run_parent(): Promise<number> {
 }
 
 // The action line, then — under `implement` — the `lane:plan` a lane child runs before its first edit
-// and its `--imports` hint. Only `implement` reads it, so no other step pays for the plan comment's request.
+// and its `--imports` hint, then the preflight and metrics hints. Only `implement` reads it, so no other step pays for the plan comment's request.
 async function action_lines(input: StepInput, line: string): Promise<ReadonlyArray<string>> {
 	if (line !== run_step.IMPLEMENT) return [line]
 

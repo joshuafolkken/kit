@@ -27,6 +27,7 @@ const ALIASES: Record<string, string> = {
 	td: 'test:declared',
 	trd: 'test:red',
 	tpn: 'test:pinned',
+	tdu: 'test:durations',
 	te: 'test:e2e',
 	c: 'check',
 	pt: 'port',
