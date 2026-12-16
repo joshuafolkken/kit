@@ -1,7 +1,0 @@
-{
-	"reason": "Same-checks park at once for a repeated followup red (#9738): signature on ship-stop, repeat detection, park prose and their tests",
-	"date": "2026-12-15",
-	"growth": {
-		"scripts.code_lines": 84
-	}
-}

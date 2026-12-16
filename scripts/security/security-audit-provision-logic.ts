@@ -21,8 +21,8 @@ const WINDOWS_PLATFORM = 'win32'
 const WINDOWS_ASSET_SUFFIX = '.exe'
 
 // The asset is large enough that a slow link — a real one, not hypothetical — takes minutes to
-// deliver it. A `SessionStart` hook is waited on, so a single bound generous enough to finish that
-// download would be a stall of minutes at session start, and one short enough not to stall would
+// deliver it. The first `josh audit` that needs it is waited on, so a single bound generous enough to
+// finish that download would be a stall of minutes in a push, and one short enough not to stall would
 // abort every slow link for ever.
 //
 // So the bound depends on how the command was reached. The automatic attempt gives up quickly and
@@ -38,10 +38,9 @@ function build_download_timeout(is_forced: boolean): number {
 }
 
 // How long a failed attempt suppresses the next one. Without it an offline machine — or one behind a
-// proxy that blocks release assets — pays the whole download timeout again at every session start,
-// and the `SessionStart` matcher is empty, so that is every startup, resume, clear and compact rather
-// than once per machine. `--force` ignores the record, so a person who has just fixed their network
-// never has to wait it out.
+// proxy that blocks release assets — pays the whole download timeout again on every `josh audit` that
+// scans, rather than once per machine. `--force` ignores the record, so a person who has just fixed
+// their network never has to wait it out.
 const MS_PER_HOUR = 3_600_000
 const HOURS_BEFORE_RETRY = 6
 const RETRY_INTERVAL_MS = HOURS_BEFORE_RETRY * MS_PER_HOUR
@@ -134,7 +133,7 @@ function format_installed(target_path: string): string {
 }
 
 function format_recent_failure(): string {
-	return `A previous attempt to provision osv-scanner failed less than ${String(HOURS_BEFORE_RETRY)} hours ago; not retrying at session start. Run \`pnpm josh audit:provision --force\` to try again now.`
+	return `A previous attempt to provision osv-scanner failed less than ${String(HOURS_BEFORE_RETRY)} hours ago; not retrying automatically. Run \`pnpm josh audit:provision --force\` to try again now.`
 }
 
 // The catch-all, kept separate from `format_download_failure`: writing the binary can fail on its own

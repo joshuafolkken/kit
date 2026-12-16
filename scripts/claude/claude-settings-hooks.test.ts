@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url'
 import { hook_launch } from '#scripts/init/hook-launch'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { HOOK_PROCESS_TIMEOUT_MS, MS_PER_SECOND } from '#scripts/lib/timeouts'
-import { security_audit_provision_logic } from '#scripts/security/security-audit-provision-logic'
 import { describe, expect, it } from 'vitest'
 import {
 	claude_settings_fixture,
@@ -81,20 +80,15 @@ const PRETOOL_GUARD_TOOLS = [
 	'WebFetch',
 	'TaskStop',
 ]
-// The audit provisioner (joshuafolkken/kit#1563). `SessionStart` is the one event that fires before
-// any work is attempted, which is what makes `josh audit`'s missing binary a solved problem
-// rather than a push that dies after the unit suite has already run. It goes through the shared
-// launcher like every other hook (joshuafolkken/kit#3256), so a bundle runs it instead of `pnpm josh`.
-const PROVISION_HOOK_COMMAND = hook_launch.hook_launch_command('audit-provision --session-start')
+// The fresh start's owner pin and model record, under the hook name the audit provisioner once used
+// (joshuafolkken/kit#1563). The scanner is now fetched by the first `josh audit` that needs it
+// (`security-audit-cache.ts`), so this start downloads nothing. It goes through the shared launcher
+// like every other hook (joshuafolkken/kit#3256), so a bundle runs it instead of `pnpm josh`.
+const SESSION_START_HOOK_COMMAND = hook_launch.hook_launch_command(
+	'audit-provision --session-start',
+)
 // The `clear` start's model record (joshuafolkken/kit#5761): no download, so one script start.
 const MODEL_RECORD_HOOK_COMMAND = hook_launch.hook_launch_command('audit-provision --session-model')
-// Derived from the download's own bound for the reason the formatter's is: a harness kill lands
-// mid-write, and the staging file this script renames from is the only thing that makes that
-// survivable. Raising the download budget has to raise the declared timeout with it.
-const MINIMUM_PROVISION_TIMEOUT_SECONDS =
-	security_audit_provision_logic.SESSION_DOWNLOAD_TIMEOUT_MS / MS_PER_SECOND +
-	STARTUP_ALLOWANCE_SECONDS
-const PROVISION_TIMEOUT_MARGIN_SECONDS = 20
 // The session-language hook (joshuafolkken/kit#1903): resolves JOSH_SESSION_LANG and prints it to
 // stdout, so a SessionStart / UserPromptSubmit hook injects the value into context every turn. It
 // starts no download and reads no large file, so one script start is its whole budget. Launched from
@@ -248,24 +242,21 @@ function describe_stop_hook(title: string, wiring: HookWiring): void {
 	})
 }
 
-const PROVISION_WIRING: HookWiring = {
+const SESSION_START_WIRING: HookWiring = {
 	event: 'SessionStart',
-	command: PROVISION_HOOK_COMMAND,
-	minimum_timeout_seconds: MINIMUM_PROVISION_TIMEOUT_SECONDS,
+	command: SESSION_START_HOOK_COMMAND,
+	minimum_timeout_seconds: STARTUP_ALLOWANCE_SECONDS,
 }
 
-describe_session_hook('.claude/settings.json — session-start audit provisioning', PROVISION_WIRING)
+describe_session_hook('.claude/settings.json — session-start owner pin', SESSION_START_WIRING)
 
-// Measured, not guessed (joshuafolkken/kit#6038): a cold download ran up to 58s, inside the script's
-// own download bound, so the floor plus this margin is the whole budget the hook can use. A larger
-// declaration only lets a hang outside the download hold the session start longer.
-describe('.claude/settings.json — session-start audit provisioning budget', () => {
-	it('declares no more than its floor and the measured margin', () => {
-		const timeouts = handlers_of(PROVISION_WIRING).map((handler) => handler.timeout ?? 0)
+// The start downloads nothing, so one script start is its whole budget: a larger declaration only
+// lets a hang hold the session start longer.
+describe('.claude/settings.json — session-start budget', () => {
+	it('declares no more than one script start', () => {
+		const timeouts = handlers_of(SESSION_START_WIRING).map((handler) => handler.timeout ?? 0)
 
-		expect(Math.max(...timeouts)).toBeLessThanOrEqual(
-			MINIMUM_PROVISION_TIMEOUT_SECONDS + PROVISION_TIMEOUT_MARGIN_SECONDS,
-		)
+		expect(Math.max(...timeouts)).toBeLessThanOrEqual(STARTUP_ALLOWANCE_SECONDS)
 	})
 })
 

@@ -1,8 +1,0 @@
-{
-	"reason": "The held-update close-line condition merged onto main's later quiet-notice wording (「main 未反映は前回のまま」), which is 19 bytes longer than the branch's 「省く」 wording it replaced",
-	"date": "2026-12-15",
-	"growth": {
-		"ai_cost.on_demand_bytes": 350,
-		"prose.long_paragraphs": 1
-	}
-}

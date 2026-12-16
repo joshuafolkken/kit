@@ -1,7 +1,0 @@
-{
-	"reason": "lane:limit now reads and names the limit's source (override / run start limit / JOSH_LANE_LIMIT), kit#9771",
-	"date": "2026-12-15",
-	"growth": {
-		"scripts.code_lines": 16
-	}
-}

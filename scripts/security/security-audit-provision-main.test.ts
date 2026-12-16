@@ -15,6 +15,7 @@ vi.mock('#scripts/josh/session-model-record', () => ({
 }))
 
 const ENTRY = 'scripts/security/security-audit-provision-main.ts'
+const SESSION_START_FLAG = '--session-start'
 
 const CASES = main_entry_fixture.entry_cases({
 	command: 'audit:provision',
@@ -35,10 +36,24 @@ describe('security-audit-provision-main', () => {
 		expect(pin).not.toHaveBeenCalled()
 		expect(record_from_stdin).not.toHaveBeenCalled()
 
-		await main_entry_fixture.run_entry(ENTRY, ['--session-start'])
+		await main_entry_fixture.run_entry(ENTRY, [SESSION_START_FLAG])
 
 		expect(pin).toHaveBeenCalledOnce()
 		expect(record_from_stdin).toHaveBeenCalledOnce()
+	})
+
+	it('provisions nothing at session start, leaving the fetch to the first audit', async () => {
+		await main_entry_fixture.run_entry(ENTRY, [SESSION_START_FLAG])
+
+		expect(pin).toHaveBeenCalledOnce()
+		expect(run).not.toHaveBeenCalled()
+	})
+
+	it('provisions on a manual call', async () => {
+		await main_entry_fixture.run_entry(ENTRY, ['--force'])
+
+		expect(run).toHaveBeenCalledWith(['--force'])
+		expect(pin).not.toHaveBeenCalled()
 	})
 
 	it('records the model alone on a clear start, provisioning nothing', async () => {
