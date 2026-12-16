@@ -1,0 +1,7 @@
+{
+	"reason": "Issue #9798 requires the concise-reply leftover rule to name the run-handed wip branch and producer worktree explicitly (+202 on-demand bytes in one line)",
+	"date": "2026-12-16",
+	"growth": {
+		"ai_cost.on_demand_bytes": 202
+	}
+}
