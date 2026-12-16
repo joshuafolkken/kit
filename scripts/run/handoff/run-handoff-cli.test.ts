@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_diagnostics } from '#scripts/agent/agent-diagnostics'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
@@ -142,6 +142,66 @@ describe('run_handoff_cli.run', () => {
 
 		expect(code).toBe(1)
 		expect(lines).toEqual(expect.arrayContaining(['final message: none — read the log', 'exit: 1']))
+	})
+})
+
+// joshuafolkken/kit#9815: a settled hand-off removes its `brief-path` directory; any other end keeps it.
+function made_brief(): { cwd: string; file: string; directory: string } {
+	const cwd = make_directory('josh-run-handoff-brief-dir-')
+	const directory = path.join(cwd, '.josh/tmp/handoff-brief-abc123')
+	const file = path.join(directory, 'brief.md')
+
+	mkdirSync(directory, { recursive: true })
+	writeFileSync(file, BRIEF_TEXT)
+
+	return { cwd, file, directory }
+}
+
+const UNSETTLED: ReadonlyArray<{ why: string; overrides: Partial<HandoffPorts> }> = [
+	{
+		why: 'the child exits non-zero',
+		overrides: {
+			read_text: () => '',
+			launch_attached: async () => ({ kind: 'completed', pid: PID, exit_code: 1 }),
+		},
+	},
+	{
+		why: 'the child never starts',
+		overrides: { launch_attached: async () => ({ kind: 'failed', note: 'spawn' }) },
+	},
+	{
+		why: 'no Issue is filed',
+		overrides: { read_text: () => JSON.stringify({ type: 'result', result: 'Waiting.' }) },
+	},
+]
+
+describe('run_handoff_cli.run — brief directory', () => {
+	it('removes the brief directory when a kickoff settles', async () => {
+		const { cwd, file, directory } = made_brief()
+		const { ports, removed } = fake({ cwd })
+
+		await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, file], ports)
+
+		expect(removed).toEqual([directory])
+	})
+
+	it.each(UNSETTLED)('keeps the brief directory when $why', async ({ overrides }) => {
+		const { cwd, file } = made_brief()
+		const { ports, removed } = fake({ cwd, ...overrides })
+
+		await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, file], ports)
+
+		expect(removed).toEqual([])
+	})
+
+	it('keeps the brief directory of a detached run, and a brief outside .josh/tmp', async () => {
+		const { cwd, file } = made_brief()
+		const { ports, removed } = fake({ cwd })
+
+		await run_handoff_cli.run(['fullrun', '#3', BRIEF_FLAG, file], ports)
+		await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, BRIEF_FILE], ports)
+
+		expect(removed).toEqual([])
 	})
 })
 
