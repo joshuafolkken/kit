@@ -227,7 +227,7 @@ async function run_in_place(
 	})
 
 	await record_run(parsed, started_ms, chain)
-	if (chain.stop !== undefined) return refuse(run_chain.stop_report(chain.stop, parsed.issue))
+	if (chain.stops.length > 0) return refuse(run_chain.stops_report(chain.stops, parsed.issue))
 	console.info(run_chain.done_report(stages, parsed.issue))
 
 	return run_chain.SUCCESS_EXIT_CODE
