@@ -173,13 +173,23 @@ describe('run_chain_cli.run — every stop of a group in one run', () => {
 		expect(report).toContain(RESUME_AT_ACCEPTANCE)
 	})
 
-	it('records the first stop in stage order on the ledger line', async () => {
+	it('records the first stop in the line fields and every stop in stops, in stage order', async () => {
 		const record = vi.spyOn(lane_ledger_write, 'record_chain').mockResolvedValue()
+		const failed = { reason: 'exit', exit_code: STOP_EXIT, cause: 'exit-other' }
 
 		stop_at(PREFLIGHT_CHECK, ACCEPTANCE_CHECK)
 		await run_chain_cli.run([ISSUE])
 
-		expect(record).toHaveBeenCalledWith(expect.objectContaining({ stage: ACCEPTANCE_CHECK }))
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				stage: ACCEPTANCE_CHECK,
+				...failed,
+				stops: [
+					{ stage: ACCEPTANCE_CHECK, ...failed },
+					{ stage: PREFLIGHT_CHECK, ...failed },
+				],
+			}),
+		)
 	})
 })
 
