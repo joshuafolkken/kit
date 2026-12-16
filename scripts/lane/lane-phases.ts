@@ -2,6 +2,7 @@ import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { lane_breakdown } from './lane-breakdown'
 import { lane_breakdown_pause } from './lane-breakdown-pause'
 import { lane_ledger, type LedgerEntry } from './lane-ledger'
+import { lane_stage_events } from './lane-stage-events'
 import { lane_stats } from './lane-stats'
 import { lane_stop_stats } from './lane-stop-stats'
 
@@ -13,8 +14,9 @@ import { lane_stop_stats } from './lane-stop-stats'
 // - local checks — every `run:chain` stage but the review stages and `ship`, their overlap counted once;
 // - review — the review stages summed, plus the first review round's wait: the last pre-review
 //   `run:chain`'s end to the first `--join` run's start;
-// - push → merge — the first `ship` chain stage's start to the last merge, and apart under it the
-//   `ci-wait` stages inside that span.
+// - push → merge — the first `ship` chain stage's start to the last merge, split under it without
+//   overlap (joshuafolkken/kit#9827): the `ci-wait` stages, then `followup` beyond them, then the other
+//   `josh ship` steps beyond both, and the rest no row covers as `unmeasured`.
 // A lane lacking a phase's records is left out of that phase's samples, never counted as zero; a lane
 // whose dispatch before its first run was not read (cut off by a period's window) gives no sample.
 
@@ -46,9 +48,13 @@ const PHASE = {
 	REVIEW: 'review',
 	SHIP: 'push → merge',
 	CI_WAIT: '  of which CI wait',
+	FOLLOWUP: '  of which followup',
+	OTHER_SHIP: '  of which other ship steps',
+	UNMEASURED: '  of which unmeasured',
 } as const
 const PHASES: ReadonlyArray<string> = Object.values(PHASE)
 const SHIP_STAGE = 'ship'
+const FOLLOWUP_STAGE = 'followup'
 const REVIEW_STAGES: ReadonlySet<string> = new Set([
 	'run:review',
 	'review:selfcheck',
@@ -182,19 +188,61 @@ function review(chains: ReadonlyArray<ChainEntry>): Array<PhaseSample> {
 	return [{ phase: PHASE.REVIEW, ms: wait_ms + stages_ms }]
 }
 
-// A `ci-wait` row is written when the wait ends, so it falls after the ship's start, up to the merge.
-function ended_in(entry: LedgerEntry, span: Span): boolean {
-	return at_ms(entry) > span.from_ms && at_ms(entry) <= span.to_ms
+// A `stage` row is written when its step ends, so its span is `at - elapsed_ms` to `at`.
+function entry_span(entry: StageEntry): Span {
+	return { from_ms: at_ms(entry) - entry.elapsed_ms, to_ms: at_ms(entry) }
 }
 
-function is_ci_wait(entry: LedgerEntry): entry is StageEntry {
-	return entry.kind === KIND.STAGE && entry.stage === CI_WAIT_STAGE
+function is_ci_wait(stage: string): boolean {
+	return stage === CI_WAIT_STAGE
 }
 
-function ci_wait_ms(lane: ReadonlyArray<LedgerEntry>, span: Span): Array<number> {
+function is_followup(stage: string): boolean {
+	return stage === FOLLOWUP_STAGE
+}
+
+function is_other_ship(stage: string): boolean {
+	return lane_stage_events.SHIP_STAGES.has(stage) && !is_followup(stage)
+}
+
+function overlaps(part: Span, span: Span): boolean {
+	return part.to_ms > span.from_ms && part.from_ms < span.to_ms
+}
+
+// The lane's `stage` rows matching `is_kind` that overlap `span`; `covered_ms` clips them to it.
+function spans_of(
+	lane: ReadonlyArray<LedgerEntry>,
+	is_kind: (stage: string) => boolean,
+	span: Span,
+): Array<Span> {
 	return lane
-		.filter((entry): entry is StageEntry => is_ci_wait(entry) && ended_in(entry, span))
-		.map((entry) => entry.elapsed_ms)
+		.filter((entry): entry is StageEntry => entry.kind === KIND.STAGE && is_kind(entry.stage))
+		.map((entry) => entry_span(entry))
+		.filter((part) => overlaps(part, span))
+}
+
+// One part's own time: what it covers beyond the parts before it, so an overlap counts once.
+function allotted(span: Span, before: ReadonlyArray<Span>, own: ReadonlyArray<Span>): number {
+	const { covered_ms } = lane_breakdown
+
+	return covered_ms(span, [...before, ...own]) - covered_ms(span, before)
+}
+
+// A part with no row in the span is left out, as a missing phase is; `unmeasured` is what none covers.
+function parts_of(lane: ReadonlyArray<LedgerEntry>, span: Span): Array<PhaseSample> {
+	const parts = [
+		{ phase: PHASE.CI_WAIT, spans: spans_of(lane, is_ci_wait, span) },
+		{ phase: PHASE.FOLLOWUP, spans: spans_of(lane, is_followup, span) },
+		{ phase: PHASE.OTHER_SHIP, spans: spans_of(lane, is_other_ship, span) },
+	].filter((part) => part.spans.length > 0)
+	const samples = parts.map((part, index) => {
+		const before = parts.slice(0, index).flatMap((earlier) => earlier.spans)
+
+		return { phase: part.phase, ms: allotted(span, before, part.spans) }
+	})
+	const measured_ms = sum(samples.map((sample) => sample.ms))
+
+	return [...samples, { phase: PHASE.UNMEASURED, ms: span.to_ms - span.from_ms - measured_ms }]
 }
 
 function closing(
@@ -205,10 +253,8 @@ function closing(
 	const merge = lane.findLast((entry) => entry.kind === KIND.MERGE)
 	if (ship === undefined || merge === undefined) return []
 	const span = { from_ms: at_ms(ship), to_ms: at_ms(merge) }
-	const waits = ci_wait_ms(lane, span)
-	const shipped = { phase: PHASE.SHIP, ms: span.to_ms - span.from_ms }
 
-	return waits.length === 0 ? [shipped] : [shipped, { phase: PHASE.CI_WAIT, ms: sum(waits) }]
+	return [{ phase: PHASE.SHIP, ms: span.to_ms - span.from_ms }, ...parts_of(lane, span)]
 }
 
 // One lane's phase samples, each phase present only where its bounding records are.

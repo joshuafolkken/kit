@@ -1,0 +1,7 @@
+{
+	"reason": "#9827 splits push → merge into non-overlapping CI wait, followup, other ship steps and unmeasured rows",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 34
+	}
+}
