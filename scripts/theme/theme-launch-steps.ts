@@ -48,11 +48,7 @@ function pnpm(args: ReadonlyArray<string>, root: string): void {
 // browser web-auth poll never finishes through it (`ERR_PNPM_WEBAUTH_TIMEOUT`, login and publish
 // 2FA alike). The same value in both proxy variables is safe-chain's mark; a proxy of the person's
 // own is left alone.
-const SAFE_CHAIN_PROXY_KEYS: ReadonlySet<string> = new Set([
-	'HTTPS_PROXY',
-	'GLOBAL_AGENT_HTTP_PROXY',
-	'NODE_EXTRA_CA_CERTS',
-])
+const SAFE_CHAIN_KEYS = new Set(['HTTPS_PROXY', 'GLOBAL_AGENT_HTTP_PROXY', 'NODE_EXTRA_CA_CERTS'])
 
 function without_safe_chain_proxy(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 	const proxy = environment['HTTPS_PROXY']
@@ -60,7 +56,7 @@ function without_safe_chain_proxy(environment: NodeJS.ProcessEnv): NodeJS.Proces
 	if (proxy === undefined || proxy !== environment['GLOBAL_AGENT_HTTP_PROXY']) return environment
 
 	return Object.fromEntries(
-		Object.entries(environment).filter(([key]) => !SAFE_CHAIN_PROXY_KEYS.has(key)),
+		Object.entries(environment).filter(([key]) => !SAFE_CHAIN_KEYS.has(key)),
 	)
 }
 
