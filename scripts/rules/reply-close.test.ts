@@ -678,6 +678,10 @@ describe('reply_close.reason_of — a close with no decision waiting on a table'
 		],
 		['a decision already taken', [AGENT_JA, '次の一手: レビュー待ち', '- 判断不要', '- 承認済み']],
 		['an action of the user', [AGENT_JA, '次の一手: ユーザーが操作する']],
+		[
+			'a recommendation on the next-step line only',
+			[AGENT_JA, '次の一手: 推奨の A で実装を進める'],
+		],
 	])('passes a close with %s', (_name, close) => {
 		const message = [BODY, '', ...close].join('\n')
 
@@ -704,6 +708,14 @@ describe('reply_close refusals let the rewrite carry a decision table', () => {
 		],
 	])('lets %s carry a table only for a decision no table has shown', (_name, reason) => {
 		expect(reason).toContain(TABLE_EXCEPTION)
+	})
+
+	it('asks for the table in the note another refusal carries for a table-owed reply', () => {
+		const note = reply_close.note_of(decision_reply([]), '', 'ja', SETTLED)
+
+		expect(note).toContain('Send the table (番号｜何の話か｜今の状態｜選択肢｜推奨と理由｜')
+		expect(note.endsWith('above the close paragraph.')).toBe(true)
+		expect(reply_close.note_of(decision_reply([]), '', 'ja', NOTICE)).toBe('')
 	})
 
 	it('keeps the table refusal within the hook-brevity limit', () => {

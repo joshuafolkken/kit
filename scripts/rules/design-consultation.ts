@@ -144,14 +144,32 @@ function current_turn(tail: string): string {
 	return lines.slice(Math.max(start, 0)).join('\n')
 }
 
+function is_send_back(line: string): boolean {
+	const feedback = time_transcript_line.parse_line(line)?.stop_feedback
+
+	return feedback !== undefined && feedback !== ''
+}
+
+// The lines outside a Stop-hook send-back's rewrite: from a send-back prompt line to the next prompt
+// line. A rewrite stops with `stop_hook_active`, so a table it carried was never design-checked.
+function checked_lines(lines: ReadonlyArray<string>): ReadonlyArray<string> {
+	let is_rewrite = false
+
+	return lines.filter((line) => {
+		if (turn_filings.is_prompt_line(line)) is_rewrite = is_send_back(line)
+
+		return !is_rewrite
+	})
+}
+
 // What the session wrote before this turn opened: a table refused and re-sent in this turn does not
-// show itself, a Stop-hook send-back included (`current_turn`).
+// show itself, a Stop-hook send-back included (`current_turn`), and neither does one an earlier turn
+// wrote only in a send-back rewrite (`checked_lines`).
 function prior_assistant_text(tail: string): string {
 	const turn = current_turn(tail)
 	const prior = tail.slice(0, tail.length - turn.length)
 
-	return prior
-		.split('\n')
+	return checked_lines(prior.split('\n'))
 		.flatMap((line) => assistant_text(line))
 		.join('\n')
 }
