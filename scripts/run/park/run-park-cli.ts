@@ -2,9 +2,10 @@
 import { design_consultation } from '#scripts/agent/design-consultation'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { issue_comment_cli, type CommentRequest } from '#scripts/issue/issue-comment-cli'
-import { NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
+import { NEEDS_DECISION_LABEL, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
+import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_plan } from '#scripts/lane/lane-plan'
 import { cli_entry } from '#scripts/lib/cli-entry'
@@ -23,7 +24,8 @@ import { run_park_write } from './run-park-write'
 
 // `josh run:park <N> --body-file <path>` — park a lane child for a person's decision in one call: the
 // question as a comment, `needs-decision`, and the local record the `lane-park` guard reads.
-// `josh run:park <N> --clear` takes the park back off once the decision is recorded.
+// `josh run:park <N> --clear` takes the park (`needs-decision`, `run:stalled`) back off once the decision
+// is recorded or the cause fixed.
 // `josh run:park <N> --escalate "<reason>"` parks a worker that needs a stronger profile
 // (`run-park-escalate.ts`).
 //
@@ -46,6 +48,7 @@ const FAILURE_EXIT_CODE = 1
 const CLEAR_FLAG = '--clear'
 const USAGE = `Usage: josh run:park <issue-number> --body-file <path> --outcome "<next action>" | <issue-number> ${CLEAR_FLAG} | <issue-number> ${run_park_escalate.ESCALATE_FLAG} "<reason>"\n\n${run_park_body.FORMAT}\n\n${issue_outcome.NEXT_FORMAT}`
 const CLEAR_OPTIONS = { clear: { type: 'boolean' } } as const
+const CLEARED_LABELS = [NEEDS_DECISION_LABEL, RUN_STALLED_LABEL]
 
 function clear_issue(argv: ReadonlyArray<string>): string | undefined {
 	const parsed = cli_flags.arguments_of(argv, CLEAR_OPTIONS)
@@ -141,13 +144,27 @@ async function park(request: CommentRequest, directory: string): Promise<number>
 	return is_parked ? await release(request.issue_number, directory) : FAILURE_EXIT_CODE
 }
 
+// Only an owner's answer — `needs-decision` on the Issue — grants the extra final round; a cleared
+// `run:stalled` answers nothing (joshuafolkken/kit#9807). An unreadable Issue reads as answered, as before.
+async function is_answered(issue_number: string): Promise<boolean> {
+	const read = await issue_state_cli.read_issue(issue_number)
+
+	return read.kind !== 'state' || read.state.labels.includes(NEEDS_DECISION_LABEL)
+}
+
 // **The record goes whatever the label answers**: the decision is a person's and already made, so a
 // guard reading a stale park would only stay silent on the child's next stop. **The owner's answer also
-// grants one more final review round** where both were spent (joshuafolkken/kit#9267).
+// grants one more final review round** where both were spent (joshuafolkken/kit#9267). **It takes
+// `run:stalled` off too** (joshuafolkken/kit#9807): a consultation session has no other josh command for it.
 async function clear(issue_number: string, directory: string): Promise<number> {
 	run_park.clear(issue_number, directory)
-	review_final_round.grant(Number(issue_number), directory)
-	const is_cleared = await git_gh_issue_write.issue_clear_label(issue_number, NEEDS_DECISION_LABEL)
+	if (await is_answered(issue_number)) review_final_round.grant(Number(issue_number), directory)
+	const results = await Promise.all(
+		CLEARED_LABELS.map(
+			async (label) => await git_gh_issue_write.issue_clear_label(issue_number, label),
+		),
+	)
+	const is_cleared = results.every(Boolean)
 
 	console.info(`park ${session_cite.issue(issue_number)} — cleared: ${String(is_cleared)}`)
 

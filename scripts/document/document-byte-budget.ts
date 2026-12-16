@@ -141,6 +141,7 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `session:resume`'s usage section (joshuafolkken/kit#9076) crossed the 61440 block.
 	// `producer:brief`'s `--owns` / `--others` (2026-12-05, no-filing F28) crossed the 65536 block.
 	// `measure:weekly`'s usage section (joshuafolkken/kit#9568) crossed the 65536 block.
+	// The release bundle's install-free `create-release` job (joshuafolkken/kit#9793) crossed the 69632 block.
 	// Main arrived over the 69632 block (the #9793 checkpoint); raised one block in joshuafolkken/kit#9815's
 	// lane, the value any lane would copy.
 	{ path: 'docs/josh-commands-automation.md', bytes: 73_728 },

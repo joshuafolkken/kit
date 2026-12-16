@@ -2,7 +2,11 @@ import { agent_event } from '#scripts/agent/agent-event'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
-import { NEEDS_DECISION_LABEL, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
+import {
+	NEEDS_DECISION_LABEL,
+	RUN_MANUAL_LABEL,
+	RUN_STALLED_LABEL,
+} from '#scripts/issue/issue-labels'
 import { json_value } from '#scripts/lib/json-value'
 import { transcript_record, type TranscriptBlock } from '#scripts/lib/transcript-record'
 import { bash_triggers } from '#scripts/rules/bash-triggers'
@@ -23,6 +27,8 @@ const HOOK_CONFIRMATION = '📱 stop:guard sent the confirmation notify ('
 const INPUT_SCHEMA = z.object({ command: z.string() })
 const AWAITING_CONFIRMATION =
 	/(?:確認|回答|返答|承認)(?:[をの]?待っています|待ちです|後に(?:続行|再開)します)/u
+const PERSON_WORK =
+	/人の作業(?:として|が)残(?!っていな|っていません|ってな|ってません|らな|りません)|人が(?:確かめる|確認する)しかない/u
 const COMMAND_SCHEMA = z.looseObject({
 	type: z.literal('item.completed'),
 	item: z.looseObject({
@@ -125,6 +131,17 @@ function unfinished(latest: string, message: string): StallCause {
 		: run_stalled.session_unfinished(message)
 }
 
+// A stop with no question but only a person's work left (joshuafolkken/kit#9807) → `run:manual`, so
+// the board does not offer a retry that would stop at the same place.
+// A stale hand-off still resumes by a retry, so it outranks the person's work.
+function unasked(latest: string, message: string): StallCause {
+	const ended = unfinished(latest, message)
+
+	if (ended === run_stalled.STALE_HANDOFF || !PERSON_WORK.test(message)) return ended
+
+	return { short: RUN_MANUAL_LABEL, why: message }
+}
+
 // The same fallback judges both the park and its event. Restrict it to the latest launch so an
 // earlier session's unanswered question cannot turn a later mechanical failure into a decision.
 function judged(transcript: string): StallCause {
@@ -132,7 +149,7 @@ function judged(transcript: string): StallCause {
 	const message = agent_event.read(latest).last_message ?? ''
 	const is_confirmed = latest.split('\n').some((line) => confirms(line))
 
-	if (!is_confirmed && !asks(message)) return unfinished(latest, message)
+	if (!is_confirmed && !asks(message)) return unasked(latest, message)
 
 	return {
 		short: NEEDS_DECISION_LABEL,
@@ -146,13 +163,21 @@ function cause(output: string | undefined): StallCause {
 	return transcript === undefined ? run_stalled.SESSION_UNFINISHED : judged(transcript)
 }
 
-function is_decision(short: string | undefined): boolean {
+// A question for a person: no ship cause overrides it. A person's work does not outrank an ended
+// ship's mechanical stop, which a retry can still fix (joshuafolkken/kit#9807).
+function is_question(short: string | undefined): boolean {
 	return short === NEEDS_DECISION_LABEL
+}
+
+// A stop left to a person — a decision or a person's work — is not a failure: no failure count and no
+// guard trip.
+function is_decision(short: string | undefined): boolean {
+	return is_question(short) || short === RUN_MANUAL_LABEL
 }
 
 function park_event(child: string, short: string): string {
 	return is_decision(short)
-		? `${issue_cite.plain_for('program', child)} parked (${NEEDS_DECISION_LABEL})`
+		? `${issue_cite.plain_for('program', child)} parked (${short})`
 		: run_stalled.park_event(child, short)
 }
 
@@ -171,6 +196,10 @@ function park_options(
 	judgment: StallCause,
 	reason: ParkReason,
 ): { label: string; comment: string } {
+	if (judgment.short === RUN_MANUAL_LABEL) {
+		return { label: RUN_MANUAL_LABEL, comment: run_merge_prose.manual_comment(judgment.why) }
+	}
+
 	return is_decision(judgment.short)
 		? { label: NEEDS_DECISION_LABEL, comment: run_merge_prose.decision_comment(judgment.why) }
 		: { label: RUN_STALLED_LABEL, comment: run_merge_prose.park_comment(reason) }
@@ -186,6 +215,7 @@ const run_merge_decision = {
 	cause,
 	is_decision,
 	is_guard_tripped,
+	is_question,
 	park_event,
 	park_options,
 	parked_event,
