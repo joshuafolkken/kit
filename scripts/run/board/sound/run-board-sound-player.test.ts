@@ -14,7 +14,7 @@ import { run_board_sound_stream } from './run-board-sound-stream'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
 const WAV = 'sounds/chime.wav'
-const QUOTED_WAV = "C:\\o'clock.wav"
+const QUOTED_WAV = String.raw`C:\o'clock.wav`
 const DETACHED = { detached: true, stdio: 'ignore', windowsHide: true }
 const DIRECTORY_PREFIX = 'run-board-sound-player-'
 const create_directory = temporary_directory()
@@ -97,7 +97,7 @@ describe('run_board_sound_player.play command table', () => {
 			[
 				'-NoProfile',
 				'-Command',
-				"(New-Object System.Media.SoundPlayer 'C:\\o''clock.wav').PlaySync()",
+				String.raw`(New-Object System.Media.SoundPlayer 'C:\o''clock.wav').PlaySync()`,
 			],
 			DETACHED,
 		)
@@ -298,7 +298,7 @@ describe('run_board_sound_player native loops', () => {
 		const [command, args] = test.spawner.mock.calls[0] ?? []
 
 		expect(command).toBe('powershell')
-		expect(args?.join(' ')).toContain("'C:\\o''clock.wav'")
+		expect(args?.join(' ')).toContain(String.raw`'C:\o''clock.wav'`)
 		expect(args?.join(' ')).toContain('$player.PlayLooping()')
 	})
 })

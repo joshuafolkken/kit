@@ -67,16 +67,19 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'rule-body': judgment('a trigger-plus-pointer line is written, not derived'),
 	'direct-filing': judgment(ANOTHER_COMMAND),
 	'unasked-filing': judgment(NO_RUN),
+	'from-user-quote': judgment(
+		'which of the person’s words the relayed comment quotes is the author’s',
+	),
 	'unordered-stop': judgment(NO_RUN),
 	// A standalone `gh issue comment <N> --body-file <path>` run as `pnpm josh issue:comment`; an inline
 	// `--body` is refused, since `issue:comment` trims it and expands `\n` (joshuafolkken/kit#7330).
 	'direct-issue-comment': rewrite(),
-	'direct-issue-read': rewrite(), // a `gh issue view <N>` (flags, `cd` lead, loop) run as `pnpm josh issue:read <N>…`
+	'direct-issue-read': rewrite(), // a `gh issue view <N>` (flags, `--json`, `cd` lead, loop) or `gh api …/issues/<N>` run as `pnpm josh issue:read <N>…`
 	'direct-git-status': judgment(
 		'the refusal is spent once per run and its reissue passes, so a rewrite saves at most one ' +
 			'round trip while trading the long-format listing the call asked for for porcelain',
 	),
-	'direct-vitest-run': judgment(ANOTHER_COMMAND),
+	'direct-vitest-run': rewrite(), // a one-command `vitest run <file>…` run as `pnpm josh test:related <file>…`
 	'pr-merge': judgment(ANOTHER_COMMAND),
 	'josh-git-bare': judgment(ANOTHER_COMMAND),
 	'run-tail': judgment(ANOTHER_COMMAND),

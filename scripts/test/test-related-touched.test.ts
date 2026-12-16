@@ -85,9 +85,13 @@ describe('test_related_touched.touched_tests with a derived-artifact pin', () =>
 			'scripts/josh/josh-command-map.test.ts',
 			'scripts/josh/josh-in-process.test.ts',
 			COMMAND_DERIVE_TEST,
+			'tools/document/command-derive-main.test.ts',
+			'tools/document/generate-command-usage.test.ts',
 			ENVIRONMENT_TEST,
 			TELEGRAM_TEST,
+			'scripts/build/pack-boundary.test.ts',
 			UNTESTED_TEST,
+			'scripts/build/main-guard-boundary.test.ts',
 		])
 	})
 

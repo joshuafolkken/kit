@@ -187,8 +187,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `--adopt`'s park loop (joshuafolkken/kit#7820) crossed the 86016 block;
 	// `backlog:plan --pending-publication` (joshuafolkken/kit#8087) crossed the 90112 block;
 	// `issue:rework-candidates` and `issue:file`'s rework check (joshuafolkken/kit#8799) crossed the 94208 block;
-	// `backlog:triage --adopt-all` (joshuafolkken/kit#9485) crossed the 98304 block.
-	{ path: 'docs/josh-commands-backlog.md', bytes: 102_400 },
+	// `backlog:triage --adopt-all` (joshuafolkken/kit#9485) crossed the 98304 block;
+	// `stash:drop` crossed the 102400 block.
+	{ path: 'docs/josh-commands-backlog.md', bytes: 106_496 },
 	// `run:merge` withdrawing a lane closed without a merge (joshuafolkken/kit#4916) crossed the 53248 block;
 	// `gate --static-group` (joshuafolkken/kit#5215) crossed the 57344 block; `lint:rule`'s usage span
 	// (joshuafolkken/kit#5664) crossed the 61440 block; `test:related`'s own-change hub

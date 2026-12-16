@@ -13,7 +13,7 @@ const DESTINATION = 'destination.ts'
 const SPECIAL_FILES = [
 	'tab\tname.ts',
 	'quote"name.ts',
-	'back\\slash.ts',
+	String.raw`back\slash.ts`,
 	'line\nname.ts',
 	'control\u{1}.ts',
 	'日本語.ts',

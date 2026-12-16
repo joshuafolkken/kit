@@ -98,9 +98,10 @@ function seeds_of(
 	return (changed ?? []).filter((file) => existsSync(path.join(root, file)))
 }
 
-// A file's direct importers, and a registry file's pinned registry tests (`test-related-pins.ts`).
-function pinned(file: string, tests: ReadonlyArray<string>): ReadonlyArray<string> {
-	return test_related_pins.with_pins(file, [...tests])
+// The pinned tests (`test-related-pins.ts`) of the scope's files and the run's own change, code or not:
+// a changed `.md` is no seed of a narrowed scope, so its row is read off the change itself.
+function seed_pins(seeded: Seeded): Array<string> {
+	return test_related_pins.pinned_tests([...seeded.seeds, ...seeded.changed])
 }
 
 function is_code(file: string): boolean {
@@ -139,7 +140,7 @@ async function import_layers(seeded: Seeded, readers: SelectReaders): Promise<La
 	const { root, scope, seeds, code } = seeded
 	const direct = await readers.importers(root, code)
 	const reached = await readers.reach(code.map((file) => path.join(root, file)))
-	const near = [...seeds, ...[...direct].flatMap(([file, tests]) => pinned(file, tests))]
+	const near = [...seeds, ...seed_pins(seeded), ...[...direct.values()].flat()]
 	const outer = await outer_of(root, scope, reached, readers)
 
 	return { layers: [near, outer], reach: reach_of(root, reached), method: 'import' }
@@ -147,10 +148,8 @@ async function import_layers(seeded: Seeded, readers: SelectReaders): Promise<La
 
 // The declaration users' layers: the direct users with the seeds and pins, then the users past them.
 function symbol_layers(seeded: Seeded, symbol: SymbolSelection): Layered {
-	const pins = seeded.code.flatMap((file) => pinned(file, []))
-
 	return {
-		layers: [[...seeded.seeds, ...pins, ...symbol.direct], ...symbol.rings],
+		layers: [[...seeded.seeds, ...seed_pins(seeded), ...symbol.direct], ...symbol.rings],
 		reach: symbol.reach,
 		method: 'symbol',
 	}

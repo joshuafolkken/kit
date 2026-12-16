@@ -148,16 +148,54 @@ describe('direct_issue_read.issue_read_command — keeps the refusal', () => {
 		`${VIEW} > /tmp/issue.md`,
 		`${VIEW} && pnpm josh ms`,
 		`${VIEW}\npnpm josh ms`,
-		`${VIEW} --json body,comments`,
 		`${VIEW} -R github.com/${OWN}`,
 		`${VIEW} 4664`,
 		`gh issue view https://github.com/${OWN}/issues/${ISSUE}`,
 		`gh --repo ${OWN} issue view ${ISSUE}`,
 		`${VIEW} --web`,
 		`${VIEW} --repo joshuafolkken/other`,
-		`gh api repos/${OWN}/issues/${ISSUE}`,
 		READ,
 	])('leaves %j as it is', (command) => {
+		expect(direct_issue_read.issue_read_command(command)).toBeUndefined()
+	})
+})
+
+// The remaining single-issue read forms `issue:read` serves whole: a `--json` projection and a bare
+// `gh api` GET of the issue or its comments.
+describe('direct_issue_read.issue_read_command — rewrites a projection and an api read', () => {
+	it.each([
+		[`${VIEW} --json body,comments`, `${READ} --json body,comments`],
+		[`${VIEW} --json=title,body`, `${READ} --json title,body`],
+		[`${VIEW} --json body --repo ${OWN}`, `${READ_OWN} --json body`],
+		[`${VIEW} --comments --json body`, `${READ} --json body`],
+		[`gh api repos/${OWN}/issues/${ISSUE}`, READ],
+		[`${LOOP_API}${ISSUE}/comments`, READ],
+		[`gh api /repos/${OWN}/issues/${ISSUE}`, READ],
+		[`cd kit; gh api repos/${OWN}/issues/${ISSUE}`, `cd kit; ${READ}`],
+	])('maps %j to %j', (command, expected) => {
+		expect(direct_issue_read.issue_read_command(command)).toBe(expected)
+	})
+
+	it('lands the rewritten projection on the read the row keeps', () => {
+		const rewritten = direct_issue_read.issue_read_command(`${VIEW} --json body`) ?? ''
+		const call = { name: 'Bash', input: { command: rewritten } }
+
+		expect(direct_issue_read.ROW.keeps(call)).toBe(true)
+		expect(direct_issue_read.ROW.is_trigger(call)).toBe(false)
+	})
+})
+
+describe('direct_issue_read.issue_read_command — keeps the refusal on unmapped reads', () => {
+	it.each([
+		`${VIEW} --json body --jq .body`,
+		`${VIEW} --json body -t x`,
+		`${VIEW} --json`,
+		`gh api repos/${OWN}/issues/${ISSUE}/timeline`,
+		`gh api repos/${OWN}/issues/${ISSUE}?per_page=100`,
+		`gh api repos/${OWN}/issues/${ISSUE} --paginate`,
+		`gh api 'repos/${OWN}/issues/${ISSUE}'`,
+		`gh api repos/joshuafolkken/other/issues/${ISSUE}`,
+	])('keeps refusing %j', (command) => {
 		expect(direct_issue_read.issue_read_command(command)).toBeUndefined()
 	})
 })

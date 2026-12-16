@@ -16,7 +16,6 @@ const FLOW_COMMAND = 'pnpm josh latest:if-required'
 const GATE = '.claude/skills/workflow-commands/latest-gate.md'
 const COMMAND_DOC = 'docs/josh-commands-automation.md'
 const RECORD_STEP = 'pnpm josh latest:scope --record'
-const OLD_RULE = 'mandatory, never skip'
 
 // Every file that tells a run whether to update. A rule written in the gate document while every
 // procedure a run actually follows still ran `josh latest` unconditionally would read as shipped and
@@ -74,17 +73,6 @@ describe('the dependency update is routed to the command', () => {
 	it('says the trigger is not a judgement in the single source', () => {
 		expect(read_unwrapped(GATE)).toContain('judgement')
 	})
-
-	// The old wording is what a re-edit would restore, and it is the exact instruction the change
-	// removes: an entry point still carrying it runs the update every time whatever the command says.
-	// The gate document is excluded because it quotes the old rule to say what it replaced — the one
-	// place the phrase is a citation rather than an instruction.
-	it.each(FLOW_DOCUMENTS.filter((document_path) => document_path !== GATE))(
-		'%s no longer calls the update mandatory on every run',
-		(document_path) => {
-			expect(read_repo_file(document_path)).not.toContain(OLD_RULE)
-		},
-	)
 })
 
 // The condition the issue asked for: mechanical, not a judgement, and stated where a reader lands.

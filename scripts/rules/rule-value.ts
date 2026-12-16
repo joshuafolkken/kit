@@ -161,8 +161,9 @@ function observe_call(
 
 // One transcript line, parsed once, as the things a reading is taken from: the calls it issued, the
 // refusals the harness wrote back (failed results and Stop-hook blocks), the results that came back
-// without failing — what closes a refusal's loss (`rule-refusal-loss.ts`) — and the context a hook
-// attached.
+// without failing — what closes a refusal's loss (`rule-refusal-loss.ts`) — the context a hook
+// attached, and whether the line came from outside the run (a prompt or a notice), which makes the
+// loss it falls inside a wait rather than a retry.
 interface DatedLine {
 	at_ms: number
 	message_id: string
@@ -170,6 +171,7 @@ interface DatedLine {
 	errors: Array<string>
 	successes: number
 	contexts: Array<string>
+	is_outside_input: boolean
 }
 
 function calls_of(parsed: TranscriptLine): Array<IssuedCall> {
@@ -213,6 +215,7 @@ function dated_line(line: string): DatedLine | undefined {
 		errors: refusals_of(parsed),
 		successes: successes_of(parsed),
 		contexts: hook_context_line.hook_contexts_of(line),
+		is_outside_input: parsed.is_outside_input,
 	}
 }
 

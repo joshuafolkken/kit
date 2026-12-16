@@ -6,6 +6,7 @@
 - **No silent waits: show a signal on screen while the foreground waits on background work.** `prompts/performance.md` → "待ちの印".
 - **Answer opinion-seeking questions neutrally:** recommend what you judge best, not what a leading question hints.
 - **Measure a cost and its cause before proposing a fix.** `prompts/collaboration-workflow/principles.md` → "measured-figures".
+- **Improving the workflow is kit's product work, never overhead; speed targets redo, oversized tests and AI-run steps, plus acting beyond the instruction, re-asking a decided item and handing the user runnable commands.** `prompts/collaboration-workflow/measurement.md` → "loop-cost".
 - **Fix root causes, not symptoms.** Where the proper fix is out of scope, surface it instead of papering over it.
 - **Cross-package problems → file the upstream Issue, then stop.** A defect in another package (a dependency, or `josh` / kit tooling) is never worked around locally — **weakening a verification gate is a workaround too**. First-party Tier A, third-party Tier C. `prompts/collaboration-workflow/upstream-interrupt.md`. Your own repository's run tooling is not another package: `upstream-interrupt.md` → "実行中のリポジトリ自身のラン機構の不具合".
 - **Third-party repositories are Tier C.** Hook-delivered (`third-party-write`): `prompts/collaboration-workflow/upstream-interrupt.md`.

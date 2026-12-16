@@ -16,9 +16,9 @@ interface Resolution {
 }
 
 // Before the gate only a pending row leaves its criterion open: a row already settled (met or deferred)
-// asks for the Issue's tick or mark there, since nothing in the run ticks it later and the ship's
-// preflight refused it at the largest context (joshuafolkken/kit#9486); at the merge every open
-// criterion is refused.
+// asks for the Issue's tick or mark there, since the ship's preflight refused it at the largest context
+// (joshuafolkken/kit#9486) — `acceptance:check` ticks a met one first (`met_open`); at the merge every
+// open criterion is refused.
 function open_criteria(
 	criteria: ReadonlyArray<Criterion>,
 	rows: MapRows,
@@ -29,6 +29,14 @@ function open_criteria(
 	return criteria.filter(
 		(criterion) => criterion.is_open === true && (!is_draft || settled.has(criterion.id)),
 	)
+}
+
+// The open criteria a met row claims: the row is the claim `josh issue:tick` would record, so the Issue
+// takes the tick from it. A deferral row is left to `josh issue:defer`'s mark.
+function met_open(criteria: ReadonlyArray<Criterion>, rows: MapRows): ReadonlyArray<string> {
+	return criteria
+		.filter((criterion) => criterion.is_open === true && rows.met.has(criterion.id))
+		.map((criterion) => criterion.id)
 }
 
 function marked(criteria: ReadonlyArray<Criterion>): ReadonlyArray<Criterion> {
@@ -72,6 +80,7 @@ const acceptance_map_defer = {
 	carries,
 	is_clear,
 	marked,
+	met_open,
 	open_criteria,
 	reference_line,
 	resolution_lines,

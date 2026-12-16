@@ -22,9 +22,11 @@ const TYPE_GUESSING_RULES = [
 	'unicorn/prefer-default-parameters',
 	'unicorn/prefer-includes-over-repeated-comparisons',
 	'unicorn/prefer-minimal-ternary',
-	'unicorn/prefer-string-raw',
 	'unicorn/prefer-top-level-await',
 ]
+// `unicorn/prefer-string-raw` is not among them although it reports more here: with a program it
+// passes an escaped `\` whose `String.raw` form would widen a literal type (a `const` string, a
+// template), and SonarCloud's S7780 reports exactly those. The untyped run is the one that matches.
 
 // A `types` selector asks the type checker what a name holds, and typescript-eslint throws on the
 // first file when no program answers. The selector's names are still checked by the ones beside it.

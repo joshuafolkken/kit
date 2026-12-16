@@ -154,6 +154,48 @@ describe('test_related_select.select past the cap', () => {
 	})
 })
 
+// A pin row whose source is a `.md` (`test-related-pins.ts`) fires in the full selection too: a changed
+// document is no seed of a narrowed scope, so the pins are read off the run's own change.
+describe('test_related_select.select pinning a changed document', () => {
+	const PINNED_DOCUMENT = 'docs/cli.md'
+	const PINNED_TEST = 'scripts/document/environment-file-reference.test.ts'
+	let fixture: FixtureWorkspace
+
+	beforeEach(() => {
+		fixture = open_fixture()
+		mkdirSync(path.join(fixture.workspace, path.dirname(PINNED_TEST)), { recursive: true })
+		writeFileSync(path.join(fixture.workspace, PINNED_TEST), '')
+	})
+
+	afterEach(async () => {
+		await git_fixture_workspace.close_workspace(fixture)
+	})
+
+	it('runs the pinned test in the near layer, before the outer reach', async () => {
+		const root = fixture.workspace
+		const reached = OUTER_TESTS.slice(0, 2)
+		const changed = [CODE, PINNED_DOCUMENT]
+		const selection = await select_in(root, related_of(root, [CODE]), changed, reached)
+
+		expect(selection.tests).toEqual([PINNED_TEST, DIRECT_TEST, ...reached])
+	})
+
+	it('runs the pinned test beside the declaration users', async () => {
+		const root = fixture.workspace
+		const symbol: SymbolSelection = { tests: [], direct: [DIRECT_TEST], rings: [], reach: [] }
+		const readers = readers_of(root, ALL_TESTS, symbol)
+		const scope = related_of(root, [CODE])
+		const selection = await test_related_select.select(
+			root,
+			scope,
+			[CODE, PINNED_DOCUMENT],
+			readers,
+		)
+
+		expect(selection.tests).toEqual([PINNED_TEST, DIRECT_TEST])
+	})
+})
+
 describe('test_related_select.select reaching every test', () => {
 	let fixture: FixtureWorkspace
 
