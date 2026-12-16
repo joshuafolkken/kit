@@ -1,4 +1,4 @@
-import { time_format } from '#scripts/time-runtime/time-format'
+import { wait_line } from '#scripts/lib/wait-line'
 
 // The local half of `pnpm josh release` — the work tree and its install, the commit, the push — prints
 // one line per step with its elapsed time, so the push's pre-hook cost can be read after a run; the
@@ -11,8 +11,6 @@ const STEP = {
 	COMMIT: 'commit',
 	PUSH: 'push',
 } as const
-
-const FAILED_SUFFIX = ' (failed)'
 
 interface StepClock {
 	now: () => number
@@ -30,9 +28,7 @@ function print_info(line: string): void {
 const DEFAULT_CLOCK: StepClock = { now: monotonic_now, print: print_info }
 
 function step_line(step: string, elapsed_ms: number, is_failed: boolean): string {
-	const suffix = is_failed ? FAILED_SUFFIX : ''
-
-	return `⏱️ Release ${step}: ${time_format.format_seconds(elapsed_ms)}${suffix}`
+	return wait_line.elapsed_line(`Release ${step}`, elapsed_ms, is_failed)
 }
 
 // A step that threw still prints the time it ran before failing, then its error goes on unchanged.

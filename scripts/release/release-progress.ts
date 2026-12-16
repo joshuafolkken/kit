@@ -3,10 +3,10 @@ import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { poll } from '#scripts/lib/poll'
 import { file_reader } from '#scripts/lib/read-file'
+import { wait_line } from '#scripts/lib/wait-line'
 import { npm_registry } from '#scripts/version/npm-registry'
 import { release_publish_run, type FailedRun } from './release-publish-run'
 import { release_tag } from './release-tag'
-import { release_wait_line } from './release-wait-line'
 
 // The stage lines `pnpm josh release` prints, and the two stages it waits for after the tag.
 //
@@ -150,7 +150,7 @@ async function wait_for_npm(package_name: string | undefined, version: string): 
 	// `poll_until` answers only whether it stopped, so the state the last read found is kept here.
 	const seen: { state: NpmState } = { state: { kind: 'pending' } }
 
-	await release_wait_line.during(
+	await wait_line.during(
 		`Waiting for npm to list ${package_name}@${version} (publish.yml: pack → publish-npm)`,
 		async () =>
 			await poll.poll_until(async () => {
@@ -169,7 +169,7 @@ async function wait_for_github_release(cwd: string, version: string): Promise<bo
 	// `poll_until` answers only whether it succeeded, so the URL the last read found is kept here.
 	const found: { url: string | undefined } = { url: undefined }
 
-	await release_wait_line.during(
+	await wait_line.during(
 		`Waiting for the GitHub Release ${release_tag.tag_name(version)}`,
 		async () =>
 			await poll.poll_until(async () => {
