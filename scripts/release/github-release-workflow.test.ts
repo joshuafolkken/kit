@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { ci_yml_fixture } from '#scripts/ci/ci-yml-fixture'
+import { ci_yml_fixture, type WorkflowStep } from '#scripts/ci/ci-yml-fixture'
 import { init_logic } from '#scripts/init/init-logic'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
@@ -13,6 +13,13 @@ const RELEASE_STEP = 'Publish GitHub Release'
 const SELECT_STEP = 'release'
 const TAG = 'v0.107.0'
 const RELEASE_COMMAND = 'pnpm josh release:github'
+// kit's create-release holds contents: write and installs nothing, so it runs pack's bundle
+// (joshuafolkken/kit#9793).
+const BUNDLE_ARTIFACT = 'github-release-bundle'
+const KIT_RELEASE_COMMAND = 'node "$RUNNER_TEMP/github-release.mjs"'
+const BUNDLE_COMMAND = 'pnpm josh release:bundle "$RUNNER_TEMP/github-release.mjs"'
+const DOWNLOAD_ACTION = 'actions/download-artifact@'
+const KIT_RELEASE_JOB = 'create-release'
 
 const make_directory = temporary_directory()
 
@@ -42,6 +49,16 @@ function select_outputs(environment: Record<string, string>, has_publish: boolea
 	})
 
 	return readFileSync(output, 'utf8')
+}
+
+function job_steps(job_name: string): ReadonlyArray<WorkflowStep> {
+	return ci_yml_fixture.find_job(KIT_PUBLISH, job_name)?.steps ?? []
+}
+
+function downloaded_artifacts(job_name: string): Array<unknown> {
+	return job_steps(job_name)
+		.filter((step) => step.uses?.startsWith(DOWNLOAD_ACTION) === true)
+		.map((step) => step.with?.['name'])
 }
 
 describe('distributed GitHub Release workflow', () => {
@@ -107,12 +124,10 @@ describe('release tag selection', () => {
 })
 
 it("keeps kit's own release on its start tag and publish jobs", () => {
-	const step = ci_yml_fixture
-		.find_job(KIT_PUBLISH, 'create-release')
-		?.steps?.find((candidate) => candidate.name === RELEASE_STEP)
+	const step = job_steps(KIT_RELEASE_JOB).find((candidate) => candidate.name === RELEASE_STEP)
 
 	expect(step).toMatchObject({
-		run: RELEASE_COMMAND,
+		run: KIT_RELEASE_COMMAND,
 		env: {
 			RELEASE_START_TAG: 'v1.887.0',
 			RELEASE_WORKFLOW: KIT_PUBLISH_WORKFLOW,
@@ -120,4 +135,12 @@ it("keeps kit's own release on its start tag and publish jobs", () => {
 			RELEASE_RUN_WORKFLOW: KIT_PUBLISH_WORKFLOW,
 		},
 	})
+})
+
+it("builds kit's release bundle in pack and hands it to create-release", () => {
+	expect(job_steps('pack').map((step) => step.run)).toContain(BUNDLE_COMMAND)
+	expect(
+		ci_yml_fixture.find_upload(ci_yml_fixture.find_job(KIT_PUBLISH, 'pack'), BUNDLE_ARTIFACT),
+	).toBeDefined()
+	expect(downloaded_artifacts(KIT_RELEASE_JOB)).toEqual([BUNDLE_ARTIFACT])
 })
