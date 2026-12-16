@@ -263,6 +263,8 @@ Adds to this repository's live `backlogrun` at the next free lane, without inter
 - `--retry` records a fresh attempt and clears this issue's `run:stalled` and `done`. A restarted driver ignores earlier parks. Without it, completed, stalled or withdrawn issues are refused.
 - A reviewed PR may start a repair attempt through `--retry` after a trusted comment newer than its review stop, an open PR, and confirmed worker/ship exit. The retry boundary is recorded once and the previous cut is ended before a replacement worker starts. Merges, splits, protected labels, and active or unreadable owners remain refused.
 - Only such a repair clears `needs-human-merge`, so the next offer dispatches it; its ship re-parks the PR while the diff still needs a person's merge.
+- Before re-parking, that followup merges a default branch that moved since the last CI once, pushes, and ends for a rerun: the merge-ref CI the ship's skipped catch-up relies on goes stale over a human wait.
+- The person reads only the new head, which the rerun's `assert_head` checks; nothing pushes after the wait, and a later move waits for the next rerun. Another local HEAD, a refused merge or a conflict (aborted) re-parks as before; auto-merge is unchanged.
 - A live `backlog:drive` runs `--retry` itself on the `run:stalled` causes it can re-offer, 2 times per issue ([labels and run states](./labels-and-run-states.md)); any other cause, or one at that cap, waits for this command.
 - `--retry --withdrawn` (no number) stands for every issue a person withdrew (`lane:withdraw`, not a yield) and nobody relaunched; lines end ` · withdrawn: <reason>`; none → one line, exit 0.
 

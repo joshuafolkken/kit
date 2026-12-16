@@ -2,8 +2,11 @@ import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { require_pr_number } from '#scripts/gh/git-gh-pr-read'
+import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { main_merge, type MergeOutcome } from '#scripts/git/main-merge'
 import { NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
+import { run_ship_behind_default } from '#scripts/run/ship/run-ship-behind-default'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { followup_human_merge, HumanMergeRequiredError } from './followup-human-merge'
 
@@ -11,7 +14,10 @@ vi.mock('#scripts/gh/git-gh-command')
 vi.mock('#scripts/gh/git-gh-exec')
 vi.mock('#scripts/gh/git-gh-issue-read')
 vi.mock('#scripts/gh/git-gh-pr-read')
+vi.mock('#scripts/git/git-command')
 vi.mock('#scripts/git/git-spawn')
+vi.mock('#scripts/git/main-merge')
+vi.mock('#scripts/run/ship/run-ship-behind-default')
 
 const BRANCH = 'feature'
 const ISSUE = '6221'
@@ -206,6 +212,77 @@ it('allows a PR whose head contains the adopted wip commit', async () => {
 
 	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE)).resolves.toBeUndefined()
 	expect(git_spawn.read).toHaveBeenCalledWith(ANCESTOR_PROBE)
+})
+
+// joshuafolkken/kit#9829: a default branch that moved since the last CI is merged once before the wait.
+function mock_catch_up(input: {
+	local_head: string
+	is_ahead: boolean
+	outcome: MergeOutcome
+}): void {
+	mock_paths([WORKFLOW])
+	mock_head(HEAD)
+	vi.mocked(git_command.head_commit).mockResolvedValue(input.local_head)
+	vi.mocked(run_ship_behind_default.is_merge_ahead).mockResolvedValue(input.is_ahead)
+	vi.mocked(main_merge.merge).mockResolvedValue(input.outcome)
+}
+
+const MERGED: MergeOutcome = { kind: 'merged', branch: 'main' }
+
+it('merges a moved default branch once, pushes, and ends for a rerun instead of waiting', async () => {
+	mock_catch_up({ local_head: HEAD, is_ahead: true, outcome: MERGED })
+
+	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE, HEAD)).rejects.toThrow(
+		'merged it once and pushed',
+	)
+	expect(main_merge.merge).toHaveBeenCalledOnce()
+	expect(git_command.push).toHaveBeenCalledOnce()
+	expect(git_gh_command.issue_add_label).not.toHaveBeenCalled()
+})
+
+it.each([
+	['the default branch has not moved', { local_head: HEAD, is_ahead: false, outcome: MERGED }],
+	[
+		'the local HEAD is not the checked head',
+		{ local_head: 'other', is_ahead: true, outcome: MERGED },
+	],
+	[
+		'the merge is refused',
+		{ local_head: HEAD, is_ahead: true, outcome: { kind: 'refused', message: 'dirty' } as const },
+	],
+])('waits for the human merge as before when %s', async (_, input) => {
+	mock_catch_up(input)
+
+	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE, HEAD)).rejects.toThrow(
+		HumanMergeRequiredError,
+	)
+	expect(git_command.push).not.toHaveBeenCalled()
+})
+
+it('aborts a conflicting merge and hands the wait to a person', async () => {
+	mock_catch_up({ local_head: HEAD, is_ahead: true, outcome: { kind: 'conflict', files: ['a'] } })
+
+	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE, HEAD)).rejects.toThrow(
+		HumanMergeRequiredError,
+	)
+	expect(git_spawn.read).toHaveBeenCalledWith(['merge', '--abort'])
+	expect(git_command.push).not.toHaveBeenCalled()
+})
+
+it('never catches up a PR that merges without a person', async () => {
+	mock_head(HEAD)
+	vi.mocked(run_ship_behind_default.is_merge_ahead).mockResolvedValue(true)
+
+	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE, HEAD)).resolves.toBeUndefined()
+	expect(main_merge.merge).not.toHaveBeenCalled()
+})
+
+it('tells the person to rerun followup when the default branch moves before the merge', async () => {
+	mock_paths([WORKFLOW])
+
+	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE)).rejects.toThrow(
+		'rerun `pnpm josh followup` first',
+	)
 })
 
 it('refuses a PR whose Issue body cannot be read rather than reading it as no row', async () => {
