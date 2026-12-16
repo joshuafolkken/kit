@@ -86,6 +86,7 @@ const STUCK_PULL: OpenPull = {
 	head_ref: 'observations/2026-09-23-153650',
 	has_auto_merge: false,
 }
+const FLUSH_PULL: OpenPull = { number: 7647, head_ref: FLUSH_BRANCH, has_auto_merge: true }
 
 function stub_git_on_default_branch(): void {
 	vi.mocked(git_command.status).mockResolvedValue(MODIFIED_LEDGER)
@@ -193,6 +194,40 @@ describe('observations_flush — an auto-merge that does not land', () => {
 		expect(git_gh_command.pr_merge).toHaveBeenCalledWith(FLUSH_BRANCH, PUSHED_SHA)
 		expect(git_pr_checks.wait_for_pr_merged).not.toHaveBeenCalled()
 		expect(message).toBe(observations_flush.merged_message(FLUSH_BRANCH))
+	})
+})
+
+// joshuafolkken/kit#9819: the reason reaches a person's warning, which must say which pull request.
+describe('observations_flush — the pull request a landing that did not happen names', () => {
+	beforeEach(() => {
+		on_default_branch()
+		vi.mocked(git_gh_command.pr_enable_auto_merge).mockResolvedValue(undefined)
+	})
+
+	it('names the pull request a failed landing left open', async () => {
+		vi.mocked(git_pr_checks.wait_for_pr_merged).mockResolvedValue('failed')
+		vi.mocked(git_gh_command.pr_list_open_with_head_prefix)
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([{ ...STUCK_PULL, head_ref: `${FLUSH_BRANCH}-later` }, FLUSH_PULL])
+
+		const message = await flush_message()
+
+		expect(message).toBe(
+			`${observations_flush_landing.MERGE_FAILED_REASON}: #${String(FLUSH_PULL.number)} (\`${FLUSH_BRANCH}\`)`,
+		)
+	})
+
+	it('names the branch when the pull request cannot be read', async () => {
+		vi.mocked(git_pr_checks.wait_for_pr_merged).mockResolvedValue('waiting')
+		vi.mocked(git_gh_command.pr_list_open_with_head_prefix)
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([])
+			.mockRejectedValueOnce(new Error(GRAPHQL_FORBIDDEN))
+
+		const message = await flush_message()
+
+		expect(message).toBe(`${observations_flush_landing.MERGE_TIMEOUT_REASON}: \`${FLUSH_BRANCH}\``)
 	})
 })
 

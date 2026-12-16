@@ -36,6 +36,25 @@ async function request_auto_merge(branch_name: string): Promise<boolean> {
 	}
 }
 
+function describe_pull(pull: OpenPull): string {
+	return `${issue_cite.plain_for('github', pull.number)} (\`${pull.head_ref}\`)`
+}
+
+// **A failed landing names its pull request**, so whoever reads the reason — the drain's warning
+// included (joshuafolkken/kit#9819) — can open it. GitHub unreadable → the branch alone.
+async function name_pull(branch_name: string): Promise<string> {
+	try {
+		const pulls = await git_gh_command.pr_list_open_with_head_prefix(branch_name)
+		const pull = pulls.find((candidate) => candidate.head_ref === branch_name)
+
+		if (pull !== undefined) return describe_pull(pull)
+	} catch {
+		// Falls through to the branch name: the reason must not be lost to the lookup's own failure.
+	}
+
+	return `\`${branch_name}\``
+}
+
 // With auto-merge on, GitHub merges and this only waits to see it; `pr_merge` is not called, because
 // the merge gate's wait would run out its budget on a pull request that is already merged.
 async function wait_for_landing(branch_name: string, is_auto_merge: boolean): Promise<void> {
@@ -46,13 +65,11 @@ async function wait_for_landing(branch_name: string, is_auto_merge: boolean): Pr
 	}
 
 	const progress = await git_pr_checks.wait_for_pr_merged(branch_name)
+	if (progress === 'merged') return
 
-	if (progress === 'failed') throw new Error(MERGE_FAILED_REASON)
-	if (progress === 'waiting') throw new Error(MERGE_TIMEOUT_REASON)
-}
+	const reason = progress === 'failed' ? MERGE_FAILED_REASON : MERGE_TIMEOUT_REASON
 
-function describe_pull(pull: OpenPull): string {
-	return `${issue_cite.plain_for('github', pull.number)} (\`${pull.head_ref}\`)`
+	throw new Error(`${reason}: ${await name_pull(branch_name)}`)
 }
 
 // **Landing means GitHub will merge it with nobody watching**: auto-merge is on and the merge gate has
