@@ -192,6 +192,21 @@ describe('wip_finish_stages — the metrics stage', () => {
 	})
 })
 
+// A confirmed run is not widened to both halves, so its rerun carries no --no-confirm.
+describe('wip_finish_stages — the metrics stage of a confirmed round 2', () => {
+	it('names the --accept-metrics rerun without --no-confirm', async () => {
+		vi.spyOn(metrics_totals, 'totals_check').mockResolvedValue({
+			output: GROWN_OUTPUT,
+			exit_code: 1,
+			elapsed_ms: 0,
+		})
+		const stages = wip_finish_stages.stages_of(mode_of({ is_second_round: true }), vi.fn())
+		const stop = await stages.find((each) => each.name === METRICS)?.hold?.(NAME)
+
+		expect(stop?.next(NAME)).toContain(`\`${COMMAND} --accept-metrics '<why>' --round 2\``)
+	})
+})
+
 // `--accept-metrics` records the growth in the same pass; only a failed record stops.
 describe('wip_finish_stages — the metrics stage with --accept-metrics', () => {
 	const REASON = 'the approved rule text'
