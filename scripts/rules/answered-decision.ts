@@ -16,7 +16,7 @@ import { unasked_filing } from './unasked-filing'
 // again starts it over, so a label reused for a new decision is refused once at most. Only the hook's
 // tail is read: an answer further back is out of sight, an accepted limit.
 
-const LABEL = /\b[A-Z]{1,2}\d{1,3}\b/gu
+const { labels_in } = decision_table
 const LABEL_CELL = /^[A-Z]{1,2}\d{1,3}$/u
 const CLAUSE_BREAK = /(?<=[。．！!？?])|\n/u
 
@@ -31,10 +31,6 @@ interface AnsweredDecision {
 interface Ledger {
 	shown: Set<string>
 	answered: Map<string, string>
-}
-
-function labels_in(text: string): ReadonlyArray<string> {
-	return [...new Set(text.match(LABEL))]
 }
 
 // The labels of the text's `DECISION_COLUMN` table rows.

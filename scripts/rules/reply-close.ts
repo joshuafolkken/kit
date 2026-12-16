@@ -242,17 +242,43 @@ function close_items(message: string): ReadonlyArray<string> {
 	return start === -1 ? [] : paragraph.slice(start + 1).filter((line) => !is_agent(line))
 }
 
+// Why a label the close lists as waiting on the person is not a row of a full decision table — a table
+// whose header names every `DECISION_COLUMNS` column — or undefined when it is one.
+function label_gap(tables: Array<Array<string>>, label: string): string | undefined {
+	const holding = tables.filter((table) => decision_table.row_labels(table).includes(label))
+	if (holding.some((table) => decision_table.missing_columns(table).length === 0)) return undefined
+	const [table] = holding
+
+	return table === undefined
+		? `${label} (no table row)`
+		: `${label} (its table lacks ${decision_table.missing_columns(table).join('｜')})`
+}
+
+// The labels (`D4`, `F1`) the close lists as waiting on the person that no full decision table shows,
+// each with why (`label_gap`). The progress report's 3-column "undecided" table is not one: an answer
+// of the person's is asked in the decision table (`report-format.md`, the no-filing progress report).
+function label_gaps(message: string): ReadonlyArray<string> {
+	const tables = decision_table.tables_of(message)
+	const labels = close_items(message)
+		.filter((line) => is_listed_decision(line))
+		.flatMap((line) => decision_table.labels_in(line))
+
+	return [...new Set(labels)].flatMap((label) => label_gap(tables, label) ?? [])
+}
+
+function is_table_checked(message: string, prompt: string | undefined, facts: CloseFacts): boolean {
+	if (facts.is_notice_turn || !is_checked(message, prompt)) return false
+
+	return lists_decision(last_paragraph(message))
+}
+
 // joshuafolkken/kit#9803: on a turn the person opened, a close listing a decision needs a decision
-// table — any table of the reply with the recommendation column, the operational one included. No
-// number is matched against the table and no earlier reply is read: one table is enough.
+// table — any table of the reply with the recommendation column, the operational one included — and
+// each label it lists a row of a table with every decision column (`label_gaps`). No earlier
+// reply is read.
 function is_table_owed(message: string, prompt: string | undefined, facts: CloseFacts): boolean {
-	if (
-		facts.is_notice_turn ||
-		!is_checked(message, prompt) ||
-		!lists_decision(last_paragraph(message))
-	) {
-		return false
-	}
+	if (!is_table_checked(message, prompt, facts)) return false
+	if (label_gaps(message).length > 0) return true
 
 	return !decision_table.has_column_table(message, decision_table.DECISION_COLUMN)
 }
@@ -360,11 +386,17 @@ function build_omission_reason(omitted: ReadonlyArray<string>, lang: string): st
 function table_request(): string {
 	const column = decision_table.DECISION_COLUMN
 
-	return `Send the table (番号｜何の話か｜今の状態｜選択肢｜${column}｜選んだ場合の作業; the column is ${column}（運用） when every row is an approval or whether to start; a design row goes to design-consultant first)`
+	return `Send the table (${decision_table.DECISION_COLUMNS.join('｜')}; the column is ${column}（運用） when every row is an approval or whether to start; a design row goes to design-consultant first)`
 }
 
-function build_table_reason(): string {
-	return `${TABLE_OPENING}. ${table_request()}, then the close paragraph — repeat nothing else: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+// The labels the close lists with no row in a table of every decision column (`label_gaps`); empty
+// when every listed label has one.
+function gap_note(gaps: ReadonlyArray<string>): string {
+	return gaps.length === 0 ? '' : ` Not a row of a decision table: ${gaps.join(', ')}.`
+}
+
+function build_table_reason(gaps: ReadonlyArray<string> = []): string {
+	return `${TABLE_OPENING}.${gap_note(gaps)} ${table_request()}, then the close paragraph — repeat nothing else: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function checked_omissions(message: string, prompt: string | undefined): ReadonlyArray<string> {
@@ -384,7 +416,7 @@ function note_of(
 	if (omitted.length > 0) return omission_note(omitted, lang)
 
 	return is_table_owed(message, prompt, facts)
-		? ` ${table_request()} above the close paragraph.`
+		? `${gap_note(label_gaps(message))} ${table_request()} above the close paragraph.`
 		: ''
 }
 
@@ -421,7 +453,7 @@ function reason_of(
 	const omitted = checked_omissions(message, prompt)
 	if (omitted.length > 0) return build_omission_reason(omitted, lang)
 
-	return is_table_owed(message, prompt, facts) ? build_table_reason() : undefined
+	return is_table_owed(message, prompt, facts) ? build_table_reason(label_gaps(message)) : undefined
 }
 
 const ROW: MeasuredRule = {
@@ -435,9 +467,9 @@ const ROW: MeasuredRule = {
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line, or an `エージェント指示:` / `Agent instructions:` line once no subagent delegated since the person’s last prompt is out, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply on a turn the person opened whose close, in the list under its `次の一手:` / `Next:` line, names a recommendation, decision or approval still waiting while no table of the reply has a `推奨と理由` column, or a reply other than its close lines (`次の一手:`, `エージェント指示:` optional) of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a subagent delegated since the person’s last prompt has not returned. Blocks the stop',
+			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line, or an `エージェント指示:` / `Agent instructions:` line once no subagent delegated since the person’s last prompt is out, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply on a turn the person opened whose close, in the list under its `次の一手:` / `Next:` line, names a recommendation, decision or approval still waiting while no table of the reply has a `推奨と理由` column or a label it lists (`D4`) is no row of a table naming every decision column (番号｜何の話か｜今の状態｜選択肢｜推奨と理由｜選んだ場合の作業 — a `推奨の扱いと理由` header is not one), or a reply other than its close lines (`次の一手:`, `エージェント指示:` optional) of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a subagent delegated since the person’s last prompt has not returned. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a close naming a decision in a reply with a `推奨と理由` / `推奨と理由（運用）` column table, a recommendation on the `次の一手:` / `Next:` line itself, a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a close without the `エージェント指示:` line while a subagent delegated since the person’s last prompt is out (written then only when something changed), a numbered row left off the close of a reply that is only the close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decision labels listed under them and no table, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above — every numbered row of the reply that waits on the user cited by its number), a close naming a decision in a reply with a `推奨と理由` / `推奨と理由（運用）` column table, each label it lists a row of a table naming every decision column, a recommendation on the `次の一手:` / `Next:` line itself, a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a close without the `エージェント指示:` line while a subagent delegated since the person’s last prompt is out (written then only when something changed), a numbered row left off the close of a reply that is only the close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decision labels listed under them and no table, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
