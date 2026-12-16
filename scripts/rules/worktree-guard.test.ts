@@ -34,6 +34,7 @@ describe('worktree_guard.is_unauthorized_worktree_change — refuses', () => {
 		'git checkout -b feature',
 		'pnpm josh git -y "title #1"',
 		'pnpm josh stash:pop "fullrun: paused #1 for prerequisite #2"',
+		'pnpm josh stash:drop "9844: uncommitted work at withdraw"',
 	])('is silent on %j', (command) => {
 		expect(worktree_guard.is_unauthorized_worktree_change(command)).toBe(false)
 	})
@@ -57,6 +58,8 @@ describe('worktree_guard.WORKTREE_MUTATION_REASON', () => {
 		// run's own edit only, never another's uncommitted change.
 		worktree_guard.SINGLE_FILE_RESTORE,
 		"undo only this run's edit",
+		// A refused `git stash drop` is led to the targeted, reversible discard.
+		'`pnpm josh stash:drop "<message>"`, which prints the line that restores it',
 	])('carries %j', (marker) => {
 		expect(worktree_guard.WORKTREE_MUTATION_REASON).toContain(marker)
 	})
