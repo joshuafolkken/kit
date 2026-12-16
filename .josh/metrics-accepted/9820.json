@@ -2,6 +2,6 @@
 	"reason": "Flush cleanup of landed recovery state and local flush branches (#9820)",
 	"date": "2026-12-16",
 	"growth": {
-		"scripts.code_lines": 26
+		"scripts.code_lines": 44
 	}
 }

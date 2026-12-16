@@ -73,6 +73,13 @@ async function flush_branches(): Promise<string> {
 	return await git(['branch', '--list', 'observations/*', '--format=%(refname:short)'])
 }
 
+// A branch holding a commit no other ref reaches, as an unpushed flush leaves it.
+async function commit_on(branch: string): Promise<void> {
+	await git(['checkout', '-q', '-b', branch])
+	await git(['commit', '-q', '--allow-empty', '-m', branch])
+	await git(['checkout', '-q', 'main'])
+}
+
 function contents(name: string, cwd: string = context.root): string {
 	return readFileSync(path.join(cwd, name), 'utf8')
 }
@@ -326,6 +333,17 @@ it('sweeps attempts, completed states and flush branches an earlier flush left b
 	await run()
 	expect(recovery_entries()).toEqual([])
 	expect(await flush_branches()).toBe('')
+})
+
+it('keeps an earlier flush branch holding the only copy of its commit and deletes a recorded one', async () => {
+	const stranded = 'observations/stranded'
+
+	await commit_on(stranded)
+	await commit_on('observations/recorded')
+	write('state.json.completed-recorded', '{}', recovery_directory())
+	await run()
+	expect(recovery_entries()).toEqual([])
+	expect(await flush_branches()).toBe(stranded)
 })
 
 it('keeps a pending recovery state and its branch after a failed flush', async () => {
