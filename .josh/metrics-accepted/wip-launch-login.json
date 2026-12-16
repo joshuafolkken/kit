@@ -1,0 +1,7 @@
+{
+	"reason": "theme:launch spawns its browser web-auth steps without safe-chain's proxy env, and a failed npm registry read stops the launch instead of reading as not published (new helper and failure modes)",
+	"date": "2026-12-16",
+	"growth": {
+		"scripts.code_lines": 36
+	}
+}
