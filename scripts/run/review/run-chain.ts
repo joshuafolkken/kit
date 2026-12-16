@@ -153,8 +153,9 @@ const ACCEPTANCE_STAGE: ChainStage = {
 }
 
 // Ship's preflight judgments that need no PR, asked through the ship's own calls before the review, so
-// a classification, live-evidence, removed-tests or unplanned refusal stops here, named by its kind
-// (joshuafolkken/kit#7773). The type check, `cspell:dot` and the scoped pair are `check:related`'s.
+// a classification, removed-tests or unplanned refusal stops here, named by its kind
+// (joshuafolkken/kit#7773). Missing live evidence is only a notice here: the ship and `followup`
+// refuse it. The type check, `cspell:dot` and the scoped pair are `check:related`'s.
 const PREFLIGHT_STAGE: ChainStage = {
 	name: PREFLIGHT_CHECK,
 	argv: [PREFLIGHT_CHECK],

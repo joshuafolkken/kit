@@ -1420,7 +1420,7 @@ A met row whose criterion the Issue has not ticked stops there too.
 
 <!-- usage: preflight:check -->
 
-Ask ship's preflight judgments that need no PR — classification, live-evidence, removed-tests, unplanned — before the review.
+Ask ship's preflight judgments that need no PR — classification, removed-tests, unplanned — before the review.
 
 ```bash
 pnpm josh preflight:check   # → `preflight:check: pass`, or each unmet ship precondition named by its kind (exit 1)
