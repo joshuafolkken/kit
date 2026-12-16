@@ -1,4 +1,8 @@
-import { NEEDS_DECISION_LABEL, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
+import {
+	NEEDS_DECISION_LABEL,
+	RUN_MANUAL_LABEL,
+	RUN_STALLED_LABEL,
+} from '#scripts/issue/issue-labels'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { session_language } from '#scripts/josh/session-language'
 import type { RunCarry } from '#scripts/run/carry/run-carry'
@@ -12,6 +16,8 @@ interface Prose {
 	decision_head: string
 	failures: string
 	next: string
+	manual_head: string
+	manual_next: string
 	kept_lane: string
 	waiting_head: string
 	waiting_why: (waits: string) => string
@@ -28,6 +34,8 @@ const ENGLISH_PROSE: Prose = {
 	decision_head: `Parked with \`${NEEDS_DECISION_LABEL}\` by \`pnpm josh run:merge\`: the child waits for your answer.`,
 	failures: 'unchanged.',
 	next: `answer the question on this issue, then remove \`${NEEDS_DECISION_LABEL}\` to resume.`,
+	manual_head: `Parked with \`${RUN_MANUAL_LABEL}\` by \`pnpm josh run:merge\`: only a person's work remains, so a retry would stop at the same place.`,
+	manual_next: `do the remaining work, then close this issue or remove \`${RUN_MANUAL_LABEL}\`.`,
 	kept_lane:
 		"The split left this issue's lane open: it still holds a commit, an uncommitted change or a live process",
 	waiting_head:
@@ -56,6 +64,8 @@ const JAPANESE_PROSE: Prose = {
 	decision_head: `\`pnpm josh run:merge\` が \`${NEEDS_DECISION_LABEL}\` で park した: 子があなたの回答を待っている。`,
 	failures: '変わらない。',
 	next: `この Issue の質問に答えてから \`${NEEDS_DECISION_LABEL}\` を外すと再開する。`,
+	manual_head: `\`pnpm josh run:merge\` が \`${RUN_MANUAL_LABEL}\` で park した: 残りは人の作業だけで、リトライしても同じ所で止まる。`,
+	manual_next: `残りの作業をしてから、この Issue を閉じるか \`${RUN_MANUAL_LABEL}\` を外す。`,
 	kept_lane:
 		'分割でこの Issue のレーンを開けたままにした: コミット、未コミットの変更、または動いているプロセスがまだある',
 	waiting_head:
@@ -105,6 +115,19 @@ function decision_comment(why: string): string {
 		`- Decision: ${why}`,
 		`- Consecutive failures: ${prose.failures}`,
 		`- Next: ${prose.next}`,
+	].join('\n')
+}
+
+// A child that stopped with only a person's work left (joshuafolkken/kit#9807): no question to answer
+// and nothing a retry would change.
+function manual_comment(why: string): string {
+	const prose = prose_of()
+
+	return [
+		prose.manual_head,
+		`- Why: ${why}`,
+		`- Consecutive failures: ${prose.failures}`,
+		`- Next: ${prose.manual_next}`,
 	].join('\n')
 }
 
@@ -180,6 +203,7 @@ const run_merge_prose = {
 	counters_comment,
 	decision_comment,
 	kept_lane_comment,
+	manual_comment,
 	park_comment,
 	waiting_comment,
 }

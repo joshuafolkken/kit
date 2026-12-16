@@ -163,6 +163,16 @@ describe('lane_breakdown_pause.of — the label run:merge writes', () => {
 			MECHANISM,
 		])
 	})
+
+	// joshuafolkken/kit#9807: a child stopped with only a person's work left waits on a person.
+	it('reads run:manual as human decision', () => {
+		const events = [event(5, `${PARKED} (run:manual)`)]
+		const { HUMAN } = lane_breakdown_pause.PAUSE_KIND
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.kind)).toStrictEqual([
+			HUMAN,
+		])
+	})
 })
 
 // joshuafolkken/kit#5649: what the lane redid after each pause, read up to the next one.

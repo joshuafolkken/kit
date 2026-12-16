@@ -1,4 +1,5 @@
 import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
+import { RUN_MANUAL_LABEL } from '#scripts/issue/issue-labels'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
 import type { LaneSpan } from './lane-net-time'
@@ -23,7 +24,8 @@ const LABELLED_PARK = `${PARKED_PARK} (`
 const PARK_TEXT = /^#(?<issue>[1-9]\d*) (?<rest>.*)$/u
 
 // Who the pause waited on (joshuafolkken/kit#9608): a person — a bare park, which a person lifts, or a
-// park on a label that waits on a person — or the mechanism — a blocker, a start date, a stall.
+// park on a label that waits on a person, `run:manual` among them (joshuafolkken/kit#9807) — or the
+// mechanism — a blocker, a start date, a stall.
 const PAUSE_KIND = { HUMAN: 'human decision', MECHANISM: 'mechanism' } as const
 
 type PauseKind = (typeof PAUSE_KIND)[keyof typeof PAUSE_KIND]
@@ -40,12 +42,16 @@ type Named = Pick<PauseMark, 'name' | 'kind'>
 // `parked (<label>; …)` → `<label>`; '' for a bare park.
 const PARK_LABEL = /^ \((?<label>[^);]+)/u
 
+function is_person_label(label: string): boolean {
+	return label === RUN_MANUAL_LABEL || issue_human_stops_labelled.labels().has(label)
+}
+
 function park_kind(reason: string): PauseKind {
 	const label = PARK_LABEL.exec(reason)?.groups?.['label']
 
 	if (label === undefined) return PAUSE_KIND.HUMAN
 
-	return issue_human_stops_labelled.labels().has(label) ? PAUSE_KIND.HUMAN : PAUSE_KIND.MECHANISM
+	return is_person_label(label) ? PAUSE_KIND.HUMAN : PAUSE_KIND.MECHANISM
 }
 
 // `pause for #5582` for a wait on blockers, `park (<reason>)` for a park, else no row.
