@@ -106,6 +106,11 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 					names: [ROUND_FLAG],
 					description: 'the review round; `2` passes `--round 2` to `review:brief`.',
 				},
+				{
+					names: ['--accept-metrics <why>'],
+					description:
+						'records a grown metrics total under this reason instead of stopping; the checkpoint stage commits the record. Not with `--after-go`, which has no metrics stage.',
+				},
 			],
 		},
 	},

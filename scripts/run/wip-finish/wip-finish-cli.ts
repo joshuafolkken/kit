@@ -25,13 +25,18 @@ const FAILURE_EXIT_CODE = 1
 
 type Values = NonNullable<ReturnType<typeof cli_flags.arguments_of<typeof OPTIONS>>>['values']
 
-// `--after-go` and `--no-confirm` exclude each other: the second runs both halves.
+// `--after-go` excludes `--no-confirm` (which runs both halves) and `--accept-metrics` (its half has
+// no metrics stage, so the reason would be dropped).
+function is_after_go_mixed(values: Values): boolean {
+	return values['no-confirm'] === true || values['accept-metrics'] !== undefined
+}
+
 function request_from(name: string, values: Values): FinishMode | undefined {
 	const round = values.round ?? FIRST_ROUND
 	const is_after_go = values['after-go'] === true
 	const is_unconfirmed = values['no-confirm'] === true
 
-	if (!ROUNDS.has(round) || (is_after_go && is_unconfirmed)) return undefined
+	if (!ROUNDS.has(round) || (is_after_go && is_after_go_mixed(values))) return undefined
 	const is_second_round = round === SECOND_ROUND
 
 	return {

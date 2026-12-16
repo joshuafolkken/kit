@@ -2,6 +2,7 @@ import { metrics_totals } from '#scripts/gate/metrics-totals'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { buffered_process } from '#scripts/lib/buffered-process'
+import { shell_quote } from '#scripts/lib/shell-quote'
 import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
 
 // The stages of `josh wip:finish <name>` (`docs/how-to/land-a-wip-branch.md` → "Hand the branch to a
@@ -37,10 +38,11 @@ function round_flags(mode: FinishMode): ReadonlyArray<string> {
 	return mode.is_second_round ? [ROUND, SECOND_ROUND] : []
 }
 
+// Single-quoted, so a backtick or `$` in the reason stays literal when the printed rerun is pasted.
 function accept_flags(mode: FinishMode): ReadonlyArray<string> {
 	return mode.accept_reason === undefined
 		? []
-		: [ACCEPT_METRICS, JSON.stringify(mode.accept_reason)]
+		: [ACCEPT_METRICS, shell_quote.single_quoted(mode.accept_reason)]
 }
 
 // A first-half rerun keeps `--no-confirm` and `--accept-metrics`, so a stop in an unconfirmed run

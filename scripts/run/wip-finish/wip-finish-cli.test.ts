@@ -8,6 +8,7 @@ const USAGE =
 const STOP_EXIT = 2
 const AFTER_GO = '--after-go'
 const CHECK_RELATED = 'check:related'
+const ACCEPT_METRICS = '--accept-metrics'
 
 function stage_names(): ReadonlyArray<string> {
 	const [call] = vi.mocked(run_chain.run_untraced).mock.calls
@@ -35,6 +36,7 @@ describe('wip_finish_cli.run — the arguments', () => {
 		[[NAME, AFTER_GO, '--no-confirm']],
 		[[NAME, '--round', '3']],
 		[[NAME, '--unknown']],
+		[[NAME, AFTER_GO, ACCEPT_METRICS, 'why']],
 	])('refuses %j with the usage line', async (argv) => {
 		untraced_returns({ stages: [] })
 
@@ -53,11 +55,11 @@ describe('wip_finish_cli.run — the arguments', () => {
 	it('carries --accept-metrics into the stages, so a rerun keeps it', async () => {
 		untraced_returns({ stages: [] })
 
-		await wip_finish_cli.run([NAME, '--accept-metrics', 'why'])
+		await wip_finish_cli.run([NAME, ACCEPT_METRICS, 'why'])
 		const [call] = vi.mocked(run_chain.run_untraced).mock.calls
 		const related = call?.[0].find((stage) => stage.name === CHECK_RELATED)
 
-		expect(related?.next(NAME)).toContain('--accept-metrics "why"')
+		expect(related?.next(NAME)).toContain("--accept-metrics 'why'")
 	})
 
 	it('runs the second half on --after-go', async () => {

@@ -149,7 +149,7 @@ describe('wip_finish_stages — the metrics stage', () => {
 
 		expect(print).toHaveBeenCalledWith(GROWN_OUTPUT)
 		expect(stop?.notice).toBe('a metrics total grew past its approval')
-		expect(stop?.next(NAME)).toContain(`\`${COMMAND} --accept-metrics "<why>" --round 2\``)
+		expect(stop?.next(NAME)).toContain(`\`${COMMAND} --accept-metrics '<why>' --round 2\``)
 	})
 
 	it('goes on when no total grew', async () => {
@@ -190,7 +190,14 @@ describe('wip_finish_stages — the metrics stage with --accept-metrics', () => 
 	it('keeps the reason in a first-half rerun', () => {
 		const next = stage_of(mode_of({ accept_reason: REASON }), CHECK_RELATED).next(NAME)
 
-		expect(next).toContain(`\`${COMMAND} --no-confirm --accept-metrics "${REASON}"\``)
+		expect(next).toContain(`\`${COMMAND} --no-confirm --accept-metrics '${REASON}'\``)
+	})
+
+	it('single-quotes the reason, so a backtick, `$` or quote in it stays literal in the shell', () => {
+		const reason = "the `josh` rule's $HOME"
+		const next = stage_of(mode_of({ accept_reason: reason }), CHECK_RELATED).next(NAME)
+
+		expect(next).toContain(String.raw`--accept-metrics 'the ${'`'}josh${'`'} rule'\''s $HOME'`)
 	})
 })
 
