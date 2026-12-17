@@ -1,0 +1,10 @@
+{
+	"reason": "A harness-opened prompt (task notice, subagent hand-back) no longer records, ends or approves the no-filing declaration: one notice-text helper in last-prompt.ts, one guard in each of two hook paths, and the tests that pin it",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 141,
+		"rules.lines": 6,
+		"ai_cost.on_demand_bytes": 1617,
+		"prose.long_paragraphs": 1
+	}
+}
