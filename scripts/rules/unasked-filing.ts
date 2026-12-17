@@ -67,7 +67,7 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 const STANDING = /(?:仕上げ|終わ)[^。\n]{0,20}?起票(?:して(?![たる])|すること)/u
 const NOT_IMPERATIVE = /[?？]|どう(?:思|かな|です|だろう)|ますか|でしょうか|べきか|もいい/u
 const QUESTION_END = /(?:か[なね]?|いい(?:です)?)\s*$/u
-const CLAUSE_END = /[、，,]/u
+const COMMA = /[、，,]/u
 const SENTENCE_END = /[。．.!！\n]/u
 // A stop word whose object or subject is the filing or the finish ends it, and so does a newer no-filing
 // declaration (`no-filing-declared.ts`). The adverbial "fix it without filing" asks for no-filing work
@@ -249,7 +249,7 @@ function standing_clause(sentence: string): string | undefined {
 	const match = STANDING.exec(sentence)
 	if (match === null) return undefined
 	const from = sentence.slice(match.index)
-	const close = from.slice(match[0].length).search(CLAUSE_END)
+	const close = from.slice(match[0].length).search(COMMA)
 
 	return close === -1 ? from : from.slice(0, match[0].length + close)
 }
