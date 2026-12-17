@@ -182,7 +182,11 @@ describe('issue_read_cli.run — --jq', () => {
 		expect(await issue_read_cli.run([ISSUE, '--json', 'title,body', '--jq', '.title, .body'])).toBe(
 			SUCCESS,
 		)
-		expect(printed()).toBe('A title\nThe body')
+		// The body keeps its trust marking: this fixture's body names no author with write access.
+		const lines = printed().split('\n')
+
+		expect(lines[0]).toBe('A title')
+		expect(lines.at(-1)).toBe('The body')
 	})
 
 	it('prints a non-string output as compact JSON', async () => {

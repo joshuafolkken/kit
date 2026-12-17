@@ -28,12 +28,15 @@ function fail(message: string): never {
 	throw new JqError(message)
 }
 
-// The caught `JqError`, or the action's value; any other error is not this module's and propagates.
-function attempt<T>(action: () => T): T | JqError {
+type Attempt<T> = { kind: 'ok'; value: T } | { kind: 'error'; message: string }
+
+// The action's value, or a caught `JqError`'s message; any other error is not this module's and
+// propagates.
+function attempt<T>(action: () => T): Attempt<T> {
 	try {
-		return action()
+		return { kind: 'ok', value: action() }
 	} catch (error) {
-		if (error instanceof JqError) return error
+		if (error instanceof JqError) return { kind: 'error', message: error.message }
 		throw error
 	}
 }
@@ -87,8 +90,13 @@ function index_of(value: unknown, index: unknown): unknown {
 	return value === JQ_NULL ? JQ_NULL : array_at(value, index)
 }
 
-function bound_of(bound: unknown): number | undefined {
-	if (bound === JQ_NULL) return undefined
+// A string's code points, jq's unit for a string's length, slice and reverse.
+function code_points(text: string): Array<string> {
+	return Array.from(text, (point) => point)
+}
+
+function bound_of(bound: unknown, fallback: number): number {
+	if (bound === JQ_NULL) return fallback
 	if (typeof bound !== 'number') fail('Start and end indices of a slice must be numbers')
 
 	return Math.floor(bound)
@@ -96,13 +104,12 @@ function bound_of(bound: unknown): number | undefined {
 
 function slice_of(value: unknown, from: unknown, to: unknown): unknown {
 	if (value === JQ_NULL) return JQ_NULL
-	const start = bound_of(from)
-	const end = bound_of(to)
+	const items: unknown = typeof value === 'string' ? code_points(value) : value
 
-	if (typeof value === 'string') return [...value].slice(start, end).join('')
-	if (!Array.isArray(value)) fail(`Cannot slice ${type_of(value)}`)
+	if (!Array.isArray(items)) fail(`Cannot slice ${type_of(value)}`)
+	const sliced = items.slice(bound_of(from, 0), bound_of(to, items.length))
 
-	return value.slice(start, end)
+	return typeof value === 'string' ? sliced.join('') : sliced
 }
 
 type Adder = (left: unknown, right: unknown) => unknown
@@ -142,7 +149,7 @@ function add_all(items: ReadonlyArray<unknown>): unknown {
 
 function length_of(value: unknown): number {
 	if (value === null) return 0
-	if (typeof value === 'string') return [...value].length
+	if (typeof value === 'string') return code_points(value).length
 	if (typeof value === 'number') return Math.abs(value)
 
 	return iterate_of(value).length
@@ -166,7 +173,7 @@ function join_part(item: unknown): string {
 	if (item === null) return ''
 	if (typeof item === 'object') fail(`Cannot join with ${type_of(item)}`)
 
-	return String(item)
+	return typeof item === 'string' ? item : JSON.stringify(item)
 }
 
 function join_of(value: unknown, separator: unknown): string {
@@ -192,7 +199,7 @@ function string_input(value: unknown, name: string): string {
 }
 
 function reverse_of(value: unknown): unknown {
-	if (typeof value === 'string') return [...value].toReversed().join('')
+	if (typeof value === 'string') return code_points(value).toReversed().join('')
 
 	return value === null ? [] : [...iterate_of(value)].toReversed()
 }
@@ -255,15 +262,15 @@ const LITERALS: ReadonlyMap<string, unknown> = new Map<string, unknown>([
 	['false', false],
 ])
 
-const TSV_ESCAPES: Readonly<Record<string, string>> = {
-	'\t': String.raw`\t`,
-	'\n': String.raw`\n`,
-	'\r': String.raw`\r`,
-	'\\': '\\\\',
-}
+const TSV_ESCAPES: ReadonlyMap<string, string> = new Map([
+	['\t', String.raw`\t`],
+	['\n', String.raw`\n`],
+	['\r', String.raw`\r`],
+	['\\', '\\\\'],
+])
 
 function tsv_cell(item: unknown): string {
-	return join_part(item).replaceAll(/[\t\n\r\\]/gu, (char) => TSV_ESCAPES[char] ?? char)
+	return join_part(item).replaceAll(/[\t\n\r\\]/gu, (char) => TSV_ESCAPES.get(char) ?? char)
 }
 
 function csv_cell(item: unknown): string {
@@ -276,12 +283,12 @@ function row_of(value: unknown, cell: (item: unknown) => string, separator: stri
 	return value.map((item) => cell(item)).join(separator)
 }
 
-const FORMATS: Readonly<Record<string, (value: unknown) => string>> = {
-	'@text': text_of,
-	'@json': (value: unknown): string => JSON.stringify(value),
-	'@tsv': (value: unknown): string => row_of(value, tsv_cell, '\t'),
-	'@csv': (value: unknown): string => row_of(value, csv_cell, ','),
-}
+const FORMATS: ReadonlyMap<string, (value: unknown) => string> = new Map([
+	['@text', text_of],
+	['@json', (value: unknown): string => JSON.stringify(value)],
+	['@tsv', (value: unknown): string => row_of(value, tsv_cell, '\t')],
+	['@csv', (value: unknown): string => row_of(value, csv_cell, ',')],
+])
 
 // --- filters
 
@@ -430,19 +437,22 @@ interface StringScan {
 // `scan_string`, handed down so the group scan inside an interpolation can skip a nested literal.
 type StringScanner = (source: string, start: number) => StringScan | undefined
 
-const ESCAPES: Readonly<Record<string, string>> = {
-	n: '\n',
-	t: '\t',
-	r: '\r',
-	'"': '"',
-	'\\': '\\',
-	'/': '/',
-}
+const ESCAPES: ReadonlyMap<string, string> = new Map([
+	['n', '\n'],
+	['t', '\t'],
+	['r', '\r'],
+	['"', '"'],
+	['\\', '\\'],
+	['/', '/'],
+])
 const QUOTE = '"'
 const BACKSLASH = '\\'
 const INTERPOLATION_OPEN = '('
 const ESCAPE_WIDTH = 2
-const DEPTH_CHANGE: Readonly<Record<string, number>> = { '(': 1, ')': -1 }
+const DEPTH_CHANGE: ReadonlyMap<string, number> = new Map([
+	['(', 1],
+	[')', -1],
+])
 // Each token's pattern, tried in order; the first group is the token's text, the whole match where it
 // has none.
 const TOKEN_PATTERNS: ReadonlyArray<{ kind: TokenKind | 'space'; pattern: RegExp }> = [
@@ -481,7 +491,7 @@ function group_step(source: string, state: GroupState): Step {
 
 	if (char === undefined) return 'fail'
 	if (char === QUOTE) return skip_string(source, state)
-	state.depth += DEPTH_CHANGE[char] ?? 0
+	state.depth += DEPTH_CHANGE.get(char) ?? 0
 	if (state.depth === 0) return 'done'
 	state.position += 1
 
@@ -517,7 +527,7 @@ function escape_step(source: string, state: StringState): Step {
 	const code = source[state.position + 1] ?? ''
 
 	if (code === INTERPOLATION_OPEN) return interpolation_step(source, state)
-	const value = ESCAPES[code]
+	const value = ESCAPES.get(code)
 
 	if (value === undefined) return 'fail'
 	state.text += value
@@ -720,12 +730,12 @@ function parse_object(cursor: Cursor): JqFilter {
 	return object_filter(entries)
 }
 
-const SYMBOL_PRIMARY: Readonly<Record<string, (cursor: Cursor) => JqFilter>> = {
-	'.': (): JqFilter => identity_filter,
-	'(': parse_group,
-	'[': parse_collect,
-	'{': parse_object,
-}
+const SYMBOL_PRIMARY: ReadonlyMap<string, (cursor: Cursor) => JqFilter> = new Map([
+	['.', (): JqFilter => identity_filter],
+	['(', parse_group],
+	['[', parse_collect],
+	['{', parse_object],
+])
 
 function parse_arguments(cursor: Cursor): ReadonlyArray<JqFilter> {
 	const args: Array<JqFilter> = []
@@ -749,7 +759,7 @@ function parse_call(cursor: Cursor, name: string): JqFilter {
 }
 
 function parse_format(name: string): JqFilter {
-	const format = FORMATS[name]
+	const format = FORMATS.get(name)
 
 	if (format === undefined) fail(`unsupported format ${name}`)
 
@@ -765,7 +775,7 @@ function parse_string(cursor: Cursor, parts: ReadonlyArray<StringPart>): JqFilte
 }
 
 function parse_symbol(cursor: Cursor, text: string): JqFilter {
-	const parser = SYMBOL_PRIMARY[text]
+	const parser = SYMBOL_PRIMARY.get(text)
 
 	if (parser === undefined) fail(`unexpected ${text}`)
 
@@ -863,7 +873,7 @@ const GRAMMAR: Grammar = { pipe: parse_pipe, term: parse_postfix }
 function compile(expression: string): JqFilter | undefined {
 	const compiled = attempt(() => parse_whole(lex(expression), GRAMMAR))
 
-	return compiled instanceof JqError ? undefined : compiled
+	return compiled.kind === 'ok' ? compiled.value : undefined
 }
 
 function is_supported(expression: string): boolean {
@@ -881,9 +891,7 @@ function run(expression: string, input: unknown): JqResult {
 
 	const values = attempt(() => filter(input))
 
-	return values instanceof JqError
-		? { kind: 'error', message: values.message }
-		: { kind: 'ok', values }
+	return values.kind === 'ok' ? { kind: 'ok', values: values.value } : values
 }
 
 // The outputs as `gh --jq` prints them: a string raw, any other value as compact JSON, one per line.
