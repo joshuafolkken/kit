@@ -17,6 +17,7 @@ function line(rule: string, overrides: Partial<LedgerLine> = {}): LedgerLine {
 		role: 'worker',
 		agent_type: '',
 		agent_id: '',
+		is_notice: false,
 		...overrides,
 	}
 }
@@ -55,6 +56,10 @@ describe('role_rules.tally', () => {
 
 	it('drops a line no role can be read off', () => {
 		expect(role_rules.tally([line('a', { agent_type: undefined, role: '' })])).toStrictEqual([])
+	})
+
+	it('drops a demoted notice, as it is no refusal', () => {
+		expect(role_rules.tally([line('a', { is_notice: true })])).toStrictEqual([])
 	})
 })
 

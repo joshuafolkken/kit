@@ -260,3 +260,15 @@ describe('consultation-investigation-codex — a Codex main line', () => {
 		expect(CODEX_ROW.reason).toContain(`a Codex subagent on \`${SOL}\``)
 	})
 })
+
+// The ledger names a refusal by its opening, so the provider, not the model, tells the rows apart;
+// the opening each row led with before still counts its old refusals.
+describe('consultation-investigation — the opening', () => {
+	it.each([
+		[consultation_investigation.ROW, 'Claude', 'an `investigator`'],
+		[CODEX_ROW, 'Codex', 'a Codex subagent'],
+	])('opens %# with its provider and keeps the former opening', (row, label, handed) => {
+		expect(row.reason.startsWith(`⛔ consultation investigation (${label}): `)).toBe(true)
+		expect(row.former_reasons).toStrictEqual([`⛔ consultation investigation → ${handed}`])
+	})
+})

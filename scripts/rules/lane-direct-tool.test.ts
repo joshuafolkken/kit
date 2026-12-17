@@ -214,6 +214,14 @@ describe('LANE_DIRECT_TOOL_REASON', () => {
 	])('carries %j', (marker) => {
 		expect(REASON).toContain(marker)
 	})
+
+	// The ledger names a refusal by its opening up to the colon; the former opening still counts.
+	it('opens with the rule name and keeps the former opening', () => {
+		expect(REASON.startsWith('⛔ lane direct tool: ')).toBe(true)
+		expect(lane_direct_tool.ROW.former_reasons).toStrictEqual([
+			'⛔ lane child running `eslint` / `vitest` / `cspell` / `tsc` directly',
+		])
+	})
 })
 
 // joshuafolkken/kit#5147: the reissue the refusal asked for is made by the hook.

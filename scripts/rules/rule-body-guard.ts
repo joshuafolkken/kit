@@ -166,6 +166,8 @@ const ROW = {
 	id: 'rule-body',
 	is_trigger: writes_rule_prose,
 	reason: RULE_BODY_REASON,
+	// The opening before the colon ended the rule's name, so old refusals still count.
+	former_reasons: ['⛔ rule written into prose (CLAUDE.md, `prompts/**`, skills).'],
 	already_satisfied: answered_placement,
 	keeps: bash_triggers.on_bash_command(runs_placement_oracle),
 	about: {

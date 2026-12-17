@@ -264,6 +264,14 @@ describe('RULE_BODY_REASON — what the refusal states', () => {
 	])('carries %j', (marker) => {
 		expect(REASON).toContain(marker)
 	})
+
+	// The ledger names a refusal by its opening up to the colon; the former opening still counts.
+	it('opens with the rule name and keeps the former opening', () => {
+		expect(REASON.startsWith('⛔ rule written into prose: ')).toBe(true)
+		expect(rule_body_guard.ROW.former_reasons).toStrictEqual([
+			'⛔ rule written into prose (CLAUDE.md, `prompts/**`, skills).',
+		])
+	})
 })
 
 describe(`pnpm josh rule:list — the enumeration names this rule`, () => {
