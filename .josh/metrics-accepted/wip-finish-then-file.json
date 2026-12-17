@@ -1,0 +1,10 @@
+{
+	"reason": "unasked-filing hook reads a standing finish-and-file instruction across added requests (Q1/Q2), and the rule texts state it; merged wip/review-cap-3 carries its own recorded growth",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 51,
+		"rules.lines": 8,
+		"ai_cost.on_demand_bytes": 2683,
+		"prose.long_paragraphs": 1
+	}
+}
