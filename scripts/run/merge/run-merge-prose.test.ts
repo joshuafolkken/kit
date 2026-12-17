@@ -167,6 +167,24 @@ describe('run_merge_prose.park_comment — the run:stalled park', () => {
 	})
 })
 
+// joshuafolkken/kit#9868: an issue that declares blockers has them named on its park, not only the
+// fixed checks.
+describe('run_merge_prose.park_comment — the declared blockers', () => {
+	it.each([
+		['ja', '満たしていないサンプル条件も宣言していない。宣言されたブロッカー: #7228 (closed)。\n'],
+		['en', 'sample condition not yet met. Its declared blockers: #7228 (closed).\n'],
+	])('names the declared blockers on the Read line for %s', (lang, line) => {
+		expect(park_in(lang, { blockers: ['#7228 (closed)'] })).toContain(line)
+	})
+
+	it.each(BOTH_LANGS)('adds nothing to the Read line without a declared blocker for %s', (lang) => {
+		const comment = park_in(lang, { blockers: [] })
+
+		expect(comment).not.toContain('宣言されたブロッカー:')
+		expect(comment).not.toContain('declared blockers:')
+	})
+})
+
 describe('run_merge_prose.park_comment — the streak and the recovery step', () => {
 	it.each([
 		['ja', '記録なし（carry 記録が無い）。'],

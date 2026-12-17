@@ -150,6 +150,24 @@ describe('egress_guard.is_egress — leaves kit’s own network route alone', ()
 	})
 })
 
+// joshuafolkken/kit#9868: a lane child's direct label write is refused, while its park through josh —
+// the route `run:merge` writes the park label by, in process and not through a Bash call — passes.
+describe('egress_guard.is_egress — a park label goes through josh, not a direct gh write', () => {
+	it('refuses the direct label write a lane child tried', () => {
+		const command =
+			'gh issue edit 5510 --add-label needs-human-review && pnpm josh run:release 5510'
+
+		expect(egress_guard.is_egress(command)).toBe(true)
+	})
+
+	it.each([
+		'pnpm josh run:park 5510 --body-file .josh/tmp/park.md --outcome "a person checks"',
+		'pnpm josh run:release 5510',
+	])(LEAVES, (command) => {
+		expect(egress_guard.is_egress(command)).toBe(false)
+	})
+})
+
 describe('egress_guard.is_egress — leaves local checks and plain mentions alone', () => {
 	it.each([
 		'curl -s http://localhost:5173/',
