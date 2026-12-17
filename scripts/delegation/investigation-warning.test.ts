@@ -1,7 +1,8 @@
+import { changed_paths_sync } from '#scripts/git/changed-paths-sync'
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { delegation_policy } from './delegation-policy'
 import { investigation_warning } from './investigation-warning'
 
@@ -31,6 +32,10 @@ function files_tail(count: number): string {
 }
 
 describe('investigation_warning.text', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
 	it('names the file one short of the threshold', () => {
 		expect(
 			investigation_warning.text(files_tail(FILE_THRESHOLD - 2), NEXT_READ, RUN, NEVER),
@@ -39,6 +44,14 @@ describe('investigation_warning.text', () => {
 
 	it('stays silent further below the threshold', () => {
 		expect(investigation_warning.text(files_tail(0), NEXT_READ, RUN, NEVER)).toBeUndefined()
+	})
+
+	it('names the boundary when a branch-edited file lowers the transcript count', () => {
+		vi.spyOn(changed_paths_sync, 'read_changed_paths').mockReturnValue(['scripts/warned-0.ts'])
+
+		expect(
+			investigation_warning.text(files_tail(FILE_THRESHOLD - 1), NEXT_READ, RUN, NEVER),
+		).toContain(`file ${String(FILE_THRESHOLD - 1)} of ${String(FILE_THRESHOLD)}`)
 	})
 
 	it('stays silent on a call the refusal never judges', () => {

@@ -79,18 +79,40 @@ interface Look {
 	root: string
 }
 
-function warning_of(look: Look, branch_files: ReadonlyArray<string>): string | undefined {
+// The counts in the refusal's frame and what this call adds to them, given the branch's edited files.
+function counts_after(
+	look: Look,
+	branch_files: ReadonlyArray<string>,
+): CountPair & { added: number } {
 	const { tail, call, refused_at_ms, root } = look
 	const tally = investigation_reads.tally_of(tail, refused_at_ms, branch_files, root)
-	const counts = frame_counts(tally, refused_at_ms)
 
-	if (investigation_reads.is_search_call(call, root)) return search_warning(counts.searches)
-
-	return file_warning(counts.files, added_files(tally, call))
+	return { ...frame_counts(tally, refused_at_ms), added: added_files(tally, call) }
 }
 
-// The branch diff is a git read, asked only where the transcript alone says the call warns — the
-// order `is_blocking_past_branch` takes, since more edited files can only lower the counts.
+function warning_of(look: Look, branch_files: ReadonlyArray<string>): string | undefined {
+	const { files, searches, added } = counts_after(look, branch_files)
+
+	if (investigation_reads.is_search_call(look.call, look.root)) return search_warning(searches)
+
+	return file_warning(files, added)
+}
+
+// Whether the call reaches the threshold on the transcript alone. Only this half of the boundary is
+// monotone — more edited files can only lower the counts — so an exact-boundary test on the
+// transcript alone would skip a resumed lane whose branch edits put it one short.
+function could_warn(look: Look): boolean {
+	const { files, searches, added } = counts_after(look, [])
+
+	if (investigation_reads.is_search_call(look.call, look.root)) {
+		return investigation_reads.is_at_search_threshold(searches + 1)
+	}
+
+	return investigation_reads.is_at_threshold(files + added)
+}
+
+// The branch diff is a git read, asked only where the transcript alone reaches the threshold — the
+// order `is_blocking_past_branch` takes.
 function text(
 	tail: string,
 	call: GuardedCall,
@@ -103,7 +125,7 @@ function text(
 	if (
 		!investigation_reads.is_refusable_call(call, root) ||
 		investigation_reads.is_unit_run(run) ||
-		warning_of(look, []) === undefined
+		!could_warn(look)
 	) {
 		return undefined
 	}

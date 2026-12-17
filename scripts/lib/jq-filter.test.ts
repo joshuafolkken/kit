@@ -46,6 +46,10 @@ describe('jq_filter.run — the measured shapes', () => {
 	it('answers null for a field the object lacks', () => {
 		expect(printed('.missing')).toBe('null')
 	})
+
+	it('answers null for an inherited key such as .constructor', () => {
+		expect(printed('.constructor')).toBe('null')
+	})
 })
 
 // Checked against jq itself: `jq -nc '{a:(1,2),b:(3,4)}'`.

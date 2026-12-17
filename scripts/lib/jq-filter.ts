@@ -65,7 +65,8 @@ function field_of(value: unknown, name: string): unknown {
 	if (value === JQ_NULL) return JQ_NULL
 	if (!json_value.is_record(value)) fail(`Cannot index ${type_of(value)} with "${name}"`)
 
-	return value[name] ?? JQ_NULL
+	// Own keys only: an inherited `.constructor` reads as null, as jq has it.
+	return Object.hasOwn(value, name) ? (value[name] ?? JQ_NULL) : JQ_NULL
 }
 
 function iterate_of(value: unknown): ReadonlyArray<unknown> {
