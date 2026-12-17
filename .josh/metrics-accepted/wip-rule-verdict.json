@@ -1,8 +1,8 @@
 {
-	"reason": "one per-rule verdict table: verdict logic, ledger name matching, is_no_run and their tests (+141 code lines); residency.md names the four verdicts (+72 on-demand bytes)",
+	"reason": "one per-rule verdict table: verdict logic, ledger name matching, is_no_run and their tests; +4 for excluding demotions already applied in .josh/hook-demoted.json (interaction review)",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 141,
+		"scripts.code_lines": 145,
 		"ai_cost.on_demand_bytes": 72
 	}
 }
