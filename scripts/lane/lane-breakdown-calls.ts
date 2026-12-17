@@ -1,6 +1,7 @@
 import { command_memory } from '#scripts/gate/command-memory'
 import { lint_related_scope } from '#scripts/lint/lint-related-scope'
 import { lint_timing } from '#scripts/lint/lint-timing'
+import { review_round_cap } from '#scripts/review/review-round-cap'
 import { git_argv } from '#scripts/rules/git-argv'
 import { shell_segments } from '#scripts/rules/shell-segments'
 import { lane_breakdown } from './lane-breakdown'
@@ -22,6 +23,8 @@ const CHAIN = ' + '
 const LEADING_CD = /^cd \S+ && /u
 const WHITESPACE = /\s+/gu
 const ROUND_TWO_AGENT = 'reviewer-verification'
+// The verification agent runs every round after the first, so its label names the range, not round 2.
+const VERIFICATION_PASS = `round ${review_round_cap.VERIFICATION_ROUNDS}`
 const ROUND_ONE_AGENT = 'reviewer'
 const SEPARATOR = ' · '
 const LINT_RELATED = 'lint:related'
@@ -81,7 +84,7 @@ function command_label(command: string): string {
 // The review pass a subagent call ran, `undefined` for a subagent that is not a reviewer.
 function pass_of(subagent: Subagent): string | undefined {
 	if (subagent.pass !== undefined) return subagent.pass
-	if (subagent.type.endsWith(ROUND_TWO_AGENT)) return 'round 2'
+	if (subagent.type.endsWith(ROUND_TWO_AGENT)) return VERIFICATION_PASS
 
 	return subagent.type.endsWith(ROUND_ONE_AGENT) ? 'round 1' : undefined
 }

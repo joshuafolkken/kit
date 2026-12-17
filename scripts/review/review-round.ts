@@ -1,12 +1,8 @@
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { review_attest } from './review-attest'
+import { review_round_cap, type Round } from './review-round-cap'
 
-// The review round cap's single source: round 1 reads the change, every later round up to the cap is a
-// verification pass over the fix delta, and a fix after the last round is the owner's call.
-const ROUNDS = ['1', '2', '3'] as const
-type Round = (typeof ROUNDS)[number]
-const REVIEW_ROUND_CAP = ROUNDS.length
-const ROUND_CHOICES = ROUNDS.join('|')
+const { REVIEW_ROUND_CAP, ROUND_CHOICES, ROUNDS } = review_round_cap
 const FULL_CHANGE_FLAG = '--full-change'
 const FINAL_LINE = 'Review round: 2 — final, whole change, read only.'
 const SECOND_ROUND = 2
@@ -78,5 +74,6 @@ const review_round = {
 	SECOND_ROUND,
 }
 
-export type { Round }
 export { review_round }
+
+export { type Round } from './review-round-cap'

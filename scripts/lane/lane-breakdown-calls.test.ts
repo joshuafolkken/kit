@@ -100,7 +100,7 @@ describe('lane_breakdown_implement.of — the calls behind a row', () => {
 			{ label: 'round 1 · medium', count: 1, ms: 4 * MINUTE_MS },
 		])
 		expect(groups_of(calls, 'subagent: reviewer-verification')).toStrictEqual([
-			{ label: 'round 2 · low', count: 1, ms: 2 * MINUTE_MS },
+			{ label: 'round 2..3 · low', count: 1, ms: 2 * MINUTE_MS },
 		])
 	})
 })

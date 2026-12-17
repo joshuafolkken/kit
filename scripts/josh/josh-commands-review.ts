@@ -1,4 +1,4 @@
-import { review_round } from '#scripts/review/review-round'
+import { review_round_cap as review_round } from '#scripts/review/review-round-cap'
 import type { CommandEntry } from './josh-command-types'
 
 const LEVEL_ONLY = '--level-only'
@@ -41,7 +41,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 					description: 'final round 2 over the whole change (no `--round` or `--interaction`).',
 				},
 				{
-					names: [`--round 2..${String(review_round.REVIEW_ROUND_CAP)}`],
+					names: [`--round ${review_round.VERIFICATION_ROUNDS}`],
 					description:
 						"a verification round: target is the fixes since round 1 and nothing else (widened back to the whole change when the record's change base no longer matches).",
 				},
