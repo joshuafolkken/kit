@@ -1,8 +1,8 @@
 {
-	"reason": "new pr:human-merge command with its entry, argument spelling and run wrapper, the merge grant entry; the followup pointer line and the derived command catalog row",
+	"reason": "new pr:human-merge command with its entry, argument spelling and run wrapper; the Japanese and English keyword grants with one number rule; the GitHub branch-activity head binding; own_words moved to its own module",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 173,
+		"scripts.code_lines": 308,
 		"ai_cost.on_demand_bytes": 341
 	}
 }
