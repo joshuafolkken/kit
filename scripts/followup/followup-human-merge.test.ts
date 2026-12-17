@@ -89,6 +89,14 @@ it('prints the PR URL and manual next action through the successful stop', async
 	)
 })
 
+it('names the human-merge route for a merge line the person already typed', async () => {
+	mock_paths([WORKFLOW])
+
+	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE)).rejects.toThrow(
+		'run `pnpm josh pr:human-merge <N>` — do not ask for the line again.',
+	)
+})
+
 it.each([
 	[[]],
 	[[SOURCE]],

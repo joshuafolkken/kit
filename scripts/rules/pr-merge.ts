@@ -96,12 +96,17 @@ function is_pr_merge(command: string): boolean {
 		.some((segment) => is_pr_merge_segment(command, segment))
 }
 
+// The person's own merge line is a merge they decided; their main session runs it on this route
+// (`scripts/hooks/person-instruction.ts`).
+const HUMAN_MERGE_ROUTE = 'pnpm josh pr:human-merge <N>'
 const PR_MERGE_REASON =
 	'⛔ direct PR merge: `gh pr merge`, a `gh api` / `curl` call to `…/pulls/<N>/merge`, a ' +
 	'`mergePullRequest` / `enablePullRequestAutoMerge` mutation, or a GraphQL body read from a file ' +
 	'merges outside the verified route, and a merge is Tier C. Merge with `pnpm josh followup` if the ' +
-	'run authorizes it; otherwise leave it to the user (`operating-rules.md` → git-rules). This rule ' +
-	'fires on every occurrence.'
+	'run authorizes it. When the person’s own line in this turn says to merge PR N (`N マージして` / ' +
+	`\`merge N\`), run \`${HUMAN_MERGE_ROUTE}\` — its refusal names the \`--prompted-at\` time to add. ` +
+	'Otherwise leave it to the user (`operating-rules.md` → git-rules). This rule fires on every ' +
+	'occurrence.'
 
 const ROW = {
 	id: 'pr-merge',
@@ -113,8 +118,7 @@ const ROW = {
 		topic: '`operating-rules.md` → "git-rules"',
 		fires:
 			'`gh pr merge`, a `gh api` / `curl` call to `…/pulls/<N>/merge`, a `mergePullRequest` / `enablePullRequestAutoMerge` mutation, or a GraphQL body read from a file. Every occurrence',
-		quiet:
-			'`pnpm josh followup` and `pnpm josh observations:flush`, which merge in their own process',
+		quiet: `\`pnpm josh followup\` and \`pnpm josh observations:flush\`, which merge in their own process, and \`${HUMAN_MERGE_ROUTE}\`, the route when the person’s own line in this turn says to merge PR N`,
 	},
 }
 

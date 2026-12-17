@@ -23,6 +23,7 @@ const CAUGHT_UP =
 const MERGE_GUIDE = [
 	'Read the diff on GitHub and merge the pull request there, or type `<N> マージして` (or `merge <N>`) with its number as a line of your prompt for the session to merge it.',
 	'If the default branch moves before you merge, rerun `pnpm josh followup` first.',
+	'Session: when the person’s own line in this turn already says `<N> マージして` (or `merge <N>`), run `pnpm josh pr:human-merge <N>` — do not ask for the line again.',
 ].join('\n')
 // `--no-relative` keeps every path root-relative whatever the `diff.relative` setting or cwd.
 const DIFF_NAMES = ['diff', '--name-only', '--no-renames', '--no-relative', '-z']

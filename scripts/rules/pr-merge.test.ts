@@ -54,4 +54,11 @@ describe('pr_merge.PR_MERGE_REASON', () => {
 	it('points at pnpm josh followup', () => {
 		expect(pr_merge.PR_MERGE_REASON).toContain(FOLLOWUP)
 	})
+
+	it('names the human-merge route for the person’s own merge line', () => {
+		expect(pr_merge.PR_MERGE_REASON).toContain(
+			'own line in this turn says to merge PR N (`N マージして` / `merge N`), run `pnpm josh pr:human-merge <N>`',
+		)
+		expect(pr_merge.ROW.about.quiet).toContain('`pnpm josh pr:human-merge <N>`, the route when')
+	})
 })
