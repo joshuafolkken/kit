@@ -95,7 +95,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 | `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                                                                                                         |
 | `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                                                                                                         |
 
-- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/sound.ts`).
+- kit writes the WAVs and names them by the sound's data and a digest of the add-on's code (`scripts/run/board/theme/run-board-theme-addons.ts` → `sound_name_of`), so a computed sound part (a function) renames them when it changes. Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/sound.ts`).
 
 ## When kit loads it
 
