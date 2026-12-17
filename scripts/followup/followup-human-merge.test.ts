@@ -85,7 +85,7 @@ it('prints the PR URL and manual next action through the successful stop', async
 	mock_paths([WORKFLOW])
 
 	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE)).rejects.toThrow(
-		`${URL} (head ${HEAD})\nRead the diff on GitHub and merge the pull request there, or type \`merge #<N>\``,
+		`${URL} (head ${HEAD})\nRead the diff on GitHub and merge the pull request there, or type \`<N> マージして\` (or \`merge <N>\`)`,
 	)
 })
 

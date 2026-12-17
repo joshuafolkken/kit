@@ -122,6 +122,25 @@ describe('last_prompt.turn_prompt — what the harness wrote is not the prompt',
 	})
 })
 
+describe('last_prompt.turn_prompt_time', () => {
+	it('reads when the person typed the prompt that opened this turn', () => {
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, TOOL_RESULT_LINE]
+
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
+	})
+
+	it.each([
+		[
+			'a skill body opened the turn',
+			[prompt_line([{ type: 'text', text: 'x' }], { isMeta: true })],
+		],
+		['no prompt is on the tail', [ASSISTANT_LINE]],
+		['the prompt carries no time', [prompt_line(PASTED_PROMPT, { timestamp: undefined })]],
+	])('reads nothing when %s', (_name, lines) => {
+		expect(last_prompt.turn_prompt_time(lines.join('\n'))).toBeUndefined()
+	})
+})
+
 // joshuafolkken/kit#3961: the prompt that opened this turn, and when the current pause began.
 describe('last_prompt.turn_prompt and pause_start', () => {
 	const LATER = '2026-10-01T00:05:00.000Z'

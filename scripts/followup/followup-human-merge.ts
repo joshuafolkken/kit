@@ -18,10 +18,10 @@ const WORKFLOW_PREFIX = '.github/workflows/'
 const HEAD_CHANGED = 'The pull request head changed; rerun followup'
 const CAUGHT_UP =
 	'The default branch moved since the last CI; merged it once and pushed — rerun followup once the new head is green'
-// The person merges: on GitHub, or by typing `merge #<N>` as a whole line of their own prompt, which
-// lets their main session run `josh pr:human-merge` at the head below (`pr-human-merge.ts`).
+// The person merges: on GitHub, or by naming the pull request in a merge line of their own prompt,
+// which lets their main session run `josh pr:human-merge` (`pr-human-merge.ts`).
 const MERGE_GUIDE = [
-	'Read the diff on GitHub and merge the pull request there, or type `merge #<N>` as a line of your prompt for the session to merge it at this head.',
+	'Read the diff on GitHub and merge the pull request there, or type `<N> マージして` (or `merge <N>`) with its number as a line of your prompt for the session to merge it.',
 	'If the default branch moves before you merge, rerun `pnpm josh followup` first.',
 ].join('\n')
 // `--no-relative` keeps every path root-relative whatever the `diff.relative` setting or cwd.

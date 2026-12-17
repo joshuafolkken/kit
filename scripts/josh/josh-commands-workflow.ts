@@ -58,19 +58,19 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		default_script_arguments: [YES, SKIP_COMMIT, SKIP_PUSH],
 		usage: { examples: [{ arguments: '', note: 'open the PR for the current <N>-<slug> branch' }] },
 	},
-	// The merge a person names with a `merge #<N>` prompt line (`scripts/hooks/person-instruction.ts`).
+	// The merge a person names in a merge line of their prompt (`scripts/hooks/person-instruction.ts`).
 	'pr:human-merge': {
 		script: 'scripts/followup/pr-human-merge-main.ts',
 		description:
-			'Merge a kit lane PR waiting on needs-human-merge, pinned to the head the person was shown',
+			'Merge a kit lane PR waiting on needs-human-merge, at the head it had when the person asked',
 		category: 'Workflow',
 		// The session runs it on the person's line; no alias, so the grant matches one spelling.
-		reference: ['<N> --sha <head>', 'automation', ['network']],
+		reference: ['<N> --prompted-at <time>', 'automation', ['network']],
 		usage: {
 			examples: [
 				{
-					arguments: '<N> --sha <40-hex head>',
-					note: 'refused unless the Issue it closes carries needs-human-merge, its head is that Issue’s <N>-lane branch and the head is still <head>',
+					arguments: '<N> --prompted-at <ISO time>',
+					note: 'refused unless the Issue it closes carries needs-human-merge, its head is that Issue’s <N>-lane branch and GitHub recorded its last push before <time>',
 				},
 			],
 		},

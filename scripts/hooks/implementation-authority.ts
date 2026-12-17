@@ -310,7 +310,10 @@ function reason(
 	const rule = unverified_rule(raw_payload, context)
 	if (rule === undefined) return undefined
 
-	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${refusal_hints(raw_payload, context.cwd)}`
+	const hints = refusal_hints(raw_payload, context.cwd)
+	const person_hint = person_instruction.hint(raw_payload, context.env)
+
+	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${hints}${person_hint}`
 }
 
 function is_producer(agent_type: string): boolean {

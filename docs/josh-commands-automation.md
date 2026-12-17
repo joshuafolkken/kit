@@ -731,10 +731,10 @@ The label is one from the PR template; bots may omit it. Label changes rerun onl
 
 <!-- usage: pr:human-merge -->
 
-Merge a kit lane PR waiting on needs-human-merge, pinned to the head the person was shown.
+Merge a kit lane PR waiting on needs-human-merge, at the head it had when the person asked.
 
 ```bash
-pnpm josh pr:human-merge <N> --sha <40-hex head>   # refused unless the Issue it closes carries needs-human-merge, its head is that Issue’s <N>-lane branch and the head is still <head>
+pnpm josh pr:human-merge <N> --prompted-at <ISO time>   # refused unless the Issue it closes carries needs-human-merge, its head is that Issue’s <N>-lane branch and GitHub recorded its last push before <time>
 ```
 
 <!-- /usage -->

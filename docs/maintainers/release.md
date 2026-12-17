@@ -4,7 +4,7 @@ For kit maintainers publishing a new version of `@joshuafolkken/kit`; projects t
 
 ## When to use it
 
-Merged work has landed since the last version change and you want it published. A person instructs the release: typing `pnpm josh release` in a terminal, or as a whole line of their own prompt to the main session, which then runs it. A run never decides to release, and no workflow keyword does.
+Merged work has landed since the last version change and you want it published. A person instructs the release: typing `pnpm josh release` in a terminal, or `リリースして` (or `release`) as a line of their own prompt to the main session, which then runs it. A run never decides to release, and no workflow keyword does.
 
 ## Steps
 

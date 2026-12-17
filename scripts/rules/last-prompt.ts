@@ -106,6 +106,14 @@ function turn_prompt(tail: string): string {
 	return person_text(opener) ?? NO_PROMPT
 }
 
+// When the person typed the prompt that opened this turn, or `undefined` when the harness opened it
+// or the line carries no time.
+function turn_prompt_time(tail: string): string | undefined {
+	const opener = turn_opener(tail)
+
+	return opener === undefined ? undefined : (person_line(opener)?.timestamp ?? undefined)
+}
+
 // A prompt line an automated notice wrote — a task notification or a subagent's hand-back, read off
 // its `origin`.
 function is_notice_line(line: string): boolean {
@@ -287,6 +295,7 @@ const last_prompt = {
 	session_reach,
 	since_person,
 	turn_prompt,
+	turn_prompt_time,
 }
 
 export { last_prompt }

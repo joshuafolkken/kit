@@ -27,7 +27,7 @@ merge.** Once CI is green, `followup` leaves it open, labels its Issue `needs-hu
 PR URL and exits 0 with no completion report; red CI fails as usual. Read the diff on GitHub and merge
 there; `--merge` cannot bypass this stop. Re-run `followup` after merging to finish the tail.
 
-A person's `merge #<N>` line → `pnpm josh pr:human-merge <N> --sha <head>`.
+A person's `merge <N>` line → `pnpm josh pr:human-merge`; its refusal names the form.
 
 A pre-merge failure stops the run; an unverifiable AI finding or CI failure needing input sends a
 `confirmation` Telegram. A post-merge cleanup failure is named and does not undo the merge; run the

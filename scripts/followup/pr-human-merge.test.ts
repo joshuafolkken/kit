@@ -1,5 +1,6 @@
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
+import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { read_pull } from '#scripts/gh/git-gh-pr-read'
 import type { RestPull } from '#scripts/gh/git-gh-pr-rest'
@@ -8,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pr_human_merge } from './pr-human-merge'
 
 vi.mock('#scripts/gh/git-gh-command')
+vi.mock('#scripts/gh/git-gh-exec')
 vi.mock('#scripts/gh/git-gh-issue-write')
 vi.mock('#scripts/gh/git-gh-pr-read')
 
@@ -16,7 +18,13 @@ const ISSUE = '9901'
 const HEAD = 'a'.repeat(40)
 const OTHER_HEAD = 'b'.repeat(40)
 const REPOSITORY = { full_name: 'joshuafolkken/kit' }
-const ARGUMENTS = [String(PR), '--sha', HEAD]
+const PROMPTED_AT = '2026-12-17T09:40:45.500Z'
+const PUSHED_AT = '2026-12-17T09:40:43Z'
+const AT_FLAG = '--prompted-at'
+const ARGUMENTS = [String(PR), AT_FLAG, PROMPTED_AT]
+const MOVED = "moved after the person's line"
+const LANE_REFERENCE = encodeURIComponent(`refs/heads/${ISSUE}-lane`)
+const UNREAD_PUSH = 'Cannot read when the head of PR #42 was pushed'
 const USAGE = 'usage: josh pr:human-merge'
 const NOT_LANE = `PR #${String(PR)} is not a kit lane pull request`
 
@@ -31,12 +39,17 @@ function lane_pull(overrides: Partial<RestPull> = {}): RestPull {
 	}
 }
 
+function answer_activity(entries: ReadonlyArray<Record<string, unknown>>): void {
+	vi.mocked(git_gh_exec.exec_gh_api).mockResolvedValue(JSON.stringify(entries))
+}
+
 beforeEach(() => {
 	vi.resetAllMocks()
 	// The suite may itself run inside a lane worker; the person's own session carries no role.
 	vi.stubEnv(agent_session_role.KEY, '')
 	vi.mocked(read_pull).mockResolvedValue(lane_pull())
 	vi.mocked(git_gh_issue_write.read_label_names).mockResolvedValue([NEEDS_HUMAN_MERGE_LABEL])
+	answer_activity([{ after: HEAD, timestamp: PUSHED_AT }])
 })
 
 afterEach(() => {
@@ -63,23 +76,56 @@ describe('pr_human_merge.merge', () => {
 
 	it.each([
 		[[String(PR)]],
-		[[String(PR), '--sha', 'abc']],
-		[['042', '--sha', HEAD]],
+		[[String(PR), '--sha', HEAD]],
+		[['042', AT_FLAG, PROMPTED_AT]],
+		[[String(PR), AT_FLAG, '2026-13-45T99:99:99Z']],
 		[[...ARGUMENTS, '--yes']],
 	])('refuses the arguments %j before reading anything', async (args) => {
 		await expect(pr_human_merge.merge(args)).rejects.toThrow(USAGE)
 		expect(read_pull).not.toHaveBeenCalled()
 	})
+})
 
-	it('refuses a head that moved since the person was shown it', async () => {
-		vi.mocked(read_pull).mockResolvedValue(
-			lane_pull({ head: { ref: `${ISSUE}-lane`, sha: OTHER_HEAD, repo: REPOSITORY } }),
-		)
+describe('pr_human_merge.merge binds the head to the person’s prompt time', () => {
+	it('reads the branch’s last GitHub-recorded change', async () => {
+		await pr_human_merge.merge(ARGUMENTS)
 
-		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow('moved')
+		expect(git_gh_exec.exec_gh_api).toHaveBeenCalledWith({
+			path: expect.stringContaining(`activity?ref=${LANE_REFERENCE}`),
+		})
+	})
+
+	it.each([
+		['a push after the prompt', [{ after: HEAD, timestamp: '2026-12-17T09:40:46Z' }]],
+		['a push in the prompt’s own second', [{ after: HEAD, timestamp: '2026-12-17T09:40:45Z' }]],
+		['a last change that left another head', [{ after: OTHER_HEAD, timestamp: PUSHED_AT }]],
+	])('refuses %s as a moved head', async (_name, entries) => {
+		answer_activity(entries)
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow(MOVED)
 		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
 	})
 
+	it.each([
+		['no recorded change', []],
+		['an unreadable time', [{ after: HEAD, timestamp: 'soon' }]],
+		['an entry without a time', [{ after: HEAD }]],
+	])('fails closed on %s', async (_name, entries) => {
+		answer_activity(entries)
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow(UNREAD_PUSH)
+		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
+	})
+
+	it('fails closed when the activity cannot be read', async () => {
+		vi.mocked(git_gh_exec.exec_gh_api).mockRejectedValue(new Error('HTTP 502'))
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow(UNREAD_PUSH)
+		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
+	})
+})
+
+describe('pr_human_merge.merge on a closed pull request', () => {
 	it('refuses a closed pull request', async () => {
 		vi.mocked(read_pull).mockResolvedValue(lane_pull({ state: 'closed' }))
 
