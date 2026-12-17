@@ -1,4 +1,5 @@
 import { run_chain, type ChainRun, type ChainStage } from '#scripts/run/review/run-chain'
+import { wip_verdict_interaction } from '#scripts/run/wip-verdict/wip-verdict-interaction'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wip_finish_cli } from './wip-finish-cli'
 
@@ -31,6 +32,7 @@ function untraced_returns(chain: ChainRun): void {
 beforeEach(() => {
 	vi.spyOn(console, 'info').mockImplementation(vi.fn())
 	vi.spyOn(console, 'error').mockImplementation(vi.fn())
+	vi.spyOn(wip_verdict_interaction, 'is_due').mockResolvedValue(false)
 })
 
 afterEach(() => {
@@ -89,6 +91,17 @@ describe('wip_finish_cli.run — the report', () => {
 		)
 		expect(console.info).toHaveBeenCalledWith(
 			expect.stringContaining(`next: report the build and wait for the owner's go`),
+		)
+	})
+
+	// The same condition wip:verdict refuses on names the interaction review as its own brief.
+	it('names the separate interaction brief after --after-go where it is due', async () => {
+		vi.mocked(wip_verdict_interaction.is_due).mockResolvedValue(true)
+		untraced_returns({ stops: [], stages: TIMED })
+
+		await expect(wip_finish_cli.run([NAME, AFTER_GO])).resolves.toBe(0)
+		expect(console.info).toHaveBeenCalledWith(
+			expect.stringContaining('`pnpm josh review:brief --interaction`'),
 		)
 	})
 
