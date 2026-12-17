@@ -16,6 +16,8 @@ const REST_MS = 20
 const BED_MS = 300
 const PEAK = 0.2
 const HALF = 0.5
+// A mix's weight off the middle, so swapping its two segments changes the samples.
+const MIX_WEIGHT = 0.6
 // A pulse decays over this share of its length (run-board-sound-voice.ts → PULSE_DECAY_SHARE).
 const PULSE_DECAY = 0.6
 const PULSE: Pulse = { wave: 'sine', hz: HZ, to_hz: TO_HZ, ms: 20, every_ms: 100, to_every_ms: 50 }
@@ -241,6 +243,23 @@ describe('run_board_sound_voice.sinking', () => {
 			pulse: undefined,
 			drone: undefined,
 		})
+	})
+})
+
+describe('run_board_sound_voice.mix', () => {
+	it('sounds two segments together, the second at its weight, as the shape mixes them', () => {
+		const first = hiss(TONE_MS, REST_MS, 1)
+		const second = beep(HZ, TONE_MS, 'sine')
+
+		expect(
+			run_board_sound_voice.segment_samples(run_board_sound_voice.mix(first, second, MIX_WEIGHT)),
+		).toStrictEqual(
+			run_board_sound_shape.mixed(
+				run_board_sound_voice.segment_samples(first),
+				run_board_sound_voice.segment_samples(second),
+				MIX_WEIGHT,
+			),
+		)
 	})
 })
 
