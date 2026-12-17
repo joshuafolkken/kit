@@ -343,7 +343,7 @@ function notify_outcome(context: GuardContext): GuardOutcome {
 
 // A warning cannot wedge a run (the call proceeds), so an unwritten record only lets it speak again;
 // it is recorded best-effort and shown either way.
-function warn_outcome(context: GuardContext): GuardOutcome {
+function warning_disposition(context: GuardContext): GuardOutcome {
 	const { spec, stamp, warn_stamp, tail, call, run } = context
 
 	if (warn_stamp === undefined || spec.warn === undefined) return NO_OUTCOME
@@ -360,6 +360,17 @@ function warn_outcome(context: GuardContext): GuardOutcome {
 	warn_stamp.record(target, run.now_ms)
 
 	return { reason: undefined, notice, fault: undefined }
+}
+
+// **The warning fails open on its own.** It is asked only after the refusal and the notice stayed
+// clear, so the call was already checked; a warning that throws leaves the outcome a guard without one
+// gives, rather than the outer fault that would claim the call went unchecked.
+function warn_outcome(context: GuardContext): GuardOutcome {
+	try {
+		return warning_disposition(context)
+	} catch {
+		return NO_OUTCOME
+	}
 }
 
 function is_clear(outcome: GuardOutcome): boolean {

@@ -16,15 +16,17 @@ Print each issue's title, body and every comment on it, in one call.
 
 ```bash
 pnpm josh issue:read 1715
-pnpm josh issue:read 1715 1567 1605                    # several numbers, read concurrently
-pnpm josh issue:read 42 --repo joshuafolkken/app-kit   # an issue in another repo
-pnpm josh issue:read 1715 --json state,labels,body     # the named fields as JSON
+pnpm josh issue:read 1715 1567 1605                             # several numbers, read concurrently
+pnpm josh issue:read 42 --repo joshuafolkken/app-kit            # an issue in another repo
+pnpm josh issue:read 1715 --json state,labels,body              # the named fields as JSON
+pnpm josh issue:read 1715 --json labels --jq '.labels[].name'   # a jq filter on that JSON
 ```
 
 **Options:**
 
 - `--repo <owner/repo>` — read an issue in another repository; applies to every number.
 - `--json <fields>` — print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.
+- `--jq <expr>` — apply a jq expression to each `--json` object, as `gh --jq` does; refused without `--json`.
 
 <!-- /usage -->
 

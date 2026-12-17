@@ -9,6 +9,7 @@ turn as whatever else the run needs:
 ```bash
 pnpm josh issue:read <N> [<N> ...]                       # body and comments, one call per batch
 pnpm josh issue:read <N> [<N> ...] --repo <owner/repo>   # an Issue in another repository
+pnpm josh issue:read <N> --json <fields> [--jq <expr>]   # named fields as JSON, filtered as gh --jq
 ```
 
 The command **says when a comment listing could not be read rather than showing no comments**. A raw
