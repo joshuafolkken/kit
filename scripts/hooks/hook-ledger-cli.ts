@@ -10,7 +10,8 @@ import { hook_ledger_passed } from './hook-ledger-passed'
 import { hook_ledger_read, type LedgerGroup, type LedgerLine } from './hook-ledger-read'
 
 // `josh hook:ledger --period <days>` — the hook ledger's refusals over a trailing period, one row per
-// hook and rule (joshuafolkken/kit#6664): how often the rule refused, how many of those refusals the
+// hook and rule (joshuafolkken/kit#6664): how often the rule refused, how often it spoke as a demoted
+// rule's notice (its call ran, so it is no refusal), how many of those refusals the
 // same session then ran unchanged (an approximation of a wrong refusal, `hook-ledger-passed.ts`), and
 // how many `route:interrupt` Issues name the rule. `--demote [--apply]` and `--restore <rule>` act on
 // those counts instead (joshuafolkken/kit#6591, `hook-ledger-demote.ts`).
@@ -27,7 +28,7 @@ const OPTIONS = {
 const NO_REFUSALS = 'josh hook:ledger: no refusals in the last'
 const UNKNOWN = 'unknown'
 const ESCAPED_PIPE = String.raw`\|`
-const HEADER = ['hook', 'rule', 'refusals', 'passed unchanged', 'interrupts']
+const HEADER = ['hook', 'rule', 'refusals', 'notices', 'passed unchanged', 'interrupts']
 
 interface LedgerContext {
 	directory: string | undefined
@@ -78,6 +79,7 @@ function row_of(
 		group.hook,
 		group.rule,
 		String(group.lines.length),
+		String(group.notices),
 		String(passed.length),
 		interrupts === undefined ? UNKNOWN : String(interrupts),
 	]

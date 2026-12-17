@@ -5,6 +5,7 @@ import { hook_context } from '#scripts/hooks/hook-context'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
+import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { delivered_rules } from './delivered-rules'
@@ -213,6 +214,18 @@ describe('LANE_DIRECT_TOOL_REASON', () => {
 		['every occurrence'],
 	])('carries %j', (marker) => {
 		expect(REASON).toContain(marker)
+	})
+
+	// The ledger names a refusal by its opening up to the colon; the former opening still counts.
+	it('opens with the rule name and keeps the former opening', () => {
+		expect(REASON.startsWith('⛔ lane direct tool: ')).toBe(true)
+		const former = lane_direct_tool.ROW.former_reasons.map((reason) =>
+			time_transcript_line.guard_from_refusal(reason),
+		)
+
+		expect(former).toStrictEqual([
+			'lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, or multi-worker eslint',
+		])
 	})
 })
 

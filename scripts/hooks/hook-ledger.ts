@@ -10,7 +10,7 @@ import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line
 import { z } from 'zod'
 import { hook_context, type HookContext } from './hook-context'
 
-// Every refusal a hook makes, one JSON line each, so a rule can be judged by how often it spoke.
+// Every refusal a hook makes, and every demoted rule's notice (`is_notice`), one JSON line each, so a rule can be judged by how often it spoke.
 //
 // **The stamps in `scripts/josh/hook-decision.ts` answer "has this fired yet", never "how often"**,
 // and they are overwritten on the next refusal. This ledger keeps what they drop: which hook, which
@@ -68,12 +68,20 @@ interface HookLedgerEntry {
 	// The subagent that made the call, '' on the main thread (joshuafolkken/kit#9871).
 	agent_type: string
 	agent_id: string
+	// A demoted rule's notice: its call ran, so it is no refusal (`hook-demoted.ts`).
+	is_notice: boolean
 }
 
 interface Refusal {
 	hook: string
 	reason: string
 	raw_payload: string
+	is_notice?: boolean | undefined
+}
+
+interface RecordOptions {
+	context?: HookContext | undefined
+	is_notice?: boolean | undefined
 }
 
 // Idempotent, so a reader can re-name a line an older ledger wrote.
@@ -84,7 +92,9 @@ function rule_of(reason: string): string {
 
 	const guard = time_transcript_line.guard_from_refusal(reason)
 
-	return guard === '' ? opening.slice(0, RULE_HEAD) : guard
+	// Capped on both branches, so a key written here and the one re-named on read (and matched by
+	// `hook-demoted.ts`) agree.
+	return (guard === '' ? opening : guard).slice(0, RULE_HEAD)
 }
 
 function matched_of(reason: string): string {
@@ -135,6 +145,7 @@ function entry_of(
 		command: command_of(payload.tool_input),
 		agent_type: payload.agent_type,
 		agent_id: payload.agent_id,
+		is_notice: refusal.is_notice === true,
 	}
 }
 
@@ -187,15 +198,18 @@ async function record(
 }
 
 // The hooks' one call: nothing is written for an outcome that refused nothing, or for an empty
-// payload (`record`).
+// payload (`record`). `is_notice` marks a demoted rule's notice, written so its count stays readable.
 async function record_reason(
 	hook: string,
 	reason: string | undefined,
 	raw_payload: string,
-	context: HookContext = hook_context.from_process(),
+	{ context = hook_context.from_process(), is_notice = false }: RecordOptions = {},
 ): Promise<void> {
 	if (reason !== undefined) {
-		await record({ hook, reason, raw_payload }, { directory: ledger_directory(context), context })
+		await record(
+			{ hook, reason, raw_payload, is_notice },
+			{ directory: ledger_directory(context), context },
+		)
 	}
 }
 
@@ -216,6 +230,7 @@ const hook_ledger = {
 	matched_of,
 	record,
 	record_reason,
+	RULE_HEAD,
 	rule_of,
 }
 

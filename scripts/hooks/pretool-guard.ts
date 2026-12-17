@@ -291,7 +291,7 @@ function emit(
 
 // The ledger line for a judged call — written by both harnesses' entries, after their verdict. An
 // allowed call also counts the `gh` it launches (`direct-gh-usage.ts`); a refused one never runs. A
-// demoted rule's notice is recorded as the refusal it stood for, though its call runs.
+// demoted rule's notice is recorded with the refusal it stood for, marked a notice: its call runs.
 async function record_refusal(
 	judged_payload: string,
 	outcome: GuardOutcome,
@@ -302,7 +302,10 @@ async function record_refusal(
 ): Promise<void> {
 	const refusal = outcome.reason ?? hook_demoted.refusal_of(outcome.notice, demoted)
 
-	await hook_ledger.record_reason(HOOK_NAME, refusal, judged_payload, context)
+	await hook_ledger.record_reason(HOOK_NAME, refusal, judged_payload, {
+		context,
+		is_notice: outcome.reason === undefined,
+	})
 
 	if (outcome.reason === undefined) await direct_gh_usage.record(judged_payload, context)
 }

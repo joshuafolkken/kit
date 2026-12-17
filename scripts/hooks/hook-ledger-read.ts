@@ -31,14 +31,18 @@ const line_schema = z.object({
 	role: z.string().catch(''),
 	agent_type: z.string().optional().catch(undefined),
 	agent_id: z.string().catch(''),
+	// A line written before notices were marked reads as a refusal; no old line is rewritten.
+	is_notice: z.boolean().catch(false),
 })
 
 type LedgerLine = z.infer<typeof line_schema>
 
+// `lines` holds the group's refusals only; a demoted rule's notices ran, so they are only counted.
 interface LedgerGroup {
 	hook: string
 	rule: string
 	lines: ReadonlyArray<LedgerLine>
+	notices: number
 }
 
 function period_start(period_days: number, now: Date): number {
@@ -105,18 +109,29 @@ async function read_lines(
 	return texts.flatMap((text) => lines_of(text)).filter((line) => is_within(line, start, end))
 }
 
-// The lines grouped by hook and rule, the most refusals first.
+function with_line(found: LedgerGroup, line: LedgerLine): LedgerGroup {
+	return line.is_notice
+		? { ...found, notices: found.notices + 1 }
+		: { ...found, lines: [...found.lines, line] }
+}
+
+// The most refusals first, then the most notices.
+function by_count(left: LedgerGroup, right: LedgerGroup): number {
+	return right.lines.length - left.lines.length || right.notices - left.notices
+}
+
+// The lines grouped by hook and rule.
 function group(lines: ReadonlyArray<LedgerLine>): Array<LedgerGroup> {
 	const groups = new Map<string, LedgerGroup>()
 
 	for (const line of lines) {
 		const key = `${line.hook}${KEY_SEPARATOR}${line.rule}`
-		const found = groups.get(key) ?? { hook: line.hook, rule: line.rule, lines: [] }
+		const found = groups.get(key) ?? { hook: line.hook, rule: line.rule, lines: [], notices: 0 }
 
-		groups.set(key, { ...found, lines: [...found.lines, line] })
+		groups.set(key, with_line(found, line))
 	}
 
-	return [...groups.values()].toSorted((left, right) => right.lines.length - left.lines.length)
+	return [...groups.values()].toSorted((left, right) => by_count(left, right))
 }
 
 const hook_ledger_read = { group, period_start, read_lines }

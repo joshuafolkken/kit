@@ -54,6 +54,8 @@ describe('issue_watch_gate.unread_refusal', () => {
 
 		const refusal = await issue_watch_gate.unread_refusal(ROOT)
 
+		// The ledger names the refusal by its opening up to the colon.
+		expect(refusal?.startsWith('⛔ unread issue update: ')).toBe(true)
 		expect(refusal).toContain(PENDING)
 		expect(refusal).toContain(`pnpm josh issue:ack ${ISSUE}`)
 		expect(issue_watch.poll).toHaveBeenCalledWith({ interval_ms: 0 }, ROOT)
