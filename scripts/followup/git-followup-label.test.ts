@@ -1,5 +1,10 @@
 import { git_gh_command } from '#scripts/gh/git-gh-command'
-import { RUN_LANE_LABEL, RUN_MANUAL_LABEL, RUN_SOLO_LABEL } from '#scripts/issue/issue-labels'
+import {
+	NEEDS_HUMAN_MERGE_LABEL,
+	RUN_LANE_LABEL,
+	RUN_MANUAL_LABEL,
+	RUN_SOLO_LABEL,
+} from '#scripts/issue/issue-labels'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { git_followup_label } from './git-followup-label'
 
@@ -17,6 +22,7 @@ const IN_PROGRESS = 'in-progress'
 const CREATED_CASING = 'In-Progress'
 const OTHER_LABEL = 'route:split'
 const UNREADABLE = /no readable labels/u
+const LEAVES_ALONE = 'leaves the issue alone when it does not carry the label'
 
 const mocked_read = vi.mocked(git_gh_command.issue_get_labels_and_body)
 const mocked_remove = vi.mocked(git_gh_command.issue_remove_label)
@@ -47,7 +53,7 @@ describe('strip_in_progress — the label a merged run no longer holds', () => {
 		expect(mocked_remove.mock.calls).toStrictEqual([[ISSUE_NUMBER, IN_PROGRESS]])
 	})
 
-	it('leaves the issue alone when it does not carry the label', async () => {
+	it(LEAVES_ALONE, async () => {
 		serve_labels(OTHER_LABEL)
 
 		await git_followup_label.strip_in_progress(ISSUE_NUMBER)
@@ -101,6 +107,35 @@ describe('strip_in_progress — a gap is never read as "no label"', () => {
 		mocked_read.mockResolvedValue(undefined)
 
 		await expect(git_followup_label.strip_in_progress(ISSUE_NUMBER)).rejects.toThrow(UNREADABLE)
+		expect(mocked_remove).not.toHaveBeenCalled()
+	})
+})
+
+// The human-merge wait is over once the merge it waited on has landed: `followup`'s re-run after a
+// person merged closed the issue and left `needs-human-merge` on it.
+describe('strip_needs_human_merge — the wait a merged pull request no longer has', () => {
+	it('removes the label when the issue carries it', async () => {
+		serve_labels(IN_PROGRESS, NEEDS_HUMAN_MERGE_LABEL, OTHER_LABEL)
+
+		await git_followup_label.strip_needs_human_merge(ISSUE_NUMBER)
+
+		expect(mocked_remove.mock.calls).toStrictEqual([[ISSUE_NUMBER, NEEDS_HUMAN_MERGE_LABEL]])
+	})
+
+	it(LEAVES_ALONE, async () => {
+		serve_labels(IN_PROGRESS, OTHER_LABEL)
+
+		await git_followup_label.strip_needs_human_merge(ISSUE_NUMBER)
+
+		expect(mocked_remove).not.toHaveBeenCalled()
+	})
+
+	it('throws and removes nothing on an unreadable answer', async () => {
+		mocked_read.mockResolvedValue(undefined)
+
+		await expect(git_followup_label.strip_needs_human_merge(ISSUE_NUMBER)).rejects.toThrow(
+			UNREADABLE,
+		)
 		expect(mocked_remove).not.toHaveBeenCalled()
 	})
 })

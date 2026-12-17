@@ -8,6 +8,7 @@ import type { BoardPorts } from '#scripts/run/board/run-board-state'
 import { run_board_tint } from '#scripts/run/board/run-board-tint'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_glyphs } from './run-board-theme-glyphs'
+import { run_board_theme_names } from './run-board-theme-names'
 
 // joshuafolkken/kit#7934: a theme for the board a person watches. A themed board's base is drawn in the
 // base look (`run-board-theme-defs.ts` → `BASE_LOOK`; joshuafolkken/kit#8917): the text no color is
@@ -19,6 +20,7 @@ import { run_board_theme_glyphs } from './run-board-theme-glyphs'
 // color a render module gives (red, yellow, …) is kept, the base paint resumed after it.
 
 const THEME_ENV = 'JOSH_BOARD_THEME'
+const ADDON_SCOPE = '@joshuafolkken/'
 const { BASE_LOOK, THEMES, THEME_ALIASES } = run_board_theme_defs
 const THEME_OPTION: OptionSpec<Theme> = {
 	flag: '--theme',
@@ -65,9 +67,21 @@ interface Look {
 	icons: Icons
 }
 
+// The command that installs the add-on a `JOSH_BOARD_THEME` value names: a name kit holds (a display
+// name or alias) is read as its value; kit's own add-ons (`THEME_ORDER`, the first-party themes) ship
+// under its scope, and another publisher's value is named by its unscoped package
+// (`docs/board-theme-install.md`). An add-on's own aliases (`ADDON.aliases`) are known only once it is
+// installed, so such a value is taken as given.
+function install_command(value: string): string {
+	const name = run_board_theme_names.KIT_NAMES.get(value) ?? value
+	const scope = run_board_theme_names.THEME_ORDER.includes(name) ? ADDON_SCOPE : ''
+
+	return `pnpm add -D ${scope}josh-theme-${name}`
+}
+
 // A `JOSH_BOARD_THEME` naming no theme here — an add-on demo mode saved
-// (`run-board-theme-environment.ts`) that is not installed — draws no theme, the package to install
-// said on stderr; `undefined` where `--theme`, not the variable, named it.
+// (`run-board-theme-environment.ts`) that is not installed — draws no theme, the command that installs
+// it said on stderr; `undefined` where `--theme`, not the variable, named it.
 function uninstalled(
 	argv: ReadonlyArray<string>,
 	environment: NodeJS.ProcessEnv,
@@ -75,9 +89,9 @@ function uninstalled(
 	const refused = run_board_option.refusal(argv, environment, THEME_OPTION)
 
 	if (refused === '') return undefined
-	const value = environment[THEME_ENV] ?? ''
+	const command = install_command(environment[THEME_ENV] ?? '')
 
-	process.stderr.write(`${refused.trimEnd()}; drawing none — install josh-theme-${value} for it\n`)
+	process.stderr.write(`${refused.trimEnd()}; drawing none — install it: ${command}\n`)
 
 	return { theme: undefined, argv: [...argv] }
 }
@@ -224,6 +238,7 @@ const run_board_theme = {
 	THEME_ENV,
 	THEMES,
 	choose,
+	install_command,
 	kept_lines,
 	marked,
 	restyle,

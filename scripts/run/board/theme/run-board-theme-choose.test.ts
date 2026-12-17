@@ -70,7 +70,7 @@ describe('run_board_theme.choose a variable naming no installed theme', () => {
 		})
 		expect(write.mock.calls).toStrictEqual([
 			[
-				'JOSH_BOARD_THEME=ghost names no theme (wopr, trace, flux, codec, nixie, skynet, rk800); drawing none — install josh-theme-ghost for it\n',
+				'JOSH_BOARD_THEME=ghost names no theme (wopr, trace, flux, codec, nixie, skynet, rk800); drawing none — install it: pnpm add -D @joshuafolkken/josh-theme-ghost\n',
 			],
 		])
 	})
@@ -80,5 +80,17 @@ describe('run_board_theme.choose a variable naming no installed theme', () => {
 
 		expect(run_board_theme.choose(['--theme', 'ghost'], ENV)).toBeUndefined()
 		expect(write).not.toHaveBeenCalled()
+	})
+})
+
+// A saved alias names no package: the command installs the package of the value it stands for, under
+// kit's scope for a first-party value only.
+describe('run_board_theme.install_command', () => {
+	it.each([
+		{ value: 'ghost', command: 'pnpm add -D @joshuafolkken/josh-theme-ghost' },
+		{ value: 'snake', command: 'pnpm add -D @joshuafolkken/josh-theme-codec' },
+		{ value: 'foo', command: 'pnpm add -D josh-theme-foo' },
+	])('installs $value with $command', ({ value, command }) => {
+		expect(run_board_theme.install_command(value)).toBe(command)
 	})
 })

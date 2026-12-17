@@ -31,6 +31,13 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 `handoff:implementing` is refused by the same pickups, but runs apply and lift it themselves ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
 A `new` hand-off naming unlanded `wip/*` branches with `--held` files blocked by each branch's taker, with `auto-ok` withheld while a branch has none (same page).
 
+### What to type to start an Issue
+
+The single source for a hand-off that names an Issue to start:
+
+- `auto-ok`, with neither a label that is not directly runnable (`NOT_DIRECTLY_RUNNABLE_LABELS` in `scripts/issue/issue-labels.ts`, park labels included) nor a pickup refusal (`scripts/issue/issue-pickup-refusal.ts`) → report that nothing needs typing: `backlogrun` picks it up.
+- Otherwise → the `fullrun #<N>` hand-off.
+
 ## Labels a run applies
 
 | Label            | What it means                                                                                                                                                                                                                                                      |
