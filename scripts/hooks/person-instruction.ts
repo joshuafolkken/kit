@@ -36,7 +36,8 @@ const MAIN_LINE_SCHEMA = z.object({
 	tool_name: z.literal('Bash'),
 	tool_input: z.unknown(),
 	transcript_path: z.string().min(1),
-	agent_id: z.undefined(),
+	// Absent on the main line: any value, a subagent's id included, fails the parse.
+	agent_id: z.never().optional(),
 })
 
 // Spaces and tabs only: a line break ends the shell command, so a second line never passes.
