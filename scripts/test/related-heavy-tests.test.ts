@@ -127,10 +127,9 @@ describe('related_heavy_tests.exclude_flags — a run it would empty', () => {
 
 	it('still excludes when a selected test would be left to run', () => {
 		const tests = [path.join(ROOT, HEAVY_FILE), path.join(ROOT, LIGHT_FILE)]
+		const scope = { ...related(HEAVY_FILE), keep_basis: [], tests }
 
-		expect(related_heavy_tests.exclude_flags({ ...only_heavy, tests }, ROOT, READER)).toContain(
-			HEAVY_FILE,
-		)
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, READER)).toContain(HEAVY_FILE)
 	})
 })
 
