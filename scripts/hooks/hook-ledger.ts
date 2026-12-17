@@ -128,7 +128,13 @@ function variant_of(reason: string): string {
 
 	const sentence = headline.slice(colon + 1).split(SENTENCE_END, 1)[0] ?? ''
 
-	return sentence.trim().split(WORD_GAP).map(token_of).join(' ').slice(0, RULE_HEAD).trimEnd()
+	const tokens = sentence.trim().split(WORD_GAP)
+
+	return tokens
+		.map((word) => token_of(word))
+		.join(' ')
+		.slice(0, RULE_HEAD)
+		.trimEnd()
 }
 
 function matched_of(reason: string): string {
