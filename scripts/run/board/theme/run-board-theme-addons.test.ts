@@ -1,3 +1,4 @@
+import { run_board_sound_name } from '#scripts/run/board/sound/run-board-sound-name'
 import { run_board_sound_score } from '#scripts/run/board/sound/run-board-sound-score'
 import { run_board_sound_shape } from '#scripts/run/board/sound/run-board-sound-shape'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
@@ -121,5 +122,20 @@ describe('run_board_theme_addons.sound_name_of', () => {
 		}
 
 		expect(sound_name_of(edited)).not.toBe(sound_name_of(ADDON))
+	})
+
+	it('names the same sound data apart by its code digest, and alike by the same digest', () => {
+		const code = 'const a = 1'
+		const one = { ...ADDON, code_digest: run_board_sound_name.digest(code) }
+		const other = { ...ADDON, code_digest: run_board_sound_name.digest('const a = 2') }
+		const again = { ...ADDON, code_digest: run_board_sound_name.digest(code) }
+
+		expect(sound_name_of(one)).not.toBe(sound_name_of(other))
+		expect(sound_name_of(one)).toBe(sound_name_of(again))
+		expect(sound_name_of(one)).not.toBe(sound_name_of(ADDON))
+	})
+
+	it('names an add-on with no code digest all the same', () => {
+		expect(sound_name_of(ADDON)).toMatch(/-[0-9a-f]+$/u)
 	})
 })

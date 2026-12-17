@@ -95,7 +95,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 | `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                                                                                                         |
 | `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                                                                                                         |
 
-- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/sound.ts`).
+- kit writes the WAVs and names them by the sound's data and a digest of the add-on's code (`scripts/run/board/theme/run-board-theme-addons.ts` → `sound_name_of`), so a computed sound part (a function) renames them when it changes. Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/sound.ts`).
 
 ## When kit loads it
 
@@ -114,7 +114,8 @@ const ADDON: ThemeAddon<'ghost'> = {
 - Both entries ship built JS with types. The API entry does no I/O; the testing entry imports `vitest` from your `devDependencies`.
 - kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); a theme outside kit imports the package paths.
 - The API entry holds stateless helpers and constants only: each helper's result depends only on its arguments, and it holds no observable state (some keep an internal bounded cache). Anything stateful comes through the `api` passed to `factory`.
-- It covers the grid's cells, styles and colors, panes and rings, banner letters and big digits, a retitled rule's lead, the typing clock, the NOTICE's trace and flash, the demo NOTICE's issue and a palette's sounds as data.
+- It covers the grid's cells, styles and colors, panes and rings, banner letters and big digits, a retitled rule's lead, the typing clock, the NOTICE's trace and flash, the demo NOTICE's issue and text, and a palette's sounds as data.
+- A palette's segments are `beep`, `hiss`, `rest` and `mix(first, second, weight)`: two segments sounding together, `weight` of the second; kit writes the WAVs.
 
 ## API version
 

@@ -71,6 +71,7 @@ const {
 	repeated,
 	restyle,
 	set_cell,
+	tear,
 } = run_board_theme_host_grid
 const {
 	BLANK,
@@ -98,15 +99,18 @@ const {
 	NOTICE_END,
 	PEAK_TICKS,
 	TRACE_END,
+	TRACE_EVERY,
+	TRACE_ON,
 	active,
+	finished,
 	letters_at,
 	read_time,
 	step_after,
 	ticks_of,
 	typing_ticks,
 } = run_board_theme_host_state
-const { banner, big_number, big_width } = run_board_theme_host_fonts
-const { beep, hiss, one, rest } = run_board_sound_voice
+const { banner, big_digit, big_number, big_width } = run_board_theme_host_fonts
+const { beep, hiss, mix, one, rest } = run_board_sound_voice
 
 const run_board_theme_addon_api = {
 	// The grid: cells, styles and colors.
@@ -130,8 +134,10 @@ const run_board_theme_addon_api = {
 	repeated,
 	restyle,
 	set_cell,
+	tear,
 	// Banner letters and big digits.
 	banner,
+	big_digit,
 	big_number,
 	big_width,
 	// A theme color role's style. Pass `colors` as an immutable value: the cache keys on its identity.
@@ -162,7 +168,10 @@ const run_board_theme_addon_api = {
 	NOTICE_END,
 	PEAK_TICKS,
 	TRACE_END,
+	TRACE_EVERY,
+	TRACE_ON,
 	active,
+	finished,
 	read_time,
 	ticks_of,
 	// The typing clock: a letter's ms, the letters typed by a time, the ticks a text takes to type.
@@ -175,14 +184,17 @@ const run_board_theme_addon_api = {
 	trace_on: run_board_theme_host_flash.trace_on,
 	eased: run_board_theme_host_parts.eased,
 	hash: run_board_theme_host_hash.hash,
-	// An issue number as the terminal shows it, and the demo NOTICE's issue.
+	// An issue number as the terminal shows it, and the demo NOTICE's issue and text.
 	plain_for: issue_cite.plain_for,
 	NOTICE_ISSUE: run_board_theme_host_sample.NOTICE_ISSUE,
+	NOTICE_TEXT: run_board_theme_host_sample.NOTICE_TEXT,
 	// A palette's sounds, as data.
 	beep,
 	hiss,
 	rest,
 	one,
+	// Two segments sounding together: `weight` of the second, the rest of the first.
+	mix,
 }
 
 export { run_board_theme_addon_api }
