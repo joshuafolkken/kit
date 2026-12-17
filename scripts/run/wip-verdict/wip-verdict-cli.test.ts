@@ -275,6 +275,21 @@ describe('wip_verdict_cli.run — the interaction slot refused', () => {
 		await expect_refused('no slot')
 	})
 
+	it.each([
+		{ name: 'an invalid slot', refusal: 'the findings slot is not a review report' },
+		{
+			name: 'an unreadable override',
+			refusal: 'unreadable override: x\nUsage: josh review:record',
+		},
+		{ name: 'an override past the slot', refusal: 'no finding 3 in the slot' },
+	])('names no override route for $name', async ({ refusal }) => {
+		stub_interaction_slot(true, [])
+		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal })
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(1)
+		expect(console.error).toHaveBeenCalledExactlyOnceWith(refusal)
+	})
+
 	it('names the --interaction route for an override, not a bare positional', async () => {
 		stub_interaction_slot(true, [])
 		vi.mocked(review_record_slot.expand).mockReturnValue({

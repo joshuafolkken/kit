@@ -192,7 +192,7 @@ const OTHERS_FLAG = '--others'
 const OWNS = 'scripts/hooks/a.ts'
 const OTHERS = 'prompts/b.md'
 const OWNERSHIP = [OWNS_FLAG, OWNS, OTHERS_FLAG, OTHERS]
-// The standing part without the ownership lines: five lines and the deferral line.
+// The standing part without the ownership lines: six lines and the deferral line.
 const PLAIN_LINE_COUNT = 7
 const OWNERSHIP_LINES: ReadonlyArray<string> = [
 	`Files you own: ${OWNS}. Files the others own: ${OTHERS}.`,

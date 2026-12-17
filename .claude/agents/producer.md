@@ -37,7 +37,8 @@ already had the subject investigated; you build the requested change.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too
   (a review fix is the exception: its round 2 goes on at once and the fix is reported after);
   run `wip:finish --after-go` only when your brief says the owner has looked or needs no
-  confirmation (「確認不要」).
+  confirmation (「確認不要」); when the user's finish words already give that go, round 1 is one
+  `wip:finish --no-confirm` call (both halves) and its report follows the review brief.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
   - Before the first `wip:finish`, run
@@ -46,7 +47,7 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     dependencies installed, refactor, spell-check words and docs regeneration, then report. This
-    round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate
+    round: `pnpm josh wip:finish <name> [--after-go | --no-confirm] [--round 2]` only — no separate
     `lint:related`, `test:related` or `gate` run. The bare call (`main` merged in, totals, related
     checks, checkpoint)
     before the report; `--after-go` (`gate --whole-tree`, `pnpm josh review:selfcheck`,

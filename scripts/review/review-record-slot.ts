@@ -24,6 +24,8 @@ const INTERACTION_FLAG = '--interaction'
 const CARRIED_NOTE =
 	'Nothing to record: the carried code review still stands and is already on the issue.'
 const DEFAULT_DISPOSITION = 'fixed'
+// The words of the one refusal an override answers, so a caller can tell it from the others.
+const UNDISPOSED_MARK = 'is Low and has no disposition'
 const OVERRIDE_PATTERN = /^(?<line>[1-9]\d*)=(?<disposition>\S.*)$/u
 const USAGE = `Usage: josh review:record ${FROM_SLOT} --issue <N> [--interaction] [<n>=<disposition> ...]`
 const OPTIONS = {
@@ -93,7 +95,7 @@ function is_low(line: string): boolean {
 }
 
 function undisposed_note(line: number): string {
-	return `finding ${String(line)} is Low and has no disposition: give ${String(line)}=fixed, ${String(line)}=dropped, ${String(line)}=filed:#<N> or ${String(line)}=false-positive`
+	return `finding ${String(line)} ${UNDISPOSED_MARK}: give ${String(line)}=fixed, ${String(line)}=dropped, ${String(line)}=filed:#<N> or ${String(line)}=false-positive`
 }
 
 // The report keeps each line whole, its reason with it, so the stop log gets the reason too.
@@ -194,6 +196,7 @@ async function run(argv: ReadonlyArray<string>, record: Recorder): Promise<numbe
 }
 
 const review_record_slot = {
+	UNDISPOSED_MARK,
 	expand,
 	run,
 	slot_text,
