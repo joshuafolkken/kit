@@ -1,0 +1,11 @@
+{
+	"reason": "Round-2 review fixes for #9908: could_warn (monotone pre-check so branch-edited files cannot skip the warning boundary) plus its regression test and the jq-filter inherited-key test",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 906,
+		"rules.lines": 18,
+		"ai_cost.on_demand_bytes": 3450,
+		"prose.long_paragraphs": 1,
+		"prose.excess_bold": 1
+	}
+}

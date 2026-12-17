@@ -104,6 +104,18 @@
 				]
 			}
 		],
+		"SubagentStart": [
+			{
+				"matcher": "",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "sh \"$CLAUDE_PROJECT_DIR/scripts/hooks/run-hook.sh\" audit-provision --subagent-start",
+						"timeout": 10
+					}
+				]
+			}
+		],
 		"UserPromptSubmit": [
 			{
 				"matcher": "",
