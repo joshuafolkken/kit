@@ -1,8 +1,8 @@
 {
-	"reason": "review round 2 fixes: a piped or backgrounded filing is not settled (turn_filings.collect_result), unmarked question endings skip a standing instruction (QUESTION_END)",
+	"reason": "owner-approved post-cap fixes: issue:file hold icon single-sourced (status_icons.HOLD_ICON) and read as a failed filing (has_hold_line), standing instruction read on its own clause (standing_clause)",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 107,
+		"scripts.code_lines": 133,
 		"rules.lines": 8,
 		"ai_cost.on_demand_bytes": 2683,
 		"prose.long_paragraphs": 1
