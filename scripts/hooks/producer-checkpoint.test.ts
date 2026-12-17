@@ -62,6 +62,8 @@ describe('producer_checkpoint.blocking_segments', () => {
 	it.each([
 		['a passing checkpoint', `${CHECKPOINT} 2>&1 | tail -5`],
 		['no checkpoint', 'cd /tmp && git push'],
+		['a substitution beside a `cd`', "pnpm josh git:checkpoint x 'fix `foo`'; cd /tmp"],
+		['a heredoc beside a `cd`', `${CHECKPOINT} <<'EOF'\nx\nEOF\ncd /tmp`],
 	])('names nothing for %s', (_name, command) => {
 		expect(producer_checkpoint.blocking_segments(command)).toStrictEqual([])
 	})
