@@ -1,6 +1,5 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import type { Palette } from '#scripts/run/board/sound/run-board-sound-score'
-import { run_board_sound_shape } from '#scripts/run/board/sound/run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from '#scripts/run/board/sound/run-board-sound-voice'
 import type {
 	IntroDefinition,
@@ -111,8 +110,7 @@ const {
 	typing_ticks,
 } = run_board_theme_host_state
 const { banner, big_digit, big_number, big_width } = run_board_theme_host_fonts
-const { beep, hiss, one, rest } = run_board_sound_voice
-const { SAMPLE_RATE, joined, noise, tone } = run_board_sound_shape
+const { beep, hiss, mix, one, rest } = run_board_sound_voice
 
 const run_board_theme_addon_api = {
 	// The grid: cells, styles and colors.
@@ -195,20 +193,14 @@ const run_board_theme_addon_api = {
 	hiss,
 	rest,
 	one,
-	// The samples a sound's `{ samples }` segment computes: tones and noise, joined one after another or
-	// mixed by a weight (`mixed_samples`; the grid's `mixed` mixes styles), at `SAMPLE_RATE` a second.
-	SAMPLE_RATE,
-	joined,
-	mixed_samples: run_board_sound_shape.mixed,
-	noise,
-	tone,
+	// Two segments sounding together: `weight` of the second, the rest of the first.
+	mix,
 }
 
 export { run_board_theme_addon_api }
 export type { ThemeAddon, ThemeAddonDefinition, ThemeAddonSound }
 
 export type { Palette } from '#scripts/run/board/sound/run-board-sound-score'
-export type { Samples } from '#scripts/run/board/sound/run-board-sound-shape'
 export type { Sound } from '#scripts/run/board/sound/run-board-sound-voice'
 export type {
 	IntroDefinition,

@@ -1,5 +1,5 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
-import { run_board_sound_shape } from '#scripts/run/board/sound/run-board-sound-shape'
+import { run_board_sound_voice } from '#scripts/run/board/sound/run-board-sound-voice'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
 import { run_board_theme_host_fonts } from '#scripts/run/board/theme/host/run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
@@ -93,11 +93,7 @@ describe('run_board_theme_addon_api for nixie', () => {
 			TRACE_ON: run_board_theme_host_state.TRACE_ON,
 			finished: run_board_theme_host_state.finished,
 			NOTICE_TEXT: run_board_theme_host_sample.NOTICE_TEXT,
-			SAMPLE_RATE: run_board_sound_shape.SAMPLE_RATE,
-			joined: run_board_sound_shape.joined,
-			mixed_samples: run_board_sound_shape.mixed,
-			noise: run_board_sound_shape.noise,
-			tone: run_board_sound_shape.tone,
+			mix: run_board_sound_voice.mix,
 		})
 	})
 })

@@ -115,7 +115,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 - kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); a theme outside kit imports the package paths.
 - The API entry holds stateless helpers and constants only: each helper's result depends only on its arguments, and it holds no observable state (some keep an internal bounded cache). Anything stateful comes through the `api` passed to `factory`.
 - It covers the grid's cells, styles and colors, panes and rings, banner letters and big digits, a retitled rule's lead, the typing clock, the NOTICE's trace and flash, the demo NOTICE's issue and text, and a palette's sounds as data.
-- A sound's `{ samples }` segment computes its own samples with the API entry's `tone`, `noise`, `joined` and `mixed_samples` (a weighted mix), at `SAMPLE_RATE` a second; kit still writes the WAVs.
+- A palette's segments are `beep`, `hiss`, `rest` and `mix(first, second, weight)`: two segments sounding together, `weight` of the second; kit writes the WAVs.
 
 ## API version
 
