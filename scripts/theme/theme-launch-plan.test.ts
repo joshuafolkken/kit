@@ -23,7 +23,6 @@ const LAUNCHED: LaunchState = {
 	is_published: true,
 	has_origin: true,
 	has_publish_workflow: true,
-	has_trusted_publisher: true,
 	release_count: 2,
 	has_main_merge: true,
 }
@@ -38,7 +37,6 @@ const FRESH: LaunchState = {
 	is_published: false,
 	has_origin: false,
 	has_publish_workflow: false,
-	has_trusted_publisher: false,
 	release_count: 0,
 }
 
@@ -64,18 +62,18 @@ describe('theme_launch_plan.plan', () => {
 	})
 
 	it('resumes after the hand publish without logging pnpm in again', () => {
-		const published: LaunchState = { ...FRESH, ...LAUNCHED, has_trusted_publisher: false }
-		const steps = theme_launch_plan.plan({ ...published, is_logged_in: false, release_count: 1 })
+		const steps = theme_launch_plan.plan({ ...LAUNCHED, is_logged_in: false, release_count: 1 })
 
 		expect(steps).toEqual([...ALWAYS, 'trust', 'release'])
 	})
 
 	// `josh release` exits 0 with nothing released while main has no merge, so planning it would
-	// rerun it on every pass.
-	it('waits to release until a pull request has merged into main', () => {
+	// rerun it on every pass. npm shows trusted publishers only past browser 2FA, so the trust step
+	// stays planned until `publish.yml` has released, its 409 counting as done.
+	it('waits to release until a pull request has merged into main, trust still planned', () => {
 		const steps = theme_launch_plan.plan({ ...LAUNCHED, release_count: 1, has_main_merge: false })
 
-		expect(steps).toEqual(ALWAYS)
+		expect(steps).toEqual([...ALWAYS, 'trust'])
 	})
 })
 
