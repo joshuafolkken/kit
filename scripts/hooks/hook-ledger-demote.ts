@@ -1,5 +1,6 @@
 import { hook_demoted } from './hook-demoted'
-import type { LedgerGroup, LedgerLine } from './hook-ledger-read'
+import { hook_ledger_passed } from './hook-ledger-passed'
+import { hook_ledger_read, type LedgerGroup, type LedgerLine } from './hook-ledger-read'
 
 // `josh hook:ledger --demote` (joshuafolkken/kit#6591): the rules the ledger shows mostly refusing work
 // the same session then ran — at least `MIN_REFUSALS` refusals over the period, `MIN_PASSED_SHARE` or
@@ -26,6 +27,14 @@ function candidates(
 	const rules = groups.filter((group) => is_mostly_passed(group, passed)).map((group) => group.rule)
 
 	return [...new Set(rules)]
+}
+
+// The candidates of the period's lines — the one reading `hook:ledger --demote` and `rule:value
+// --period` share.
+async function candidates_of(lines: ReadonlyArray<LedgerLine>): Promise<Array<string>> {
+	const passed = await hook_ledger_passed.read_passed(lines)
+
+	return candidates(hook_ledger_read.group(lines), passed)
 }
 
 // The candidates, one line each, and — with `--apply` — the file they were added to.
@@ -55,6 +64,6 @@ async function restore(rule: string, file: string): Promise<string> {
 	return `${PREFIX} restored ${rule} to blocking`
 }
 
-const hook_ledger_demote = { candidates, report, restore }
+const hook_ledger_demote = { candidates_of, report, restore }
 
 export { hook_ledger_demote }

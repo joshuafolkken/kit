@@ -36,7 +36,7 @@
 
 - **常駐規則は、トリガと導線の 2 つで書く。** **判定は、導線を一度も開かないターンでも常駐の記述だけで正しく振る舞えるかである。**
 - **削ることは移すことであり、削除は理由を示して初めて許される例外である。** 先に導線の先へ移し、マーカーテストも付け替える。写しを移さず引退させてよいのは 3 条件がすべて揃うときだけ — 同じ文書に単一ソースが宣言された文の写しである・単一ソースと突き合わせてほかにない文を含まない・マーカーテストが固定していない。揃わなければ候補と証拠を記録して規則は残す
-- 写しのほかに、`pnpm josh rule:value --fresh` の `candidates:` 節も引退（`retire`）・導線 1 行への縮約（`condense`）の根拠になる。判定は `scripts/rules/rule-value-candidates.ts`。候補ごとに Issue を分け、残すなら理由を記録する
+- 写しのほかに、`pnpm josh rule:value --period <days>` の `verdicts` 表も引退（`retire`）・降格（`demote`）・導線 1 行への縮約（`condense`）・自動化（`automate`）の根拠になる。判定は `scripts/rules/rule-value-candidates.ts`。`keep` 以外は規則ごとに Issue を分け、残すなら理由を記録する
 - `pnpm josh rule:value --prose` が `文章だけ` と分類した規則は、違反が観測された順に、hook 化する・設計で不要にする・削除する、のどれかに決める。「残す」は選ばない
 - 経緯（Issue 番号・なぜ・計測・却下案）は既存の `docs/maintainers/<topic>-rationale.md` のその手順の節に置き、どれにも属さないときだけ新しく作って冒頭で手順文書を名指しする。**参照の向きは根拠 → 手順だけ** — AI が読む文書から根拠文書は指さない（`scripts/document/rationale-documents.test.ts` が検出する）。Issue 番号引用の件数は `scripts/document/issue-citation-budget.ts` のラチェットに従う — 減らしたら記録も下げる
 - 引用は本文があるファイルを直接指す

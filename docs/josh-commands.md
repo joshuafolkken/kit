@@ -1270,7 +1270,7 @@ pnpm josh lane:adopt --all   # every open lane with no record
 
 <!-- usage: rule:value -->
 
-Print each delivered rule's unaided compliance — runs reached, kept rate, refusals.
+Print each delivered rule's unaided compliance — runs reached, kept rate, refusals — and its verdict: retire, demote, condense, automate or keep.
 
 ```bash
 pnpm josh rule:value                         # a reading cached under 15 minutes ago, else measure
@@ -1289,8 +1289,9 @@ The kept rate is the share kept before the rule's trigger fired (`scripts/rules/
 - It reports and never fails: an environment with no measurable transcript prints `no measurement targets` and exits zero.
 - Printed from a cache at the `backlogrun` loop head (`josh backlog:offer`), refreshed at most every 15 minutes.
 - Bare, it prints that cache while under 15 minutes old, then `cached reading taken at <ISO time>`. A lane reads its parent's cache.
-- On stdout only, a `candidates:` section follows the table: `retire` lists measurable rules no run reached once the reading covers `MIN_RUNS_FOR_RETIREMENT` runs, and `condense` lists rules a hook refuses on every occurrence that it has refused (`scripts/rules/rule-value-candidates.ts`). The cache keeps the table alone, so `--fresh` prints them.
-- After the candidates, `refusal loss` lists each refusing rule's refusals, recoveries and time lost from a refusal to the next clean call, largest first (`scripts/rules/rule-refusal-loss.ts`). It is measured-only too.
+- On stdout only, a `verdicts` table follows: per rule, the first of `retire` → `demote` → `condense` → `automate` that holds, else `keep`; unmeasured rows are labelled (`scripts/rules/rule-value-candidates.ts`). The cache keeps the table alone, so `--fresh` prints them.
+- Only `--period` reads the hook ledger for `demote`; elsewhere the rows it outranks say `(demote unmeasured)`.
+- After the verdicts, `refusal loss` lists each refusing rule's refusals, recoveries and time lost from a refusal to the next clean call, largest first (`scripts/rules/rule-refusal-loss.ts`). It is measured-only too.
 - `--period <days>` counts only the transcripts last written inside that trailing window. It always measures and never reads or writes the cache. A value that is not a positive number prints the usage and exits 1.
 - `--weekly <rule-id>...` prints each named measured rule's reached / refused / rephrased, one line per week opening Monday 00:00 UTC. A run counts in the week its newest transcript was last written. `--period <days>` narrows it to that window. Like `--period`, it always measures and never touches the cache. No id, or one that is not a measured rule, prints the usage and exits 1.
 - `--prose` reads the documents instead: each prose rule's class and `file:line`.

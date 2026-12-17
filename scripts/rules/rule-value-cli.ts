@@ -1,6 +1,11 @@
 #!/usr/bin/env tsx
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cost_transcript, type SessionFile } from '#scripts/cost-runtime/cost-transcript'
+import { hook_context } from '#scripts/hooks/hook-context'
+import { hook_demoted } from '#scripts/hooks/hook-demoted'
+import { hook_ledger } from '#scripts/hooks/hook-ledger'
+import { hook_ledger_demote } from '#scripts/hooks/hook-ledger-demote'
 import { hook_ledger_read } from '#scripts/hooks/hook-ledger-read'
 import { lane_stats_request } from '#scripts/lane/lane-stats-request'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
@@ -10,7 +15,7 @@ import { rule_refusal_loss } from './rule-refusal-loss'
 import { rule_rephrase } from './rule-rephrase'
 import { rule_value, type RuleReading } from './rule-value'
 import { rule_value_cache, type FreshReading } from './rule-value-cache'
-import { rule_value_candidates } from './rule-value-candidates'
+import { rule_value_candidates, type LedgerReading } from './rule-value-candidates'
 import { rule_value_prose } from './rule-value-prose'
 import { rule_value_runs, type RunSummary, type Tally } from './rule-value-runs'
 import { rule_value_trend } from './rule-value-trend'
@@ -115,12 +120,14 @@ interface Rendered {
 	candidates?: string
 }
 
-// The measured-only sections: retirement candidates, the refusal shapes and each rule's refusal loss,
-// largest first (`rule-refusal-loss.ts`). Like the candidates, the loss list is not cached.
-function extra_sections(tally: Tally): string {
-	const judged = rule_value_candidates.judge(tally.readings, tally.runs)
+// The measured-only sections: each rule's verdict, the refusal shapes and each rule's refusal loss,
+// largest first (`rule-refusal-loss.ts`). Like the verdicts, the loss list is not cached. `ledger` is
+// read on `--period` only; without it demote is unmeasured (`rule-value-candidates.ts`).
+function extra_sections(tally: Tally, ledger?: LedgerReading): string {
+	const evidence = { ...tally, ledger }
+	const verdicts = rule_value_candidates.render(rule_value_candidates.judge(evidence), evidence)
 	const sections = [
-		`${rule_value_candidates.render(judged, tally.runs)}\n${piped_verification_shapes.render(tally.shapes)}`,
+		`${verdicts}\n${piped_verification_shapes.render(tally.shapes)}`,
 		rule_refusal_loss.render(tally.losses, ID_WIDTH),
 	]
 
@@ -129,7 +136,7 @@ function extra_sections(tally: Tally): string {
 
 // The reading as text, or `NO_TARGETS` when nothing measurable was found — never an empty output that
 // would read as a broken command.
-function render_summaries(summaries: Iterable<RunSummary>): Rendered {
+function render_summaries(summaries: Iterable<RunSummary>, ledger?: LedgerReading): Rendered {
 	const tally = rule_value_runs.tally(summaries)
 
 	if (tally.runs === 0) return { table: NO_TARGETS }
@@ -138,7 +145,7 @@ function render_summaries(summaries: Iterable<RunSummary>): Rendered {
 		table: tally.readings
 			.map((reading) => row(reading, rule_rephrase.rephrased_of(reading.id, tally.rephrased)))
 			.join('\n'),
-		candidates: extra_sections(tally),
+		candidates: extra_sections(tally, ledger),
 	}
 }
 
@@ -152,15 +159,15 @@ function render(runs: Iterable<ReadonlyArray<string>>): string {
 }
 
 // The cached table and when it was taken. The cache holds the table alone, so the line names the flag
-// that measures now for the `candidates:` section too.
+// that measures now for the verdicts too.
 function cached_text(fresh: FreshReading): string {
 	const taken_at = fresh.taken_at.toISOString()
 
-	return `${fresh.text.trimEnd()}\n\n${CACHED_NOTE} ${taken_at} — ${FRESH_FLAG} to measure now, with candidates`
+	return `${fresh.text.trimEnd()}\n\n${CACHED_NOTE} ${taken_at} — ${FRESH_FLAG} to measure now, with verdicts`
 }
 
-function print_summaries(summaries: Iterable<RunSummary>): void {
-	const { table, candidates } = render_summaries(summaries)
+function print_summaries(summaries: Iterable<RunSummary>, ledger?: LedgerReading): void {
+	const { table, candidates } = render_summaries(summaries, ledger)
 
 	process.stdout.write(`${[table, candidates].filter(Boolean).join('\n\n')}\n`)
 }
@@ -169,13 +176,34 @@ function print_measured(cwd: string): void {
 	print_summaries(gather_summaries(cwd))
 }
 
+function period_days_of(argv: ReadonlyArray<string>): number | undefined {
+	return lane_stats_request.positive(argv[argv.indexOf(PERIOD_FLAG) + 1])
+}
+
 // The start of the `--period` window, or `undefined` when its value is not a positive number of days.
 function period_since(argv: ReadonlyArray<string>): number | undefined {
-	const period_days = lane_stats_request.positive(argv[argv.indexOf(PERIOD_FLAG) + 1])
+	const period_days = period_days_of(argv)
 
 	return period_days === undefined
 		? undefined
 		: hook_ledger_read.period_start(period_days, new Date())
+}
+
+// The hook ledger over the period: every rule id it refused under and the ones `hook:ledger --demote`
+// names, less those `.josh/hook-demoted.json` already demotes — a demotion already applied is no
+// verdict left to act on. Unreadable with no ledger — outside a repository, or under a test run
+// (`hook-ledger.ts`).
+async function read_ledger(period_days: number, cwd: string): Promise<LedgerReading> {
+	const directory = hook_ledger.ledger_directory({ ...hook_context.from_process(), cwd })
+
+	if (directory === undefined) return rule_value_candidates.LEDGER_UNREADABLE
+
+	const lines = await hook_ledger_read.read_lines(directory, period_days, new Date())
+	const candidates = await hook_ledger_demote.candidates_of(lines)
+	const applied = hook_demoted.read_rules(path.join(cwd, hook_demoted.DEMOTED_FILE))
+	const demoted = new Set(candidates.filter((rule) => !applied.has(rule)))
+
+	return { days: period_days, rules: lines.map((line) => line.rule), demoted, applied }
 }
 
 function refuse(usage: string): number {
@@ -184,13 +212,17 @@ function refuse(usage: string): number {
 	return 1
 }
 
-// The cache holds the all-time reading, so a period always measures and never stores.
-function print_period(argv: ReadonlyArray<string>, cwd: string): number {
-	const since_ms = period_since(argv)
+// The cache holds the all-time reading, so a period always measures and never stores. The period is
+// the one path that reads the hook ledger, which is read by days, for the demote verdict.
+async function print_period(argv: ReadonlyArray<string>, cwd: string): Promise<number> {
+	const period_days = period_days_of(argv)
 
-	if (since_ms === undefined) return refuse(PERIOD_USAGE)
+	if (period_days === undefined) return refuse(PERIOD_USAGE)
 
-	print_summaries(gather_window(cwd, since_ms))
+	const since_ms = hook_ledger_read.period_start(period_days, new Date())
+	const ledger = await read_ledger(period_days, cwd)
+
+	print_summaries(gather_window(cwd, since_ms), ledger)
 
 	return 0
 }
@@ -236,9 +268,9 @@ function print_transcripts(argv: ReadonlyArray<string>, cwd: string): void {
 	} else print_reading(argv, cwd)
 }
 
-function print_windowed(argv: ReadonlyArray<string>, cwd: string): number {
+async function print_windowed(argv: ReadonlyArray<string>, cwd: string): Promise<number> {
 	if (argv.includes(rule_value_trend.WEEKLY_FLAG)) return print_weekly(argv, cwd)
-	if (argv.includes(PERIOD_FLAG)) return print_period(argv, cwd)
+	if (argv.includes(PERIOD_FLAG)) return await print_period(argv, cwd)
 
 	print_transcripts(argv, cwd)
 
@@ -246,21 +278,25 @@ function print_windowed(argv: ReadonlyArray<string>, cwd: string): number {
 }
 
 // `--refresh` is the detached measurement the `backlogrun` loop head starts: the table goes to the
-// cache `backlog:offer` prints from, never to stdout (`rule-value-cache.ts`). The candidates are read
+// cache `backlog:offer` prints from, never to stdout (`rule-value-cache.ts`). The verdicts are read
 // when a rule is retired, not at the loop head, so they print to stdout only and the cache keeps its
 // shape. Bare, a reading cached inside the refresh interval is printed instead of measuring again —
 // the measurement re-reads every transcript and takes minutes (joshuafolkken/kit#5186); `--fresh`
-// measures regardless. `--period <days>` counts only the transcripts of that trailing window;
+// measures regardless. `--period <days>` counts only the transcripts of that trailing window, and
+// reads the hook ledger over it for the demote verdict;
 // `--weekly <rule-id>...` prints those rules week by week, inside that window when one is given.
-function run_rule_value(argv: ReadonlyArray<string> = [], cwd: string = process.cwd()): number {
+async function run_rule_value(
+	argv: ReadonlyArray<string> = [],
+	cwd: string = process.cwd(),
+): Promise<number> {
 	if (argv.includes(PROSE_FLAG)) print_prose(cwd)
-	else return print_windowed(argv, cwd)
+	else return await print_windowed(argv, cwd)
 
 	return 0
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = run_rule_value(process.argv.slice(ARGV_OFFSET))
+	process.exitCode = await run_rule_value(process.argv.slice(ARGV_OFFSET))
 }
 
 const rule_value_cli = {
