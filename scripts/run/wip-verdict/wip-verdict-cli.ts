@@ -44,6 +44,9 @@ const INTERACTION_DUE =
 const INTERACTION_AGAIN =
 	'run the interaction review again: `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
 const INTERACTION_FLAG = '--interaction'
+// The slot's refusal is worded for `review:record`; here a positional is a code finding spec, so a bare
+// `1=dropped` fails as "not a finding spec" (2026-12-17).
+const OVERRIDE_ROUTE = ` — in wip:verdict pass each override as \`${INTERACTION_FLAG} <n>=<disposition>\``
 const SUCCESS = 0
 const FAILURE = 1
 
@@ -187,7 +190,7 @@ function attested_findings(request: VerdictRequest, checkout: ReviewCheckout): A
 		...request.interaction,
 	])
 
-	if (expansion.refusal !== undefined) throw new Error(expansion.refusal)
+	if (expansion.refusal !== undefined) throw new Error(`${expansion.refusal}${OVERRIDE_ROUTE}`)
 
 	return expansion.argv.filter((argument) => argument !== INTERACTION_FLAG)
 }

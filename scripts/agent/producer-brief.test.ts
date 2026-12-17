@@ -46,6 +46,7 @@ describe('producer_brief.run — the default brief', () => {
 	it.each([
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		'branch: wip/theme',
+		'Dispatched with `isolation: "worktree"`: a producer in the main checkout returns without working',
 		'Build on this branch only; merge another in only when the main line names it',
 		'`pnpm josh git:checkpoint theme "<what>"`',
 		'`.claude/agents/producer.md`',
@@ -192,7 +193,7 @@ const OWNS = 'scripts/hooks/a.ts'
 const OTHERS = 'prompts/b.md'
 const OWNERSHIP = [OWNS_FLAG, OWNS, OTHERS_FLAG, OTHERS]
 // The standing part without the ownership lines: five lines and the deferral line.
-const PLAIN_LINE_COUNT = 6
+const PLAIN_LINE_COUNT = 7
 const OWNERSHIP_LINES: ReadonlyArray<string> = [
 	`Files you own: ${OWNS}. Files the others own: ${OTHERS}.`,
 	'Other producers work wip/theme at once (`prompts/collaboration-workflow/no-filing.md` → "handoff")',

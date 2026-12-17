@@ -58,6 +58,7 @@ already had the subject investigated; you build the requested change.
     report the fix with its result; round 2 is the last; when the main line sends it, end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
     checkpoint, then `pnpm josh wip:finish <name> --accept-metrics '<why>'` (the first half only — refused with `--after-go`), which records the growth and finishes in one pass; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
+  - The user's finish words already give the go (「仕上げて」, no confirmation asked) → round 1 is one `pnpm josh wip:finish <name> --no-confirm` call (both halves), not a bare call then `--after-go`.
   - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
     gate asks for it.
