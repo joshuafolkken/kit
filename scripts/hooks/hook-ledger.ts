@@ -34,6 +34,14 @@ const COMMAND_FIELDS: ReadonlyArray<string> = ['command', 'file_path', 'pattern'
 // The sub-rule a session-scope refusal names (joshuafolkken/kit#5793), so its count can be broken down.
 const MATCHED_OPENING = ' Matched rule: '
 const MATCHED_PATTERN = new RegExp(String.raw`${MATCHED_OPENING}(.+?)\.(?:\s|$)`, 'u')
+// A reason naming no `Matched rule:` is told apart by its first sentence after the rule's colon, so
+// each opening of one rule (`reply-close.ts`) is its own variant.
+const SENTENCE_END = /[.;](?:\s|$)/u
+// A word carrying a path, and a count, vary per call; each becomes one token so one variant is one label.
+const WORD_GAP = /\s+/u
+const NUMBER_RUN = /\d+/gu
+const PATH_TOKEN = '<path>'
+const NUMBER_TOKEN = 'N'
 
 const input_schema = z.record(z.string(), z.unknown())
 
@@ -57,7 +65,8 @@ interface HookLedgerEntry {
 	at: string
 	hook: string
 	rule: string
-	// The `Matched rule:` a refusal names, '' where it names none.
+	// The `Matched rule:` a refusal names; else the variant its first sentence reads (`variant_of`),
+	// '' where its opening names no rule.
 	matched: string
 	tool: string
 	role: string
@@ -97,8 +106,33 @@ function rule_of(reason: string): string {
 	return (guard === '' ? opening : guard).slice(0, RULE_HEAD)
 }
 
+function names_rule(body: string): boolean {
+	return (
+		time_transcript_line.guard_from_refusal(body) !== '' ||
+		body.startsWith(agent_session_role.SCOPE_OPENING)
+	)
+}
+
+function token_of(word: string): string {
+	return word.includes('/') ? PATH_TOKEN : word.split(NUMBER_RUN).join(NUMBER_TOKEN)
+}
+
+// The first sentence after the opening's colon, each path and count one token; '' with no colon.
+function variant_of(reason: string): string {
+	const body = time_transcript_line.refusal_body(reason)
+	if (!names_rule(body)) return ''
+
+	const headline = body.split('\n', 1)[0] ?? ''
+	const colon = headline.indexOf(':')
+	if (colon === -1) return ''
+
+	const sentence = headline.slice(colon + 1).split(SENTENCE_END, 1)[0] ?? ''
+
+	return sentence.trim().split(WORD_GAP).map(token_of).join(' ').slice(0, RULE_HEAD).trimEnd()
+}
+
 function matched_of(reason: string): string {
-	return MATCHED_PATTERN.exec(reason)?.[1] ?? ''
+	return MATCHED_PATTERN.exec(reason)?.[1] ?? variant_of(reason)
 }
 
 // The call's opening: the shell line, the file or the pattern — whichever field the tool carries.
