@@ -5,9 +5,10 @@ import { issue_citation } from './issue-citation'
 // detection runs a bare URL on to the next whitespace, so `（https://…/N）。` opens `…/N）。`.
 //
 // **Read only the run's own prose** (`issue_citation.prose_lines` — no fenced block, no quote line),
-// with inline code, markdown link targets and `<…>` angle-bracket links removed: each of those ends the URL itself.
+// with inline code, whole markdown links (label and target — a label may be the URL itself) and `<…>`
+// angle-bracket links removed: each of those ends the URL itself.
 
-const ENDED_URL_PATTERNS = [/`[^`\n]*`/gu, /\]\([^)\s]*\)/gu, /<https?:\/\/[^>\s]*>/gu]
+const ENDED_URL_PATTERNS = [/`[^`\n]*`/gu, /\[[^[\]\n]*\]\([^)\s]*\)/gu, /<https?:\/\/[^>\s]*>/gu]
 // A bare URL whose run of printable ASCII reaches a non-ASCII character with no space between.
 const RUN_ON_URL_PATTERN = /https?:\/\/[!-~]*[^\s!-~]/u
 

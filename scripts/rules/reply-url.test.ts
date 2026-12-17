@@ -23,6 +23,7 @@ describe('reply_url.has_run_on_url — a bare URL running into a non-ASCII chara
 describe('reply_url.has_run_on_url — a URL that ends itself', () => {
 	it.each([
 		['a markdown link before full-width punctuation', `Filed（[#1](${URL})）。`],
+		['a markdown link whose label is the URL itself', `Filed: [${URL}](${URL})。`],
 		['a bare URL ended by a half-width space', `Filed: ${URL} 。`],
 		['a bare URL at the line end', `Filed:\n${URL}\nnext`],
 		['a URL in inline code', `\`${URL}\`。`],

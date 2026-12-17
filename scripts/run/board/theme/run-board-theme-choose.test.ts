@@ -83,11 +83,13 @@ describe('run_board_theme.choose a variable naming no installed theme', () => {
 	})
 })
 
-// A saved alias names no package: the command installs the scoped package of the value it stands for.
+// A saved alias names no package: the command installs the package of the value it stands for, under
+// kit's scope for a first-party value only.
 describe('run_board_theme.install_command', () => {
 	it.each([
 		{ value: 'ghost', command: 'pnpm add -D @joshuafolkken/josh-theme-ghost' },
 		{ value: 'snake', command: 'pnpm add -D @joshuafolkken/josh-theme-codec' },
+		{ value: 'foo', command: 'pnpm add -D josh-theme-foo' },
 	])('installs $value with $command', ({ value, command }) => {
 		expect(run_board_theme.install_command(value)).toBe(command)
 	})

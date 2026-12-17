@@ -67,13 +67,16 @@ interface Look {
 	icons: Icons
 }
 
-// The command that installs the add-on a `JOSH_BOARD_THEME` value names: kit's add-ons ship under its
-// scope, and a name kit holds (a display name or alias) is read as its value. An add-on's own aliases
-// (`ADDON.aliases`) are known only once it is installed, so such a value is taken as given.
+// The command that installs the add-on a `JOSH_BOARD_THEME` value names: a name kit holds (a display
+// name or alias) is read as its value; kit's own add-ons (`THEME_ORDER`, the first-party themes) ship
+// under its scope, and another publisher's value is named by its unscoped package
+// (`docs/board-theme-install.md`). An add-on's own aliases (`ADDON.aliases`) are known only once it is
+// installed, so such a value is taken as given.
 function install_command(value: string): string {
 	const name = run_board_theme_names.KIT_NAMES.get(value) ?? value
+	const scope = run_board_theme_names.THEME_ORDER.includes(name) ? ADDON_SCOPE : ''
 
-	return `pnpm add -D ${ADDON_SCOPE}josh-theme-${name}`
+	return `pnpm add -D ${scope}josh-theme-${name}`
 }
 
 // A `JOSH_BOARD_THEME` naming no theme here — an add-on demo mode saved
