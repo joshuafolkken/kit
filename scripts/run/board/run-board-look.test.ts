@@ -50,9 +50,7 @@ describe('run_board_look.choice_of', () => {
 		const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
 
 		expect(chosen(['--once']).look.theme).toBeUndefined()
-		expect(write).toHaveBeenCalledWith(
-			expect.stringContaining('pnpm add -D @joshuafolkken/josh-theme-nope'),
-		)
+		expect(write).toHaveBeenCalledWith(expect.stringContaining('pnpm add -D josh-theme-nope'))
 	})
 
 	it('never reads the theme variable for `--chat` or `--every`', () => {

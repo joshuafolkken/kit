@@ -1,9 +1,9 @@
 {
-	"reason": "scripts +55: reply-url Stop rule (reply-url.ts, stop-rules.ts), followup strips needs-human-merge after a human merge (git-followup-label.ts, git-pr-followup-wrapup.ts), theme launch trust decision and scoped install hint; rules +1: principles.md reply-URL line; resident +107: CLAUDE.md pointer to the new \"What to type to start an Issue\" section; on-demand +1543: that section in docs/labels-and-run-states.md, add-on pitfalls entries (upkeep file split, never chain release after followup with &&) and the trust/package-name guidance text",
+	"reason": "scripts +56: as before (+55) plus the first-party scope check in install_command (round-1 review fix: a third-party theme value gets its unscoped package)",
 	"date": "2026-12-17",
 	"growth": {
 		"ai_cost.on_demand_bytes": 1543,
-		"scripts.code_lines": 55,
+		"scripts.code_lines": 56,
 		"rules.lines": 1,
 		"ai_cost.resident_bytes": 107
 	}
