@@ -86,6 +86,8 @@ describe('worktree_guard.WORKTREE_MUTATION_REASON', () => {
 		// run's own edit only, never another's uncommitted change.
 		worktree_guard.SINGLE_FILE_RESTORE,
 		"undo only this run's edit",
+		// A finished worktree the user asked to remove: no discard inside it, the user removes it.
+		'the user removes it (`git worktree remove <path>`)',
 	])('carries %j', (marker) => {
 		expect(worktree_guard.WORKTREE_MUTATION_REASON).toContain(marker)
 	})
