@@ -9,16 +9,40 @@ import type { MergeContext } from './run-merge-steps'
 
 const NOT_BEFORE_WAIT = 'a start date still ahead (`not-before`)'
 
-async function open_blockers(child: string): Promise<ReadonlyArray<string>> {
-	try {
-		const references = await git_gh_command.issue_blocked_by_references(child, '')
+type BlockerReference = Awaited<
+	ReturnType<typeof git_gh_command.issue_blocked_by_references>
+>[number]
 
-		return references
-			.filter((blocker) => blocker.state === 'OPEN')
-			.map((blocker) => issue_cite.plain_for('github', blocker.number, blocker.repo))
+async function blocker_references(child: string): Promise<ReadonlyArray<BlockerReference>> {
+	try {
+		return await git_gh_command.issue_blocked_by_references(child, '')
 	} catch {
 		return []
 	}
+}
+
+function cite_of(blocker: BlockerReference): string {
+	return issue_cite.plain_for('github', blocker.number, blocker.repo)
+}
+
+function stated_cite(blocker: BlockerReference): string {
+	const cite = cite_of(blocker)
+
+	return blocker.state === undefined ? cite : `${cite} (${blocker.state.toLowerCase()})`
+}
+
+async function open_blockers(child: string): Promise<ReadonlyArray<string>> {
+	const references = await blocker_references(child)
+
+	return references.filter((blocker) => blocker.state === 'OPEN').map((blocker) => cite_of(blocker))
+}
+
+// Every blocker the issue declares, with its state, so a park comment names what the issue waited on
+// even once the blocker closed (joshuafolkken/kit#9868).
+async function declared(child: string): Promise<ReadonlyArray<string>> {
+	const references = await blocker_references(child)
+
+	return references.map((blocker) => stated_cite(blocker))
 }
 
 async function has_not_before_label(ctx: MergeContext): Promise<boolean> {
@@ -49,6 +73,6 @@ async function read(ctx: MergeContext): Promise<ReadonlyArray<string>> {
 	return [...(await open_blockers(ctx.child)), ...(await start_date_wait(ctx))]
 }
 
-const run_merge_waits = { read }
+const run_merge_waits = { declared, read }
 
 export { run_merge_waits }

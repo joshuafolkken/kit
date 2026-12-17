@@ -13,7 +13,7 @@
 - **No clones — single-source, even across package boundaries.** Duplicate non-trivial logic only after presenting the alternative and getting explicit approval. `prompts/collaboration-workflow/principles.md` → "no-clones".
 - **Write concise prose: conditions and actions only.** `prompts/collaboration-workflow/principles.md` → "concise-prose".
 - **Aim for 120, not 80.** Reproduce a reference fully before adding one touch of your own; without one, show the real thing. `prompts/collaboration-workflow/principles.md` → "reproduce-first".
-- **Never hand remaining steps back to the user.** Run them or leave them to the run; asking for a decision, recommend and say why. `prompts/collaboration-workflow/principles.md` → "concise-reply".
+- **Never hand remaining steps back to the user.** Run them or leave them to the run; recommend with reasons; close on `次の一手:`. `prompts/collaboration-workflow/principles.md` → "concise-reply".
 - **Distinguish consultation from execution.** Imperative requests, main-line scope, handoff: `prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
 - **Route distributed-doc / config changes upstream to kit.** In a consumer repo never edit kit-distributed docs/config. `prompts/collaboration-workflow/principles.md` → "upstream-to-kit".
 - **Latest-first, fix forward — pin back only as a last resort.** `prompts/collaboration-workflow/principles.md` → "latest-first".
@@ -63,7 +63,7 @@ Before every `git commit` but a `WIP checkpoint:`, a subagent runs `/code-review
 
 ## Git Rules
 
-Commits, the index and shared state (merge, branch delete, force push) only on explicit instruction, through `pnpm josh git` / `pnpm josh pr`; run `pnpm josh tree:status` live before any tree assumption: `prompts/collaboration-workflow/operating-rules.md` → "git-rules".
+Commits, the index and shared state (merge, branch delete, force push) only on explicit instruction, through `pnpm josh git` / `pnpm josh pr`; read the tree only via a live `pnpm josh tree:status`: `prompts/collaboration-workflow/operating-rules.md` → "git-rules".
 
 ## Collaboration Workflow
 

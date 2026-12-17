@@ -128,6 +128,17 @@ describe('run_merge_steps.do_failed — the park is explained on the issue', () 
 		expect(comment_mock).toHaveBeenCalledWith(CHILD, expect.stringContaining(`fullrun #${CHILD}`))
 	})
 
+	// joshuafolkken/kit#9868: a blocker that closed is not a wait, but the park still names it.
+	it('names the blockers the issue declares in the park comment', async () => {
+		vi.spyOn(git_gh_command, 'issue_blocked_by_references').mockResolvedValue([
+			{ number: 7228, repo: '', state: 'CLOSED' },
+		])
+
+		await run_merge_steps.do_failed(CONTEXT)
+
+		expect(comment_mock).toHaveBeenCalledWith(CHILD, expect.stringContaining('#7228 (closed)'))
+	})
+
 	it('comments nothing when the run:stalled label could not be written', async () => {
 		add_label_mock.mockResolvedValue(false)
 

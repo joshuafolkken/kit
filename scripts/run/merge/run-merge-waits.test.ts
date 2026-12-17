@@ -44,6 +44,27 @@ it.each([{ labels: [] }, { labels: ['not-before'] }])(
 	},
 )
 
+// joshuafolkken/kit#9868: a park names every declared blocker with its state, a closed one included.
+it('reads every declared blocker with its state', async () => {
+	vi.spyOn(git_gh_command, 'issue_blocked_by_references').mockResolvedValue([
+		{ number: 7228, repo: '', state: 'CLOSED' },
+		{ number: 7300, repo: '', state: 'OPEN' },
+		{ number: 7301, repo: '' },
+	])
+
+	expect(await run_merge_waits.declared(CONTEXT.child)).toEqual([
+		'#7228 (closed)',
+		'#7300 (open)',
+		'#7301',
+	])
+})
+
+it('reads no declared blocker when the blocked-by read fails', async () => {
+	vi.spyOn(git_gh_command, 'issue_blocked_by_references').mockRejectedValue(new Error('offline'))
+
+	expect(await run_merge_waits.declared(CONTEXT.child)).toEqual([])
+})
+
 it('does not infer a wait from a readable body without waiting conditions', async () => {
 	vi.spyOn(lane_dispatch_dependency, 'deferred').mockResolvedValue([])
 	vi.spyOn(git_gh_command, 'issue_blocked_by_references').mockResolvedValue([])

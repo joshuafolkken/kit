@@ -309,7 +309,8 @@ async function park_failed(ctx: MergeContext, cause: StallCause): Promise<Failed
 	const carry = result.kind === 'applied' ? result.carry : undefined
 
 	await release_child(ctx.child)
-	const reason = { child: ctx.child, cause: cause.why, carry, output: ctx.output }
+	const blockers = await run_merge_waits.declared(ctx.child)
+	const reason = { child: ctx.child, cause: cause.why, carry, output: ctx.output, blockers }
 	const { label, comment } = run_merge_decision.park_options(cause, reason)
 	const park = await issue_park.apply(ctx.child, label, comment)
 
