@@ -727,6 +727,18 @@ pnpm josh pr:classification   # run by CI on a pull request; fails without one l
 
 The label is one from the PR template; bots may omit it. Label changes rerun only the `Release classification` workflow (`.github/workflows/pr-classification.yml`), never CI.
 
+### `josh pr:human-merge`
+
+<!-- usage: pr:human-merge -->
+
+Merge a kit lane PR waiting on needs-human-merge, at the head it had when the person asked.
+
+```bash
+pnpm josh pr:human-merge <N> --prompted-at <ISO time>   # refused unless the Issue it closes carries needs-human-merge, its head is that Issue’s <N>-lane branch and GitHub recorded its last push before <time>
+```
+
+<!-- /usage -->
+
 ### `josh followup`
 
 <!-- usage: followup -->

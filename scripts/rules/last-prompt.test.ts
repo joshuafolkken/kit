@@ -17,6 +17,8 @@ const TOOL_RESULT_LINE = prompt_line([
 const ASSISTANT_LINE = JSON.stringify({ type: 'assistant', message: { content: 'see #3' } })
 const PASTED_PROMPT = 'explain this log: closed #7'
 const NOTIFICATION = 'task-notification'
+const SEND_BACK = 'Stop hook feedback:\n⛔ reply-close: close on the next step'
+const LATER_TIME = '2026-10-01T00:09:00.000Z'
 
 describe('last_prompt.call_prompt', () => {
 	const CALL = JSON.stringify({
@@ -102,11 +104,18 @@ describe('last_prompt.turn_prompt — what the harness wrote is not the prompt',
 		expect(last_prompt.turn_prompt(tail)).toBe(PASTED_PROMPT)
 	})
 
-	it('reads nothing for a turn a meta line such as an expanded skill body opened', () => {
+	it('reads the person’s prompt past a meta line such as an expanded skill body', () => {
 		const tail = [
 			prompt_line(PASTED_PROMPT),
 			prompt_line([{ type: 'text', text: 'skill #5' }], { isMeta: true }),
 		]
+
+		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
+	})
+
+	// The send-back label is plain text a person can type, so the line ends the earlier turn.
+	it('reads nothing for a turn a Stop-hook send-back opened', () => {
+		const tail = [prompt_line(PASTED_PROMPT), prompt_line(SEND_BACK)]
 
 		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe('')
 	})
@@ -119,6 +128,51 @@ describe('last_prompt.turn_prompt — what the harness wrote is not the prompt',
 
 	it('reads nothing for a tail with no prompt on it', () => {
 		expect(last_prompt.turn_prompt([ASSISTANT_LINE, 'not json'].join('\n'))).toBe('')
+	})
+})
+
+describe('last_prompt.turn_prompt_time', () => {
+	it('reads when the person typed the prompt that opened this turn', () => {
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, TOOL_RESULT_LINE]
+
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
+	})
+
+	// An opener of an unknown origin is a turn boundary: the earlier person line does not stand in.
+	it('reads nothing for a turn a prompt line of an unknown origin opened', () => {
+		const tail = [prompt_line(PASTED_PROMPT), prompt_line('hi', { origin: { kind: 'channel' } })]
+
+		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe('')
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBeUndefined()
+	})
+
+	// A skill body the harness wrote later in the turn does not lose the person's time.
+	it('reads the person’s time past a skill body written after it', () => {
+		const skill = prompt_line([{ type: 'text', text: 'x' }], {
+			isMeta: true,
+			timestamp: LATER_TIME,
+		})
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, skill]
+
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
+	})
+
+	it('reads no time for a turn a Stop-hook send-back opened', () => {
+		const send_back = prompt_line(SEND_BACK, { timestamp: LATER_TIME })
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, send_back]
+
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBeUndefined()
+	})
+
+	it.each([
+		[
+			'a skill body opened the turn',
+			[prompt_line([{ type: 'text', text: 'x' }], { isMeta: true })],
+		],
+		['no prompt is on the tail', [ASSISTANT_LINE]],
+		['the prompt carries no time', [prompt_line(PASTED_PROMPT, { timestamp: undefined })]],
+	])('reads nothing when %s', (_name, lines) => {
+		expect(last_prompt.turn_prompt_time(lines.join('\n'))).toBeUndefined()
 	})
 })
 

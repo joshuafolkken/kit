@@ -11,8 +11,8 @@ import { time_reported_failure } from '#scripts/time-runtime/time-reported-failu
 import { z } from 'zod'
 import { bash_triggers } from './bash-triggers'
 import { codex_prompt } from './codex-prompt'
-import { issue_citation } from './issue-citation'
 import { last_prompt } from './last-prompt'
+import { own_words as words_of } from './own-words'
 import { shell_segments } from './shell-segments'
 
 // The `unasked-filing` row of `delivered-rules.ts` (joshuafolkken/kit#7293). An interactive session
@@ -91,15 +91,8 @@ const UNASKED_FILING_REASON =
 	'`pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`. ' +
 	'Fires on every call (`.claude/skills/workflow-commands/observation-filing.md`).'
 
-// The person's own words — quotes, code spans and fenced blocks removed.
-function own_words(prompt: string): string {
-	return issue_citation
-		.prose_lines(prompt)
-		.join('\n')
-		.replaceAll(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/gu, '')
-		.replaceAll(/「[^「」\n]*」|『[^『』\n]*』|"[^"\n]*"|'[^'\n]*'/gu, '')
-		.trim()
-}
+// The person's own words — quotes, code spans and fenced blocks removed (`own-words.ts`).
+const own_words = words_of.of
 
 function without_no_filing(text: string): string {
 	let rest = text

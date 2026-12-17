@@ -27,6 +27,8 @@ merge.** Once CI is green, `followup` leaves it open, labels its Issue `needs-hu
 PR URL and exits 0 with no completion report; red CI fails as usual. Read the diff on GitHub and merge
 there; `--merge` cannot bypass this stop. Re-run `followup` after merging to finish the tail.
 
+A person's `merge <N>` line → `pnpm josh pr:human-merge`; its refusal names the form.
+
 A pre-merge failure stops the run; an unverifiable AI finding or CI failure needing input sends a
 `confirmation` Telegram. A post-merge cleanup failure is named and does not undo the merge; run the
 named recovery without rerunning `followup`. The printed result is authoritative.
@@ -110,8 +112,9 @@ pnpm josh release:scope          # → required | skip | unknown
 | `unknown`  | the count could not be read                                      | **Report it as `unknown`** — it is never read as `skip`                           |
 
 **The run never types `pnpm josh release` itself** — it starts the tag → publish → `production` chain,
-outward-facing and effectively irreversible, so Tier C. A person types it in the primary checkout, on
-the default branch, with a clean tree.
+outward-facing and effectively irreversible, so Tier C. A person instructs it: typing it in a terminal,
+or as a whole line of their own prompt to the main session, which then runs it
+(`scripts/hooks/person-instruction.ts`). A run never decides to release.
 
 **On `required`, it prints `release_issue: [#N](url)|none|unknown` and the `request:` line** — citing the
 open release Issue `issue:release <N>` links blockers to, or naming `pnpm josh release` alone.
