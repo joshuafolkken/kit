@@ -21,8 +21,8 @@ import type { HookContext } from './hook-context'
 // Only a line wholly in the person's own words counts (`own_words.whole_lines`): a quoted phrase, a
 // code span or a fenced block is shown, not said, and a line holding one is not read at all. Each
 // line is NFKC-normalized, lower-cased and its spaces collapsed, so full-width digits and signs read
-// as typed on a phone. Japanese reads the ask at the line's end; English is a closed whole-line
-// grammar, so a question, a condition or a negation never matches.
+// as typed on a phone. Each language is a closed whole-line grammar, so a question, a condition, a
+// negation or a second number never matches.
 
 // What the turn's prompt must show for a command: a line read as the instruction, and, for a merge,
 // the prompt time the command carries (`pr-human-merge.ts` binds the head to it).
@@ -48,14 +48,32 @@ function english_ask(body: string): RegExp {
 	return new RegExp(`^${EN_PREFIX}${body}${EN_SUFFIX}$`, 'u')
 }
 
+// The Japanese frame: an okay word (`ok`, `okay` or its three Japanese forms) and a comma before
+// the ask; the ask itself in its plain, polite or request form; closing punctuation after it.
+const JA_PREFIX = '(?:(?:ok|okay|はい|うん|了解)[、,]? ?)?'
+const JA_ASK = '(?:して(?:ください)?|お願い(?:します)?)'
+
+function japanese_ask(body: string): RegExp {
+	return new RegExp(`^${JA_PREFIX}${body}[、。!]*$`, 'u')
+}
+
+// A number with no leading zero, captured as `name`.
+function number_slot(name: string): string {
+	return String.raw`(?<${name}>[1-9]\d*)`
+}
+
+// A pull request's number: `N`, `#N`, `PR N` or `PR#N`.
+function pull_slot(name: string): string {
+	return `(?:#|pr ?#?)?${number_slot(name)}`
+}
+
 const RELEASE = 'pnpm josh release'
 const RELEASE_EN = english_ask('(?:release(?: it| now)?|pnpm josh release)')
-// The line ends with the ask, after any prefix, with closing punctuation at most: a question, a
-// sequence or a refusal ends otherwise.
-const RELEASE_ASK = /リリース(?:して(?:ください)?|お願い(?:します)?)[、。!]*$/u
+// A leading bare number is the decision row the person answers, read as nothing more.
+const RELEASE_JA = japanese_ask(`(?:${number_slot('row')} ?(?:[をの] ?)?)?リリース${JA_ASK}`)
 
 function is_release_line(line: string): boolean {
-	return RELEASE_EN.test(line) || RELEASE_ASK.test(line)
+	return RELEASE_EN.test(line) || RELEASE_JA.test(line)
 }
 
 // `josh release` publishes, which a person decides (`docs/maintainers/release.md`). Only the bare
@@ -66,35 +84,31 @@ function release_line(command: string): Grant | undefined {
 
 const HUMAN_MERGE_COMMAND = `pnpm josh ${pr_human_merge_spelling.COMMAND}`
 const HUMAN_MERGE_PREFIX = `${HUMAN_MERGE_COMMAND} `
-// The merge ask ends the line the same way, its number before it or right after it.
-const MERGE_ASK = /(?:マージ(?:して(?:ください)?|お願い(?:します)?)|マージして ?[1-9]\d*)[、。!]*$/u
-// English names its pull request right after `merge`; the number rule below reads which one.
-const MERGE_EN = english_ask(String.raw`merge (?:#|pr ?#?)?\d+`)
-// A number touches no Latin letter, kanji, digit or dotted digit and has no leading zero: a version,
-// a sha fragment, a zero-padded number and a counted noun are not one.
-const NUMBER =
-	/(?<![\p{Script=Latin}\p{Script=Han}\d]|\d\.)[1-9]\d*(?![\p{Script=Latin}\p{Script=Han}\d]|\.\d)/gu
-// A number marked as a pull request's: `#N`, `PR N`, `PR#N`.
-const MARKED =
-	/(?:#|(?<!\p{Script=Latin})pr ?#?)(?<number>[1-9]\d*)(?![\p{Script=Latin}\p{Script=Han}\d]|\.\d)/giu
+// English names its pull request right after `merge`; Japanese names it once, before the ask (with
+// an optional object particle) or right after it.
+const MERGE_EN = english_ask(`merge ${pull_slot('number')}`)
+const MERGE_JA = japanese_ask(
+	`(?:${pull_slot('before')} ?(?:[をの] ?)?)?マージ${JA_ASK}(?: ?${pull_slot('after')})?`,
+)
 
-// The numbers a line names: the marked ones when it marks any, else every bare number.
-function named_numbers(line: string): ReadonlyArray<number> {
-	const marked = [...line.matchAll(MARKED)].map((match) => Number(match.groups?.['number']))
-
-	return marked.length > 0 ? marked : [...line.matchAll(NUMBER)].map((match) => Number(match[0]))
+// The pull request a merge line names in its one number slot, or `undefined` when it is no merge
+// line or fills both slots.
+function merge_groups(line: string): Partial<Record<string, string>> {
+	return MERGE_EN.exec(line)?.groups ?? MERGE_JA.exec(line)?.groups ?? {}
 }
 
-function names_only(line: string, pr_number: number): boolean {
-	const numbers = named_numbers(line)
+function asked_number(line: string): number | undefined {
+	const groups = merge_groups(line)
+	const slots = [groups['number'], groups['before'], groups['after']]
+	const named = slots.filter((slot) => slot !== undefined)
 
-	return numbers.length === 1 && numbers[0] === pr_number
+	return named.length === 1 ? Number(named[0]) : undefined
 }
 
-// The person names the pull request themselves, as the line's one number, in either language; the
-// hook never picks it.
+// The person names the pull request themselves, in the grammar's one number slot, in either
+// language; the hook never picks it.
 function merge_instruction(pr_number: number): (line: string) => boolean {
-	return (line) => (MERGE_EN.test(line) || MERGE_ASK.test(line)) && names_only(line, pr_number)
+	return (line) => asked_number(line) === pr_number
 }
 
 // A `needs-human-merge` wait ends with the person merging (`followup-human-merge.ts`); their merge

@@ -20,6 +20,7 @@ import { turn_filings } from './turn-filings'
 
 const NO_PROMPT = ''
 const HUMAN_ORIGIN = 'human'
+const HARNESS_ORIGIN = 'harness'
 // The origins of an automated notice: a background task's completion notification and a subagent's
 // hand-back. A skill body (`isMeta`) or a Codex harness line is not one.
 const NOTICE_ORIGINS: ReadonlySet<string> = new Set(['task-notification', 'peer'])
@@ -88,12 +89,45 @@ function person_text(line: string): string | undefined {
 	return time_reported_failure.result_text(person.message.content)
 }
 
-// The prompt line that opened this turn, whoever wrote it.
+// A prompt line an automated notice wrote — a task notification or a subagent's hand-back, read off
+// its `origin`.
+function is_notice_line(line: string): boolean {
+	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
+	const kind = parsed.data?.origin?.kind
+
+	return typeof kind === 'string' && NOTICE_ORIGINS.has(kind)
+}
+
+// A `user` prompt line the person typed or a notice wrote — what opens a turn. A skill body, a
+// compaction summary or another harness line does not; nor does a queued mid-turn message, which is
+// an `attachment` line, or a Stop-hook send-back, which continues the turn it sent back (#9747).
+function is_send_back(line: string): boolean {
+	return (time_transcript_line.parse_line(line)?.stop_feedback ?? '') !== ''
+}
+
+function is_turn_start(line: string): boolean {
+	const normalized = codex_prompt.normalize(line)
+	if (!turn_filings.is_prompt_line(normalized) || is_send_back(normalized)) return false
+	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(normalized))
+
+	return parsed.success && (is_person(parsed.data) || is_notice_line(normalized))
+}
+
+// A native harness turn: `codex_prompt.normalize` keeps the turn boundary of a `user` item the person
+// did not write, marked with the `harness` origin.
+function is_harness_turn(line: string): boolean {
+	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
+
+	return parsed.data?.origin?.kind === HARNESS_ORIGIN
+}
+
+// The line that opened this turn — the person's prompt, a notice or a native harness turn — past a
+// skill body or a send-back the harness wrote inside the turn (`is_turn_start`).
 function turn_opener(tail: string): string | undefined {
 	return tail
 		.split('\n')
 		.map((line) => codex_prompt.normalize(line))
-		.findLast((line) => turn_filings.is_prompt_line(line))
+		.findLast((line) => is_turn_start(line) || is_harness_turn(line))
 }
 
 // **The prompt that opened this turn, when a person typed it** — '' when the harness opened it (a task
@@ -114,35 +148,11 @@ function turn_prompt_time(tail: string): string | undefined {
 	return opener === undefined ? undefined : (person_line(opener)?.timestamp ?? undefined)
 }
 
-// A prompt line an automated notice wrote — a task notification or a subagent's hand-back, read off
-// its `origin`.
-function is_notice_line(line: string): boolean {
-	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
-	const kind = parsed.data?.origin?.kind
-
-	return typeof kind === 'string' && NOTICE_ORIGINS.has(kind)
-}
-
 // **This turn was opened by an automated notice, not the person**. False when no opener is on the tail.
 function is_notice_turn(tail: string): boolean {
 	const opener = turn_opener(tail)
 
 	return opener !== undefined && is_notice_line(opener)
-}
-
-// A `user` prompt line the person typed or a notice wrote — what opens a turn. A skill body, a
-// compaction summary or another harness line does not; nor does a queued mid-turn message, which is
-// an `attachment` line, or a Stop-hook send-back, which continues the turn it sent back (#9747).
-function is_send_back(line: string): boolean {
-	return (time_transcript_line.parse_line(line)?.stop_feedback ?? '') !== ''
-}
-
-function is_turn_start(line: string): boolean {
-	const normalized = codex_prompt.normalize(line)
-	if (!turn_filings.is_prompt_line(normalized) || is_send_back(normalized)) return false
-	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(normalized))
-
-	return parsed.success && (is_person(parsed.data) || is_notice_line(normalized))
 }
 
 // **The tail from the line that opened this turn** — the person's last prompt, or a notice since —

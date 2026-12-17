@@ -73,7 +73,10 @@ describe('person-instructed release in Japanese', () => {
 		'リリースお願い',
 		'リリースお願いします',
 		'OK、リリースして',
+		'はい、リリースお願いします',
 		'4 リリースして',
+		'4 リリースお願いします',
+		'4 をリリースして',
 		'リリースして！',
 		'リリースしてください。',
 		'`x` は見た\nリリースして',
@@ -86,6 +89,9 @@ describe('person-instructed release in Japanese', () => {
 		'リリースしてから確認',
 		'リリースしてはだめ',
 		'リリースしないで',
+		'明日リリースして',
+		'CI が通ったらリリースして',
+		'#4 リリースして',
 		'「リリースして」',
 		'リリースして「はいけない」',
 		'> リリースして',
@@ -188,20 +194,22 @@ function merge_verdict(call: Call): string | undefined {
 	return verdict({ prompts: [MERGE_LINE], command: MERGE, ...call })
 }
 
+const JAPANESE_MERGE_ASKS = [
+	MERGE_LINE,
+	'#9901 マージして',
+	'マージして 9901',
+	'はい、#9901 をマージお願いします',
+	'PR 9901 をマージしてください。',
+	'うん 9901 マージして!',
+	'９９０１ マージして',
+	'＃９９０１ マージしてください',
+	'PR#9901 マージお願いします',
+	'9901をマージして',
+	`読んだ\n  ${MERGE_LINE}  `,
+]
+
 describe('person-instructed human merge in Japanese', () => {
-	it.each([
-		MERGE_LINE,
-		'#9901 マージして',
-		'マージして 9901',
-		'15 の PR 9901 マージして',
-		'９９０１ マージして',
-		'＃９９０１ マージしてください',
-		'PR#9901 マージお願いします',
-		'9901をマージして',
-		'3件のうち 9901 マージして',
-		'v1.2.3 の 9901 マージして',
-		`読んだ\n  ${MERGE_LINE}  `,
-	])('grants the merge under the Japanese prompt %j', (prompt) => {
+	it.each(JAPANESE_MERGE_ASKS)('grants the merge under the Japanese prompt %j', (prompt) => {
 		expect(merge_verdict({ prompts: [prompt] })).toBeUndefined()
 	})
 
@@ -209,8 +217,17 @@ describe('person-instructed human merge in Japanese', () => {
 		'4 マージして',
 		'4 9901 マージして',
 		'9901 と 9902 マージして',
+		'9901 と 9902 をマージして',
+		'#9900 は後で、9901 をマージして',
+		'15 の PR 9901 マージして',
+		'CI が通ったら 9901 をマージして',
+		'3つの PR をマージして',
+		'3件のうち 9901 マージして',
+		'v1.2.3 の 9901 マージして',
+		'9901 マージして 9901',
 		'12/17 に 9901 マージして',
 		'9901 マージしてもいい？',
+		'9901 マージして?',
 		'マージして',
 		'09901 マージして',
 		'abc9901 マージして',

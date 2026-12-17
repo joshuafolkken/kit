@@ -17,6 +17,8 @@ const TOOL_RESULT_LINE = prompt_line([
 const ASSISTANT_LINE = JSON.stringify({ type: 'assistant', message: { content: 'see #3' } })
 const PASTED_PROMPT = 'explain this log: closed #7'
 const NOTIFICATION = 'task-notification'
+const SEND_BACK = 'Stop hook feedback:\n⛔ reply-close: close on the next step'
+const LATER_TIME = '2026-10-01T00:09:00.000Z'
 
 describe('last_prompt.call_prompt', () => {
 	const CALL = JSON.stringify({
@@ -102,13 +104,19 @@ describe('last_prompt.turn_prompt — what the harness wrote is not the prompt',
 		expect(last_prompt.turn_prompt(tail)).toBe(PASTED_PROMPT)
 	})
 
-	it('reads nothing for a turn a meta line such as an expanded skill body opened', () => {
+	it('reads the person’s prompt past a meta line such as an expanded skill body', () => {
 		const tail = [
 			prompt_line(PASTED_PROMPT),
 			prompt_line([{ type: 'text', text: 'skill #5' }], { isMeta: true }),
 		]
 
-		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe('')
+		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
+	})
+
+	it('reads the person’s prompt past a Stop-hook send-back', () => {
+		const tail = [prompt_line(PASTED_PROMPT), prompt_line(SEND_BACK)]
+
+		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
 	})
 
 	it('reads a prompt whose origin is human', () => {
@@ -125,6 +133,19 @@ describe('last_prompt.turn_prompt — what the harness wrote is not the prompt',
 describe('last_prompt.turn_prompt_time', () => {
 	it('reads when the person typed the prompt that opened this turn', () => {
 		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, TOOL_RESULT_LINE]
+
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
+	})
+
+	// A skill body or a send-back the harness wrote later in the turn does not lose the person's time.
+	it.each([
+		[
+			'a skill body',
+			prompt_line([{ type: 'text', text: 'x' }], { isMeta: true, timestamp: LATER_TIME }),
+		],
+		['a Stop-hook send-back', prompt_line(SEND_BACK, { timestamp: LATER_TIME })],
+	])('reads the person’s time past %s written after it', (_name, line) => {
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, line]
 
 		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
 	})
