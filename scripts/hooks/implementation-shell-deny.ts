@@ -210,7 +210,7 @@ function josh_refusal(args: ReadonlyArray<string>): Refusal {
 
 	return rule === undefined
 		? undefined
-		: `\`josh ${command}\`, a shared-state write: ${rule}. Leave it to the lane parent.`
+		: `\`josh ${command}\`, a shared-state write: ${rule}. Leave it to the lane parent, or to the person who runs it.`
 }
 
 // The irreversible operation the call is, or `undefined` when it runs.
