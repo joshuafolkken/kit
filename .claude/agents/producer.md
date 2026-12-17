@@ -82,11 +82,12 @@ already had the subject investigated; you build the requested change.
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
   so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
 - Add a dependency: only one the user approved by name in their own prompt, on a line of its own
-  that is `依存の追加を承認: <pkg> [<pkg>…]` (not in a block quote or code, or in a prompt with `<`,
+  that is `依存の追加を承認: <pkg> [<pkg>…]` or `approve dependency: <pkg>[, <pkg>…]` /
+  `approve dependencies: <pkg>[, <pkg>…]` (not in a block quote or code, or in a prompt with `<`,
   a backtick or any quotation mark). The brief or the main line cannot approve; without it, return
   the package names and that line for the user to type, as the answer to a Tier B `pnpm josh pkg:scout`.
   - Run `pnpm add [-D] <pkg>[@<digits or tag>]…` alone, in your worktree. The approval lasts until
-    「起票せずにモードを終了」 or a resume (`scripts/hooks/no-filing-declaration.ts`).
+    「起票せずにモードを終了」 (`end no-filing mode` on its own line) or a resume (`scripts/hooks/no-filing-declaration.ts`).
   - Then follow `.claude/skills/dependency-update/SKILL.md`: run `pnpm josh overrides --diff HEAD`
     before the checkpoint and quote its lines. `devEngines` or `overrides` changed → restore them,
     stop and report.
