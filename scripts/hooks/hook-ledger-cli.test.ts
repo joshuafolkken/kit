@@ -110,7 +110,7 @@ async function printed(argv: ReadonlyArray<string>, context: LedgerContext): Pro
 }
 
 describe('hook_ledger_cli.run — the table', () => {
-	it('prints refusals, notices, later passes and interrupt issues per rule for --period 7', async () => {
+	it('prints refusals, later passes and interrupt issues per rule for --period 7', async () => {
 		const issues = [{ body: 'the `batch` rule refused', createdAt: REFUSED_AT }]
 		const output = await printed(['--period', '7'], context_of(issues))
 
