@@ -274,6 +274,7 @@ const run_board_sound_voice = {
 	one,
 	rest,
 	sample_at,
+	segment_samples,
 	sinking,
 	sound_samples,
 }

@@ -63,8 +63,13 @@ const NIXIE: Palette = {
 	vanish: one(0.1, beep(240, 400, 'triangle', { to_hz: 60, decay_ms: 250 })),
 }
 
+// CLICK, SETTLE and RISE are also nixie's typing, typed-end and NOTICE voices
+// (`run-board-sound-nixie.ts`), one source for both.
 const run_board_sound_palettes_more = {
+	CLICK,
 	NIXIE,
+	RISE,
+	SETTLE,
 }
 
 export { run_board_sound_palettes_more }

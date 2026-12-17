@@ -1,14 +1,16 @@
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_nixie } from './run-board-sound-nixie'
 import { run_board_sound_palettes_more } from './run-board-sound-palettes-more'
 import { run_board_sound_score } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_voice } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
 // joshuafolkken/kit#8917: the other boards' palettes — nixie. No WAV is written and no sound plays:
 // the writer is stubbed.
 
-const { NIXIE } = run_board_sound_palettes_more
+const { CLICK, NIXIE, SETTLE } = run_board_sound_palettes_more
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const MS_PER_SECOND = 1000
 const LETTERS = 20
@@ -42,6 +44,16 @@ afterEach(() => {
 })
 
 describe('run_board_sound_palettes_more palettes', () => {
+	it('blinks with nixie’s click and closes with its settled digit', () => {
+		const { click, settle } = run_board_sound_nixie
+		const { segment_samples } = run_board_sound_voice
+
+		expect(NIXIE.notice.blink?.layers).toStrictEqual([[CLICK]])
+		expect(NIXIE.notice.close?.layers).toStrictEqual([[SETTLE]])
+		expect(segment_samples(CLICK)).toStrictEqual(click())
+		expect(segment_samples(SETTLE)).toStrictEqual(settle())
+	})
+
 	it('names the palette after its theme', () => {
 		expect(NIXIE.name).toBe('nixie')
 	})

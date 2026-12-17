@@ -244,6 +244,23 @@ describe('run_board_sound_voice.sinking', () => {
 	})
 })
 
+describe('run_board_sound_voice.mix', () => {
+	it('sounds two segments together, the second at its weight, as the shape mixes them', () => {
+		const first = hiss(TONE_MS, REST_MS, 1)
+		const second = beep(HZ, TONE_MS, 'sine')
+
+		expect(
+			run_board_sound_voice.segment_samples(run_board_sound_voice.mix(first, second, HALF)),
+		).toStrictEqual(
+			run_board_sound_shape.mixed(
+				run_board_sound_voice.segment_samples(first),
+				run_board_sound_voice.segment_samples(second),
+				HALF,
+			),
+		)
+	})
+})
+
 describe('run_board_sound_voice.one', () => {
 	it('makes a sound of one layer, its segments in order at its peak', () => {
 		const pip = beep(HZ, TONE_MS, 'sine')
