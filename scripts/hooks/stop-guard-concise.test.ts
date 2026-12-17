@@ -63,7 +63,7 @@ describe('write_stop_decision — the concise-reply prompt is wired', () => {
 		expect(await decide_in(write_stop_decision, 'en', LONG_REPLY, SKILL_BODY)).toEqual([])
 	})
 
-	// A no-news reply to an automated notice is its two close lines; a plain line is sent back.
+	// A no-news reply to an automated notice is its close lines; a plain line is sent back.
 	describe('a no-news reply to a task notification', () => {
 		const QUIET = 'Agent instructions: none\nNext: wait for the review'
 		const PLAIN = 'Nothing new since the last report.'

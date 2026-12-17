@@ -339,16 +339,9 @@ function is_work_pending(context: StopContext): boolean {
 	)
 }
 
-// What the close checks read: pending work makes a nothing-left close false, and while a subagent
-// delegated since the person's last prompt is out the agent line is written only when something
-// changed. Not every pending task: a background command may never end, and the reply once every
-// delegated report is back must carry the agent line.
+// What the close checks read: pending work makes a nothing-left close false.
 function close_facts(context: StopContext): CloseFacts {
-	return {
-		is_pending: is_work_pending(context),
-		requires_agent: !context.delegated_out,
-		is_notice_turn: context.notice_turn,
-	}
+	return { is_pending: is_work_pending(context), is_notice_turn: context.notice_turn }
 }
 
 // **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply

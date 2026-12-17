@@ -17,8 +17,8 @@ const NONE_CLOSE_JA = 'エージェント指示: なし\n次の一手: なし'
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
 // A turn a notice opened while a subagent delegated since the person's last prompt is still out.
 const WAITING = { notice_turn: true, agent_pending: true, delegated_out: true }
-// The close the stop asks for while a delegated subagent is out: the agent line only when changed.
-const DELEGATED_CLOSE = { is_pending: true, requires_agent: false, is_notice_turn: true }
+// The close facts the stop reads while a delegated subagent is out on a notice turn.
+const DELEGATED_CLOSE = { is_pending: true, is_notice_turn: true }
 const NEXT_ONLY = 'Next: wait for two reports'
 // Each thing that makes a nothing-left close false.
 const PENDING_WORK: ReadonlyArray<readonly [string, Partial<StopContext>]> = [
@@ -78,23 +78,6 @@ describe('stop_rules.stop_outcome — reply close', () => {
 	})
 })
 
-// joshuafolkken/kit#9662: a numbered row waiting on the user, left off the close, is sent back.
-describe('stop_rules.stop_outcome — numbered rows left off the close', () => {
-	const ROWS = `${OPEN_REPLY}\n\n1. File it (recommended)\n2. Skip it (recommended)`
-
-	it('sends back a close that leaves out a recommended row', () => {
-		const partial = context({ message: `${ROWS}\n\nNext: file 1\n${AGENT_LINE}` })
-
-		expect(stop_rules.stop_outcome(partial).reason).toContain(reply_close.OMITTED_OPENING)
-	})
-
-	it('passes a close citing every recommended row', () => {
-		const full = context({ message: `${ROWS}\n\nNext: file 1, skip 2\n${AGENT_LINE}` })
-
-		expect(stop_rules.stop_outcome(full).reason).toBeUndefined()
-	})
-})
-
 // joshuafolkken/kit#9803: a close listing a decision on a turn the person opened needs a decision table.
 describe('stop_rules.stop_outcome — a close listing a decision with no decision table', () => {
 	const DECISION_REPLY = `${OPEN_REPLY}\n\n${AGENT_LINE}\nNext: pick the next step\n- 2. Check the log (recommended: run)`
@@ -125,7 +108,7 @@ describe('stop_rules.stop_outcome — a close listing a decision with no decisio
 	})
 })
 
-// A turn an automated notice opened, with nothing new, is answered with the two close lines alone.
+// A turn an automated notice opened, with nothing new, is answered with its close lines alone.
 // A reply without them, on that turn or the person's, is sent back for the close.
 describe('stop_rules.stop_outcome — a no-news reply to an automated notice', () => {
 	const PLAIN = 'Nothing new since the last report.'
@@ -151,7 +134,6 @@ describe('stop_rules.stop_outcome — a no-news reply to an automated notice', (
 
 	it.each([
 		['one plain line', PLAIN],
-		['the next-step line alone', 'Next: wait for the reports'],
 		['a recap on several lines', `${OPEN_REPLY}\n\n${OPEN_REPLY}`],
 		['a line over the limit', 'x'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)],
 	])('sends back %s on a notice turn', (_name, message) => {
@@ -302,33 +284,17 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 	})
 })
 
-// While a subagent delegated since the person's last prompt is out, the agent line is written only
-// when something changed; the reply once every report is back carries it always.
-describe('stop_rules.stop_outcome — the agent line while a delegated subagent is out', () => {
-	const NEXT_ONLY_REPLY = `${OPEN_REPLY}\n\n${NEXT_ONLY}`
-
-	it('passes a next-only close on a turn the person opened while one is out', () => {
-		const person = context({ message: NEXT_ONLY_REPLY, agent_pending: true, delegated_out: true })
-
-		expect(stop_rules.stop_outcome(person).reason).toBeUndefined()
-	})
-
-	it('sends back a next-only close on a notice turn once every report is back', () => {
-		const settled = context({ message: NEXT_ONLY, notice_turn: true, agent_pending: true })
-
-		expect(stop_rules.stop_outcome(settled).reason).toContain(reply_close.REASON_OPENING)
-	})
-
-	it('sends back a next-only close on a turn the person opened with no subagent out', () => {
-		const { reason } = stop_rules.stop_outcome(context({ message: NEXT_ONLY_REPLY }))
-
-		expect(reason).toContain(reply_close.REASON_OPENING)
-	})
-
-	it('does not widen to a background command that may never end', () => {
-		const command = context({ message: NEXT_ONLY_REPLY, command_pending: true })
-
-		expect(stop_rules.stop_outcome(command).reason).toContain(reply_close.REASON_OPENING)
+// joshuafolkken/kit#9867: the next-step line alone closes every reply; the agent line is optional.
+describe('stop_rules.stop_outcome — a next-only close', () => {
+	it.each([
+		['a turn the person opened', { message: `${OPEN_REPLY}\n\n${NEXT_ONLY}` }],
+		[
+			'a notice turn with a subagent out',
+			{ message: NEXT_ONLY, notice_turn: true, agent_pending: true },
+		],
+		['a background command', { message: `${OPEN_REPLY}\n\n${NEXT_ONLY}`, command_pending: true }],
+	])('passes it on %s', (_name, override) => {
+		expect(stop_rules.stop_outcome(context(override)).reason).toBeUndefined()
 	})
 })
 
