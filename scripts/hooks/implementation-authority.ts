@@ -238,7 +238,7 @@ function install_hint(raw_payload: string, cwd: string): string {
 // through josh, which fetches.
 const GIT = /\bgit\b/u
 const GIT_ROUTE =
-	' A producer runs each command alone from its worktree cwd, with no `cd` or `git -C`: a commit, which takes its `wip/<name>` in, is `pnpm josh git:checkpoint <name> "<what>"`, with `--merge <other>` for another `wip/<other>`; main comes in with `pnpm josh wip:finish <name>`, which merges it (never a raw `git fetch` or a bare `main:merge`).'
+	' A producer runs each command as its own Bash call from its worktree cwd: no `cd`, `git -C`, chain, pipe or redirect. A commit, which takes its `wip/<name>` in, is `pnpm josh git:checkpoint <name> "<what>"`, with `--merge <other>` for another `wip/<other>`; main comes in with `pnpm josh wip:finish <name>`, which merges it (never a raw `git fetch` or a bare `main:merge`).'
 
 function git_hint(raw_payload: string, cwd: string): string {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
@@ -246,8 +246,21 @@ function git_hint(raw_payload: string, cwd: string): string {
 	return GIT.test(command) && is_producer_worktree_shell(raw_payload, cwd) ? GIT_ROUTE : ''
 }
 
+// **A refused checkpoint names what kept the refusal**: a producer that chained `cd /tmp` after the
+// checkpoint read the chain as the cause and split a command that passed.
+function checkpoint_hint(raw_payload: string, cwd: string): string {
+	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+	const blocking = producer_checkpoint.blocking_segments(command)
+	if (blocking.length === 0 || !is_producer_worktree_shell(raw_payload, cwd)) return ''
+	const named = blocking.map((segment) => `\`${segment}\``).join(', ')
+
+	return ` The checkpoint itself passes; ${named} beside it keeps the refusal.`
+}
+
 function refusal_hints(raw_payload: string, cwd: string): string {
-	return [install_hint, git_hint, grant_hint].map((hint) => hint(raw_payload, cwd)).join('')
+	const hints = [install_hint, checkpoint_hint, git_hint, grant_hint]
+
+	return hints.map((hint) => hint(raw_payload, cwd)).join('')
 }
 
 function unverified_rule(raw_payload: string, cwd: string): string | undefined {

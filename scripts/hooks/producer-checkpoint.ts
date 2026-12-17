@@ -50,8 +50,12 @@ function is_passing_segment(segment: string): boolean {
 
 // A command passes when every segment is the checkpoint, a merge, or one the shell rule passes alone;
 // a heredoc, a substitution or a `cd` beside it is not read, so it keeps the refusal.
+function is_unread(command: string): boolean {
+	return time_shell.has_heredoc(command) || SUBSTITUTION.test(command)
+}
+
 function allows(command: string): boolean {
-	if (time_shell.has_heredoc(command) || SUBSTITUTION.test(command)) return false
+	if (is_unread(command)) return false
 	const segments = shell_segments.quote_aware_commands_of(command)
 
 	const has_checkpoint = segments.some((segment) => is_checkpoint_segment(segment))
@@ -59,6 +63,17 @@ function allows(command: string): boolean {
 	return has_checkpoint && segments.every((segment) => is_passing_segment(segment))
 }
 
-const producer_checkpoint = { allows }
+// The segments that keep a command holding the checkpoint refused (a `cd`, or one the shell rule
+// refuses alone), so the refusal can name them; [] when no segment is the checkpoint, or when a heredoc
+// or a substitution keeps the whole command unread.
+function blocking_segments(command: string): Array<string> {
+	if (is_unread(command)) return []
+	const segments = shell_segments.quote_aware_commands_of(command)
+	if (segments.every((segment) => !is_checkpoint_segment(segment))) return []
+
+	return segments.filter((segment) => !is_passing_segment(segment))
+}
+
+const producer_checkpoint = { allows, blocking_segments }
 
 export { producer_checkpoint }
