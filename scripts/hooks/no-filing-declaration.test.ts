@@ -361,6 +361,7 @@ describe('no-filing declaration — the progress rule', () => {
 		expect(section).toContain('`A1`')
 		expect(section).toContain('以後の報告から外す')
 		expect(section).toContain('別の項目に使い回さない')
+		expect(section).toContain('「ボード」または `board` と明示されたときだけ')
 	})
 
 	it('returns the board only when the person explicitly asks for it', () => {
@@ -395,7 +396,7 @@ describe('no-filing declaration — the closing note', () => {
 		const line = prompt_line(submitted(transcript_path, PLAIN))
 
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
-		expect(line).toContain(`「${END}」 or 「${ENGLISH_END}」 ends it`)
+		expect(line).toContain(`「${END}」 or 「${ENGLISH_END}」 on a line by itself ends it`)
 		expect(line).toContain(`\`principles.md\` → "${CLOSE_SECTION.heading}"`)
 		expect(line).toContain('a no-news notice reply is its close alone, without it')
 		expect(line).not.toContain('have not run')
@@ -408,7 +409,7 @@ describe('no-filing declaration — the closing note', () => {
 
 	it.each([
 		'`producer` の権限は残す',
-		'「起票せずにモードを終了」・resume・`/clear` → 宣言が終わる',
+		'「起票せずにモードを終了」・resume・`/clear` → 宣言が終わる（英語は 1 行だけの `end no-filing mode`）',
 	])('keeps what a declaration permits in the no-filing procedure: %s', (rule) => {
 		expect(readFileSync(DECLARATION_RULES, 'utf8')).toContain(rule)
 	})

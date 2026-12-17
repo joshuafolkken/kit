@@ -1,5 +1,11 @@
 import { issue_citation } from './issue-citation'
 
+// A quoted phrase. An apostrophe between two Latin letters is a contraction ("Let's", "don't"), never a
+// quotation mark, as `no-filing-declaration.ts` reads it: so "Let's fix it, but don't file it" keeps
+// its words.
+const QUOTED = /「[^「」\n]*」|『[^『』\n]*』|"[^"\n]*"/gu
+const SINGLE_QUOTED = /(?<![A-Za-z])'(?:[^'\n]|(?<=[A-Za-z])'(?=[A-Za-z]))*'(?![A-Za-z])/gu
+
 // **The person's own words in a prompt** — the lines outside fenced blocks and quote lines, with code
 // spans and quoted phrases removed, so a phrase shown, quoted or asked about is not read as said. Held
 // apart from `unasked-filing.ts` so a hook that needs only this reads no run machinery
@@ -9,7 +15,8 @@ function of(prompt: string): string {
 		.prose_lines(prompt)
 		.join('\n')
 		.replaceAll(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/gu, '')
-		.replaceAll(/「[^「」\n]*」|『[^『』\n]*』|"[^"\n]*"|'[^'\n]*'/gu, '')
+		.replaceAll(QUOTED, '')
+		.replaceAll(SINGLE_QUOTED, '')
 		.trim()
 }
 

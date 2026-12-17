@@ -48,8 +48,8 @@ const FILING_WORDS: ReadonlyArray<RegExp> = [
 const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 	/起票(?:は)?(?:せず|しないで|なしで|なしに)/gu,
 	/issue\s*に(?:せず|しないで)/giu,
-	/\bwithout filing\b/giu,
-	/\b(?:don['’]t|do not) file\b/giu,
+	/\b(?:without|no|skip) filing\b/giu,
+	/\b(?:don['’]t|do not|never) file\b/giu,
 ]
 
 // No-filing work defers tests and the gate to the finish; these words ask for them now

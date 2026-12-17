@@ -10,6 +10,20 @@ describe('own_words.of', () => {
 		expect(own_words.of('「リリースして」って何？ `pnpm josh release` "x"')).toBe('って何？')
 	})
 
+	it('reads an apostrophe between Latin letters as a contraction, not a quote', () => {
+		const prompt = "Let's fix it, but don't file it"
+
+		expect(own_words.of(prompt)).toBe(prompt)
+	})
+
+	it('drops a single-quoted phrase holding a contraction', () => {
+		expect(own_words.of("say 'don't file' here")).toBe('say  here')
+	})
+
+	it('drops a single-quoted phrase beside kana', () => {
+		expect(own_words.of("これは'リリースして'の例")).toBe('これはの例')
+	})
+
 	it('drops a fenced block and a quote line', () => {
 		expect(own_words.of('```\npnpm josh release\n```\n> merge #1\nok')).toBe('ok')
 	})

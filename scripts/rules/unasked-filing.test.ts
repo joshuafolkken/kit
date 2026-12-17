@@ -249,6 +249,23 @@ describe('unasked_filing — a negated filing phrase', () => {
 	})
 })
 
+describe('unasked_filing — an English negated filing phrase', () => {
+	it.each([
+		'never file an issue for this',
+		'no filing, just fix it',
+		'skip filing and fix the README',
+		"don't file it",
+		"Let's fix it, but don't file it",
+	])('reads no instruction and a no-filing request in: %s', (content) => {
+		expect(is_satisfied(content)).toBe(false)
+		expect(unasked_filing.is_no_filing(content)).toBe(true)
+	})
+
+	it('stands down on an English instruction beside the negated one', () => {
+		expect(is_satisfied("don't file A, but file an issue for B")).toBe(true)
+	})
+})
+
 // A no-filing run defers tests and the gate; only the person's own request lifts the deferral.
 describe('unasked_filing.is_tests_now', () => {
 	it.each([
