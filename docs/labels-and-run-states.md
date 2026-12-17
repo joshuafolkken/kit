@@ -35,7 +35,7 @@ A `new` hand-off naming unlanded `wip/*` branches with `--held` files blocked by
 
 The single source for a hand-off that names an Issue to start:
 
-- `auto-ok`, with neither a park label (`PARKED_LABELS` in `scripts/issue/issue-labels.ts`) nor a pickup refusal (`scripts/issue/issue-pickup-refusal.ts`) → report that nothing needs typing: `backlogrun` picks it up.
+- `auto-ok`, with neither a label that is not directly runnable (`NOT_DIRECTLY_RUNNABLE_LABELS` in `scripts/issue/issue-labels.ts`, park labels included) nor a pickup refusal (`scripts/issue/issue-pickup-refusal.ts`) → report that nothing needs typing: `backlogrun` picks it up.
 - Otherwise → the `fullrun #<N>` hand-off.
 
 ## Labels a run applies
