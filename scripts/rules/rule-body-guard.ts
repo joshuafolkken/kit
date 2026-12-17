@@ -120,7 +120,7 @@ function writes_rule_prose(
 // The instruction in the shape a refusal can carry: what the edit is doing, the two questions it
 // skips, the commands that answer them, and the reissue once they have run.
 const RULE_BODY_REASON =
-	'⛔ rule written into prose (CLAUDE.md, `prompts/**`, skills). Answer question 0 (`pnpm josh oracle:list`) and the ordering question (`pnpm josh ' +
+	'⛔ rule written into prose: CLAUDE.md, `prompts/**` or a skill. Answer question 0 (`pnpm josh oracle:list`) and the ordering question (`pnpm josh ' +
 	'run:step`, ending in `unknown` is fine without an Issue) of ' +
 	'`prompts/collaboration-workflow/residency.md`; refused until both commands are on ' +
 	'the transcript; reissue this as a trigger-plus-pointer line ' +
