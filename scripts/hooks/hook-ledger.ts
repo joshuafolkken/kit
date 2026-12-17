@@ -92,7 +92,9 @@ function rule_of(reason: string): string {
 
 	const guard = time_transcript_line.guard_from_refusal(reason)
 
-	return guard === '' ? opening.slice(0, RULE_HEAD) : guard
+	// Capped on both branches, so a key written here and the one re-named on read (and matched by
+	// `hook-demoted.ts`) agree.
+	return (guard === '' ? opening : guard).slice(0, RULE_HEAD)
 }
 
 function matched_of(reason: string): string {
@@ -228,6 +230,7 @@ const hook_ledger = {
 	matched_of,
 	record,
 	record_reason,
+	RULE_HEAD,
 	rule_of,
 }
 

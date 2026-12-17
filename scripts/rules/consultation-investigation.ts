@@ -30,12 +30,22 @@ const QUIET = `a launched session (lane, reviewer, scheduler), a delegated unit,
 
 type Satisfied = (tail: string, call: GuardedCall, run: GuardRun) => boolean
 
+// The provider's name opens the reason, so the Claude and Codex rows keep distinct signatures while
+// the ledger label (the opening up to its colon) carries no model name.
+const PROVIDER_LABEL: Readonly<Record<AgentProvider, string>> = {
+	[ANTHROPIC_PROVIDER]: 'Claude',
+	[OPENAI_PROVIDER]: 'Codex',
+}
+
+function opening(provider: AgentProvider): string {
+	return `⛔ consultation investigation (${PROVIDER_LABEL[provider]})`
+}
+
 function reason(provider: AgentProvider, dispatch: string): string {
 	const model = agent_role_profile.investigation_model(provider)
 
 	return (
-		// The dispatch opens the reason, so the Claude and Codex rows keep distinct signatures.
-		`⛔ consultation investigation → ${dispatch} on \`${model}\`: hand it broad investigation; ` +
+		`${opening(provider)}: hand broad investigation to ${dispatch} on \`${model}\`; ` +
 		`it returns \`file:line\` citations. ` +
 		`Narrow checks stay here — ${NARROW_EXAMPLE}. Fires on every occurrence (\`${DELEGATION}\`).`
 	)
@@ -73,6 +83,8 @@ function row(
 		get reason(): string {
 			return reason(provider, dispatch)
 		},
+		// The opening before the provider's name led it, so old refusals still count.
+		former_reasons: [`⛔ consultation investigation → ${dispatch}`],
 		already_satisfied: not_consulted_on(provider),
 		decide: (): boolean => true,
 		keeps: is_delegated_investigation,
