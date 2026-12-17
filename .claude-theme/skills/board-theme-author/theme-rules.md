@@ -46,7 +46,7 @@ are brought in line separately. Reproduction is the study stage's goal ([fidelit
 - NOTICE's header: its effect areas carry the theme's own content for at least half of the NOTICE;
   recommended all three areas together — everything but the notice message.
 - A whole-screen flash or wash over the header, or the clocks' digits and colors changing, does not
-  count. (nixie, trace and flux use none of the areas yet.)
+  count. (trace and flux use none of the areas yet.)
 - NOTICE's acts before and after the main effect (a choice, a call; a new state, a stamp): those the
   original's scene has, no others.
 - Every effect comes from the work's own screens: none the work lacks, none from a picture shown
