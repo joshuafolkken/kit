@@ -44,6 +44,19 @@ describe('queued_notice.queued_notice_ids', () => {
 		expect(dequeued).toEqual([ID])
 	})
 
+	// joshuafolkken/kit#9862: a hand-back closes its agent as a notice does, so it queues the same way.
+	it('reads a queued subagent hand-back as queued until it is delivered', () => {
+		const hand_back = `<agent-message from="${ID}">\n[Subagent hand-back] done`
+		const delivered = JSON.stringify({
+			type: 'user',
+			timestamp: TIMESTAMP,
+			message: { content: hand_back },
+		})
+
+		expect(queued(queue_line('enqueue', hand_back))).toEqual([ID])
+		expect(queued(queue_line('enqueue', hand_back), delivered)).toEqual([])
+	})
+
 	it('reads a tail with no queue operation as nothing queued', () => {
 		expect(queued(delivered_line(ID), '')).toEqual([])
 	})

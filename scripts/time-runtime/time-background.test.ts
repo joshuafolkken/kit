@@ -143,12 +143,13 @@ describe('time_background.hand_back_agent_id', () => {
 		expect(time_background.hand_back_agent_id(HAND_BACK)).toBe(AGENT_ID)
 	})
 
-	it.each([`see ${HAND_BACK}`, `<agent-message from="${AGENT_ID}">\nstill working`])(
-		'answers with nothing for %j',
-		(body) => {
-			expect(time_background.hand_back_agent_id(body)).toBe(time_background.NO_BACKGROUND)
-		},
-	)
+	it.each([
+		`see ${HAND_BACK}`,
+		`<agent-message from="${AGENT_ID}">\nstill working`,
+		`<agent-message from="${AGENT_ID}">\nwill send [Subagent hand-back] when the gate passes`,
+	])('answers with nothing for %j', (body) => {
+		expect(time_background.hand_back_agent_id(body)).toBe(time_background.NO_BACKGROUND)
+	})
 })
 
 describe('time_background.stopped_id', () => {

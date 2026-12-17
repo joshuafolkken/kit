@@ -79,8 +79,9 @@ const FINISH_PATTERN = /^<task-notification>[\s\S]*?<task-id>([\w-]+)<\/task-id>
 const STOP_PATTERN = /^\{"message":"Successfully stopped task:\s*([\w-]+)/u
 // A subagent's last word: the hand-back the harness delivers as an `<agent-message>` from it. It can
 // arrive before that agent's task-notification, and a stop in the gap was refused as if the agent
-// still ran (joshuafolkken/kit#9862). `from` is the launch's agentId; anchored for `FINISH_PATTERN`'s reason.
-const HAND_BACK_PATTERN = /^<agent-message from="([\w-]+)">[\s\S]*?\[Subagent hand-back\]/u
+// still ran (joshuafolkken/kit#9862). `from` is the launch's agentId. The marker must open the body: an
+// interim message merely quoting it is not the agent's end, which `FINISH_PATTERN`'s anchor guards too.
+const HAND_BACK_PATTERN = /^<agent-message from="([\w-]+)">\s*\[Subagent hand-back\]/u
 // The output file every reader of a backgrounded command names, whichever command it uses to read
 // it — `tail`, `cat`, `sed`, `grep`, or the `Monitor` tool, all of which carry the path.
 const OUTPUT_PATTERN = /tasks\/([\w-]+)\.output/u
