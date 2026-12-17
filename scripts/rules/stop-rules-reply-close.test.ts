@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { concise_reply } from './concise-reply'
 import { reply_close } from './reply-close'
 import { rule_value_fixture } from './rule-value-fixture'
 import { stop_decision } from './stop-decision'
@@ -69,10 +70,11 @@ describe('stop_rules.stop_outcome — reply close', () => {
 		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
 	})
 
-	it('lets a long closed reply stop: its length is not checked', () => {
-		const message = `${LONG_REPLY}\n\nNext: wait for the review`
+	it('asks for no resend and for the close alone in one length refusal', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY }))
 
-		expect(stop_rules.stop_outcome(context({ message })).reason).toBeUndefined()
+		expect(reason?.startsWith(concise_reply.REASON_OPENING)).toBe(true)
+		expect(reason).toContain(reply_close.close_note('en'))
 	})
 })
 
@@ -140,16 +142,17 @@ describe('stop_rules.stop_outcome — a no-news reply to an automated notice', (
 		expect(reason).toContain(reply_close.REASON_OPENING)
 	})
 
-	it('refuses a long reply on a notice turn for its close only', () => {
+	it('still refuses a long reply on a notice turn for its length and its close', () => {
 		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, notice_turn: true }))
 
-		expect(reason?.startsWith(reply_close.REASON_OPENING)).toBe(true)
+		expect(reason).toContain(concise_reply.REASON_OPENING)
+		expect(reason).toContain(reply_close.close_note('en'))
 	})
 })
 
 // The notice exempts the numbered-row check, never a nothing-left claim over pending work.
 describe('stop_rules.stop_outcome — a nothing-left no-news reply to an automated notice', () => {
-	const CLAIM = { message: `${AGENT_LINE}\nNext: none`, notice_turn: true }
+	const CLAIM = { message: `${AGENT_LINE}\nNext: Nothing left in this session.`, notice_turn: true }
 
 	it.each(PENDING_WORK)('sends it back while %s is pending', (_name, pending) => {
 		const { reason } = stop_rules.stop_outcome(context({ ...CLAIM, ...pending }))
@@ -158,6 +161,8 @@ describe('stop_rules.stop_outcome — a nothing-left no-news reply to an automat
 	})
 
 	it.each([
+		['later in the line', `${AGENT_LINE}\nNext: Checked. Nothing left in this session.`],
+		['worded apart from the none value', `${AGENT_LINE}\n次の一手: やり残しはない。`],
 		['as the none value', `${AGENT_LINE}\nNext: none`],
 		['as the Japanese none value', NONE_CLOSE_JA],
 	])('sends back the claim %s while work is pending', (_name, message) => {

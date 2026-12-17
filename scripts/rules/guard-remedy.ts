@@ -35,6 +35,8 @@ const LANE_STOP_PARK =
 	'the reason, options and recommendation are known only to the model that stopped'
 const LANE_INDEX =
 	'the hook judges a finished reply; resolving the conflict and continuing is the model’s work'
+const CONCISE_REPLY =
+	'the one-line follow-up and shorter later replies are prose only the model can write'
 const REPLY_CLOSE =
 	'whether anything is left, and what, is known only to the model that did the work'
 const DEFERRAL_OWNER =
@@ -130,6 +132,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'lane-index': judgment(LANE_INDEX),
 	'deferral-owner': judgment(DEFERRAL_OWNER),
 	'hold-release': judgment(HOLD_RELEASE),
+	'concise-reply': judgment(CONCISE_REPLY),
 	'reply-close': judgment(REPLY_CLOSE),
 	'command-block': judgment('where each command block goes in the reply is the model’s to write'),
 	'design-consultation': judgment('the question the design unit weighs is the model’s to write'),

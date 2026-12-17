@@ -127,14 +127,12 @@ sentences — each became one bullet of the rule.
 concise-prose covers what is written to files, not the chat reply. Replies reporting two filings ran
 to about 1,100 characters — a table and four paragraphs — where the owner wanted the conclusion, the
 points and the next step (joshuafolkken/kit#5328). A local memory note only reached the session that
-loaded it and never a consumer, so `stop:guard` measured the reply instead. That length guard was
-removed: a guard checks facts of a tool call, not the prose shape of a reply, and its refusal only added
-a rewrite round trip (`residency.md` → 第 1 問). The rule stays in the section.
+loaded it and never a consumer, so `stop:guard` measures the reply instead.
 
 Ordering alone left replies ending at uncertainty without an actionable next step
 (joshuafolkken/kit#7480). The existing section now specifies an action, waiting conditions and a
-verification method. Content judgment stays with the agent; the fixed-output exception and
-consultation/implementation boundary keep their existing scope.
+verification method. Content judgment stays with the agent; the length guard, fixed-output exception
+and consultation/implementation boundary keep their existing scope.
 
 The section once also spelled out what the `Stop` hook already refuses, so the same rule lived in two
 places and one of them drifted on each fix (joshuafolkken/kit#9520). Those items now live only in
@@ -144,8 +142,9 @@ the refusal each rule prints:
   (`scripts/rules/reply-close.ts`).
 - The owner of a recommended deferral (`#N`, a filing draft or the reason it is not tracked) and the
   start condition as a blocked-by declaration — `deferral-owner` (`scripts/rules/deferral-owner.ts`).
-- How to answer a refusal: send only the missing close, with no resend of the shown reply — the
-  refusal of `reply-close`.
+- The prose limit — `concise-reply` (`scripts/rules/concise-reply.ts` → `PROSE_LIMIT`).
+- How to answer a refusal: send only the missing close, or one line with no resend of the shown
+  reply — the refusals of `reply-close` and `concise-reply`.
 
 An item no hook refuses stays in the section.
 

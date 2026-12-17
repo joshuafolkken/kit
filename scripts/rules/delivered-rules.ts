@@ -5,6 +5,7 @@ import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
 import { time_batch_guard, type GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { agent_model } from './agent-model'
 import { bash_triggers } from './bash-triggers'
+import { concise_reply } from './concise-reply'
 import { consultation_handoff } from './consultation-handoff'
 import { consultation_investigation } from './consultation-investigation'
 import { credential_body } from './credential-body'
@@ -317,6 +318,7 @@ const MEASURED_RULES: ReadonlyArray<MeasuredRule> = [
 	BATCHING_RULE,
 	INVESTIGATION_RULE,
 	// Delivered by `stop:guard`; listed here so `rule:value` counts its refusals.
+	concise_reply.ROW,
 	reply_close.ROW,
 ]
 

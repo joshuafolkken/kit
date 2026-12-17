@@ -1,8 +1,5 @@
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { document_section } from '#scripts/document/document-section'
-import { find_package_directory } from '#scripts/josh/package-directory'
 import { session_language } from '#scripts/josh/session-language'
+import { concise_reply } from './concise-reply'
 import { decision_table } from './decision-table'
 import type { MeasuredRule } from './delivered-rules'
 import { reply_prose } from './reply-prose'
@@ -19,6 +16,12 @@ const NEXT_LABEL = /^(?:次の一手|next)[*_]*\s*[:：]/iu
 const AGENT_LABEL = /^(?:エージェント指示|agent instructions)[*_]*\s*[:：]/iu
 // A next-step value saying nothing is left: "none" in either language, as a word of its own.
 const NONE_VALUE = /^(?:なし|無し|none)(?![\p{L}\p{N}])/iu
+// The claim itself, worded as the close or not: what a one-line reply to an automated notice may not
+// say while work is pending (`is_quiet_notice`). A simple check that catches the obvious wordings, not
+// a parse of the sentence: another wording slipping through is an accepted limit, and the final call
+// on whether to stop stays with the session writing the reply.
+const NOTHING_LEFT_CLAIM =
+	/やり残し(?:は(?:ない|無い|ありません)|なし|がありません)|nothing (?:is )?left/iu
 const JA_NEXT_LABEL = '次の一手:'
 const EN_NEXT_LABEL = 'Next:'
 const JA_NONE = 'なし'
@@ -37,9 +40,7 @@ const QUIET_NOTICE_LIMIT = 60
 // A list item under the close lines names one pending decision (`is_quiet_form`).
 const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
 
-const PRINCIPLES_FILE = 'prompts/collaboration-workflow/principles.md'
 const SECTION = 'concise-reply'
-const PACKAGE_DIRECTORY = find_package_directory(path.dirname(fileURLToPath(import.meta.url)))
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
 const REASON_OPENING = `⛔ reply close: your reply's last paragraph lacks a close line of \`prompts/collaboration-workflow/principles.md\` → "${SECTION}"`
 const BURIED_NOTE =
@@ -92,7 +93,7 @@ function is_nothing_left(line: string): boolean {
 	if (!is_next(line)) return false
 	const value = stop_decision.bare_line(stop_decision.bare_line(line).replace(NEXT_LABEL, ''))
 
-	return NONE_VALUE.test(value)
+	return NONE_VALUE.test(value) || NOTHING_LEFT_CLAIM.test(value)
 }
 
 function has_close(paragraph: ReadonlyArray<string>): boolean {
@@ -140,8 +141,11 @@ function is_quiet_line(line: string): boolean {
 	return is_short_line(line) && (is_next(line) || is_agent(line))
 }
 
-// A next-step line whose value says nothing is left; the agent-instructions line saying none is not one.
+// A nothing-left claim anywhere in the reply, or a next-step line whose value says nothing is left;
+// the agent-instructions line saying none is not one.
 function claims_nothing_left(message: string): boolean {
+	if (NOTHING_LEFT_CLAIM.test(message)) return true
+
 	return message.split('\n').some((line) => is_nothing_left(line))
 }
 
@@ -156,7 +160,8 @@ function is_quiet_form(text: string): boolean {
 
 // **A no-news reply to an automated notice is its close alone**: the reply that notice follows already
 // gave the standing notes. `is_notice_turn` is `last_prompt.is_notice_turn` — false on a turn the
-// person opened, which keeps every rule. A next-step line saying none while work is pending (`facts.is_pending`) is still checked (joshuafolkken/kit#9004).
+// person opened, which keeps every rule. A nothing-left claim anywhere in it, or a next-step line
+// saying none, while work is pending (`facts.is_pending`) is still checked (joshuafolkken/kit#9004).
 function is_quiet_notice(message: string, is_notice_turn: boolean, facts: CloseFacts): boolean {
 	if (!is_notice_turn || (facts.is_pending && claims_nothing_left(message))) return false
 
@@ -324,12 +329,6 @@ function note_of(
 		: ''
 }
 
-function section_text(root: string = PACKAGE_DIRECTORY): string | undefined {
-	const markdown = document_section.read_optional(path.join(root, PRINCIPLES_FILE))
-
-	return markdown === undefined ? undefined : document_section.section(markdown, SECTION)?.text
-}
-
 // The refusal carries the section itself, so the repair needs no read. The rest of the reply was
 // already shown, so the repair is the close paragraph alone.
 function build_reason(
@@ -340,7 +339,7 @@ function build_reason(
 ): string {
 	const buried = is_close_buried ? BURIED_NOTE : ''
 	const head = `${REASON_OPENING}.${buried} ${CLOSE_ONLY}, ending with ${close_form(lang, facts)} — do not repeat your previous reply.`
-	const body = section_text(root)
+	const body = concise_reply.section_text(root)
 
 	return body === undefined ? head : `${head}\n\n${body}`
 }

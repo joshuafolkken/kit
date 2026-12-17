@@ -33,10 +33,8 @@ import { standalone_gh_call } from './standalone-gh-call'
 // argument it carries. The rewrite is `issue:read` itself, so an untrusted comment is still withheld.
 // `--comments`, a `cd <dir>;` lead and a `for` loop over literal numbers are rewritten too
 // (joshuafolkken/kit#9537). A `--json <fields>` projection and a bare `gh api` GET of
-// `…/issues/<N>` or its comments are rewritten too, to `issue:read <N> [--json <fields>]`. Such a call
-// is rewritten where it stands as one command of a piped or chained line, or with a closing `2>&1` /
-// `2>/dev/null`, the rest of the line kept: what follows it reads `issue:read`'s filtered text. A line
-// piping into `jq`, a quote, a URL, a query, the timeline or any other flag keeps the refusal.
+// `…/issues/<N>` or its comments are rewritten too, to `issue:read <N> [--json <fields>]`. A pipe,
+// another chain, a redirect, a quote, a URL, a query, the timeline or any other flag keeps the refusal.
 
 const API_SUBCOMMAND = 'api'
 const ISSUE_GROUP = 'issue'
@@ -247,78 +245,25 @@ function call_read_of(call: string): string | undefined {
 
 	if (view !== undefined) return read_of([view.issue], view.flags)
 
-	return api_read_of(call)
+	return api_read_of(call) ?? loop_read_of(call)
 }
 
-// The `cd <dir>;` lead a loop may carry, and the loop after it.
+// The `cd <dir>;` lead a call may carry, and the call after it.
 function split_lead(line: string): { lead: string; call: string } {
 	const lead = CD_LEAD.exec(line)?.groups?.['lead'] ?? ''
 
 	return { lead, call: line.slice(lead.length) }
 }
 
-function loop_rewritten(line: string): string | undefined {
-	const { lead, call } = split_lead(line)
-	const read = loop_read_of(call)
-
-	return read === undefined ? undefined : `${lead}${read}`
-}
-
-// A stderr redirect closing the call, kept behind the rewritten read: it changes nothing it prints.
-const STDERR_TAIL = / 2>(?:&1|\/dev\/null)$/u
-// `jq` reads a projection's structure, and `issue:read --json` answers REST fields where `gh` answers
-// its own, so a line that pipes into it keeps the refusal rather than print something else.
-const STRUCTURE_READER = 'jq'
-
-function segment_read_of(segment: string): string | undefined {
-	const tail = STDERR_TAIL.exec(segment)?.[0] ?? ''
-	const read = call_read_of(segment.slice(0, segment.length - tail.length))
-
-	return read === undefined ? undefined : `${read}${tail}`
-}
-
-// Replaced by its text, so the segment has to be the line's one occurrence of it: a copy inside a
-// quoted argument would otherwise be the one rewritten.
-function is_unique_in(line: string, segment: string): boolean {
-	return line.indexOf(segment) === line.lastIndexOf(segment)
-}
-
-function is_structure_reader(segment: string): boolean {
-	return git_argv.program_of(segment)?.name === STRUCTURE_READER
-}
-
-// `rewritten` with this segment of `line` replaced by its `issue:read`, where it has one.
-function with_read(rewritten: string, line: string, segment: string): string {
-	const read = segment_read_of(segment)
-
-	return read !== undefined && is_unique_in(line, segment)
-		? rewritten.replace(segment, () => read)
-		: rewritten
-}
-
-// Each command of a piped or chained line that is a standalone read becomes `issue:read`, the rest of
-// the line kept, so a `| head` or a `; pnpm josh …` after it reads the filtered text.
-function segments_rewritten(line: string): string {
-	const segments = shell_segments.quote_aware_commands_of(line)
-	let rewritten = line
-
-	if (segments.some((segment) => is_structure_reader(segment))) return line
-
-	for (const segment of segments) rewritten = with_read(rewritten, line, segment)
-
-	return rewritten
-}
-
-// `pnpm josh issue:read` in place of every refused read on the line — a standalone `gh issue view` or
-// `gh api` read, alone or as one command of a piped or chained line, or a `for` loop of numbers —
-// else `undefined`. Rewritten only where no direct read is left on the line.
+// `pnpm josh issue:read` for a refused read that is a standalone `gh issue view` (alone, after a
+// `cd <dir>;`, or over a `for` loop of numbers), else `undefined`. The word split runs first: it is
+// cheap, and every Bash call passes through here.
 function issue_read_command(command: string): string | undefined {
 	const line = command.trim()
-	const rewritten = loop_rewritten(line) ?? segments_rewritten(line)
+	const { lead, call } = split_lead(line)
+	const read = call_read_of(call)
 
-	if (rewritten === line || !is_direct_issue_read(line)) return undefined
-
-	return is_direct_issue_read(rewritten) ? undefined : rewritten
+	return read !== undefined && is_direct_issue_read(line) ? `${lead}${read}` : undefined
 }
 
 function issue_read_input(call: GuardedCall): Record<string, unknown> | undefined {
@@ -350,7 +295,7 @@ const ROW = {
 		title: 'Direct issue read',
 		topic: '`issue-comments.md`',
 		fires:
-			"a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, `--json <fields>`, at most `-R` / `--repo <owner>/<repo>`), only `gh api repos/<o>/<r>/issues/<N>[/comments]`, or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>… [--json <fields>]`, also where such a call is one command of a piped or chained line with no `jq`; every other form is refused, every occurrence",
+			"a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, `--json <fields>`, at most `-R` / `--repo <owner>/<repo>`), only `gh api repos/<o>/<r>/issues/<N>[/comments]`, or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>… [--json <fields>]`; every other form is refused, every occurrence",
 		quiet:
 			'`pnpm josh issue:read` / `run:prep` / `run:entry`, a `--jq` / `--json` projection without the body or the comments, `gh issue view --web`, or another repository named outright',
 	},

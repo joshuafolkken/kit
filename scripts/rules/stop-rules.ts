@@ -3,6 +3,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
 import { answered_decision, type AnsweredDecision } from './answered-decision'
 import { command_block } from './command-block'
+import { concise_reply } from './concise-reply'
 import { deferral_owner } from './deferral-owner'
 import { design_stop } from './design-consultation'
 import { filing_offer } from './filing-offer'
@@ -255,6 +256,13 @@ function language_reason(context: StopContext): string | undefined {
 	return build_language_reason(context.session_lang)
 }
 
+// **A reply's narrative over the limit is refused once, asking for no resend** — `concise-reply.ts`.
+function concise_reason(context: StopContext): string | undefined {
+	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
+
+	return concise_reply.build_reason(context.message)
+}
+
 // **A command in a table cell or list item is sent back once** — `command-block.ts`.
 function command_reason(context: StopContext): string | undefined {
 	return command_block.has_inline_command(context.message) ? command_block.REASON : undefined
@@ -380,10 +388,14 @@ function with_close_note(context: StopContext, reason: string): string {
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
-// inline commands and URLs, then its close. The loop-breaker lets the follow-up stop unchecked, so a
-// wait or language refusal asks for the close too — only the next-step line while work is pending.
+// length, its inline commands and URLs, then its close. The loop-breaker lets the follow-up stop unchecked, so a
+// wait, language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
-	const reason = waiting_reason(context) ?? language_reason(context) ?? markup_reason(context)
+	const reason =
+		waiting_reason(context) ??
+		language_reason(context) ??
+		concise_reason(context) ??
+		markup_reason(context)
 	if (reason === undefined) return close_reason(context)
 
 	return with_close_note(context, reason)

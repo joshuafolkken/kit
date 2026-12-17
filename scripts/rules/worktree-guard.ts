@@ -163,8 +163,6 @@ const WORKTREE_MUTATION_REASON =
 	'`pnpm josh stash:push "<message>"`; a handed-over ' +
 	'stash is `pnpm josh stash:pop "<message>"`; record the substitution on the Issue (Tier A) unless ' +
 	'the plan says why the owner keeps the stash: then stop and confirm. ' +
-	'A finished worktree the user asked to remove is not emptied first: the refusal stands and the ' +
-	'user removes it (`git worktree remove <path>`). ' +
 	'It fires on every occurrence ' +
 	'(`operating-rules.md`).'
 // The opening before joshuafolkken/kit#4988, so `rule-value.ts` still credits a refusal it delivered.
