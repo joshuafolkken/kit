@@ -4,6 +4,7 @@ import { atomic_write } from '#scripts/lib/atomic-write'
 import { import_closure } from '#scripts/lib/import-closure'
 import { run_board_serve_icons } from '#scripts/run/board/serve/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/sound/run-board-sound-sources'
+import { run_board_theme_addon_code } from '#scripts/run/board/theme/run-board-theme-addon-code'
 import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
 import { run_board_web_asset } from '#scripts/run/board/web/run-board-web-asset'
 import {
@@ -135,12 +136,20 @@ function node_boundary(): Plugin {
 	}
 }
 
+// The add-on imported from `file` as the `index`th, with the digest of its code as data: the browser
+// reads no file, so its WAV names match the terminal's (`run-board-theme-addon-code.ts`).
+function installed_entry(file: string, index: number): string {
+	const digest = JSON.stringify(run_board_theme_addon_code.digest_of(file))
+
+	return `{ ...addon_${String(index)}, code_digest: ${digest} }`
+}
+
 // The installed add-ons' list as a module: each of `files` imported for its `ADDON`, in order.
 function installed_source(files: ReadonlyArray<string>): string {
 	const imports = files.map(
 		(file, index) => `import { ADDON as addon_${String(index)} } from ${JSON.stringify(file)}`,
 	)
-	const names = files.map((_file, index) => `addon_${String(index)}`).join(', ')
+	const names = files.map((file, index) => installed_entry(file, index)).join(', ')
 
 	return [
 		...imports,
@@ -285,6 +294,7 @@ const board_web_boundary = {
 	browser_sources,
 	bundle_options,
 	host_entry,
+	installed_source,
 	node_boundary,
 	resolved,
 	sources_digest,
