@@ -18,7 +18,7 @@ function ack_command(issue: string): string {
 
 function unread_message(record: Pick<WatchRecord, 'issue' | 'pending'>): string {
 	return [
-		`A person updated issue ${session_cite.issue(record.issue)} after this run read it, and the run has not taken the update in:`,
+		`⛔ unread issue update: a person updated issue ${session_cite.issue(record.issue)} after this run read it, and the run has not taken the update in:`,
 		record.pending ?? '',
 		`Read it, compare it with the acceptance criteria, fix what it changes, then run \`${ack_command(record.issue)}\` to record that it was read.`,
 	].join('\n\n')

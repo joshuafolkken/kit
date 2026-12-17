@@ -5,6 +5,7 @@ import { git_spawn } from '#scripts/git/git-spawn'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import type { HookContext } from './hook-context'
 import { hook_ledger } from './hook-ledger'
 
@@ -82,6 +83,24 @@ describe('hook_ledger.record', () => {
 		await expect(
 			hook_ledger.record_reason(HOOK, BATCHING_REASON, BASH_PAYLOAD),
 		).resolves.toBeUndefined()
+	})
+})
+
+// A demoted rule's notice ran its call, so it is marked apart from a refusal.
+describe('hook_ledger.record is_notice', () => {
+	it('marks a demoted notice is_notice, and a refusal not', async () => {
+		vi.mocked(git_spawn.read).mockResolvedValue('main')
+		const directory = path.join(scratch, 'notice')
+		const refusal = { hook: HOOK, reason: BATCHING_REASON, raw_payload: BASH_PAYLOAD }
+
+		await hook_ledger.record({ ...refusal, is_notice: true }, at(directory))
+		await hook_ledger.record(refusal, at(directory))
+
+		const notices = lines_in(directory).map(
+			(line) => z.object({ is_notice: z.boolean() }).parse(JSON.parse(line)).is_notice,
+		)
+
+		expect(notices).toStrictEqual([true, false])
 	})
 })
 

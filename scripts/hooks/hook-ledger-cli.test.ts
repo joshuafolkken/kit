@@ -73,6 +73,11 @@ function ledger_line(rule: string, session: string, tool = BASH): string {
 	return JSON.stringify(entry)
 }
 
+// A demoted rule's notice: its call ran, so it counts apart from the refusals.
+function notice_line(rule: string, session: string): string {
+	return JSON.stringify({ ...JSON.parse(ledger_line(rule, session)), is_notice: true })
+}
+
 function context_of(issues: ReadonlyArray<InterruptIssue> | undefined): LedgerContext {
 	const root = make_directory('hook-ledger-cli-test-')
 	const directory = path.join(root, 'ledger')
@@ -82,6 +87,7 @@ function context_of(issues: ReadonlyArray<InterruptIssue> | undefined): LedgerCo
 		ledger_line('batch', ''),
 		ledger_line('investigation', session, GREP),
 		ledger_line('scope', ''),
+		notice_line('scope', session),
 	]
 
 	mkdirSync(directory)
@@ -109,18 +115,19 @@ describe('hook_ledger_cli.run — the table', () => {
 		const output = await printed(['--period', '7'], context_of(issues))
 
 		expect(output.split('\n')).toStrictEqual([
-			'| hook | rule | refusals | passed unchanged | interrupts |',
-			'| --- | --- | --- | --- | --- |',
-			`| ${GUARD} | batch | 2 | 1 | 1 |`,
-			`| ${GUARD} | investigation | 1 | 1 | 0 |`,
-			`| ${GUARD} | scope | 1 | 0 | 0 |`,
+			'| hook | rule | refusals | notices | passed unchanged | interrupts |',
+			'| --- | --- | --- | --- | --- | --- |',
+			`| ${GUARD} | batch | 2 | 0 | 1 | 1 |`,
+			// Equal refusals rank by their notices.
+			`| ${GUARD} | scope | 1 | 1 | 0 | 0 |`,
+			`| ${GUARD} | investigation | 1 | 0 | 1 | 0 |`,
 		])
 	})
 
 	it('prints unknown interrupts when the issue listing could not be read', async () => {
 		const output = await printed(['--period', '7'], context_of(undefined))
 
-		expect(output).toContain(`| ${GUARD} | scope | 1 | 0 | unknown |`)
+		expect(output).toContain(`| ${GUARD} | scope | 1 | 1 | 0 | unknown |`)
 	})
 
 	it('says so when the period holds no refusals', async () => {
@@ -141,7 +148,7 @@ describe('hook_ledger_cli.run — a transcript that cannot be read', () => {
 
 		const output = await printed(['--period', '7'], context)
 
-		expect(output).toContain(`| ${GUARD} | batch | 1 | 0 | 0 |`)
+		expect(output).toContain(`| ${GUARD} | batch | 1 | 0 | 0 | 0 |`)
 		expect(trace).toHaveBeenCalledOnce()
 	})
 })

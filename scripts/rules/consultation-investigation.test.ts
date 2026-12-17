@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { hook_context } from '#scripts/hooks/hook-context'
 import { time_hook_transcript } from '#scripts/time-runtime/time-hook-transcript'
+import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agent_model } from './agent-model'
@@ -258,5 +259,21 @@ describe('consultation-investigation-codex — a Codex main line', () => {
 
 	it('names a Codex subagent on Sol', () => {
 		expect(CODEX_ROW.reason).toContain(`a Codex subagent on \`${SOL}\``)
+	})
+})
+
+// The ledger names a refusal by its opening, so the provider, not the model, tells the rows apart;
+// the opening each row led with before still counts its old refusals.
+describe('consultation-investigation — the opening', () => {
+	it.each([
+		[ROW, 'Claude', `consultation investigation → an \`investigator\` on \`${SONNET}\``],
+		[CODEX_ROW, 'Codex', `consultation investigation → a Codex subagent on \`${SOL}\``],
+	])('opens %# with its provider and keeps the former label', (row, label, former_label) => {
+		const former = (row.former_reasons ?? []).map((reason) =>
+			time_transcript_line.guard_from_refusal(reason),
+		)
+
+		expect(row.reason.startsWith(`⛔ consultation investigation (${label}): `)).toBe(true)
+		expect(former).toStrictEqual([former_label])
 	})
 })
