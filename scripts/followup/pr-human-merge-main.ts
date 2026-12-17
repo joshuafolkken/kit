@@ -8,10 +8,5 @@ import { pr_human_merge } from './pr-human-merge'
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const ARGV_OFFSET = 2
 
-	try {
-		console.info(await pr_human_merge.merge(process.argv.slice(ARGV_OFFSET)))
-	} catch (error) {
-		console.error(error instanceof Error ? error.message : String(error))
-		process.exitCode = 1
-	}
+	process.exitCode = await pr_human_merge.run(process.argv.slice(ARGV_OFFSET))
 }

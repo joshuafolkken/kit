@@ -2,6 +2,7 @@ import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { read_pull } from '#scripts/gh/git-gh-pr-read'
 import { git_closes_keyword } from '#scripts/git/git-closes-keyword'
+import { issue_cite } from '#scripts/issue/issue-cite'
 import { has_label_name, NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { z } from 'zod'
@@ -36,8 +37,13 @@ function parse_arguments(args: ReadonlyArray<string>): HumanMergeRequest {
 	return request
 }
 
+// A person reads every line this command prints in the terminal.
+function cite(number: number | string): string {
+	return issue_cite.plain_for('terminal', number)
+}
+
 function not_lane(pr_number: number): Error {
-	return new Error(`PR #${String(pr_number)} is not a kit lane pull request`)
+	return new Error(`PR ${cite(pr_number)} is not a kit lane pull request`)
 }
 
 async function read_lane_pull(pr_number: number): Promise<LanePull> {
@@ -48,10 +54,10 @@ async function read_lane_pull(pr_number: number): Promise<LanePull> {
 }
 
 function assert_head(pull: LanePull, head_sha: string): void {
-	if (pull.state !== OPEN_STATE) throw new Error(`PR #${String(pull.number)} is not open`)
+	if (pull.state !== OPEN_STATE) throw new Error(`PR ${cite(pull.number)} is not open`)
 	if (pull.head.sha === head_sha) return
 
-	throw new Error(`The head of PR #${String(pull.number)} moved from ${head_sha}; read it again`)
+	throw new Error(`The head of PR ${cite(pull.number)} moved from ${head_sha}; read it again`)
 }
 
 // The Issue the pull request closes, whose `<N>-lane` branch in this repository must be the head; a
@@ -66,10 +72,10 @@ function lane_issue(pull: LanePull): string {
 
 async function assert_waiting(issue: string): Promise<void> {
 	const labels = await git_gh_issue_write.read_label_names(issue)
-	if (labels === undefined) throw new Error(`Cannot read the labels of Issue #${issue}`)
+	if (labels === undefined) throw new Error(`Cannot read the labels of Issue ${cite(issue)}`)
 	if (has_label_name(labels, NEEDS_HUMAN_MERGE_LABEL)) return
 
-	throw new Error(`Issue #${issue} does not carry ${NEEDS_HUMAN_MERGE_LABEL}`)
+	throw new Error(`Issue ${cite(issue)} does not carry ${NEEDS_HUMAN_MERGE_LABEL}`)
 }
 
 async function merge(args: ReadonlyArray<string>): Promise<string> {
@@ -80,9 +86,22 @@ async function merge(args: ReadonlyArray<string>): Promise<string> {
 	await assert_waiting(lane_issue(pull))
 	await git_gh_command.pr_merge_number(pull.head.ref, pr_number, head_sha)
 
-	return `Merged PR #${String(pr_number)} at ${head_sha}`
+	return `Merged PR ${cite(pr_number)} at ${head_sha}`
 }
 
-const pr_human_merge = { merge }
+// The command's run: the merge line on stdout and 0, or the refusal on stderr and 1.
+async function run(args: ReadonlyArray<string>): Promise<number> {
+	try {
+		console.info(await merge(args))
+
+		return 0
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error))
+
+		return 1
+	}
+}
+
+const pr_human_merge = { merge, run }
 
 export { pr_human_merge }

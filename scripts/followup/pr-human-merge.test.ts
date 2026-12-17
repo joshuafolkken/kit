@@ -69,6 +69,22 @@ describe('pr_human_merge.merge', () => {
 	})
 })
 
+describe('pr_human_merge.run', () => {
+	it('prints the merge and answers 0', async () => {
+		const info = vi.spyOn(console, 'info').mockReturnValue()
+
+		await expect(pr_human_merge.run(ARGUMENTS)).resolves.toBe(0)
+		expect(info).toHaveBeenCalledWith(`Merged PR #42 at ${HEAD}`)
+	})
+
+	it('prints the refusal and answers 1', async () => {
+		const error = vi.spyOn(console, 'error').mockReturnValue()
+
+		await expect(pr_human_merge.run([String(PR)])).resolves.toBe(1)
+		expect(error).toHaveBeenCalledWith(expect.stringContaining('usage: josh pr:human-merge'))
+	})
+})
+
 describe('pr_human_merge.merge outside a waiting kit lane', () => {
 	it.each([
 		[

@@ -1,0 +1,8 @@
+{
+	"reason": "new pr:human-merge command, its argument spelling, the merge grant entry and their tests; the followup pointer line and the derived command catalog row",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 162,
+		"ai_cost.on_demand_bytes": 341
+	}
+}
