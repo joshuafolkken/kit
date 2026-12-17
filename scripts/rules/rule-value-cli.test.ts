@@ -328,6 +328,7 @@ describe('rule_value_cli.run_rule_value — a fresh cached reading is printed wi
 		expect(out).toMatch(
 			new RegExp(String.raw`${rule_value_cli.CACHED_NOTE} \d{4}-\d{2}-\d{2}T`, 'u'),
 		)
+		expect(out).toContain('to measure now, with verdicts')
 	})
 
 	it('measures when the cached reading is older than the refresh interval', async () => {

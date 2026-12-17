@@ -63,9 +63,22 @@ describe('guard_remedy — every guard says why it is not automated', () => {
 	})
 })
 
+const NO_RUN_GUARDS = [
+	'destructive-command',
+	'egress',
+	'git-force',
+	'index-mutation',
+	'protected-file',
+	'repo-admin',
+	'third-party-write',
+	'unasked-filing',
+	'unordered-stop',
+	'worktree-mutation',
+]
+
 // `rule:value` keeps a no-run guard whatever its reading says (`rule-value-candidates.ts`).
 describe('guard_remedy.is_no_run — the guards whose call must not run at all', () => {
-	it.each(['git-force', 'egress', 'unasked-filing', 'third-party-write'])('%s is no-run', (id) => {
+	it.each(NO_RUN_GUARDS)('%s is no-run', (id) => {
 		expect(guard_remedy.is_no_run(id)).toBe(true)
 	})
 
@@ -75,6 +88,14 @@ describe('guard_remedy.is_no_run — the guards whose call must not run at all',
 			expect(guard_remedy.is_no_run(id)).toBe(false)
 		},
 	)
+
+	it('classes exactly the guards whose call must not run at all', () => {
+		const no_run = Object.keys(guard_remedy.GUARD_REMEDIES).filter((id) =>
+			guard_remedy.is_no_run(id),
+		)
+
+		expect(no_run.toSorted((left, right) => left.localeCompare(right))).toStrictEqual(NO_RUN_GUARDS)
+	})
 
 	it('resolves a family row as remedy_of does', () => {
 		expect(guard_remedy.is_no_run('git-force:branch-delete')).toBe(true)
