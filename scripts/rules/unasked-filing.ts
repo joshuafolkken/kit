@@ -13,7 +13,9 @@ import { bash_triggers } from './bash-triggers'
 import { codex_prompt } from './codex-prompt'
 import { issue_citation } from './issue-citation'
 import { last_prompt } from './last-prompt'
+import { no_filing_declared } from './no-filing-declared'
 import { shell_segments } from './shell-segments'
+import { turn_filings } from './turn-filings'
 
 // The `unasked-filing` row of `delivered-rules.ts` (joshuafolkken/kit#7293). An interactive session
 // files only on the person's instruction; an unattended run files without asking
@@ -57,15 +59,21 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 // **A standing finish-and-file instruction** (finish, then file) holds across the requests the person
 // adds after it: each added one is finished, then everything is finished and filed
 // (`observation-filing.md`). Only this phrase carries to a later prompt — a one-shot filing word (file
-// this one, a run command) does not. Read after NO_FILING_PHRASES are removed.
-const STANDING = /仕上げ[^。\n]{0,20}起票/u
-// A stop word tied to the filing or the finish in one clause ends it. The adverbial "fix it without
-// filing" asks for no-filing work and is no revoke, nor is a bare stop word ("stop the server").
+// this one, a run command) does not. Read per sentence after NO_FILING_PHRASES are removed, and only in
+// the imperative ("finish, then file"; "once done, file"): a past-tense mention, a question or a
+// consultation names the instruction without giving it. One filing uses it up (`is_used_up`).
+const STANDING = /(?:仕上げ|終わ)[^。\n]{0,20}?起票(?:して(?![たる])|すること)/u
+const NOT_IMPERATIVE = /[?？]|どう(?:思|かな|です|だろう)|ますか|でしょうか|べきか/u
+const SENTENCE_END = /[。．.!！\n]/u
+// A stop word whose object or subject is the filing or the finish ends it, and so does a newer no-filing
+// declaration (`no-filing-declared.ts`). The adverbial "fix it without filing" asks for no-filing work
+// and is no revoke, nor is a stop word aimed elsewhere ("stop the server"). An affirmative filing word
+// left beside it wins (`is_revoked`).
 const REVOKES: ReadonlyArray<RegExp> = [
-	/(?:起票|仕上げ)[^。、\n]{0,8}?(?:やめ|止め|中止|キャンセル|取り消|不要)/u,
-	/(?:起票|仕上げ)[はも]?しないで(?:ください|下さい)?\s*(?:[。．.!?！？\n]|$)/u,
-	/\b(?:don['’]t|do not) file\b/iu,
-	/\bcancel the filing\b/iu,
+	/(?:起票|仕上げ)(?:するの|すること)?[はもを]?(?:やめ|止め|中止|キャンセル|取り消|不要)/gu,
+	/(?:起票|仕上げ)[はもを]?しないで(?:ください|下さい|おいて|おく|ね|よ)*\s*(?=[。．.!?！？\n]|$)/gu,
+	/\b(?:don['’]t|do not) file\b/giu,
+	/\bcancel the filing\b/giu,
 ]
 
 // No-filing work defers tests and the gate to the finish; these words ask for them now
@@ -151,10 +159,14 @@ function is_run_command(prompt: string): boolean {
 	return RUN_COMMAND.test(own_words(prompt))
 }
 
-function is_instructed(prompt: string): boolean {
-	const rest = without_no_filing(own_words(prompt))
+function has_filing_word(words: string): boolean {
+	const rest = without_no_filing(words)
 
 	return FILING_WORDS.some((pattern) => pattern.test(rest))
+}
+
+function is_instructed(prompt: string): boolean {
+	return has_filing_word(own_words(prompt))
 }
 
 function reply_text(line: string): string {
@@ -187,62 +199,6 @@ function is_confirmed(prompt: string, tail: string): boolean {
 	return PROPOSALS.some((pattern) => pattern.test(reply))
 }
 
-// The person's own words revoke a standing finish-and-file instruction.
-function is_revoked(prompt: string): boolean {
-	const words = own_words(prompt)
-
-	return REVOKES.some((pattern) => pattern.test(words))
-}
-
-function is_standing(prompt: string): boolean {
-	return STANDING.test(without_no_filing(own_words(prompt)))
-}
-
-// The newest prompt that stands or revokes decides: a standing instruction holds across the requests
-// added after it, until a revoke newer than it.
-function stands_in(prompts: ReadonlyArray<string>): boolean {
-	const decisive = prompts.findLast((prompt) => is_revoked(prompt) || is_standing(prompt))
-
-	return decisive !== undefined && !is_revoked(decisive)
-}
-
-function is_newest_asked(prompt: string, text: string): boolean {
-	if (is_revoked(prompt)) return false
-
-	return is_instructed(prompt) || is_confirmed(prompt, text)
-}
-
-// The person's last prompt asks for filing, or says yes to a proposed Issue — the stand-down that lets
-// an instructed filing through. A prompt a large read pushed off the tail is read further back
-// (`last_prompt.prompt_reach`). In a transcript longer than that reach a prompt not found is unknown,
-// and the filing passes as `unordered-stop` passes — a long run's lawful filing is not stopped for a
-// prompt out of sight; in one the read covers whole, no prompt of the person's is no ask. Failing that,
-// an unrevoked standing finish-and-file instruction in an earlier prompt stands down, read across the
-// session's reach (`last_prompt.session_reach`), not the tail `prompt_reach` stops at.
-function is_asked(tail: string, _call: GuardedCall, run: GuardRun): boolean {
-	const text = last_prompt.prompt_reach(tail, run.transcript)
-	const prompt = last_prompt.person_prompt(text)
-	if (prompt === undefined) return last_prompt.is_beyond_reach(run.transcript)
-	if (is_newest_asked(prompt, text)) return true
-
-	return stands_in(last_prompt.person_prompts(last_prompt.session_reach(tail, run.transcript)))
-}
-
-function is_run_parent(context: HookContext): boolean {
-	const repository = git_common_directory.repository(context.cwd)
-	if (repository === undefined) return false
-	const read = run_carry.read_carry(run_carry.carry_path(repository))
-
-	return run_headless.driven_here(read, context.ancestry) !== undefined
-}
-
-function is_unattended(context: HookContext): boolean {
-	const { env } = context
-	if (agent_headless.is_headless(env) || run_headless.is_headless(env)) return true
-
-	return lane_child_marker.marked_issue(env) !== undefined || is_run_parent(context)
-}
-
 // joshuafolkken/kit#9845: `run:handoff <keyword> new` files through the child it starts, so it is a
 // filing too — the consultation main line handed one off on a prompt that asked for no filing.
 const HANDOFF_NAMES: ReadonlySet<string> = new Set(['run:handoff'])
@@ -265,6 +221,93 @@ function is_writing_segment(segment: string): boolean {
 // so a checked or publishing call chained before a real filing does not let the real one through.
 function is_writing_filing(command: string): boolean {
 	return shell_segments.segments_of(command).some((segment) => is_writing_segment(segment))
+}
+
+function without_revokes(words: string): string {
+	let rest = no_filing_declared.without_declared(words)
+	for (const pattern of REVOKES) rest = rest.replaceAll(pattern, ' ')
+
+	return rest
+}
+
+// The person's own words revoke a standing finish-and-file instruction — unless a filing word is left
+// once the revoke is removed (finish is not needed, file it now).
+function is_revoked(prompt: string): boolean {
+	const words = own_words(prompt)
+	const rest = without_revokes(words)
+
+	return rest !== words && !has_filing_word(rest)
+}
+
+function is_standing_sentence(sentence: string): boolean {
+	return STANDING.test(sentence) && !NOT_IMPERATIVE.test(sentence)
+}
+
+function is_standing(prompt: string): boolean {
+	return without_no_filing(own_words(prompt))
+		.split(SENTENCE_END)
+		.some((sentence) => is_standing_sentence(sentence))
+}
+
+function prompt_of(line: string): string {
+	return last_prompt.person_prompt(line) ?? ''
+}
+
+function is_decisive(line: string): boolean {
+	const prompt = prompt_of(line)
+
+	return is_revoked(prompt) || is_standing(prompt)
+}
+
+// The newest prompt that stands or revokes decides: a standing instruction holds across the requests
+// added after it, until a revoke newer than it or the first filing after it, which files every open
+// item at once. A filing still in hand, or one that failed, does not use it up.
+function stands_in(text: string): boolean {
+	const lines = text.split('\n')
+	const at = lines.findLastIndex((line) => is_decisive(line))
+	if (at === -1 || is_revoked(prompt_of(lines[at] ?? ''))) return false
+	const since = lines.slice(at + 1).join('\n')
+
+	return turn_filings.settled_count(since, is_writing_filing) === 0
+}
+
+// A standing instruction is read by `stands_in` even when it is the newest prompt, so one filing uses
+// it up there too.
+function is_newest_asked(prompt: string, text: string): boolean {
+	if (is_revoked(prompt) || is_standing(prompt)) return false
+
+	return is_instructed(prompt) || is_confirmed(prompt, text)
+}
+
+// The person's last prompt asks for filing, or says yes to a proposed Issue — the stand-down that lets
+// an instructed filing through. A prompt a large read pushed off the tail is read further back
+// (`last_prompt.prompt_reach`). In a transcript longer than that reach a prompt not found is unknown,
+// and the filing passes as `unordered-stop` passes — a long run's lawful filing is not stopped for a
+// prompt out of sight; in one the read covers whole, no prompt of the person's is no ask. Failing that,
+// an unrevoked standing finish-and-file instruction in an earlier prompt stands down, read across the
+// session's reach (`last_prompt.session_reach`), not the tail `prompt_reach` stops at.
+function is_asked(tail: string, _call: GuardedCall, run: GuardRun): boolean {
+	const text = last_prompt.prompt_reach(tail, run.transcript)
+	const prompt = last_prompt.person_prompt(text)
+	if (prompt === undefined) return last_prompt.is_beyond_reach(run.transcript)
+	if (is_newest_asked(prompt, text)) return true
+
+	return stands_in(last_prompt.session_reach(tail, run.transcript))
+}
+
+function is_run_parent(context: HookContext): boolean {
+	const repository = git_common_directory.repository(context.cwd)
+	if (repository === undefined) return false
+	const read = run_carry.read_carry(run_carry.carry_path(repository))
+
+	return run_headless.driven_here(read, context.ancestry) !== undefined
+}
+
+function is_unattended(context: HookContext): boolean {
+	const { env } = context
+	if (agent_headless.is_headless(env) || run_headless.is_headless(env)) return true
+
+	return lane_child_marker.marked_issue(env) !== undefined || is_run_parent(context)
 }
 
 // The command is read first, so a call that files nothing never reads the carry record.

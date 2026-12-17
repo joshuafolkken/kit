@@ -20,17 +20,24 @@ interface TailFilings {
 	// The id of every result that came back as a failure — a guard refusal, or `issue:file` holding the
 	// filing itself (a lint problem, an unacknowledged duplicate), which files nothing either.
 	failures: Set<string>
+	// The id of every result that came back at all — a call still in hand has none.
+	answered: Set<string>
+	is_filing: FilingCommand
 }
 
-function is_filing_use(block: Block): boolean {
+// A Bash command that files — `bash_triggers.is_issue_filing` unless the reader names its own.
+type FilingCommand = (command: string) => boolean
+
+function is_filing_use(block: Block, is_filing: FilingCommand): boolean {
 	if (!tail_commands.is_bash_use(block)) return false
 
-	return bash_triggers.is_issue_filing(time_shell.bash_command(block.input))
+	return is_filing(time_shell.bash_command(block.input))
 }
 
 function collect_block(block: Block, found: TailFilings): void {
+	if (block.result_id !== '') found.answered.add(block.result_id)
 	if (block.result_id !== '' && block.is_error === true) found.failures.add(block.result_id)
-	if (is_filing_use(block)) found.filing_ids.push(block.id)
+	if (is_filing_use(block, found.is_filing)) found.filing_ids.push(block.id)
 }
 
 function collect_line(line: string, found: TailFilings): void {
@@ -41,8 +48,13 @@ function collect_line(line: string, found: TailFilings): void {
 	for (const block of parsed.blocks) collect_block(block, found)
 }
 
-function scan_tail(tail: string): TailFilings {
-	const found: TailFilings = { filing_ids: [], failures: new Set<string>() }
+function scan_tail(tail: string, is_filing: FilingCommand): TailFilings {
+	const found: TailFilings = {
+		filing_ids: [],
+		failures: new Set<string>(),
+		answered: new Set<string>(),
+		is_filing,
+	}
 
 	for (const line of tail.split('\n')) collect_line(line, found)
 
@@ -51,9 +63,17 @@ function scan_tail(tail: string): TailFilings {
 
 // How many Issues the tail filed, counting only filings whose result did not fail.
 function filing_count(tail: string): number {
-	const { filing_ids, failures } = scan_tail(tail)
+	const { filing_ids, failures } = scan_tail(tail, bash_triggers.is_issue_filing)
 
 	return filing_ids.filter((id) => !failures.has(id)).length
+}
+
+// How many filings on the text came back without failing — a call still in hand, with no result yet,
+// is not counted. `is_filing` names what files (`unasked-filing.ts` counts `run:handoff … new` too).
+function settled_count(text: string, is_filing: FilingCommand): number {
+	const { filing_ids, failures, answered } = scan_tail(text, is_filing)
+
+	return filing_ids.filter((id) => answered.has(id) && !failures.has(id)).length
 }
 
 // A person's prompt: a `user` line carrying no tool result. Tool results ride `user` lines too, so the
@@ -84,6 +104,7 @@ const turn_filings = {
 	current_turn,
 	filing_count,
 	is_prompt_line,
+	settled_count,
 	turn_filing_count,
 }
 

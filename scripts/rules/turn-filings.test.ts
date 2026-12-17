@@ -44,6 +44,27 @@ describe('filing_count', () => {
 	})
 })
 
+// `unasked-filing.ts` reads which filings came back: a call still in hand has filed nothing yet.
+function is_filing(command: string): boolean {
+	return command === FILING_COMMAND
+}
+
+describe('settled_count', () => {
+	it('counts the filings that came back without failing', () => {
+		expect(turn_filings.settled_count(filings_tail(THREE, ONE_REFUSED), is_filing)).toBe(
+			THREE - ONE_REFUSED,
+		)
+	})
+
+	it('does not count a filing still in hand', () => {
+		expect(turn_filings.settled_count(HELD_CALL_LINE, is_filing)).toBe(0)
+	})
+
+	it('reads the filing commands the caller names', () => {
+		expect(turn_filings.settled_count(filings_tail(THREE), () => false)).toBe(0)
+	})
+})
+
 // joshuafolkken/kit#2422: the stop guard asks whether *this turn* filed, so a filing before the last
 // prompt must not count.
 const PROMPT_LINE = JSON.stringify({

@@ -10,6 +10,7 @@ import { run_headless } from '#scripts/run/headless/run-headless'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
+import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { delivered_rules } from './delivered-rules'
 import { last_prompt } from './last-prompt'
@@ -308,33 +309,97 @@ function is_after(...contents: ReadonlyArray<string>): boolean {
 	return is_tail_satisfied(contents.map((content) => prompt_line(content)).join('\n'))
 }
 
-describe('unasked_filing.ROW.already_satisfied — a one-shot filing word', () => {
+describe('unasked_filing.ROW.already_satisfied — no standing instruction', () => {
 	it.each(['fullrun #12', 'これ起票して', '差し戻しを直して'])(
 		'does not carry the one-shot %s to a later prompt',
 		(content) => {
 			expect(is_after(content, ADDED_REQUEST)).toBe(false)
 		},
 	)
+
+	it.each([
+		'仕上げたら起票する？',
+		'仕上げて起票しますか',
+		'仕上げて起票した',
+		'仕上げて起票してた',
+		'仕上げたら起票してどう思う',
+	])('does not carry the mention %s, which gives no instruction', (content) => {
+		expect(is_after(content, ADDED_REQUEST)).toBe(false)
+	})
 })
 
 describe('unasked_filing.ROW.already_satisfied — a standing finish-and-file instruction', () => {
-	it.each(['起票せずに直して', 'README の誤字も直して', 'サーバーを止めて'])(
-		'stands down after the added request %s',
-		(content) => {
-			expect(is_after(STANDING, content)).toBe(true)
-		},
-	)
+	it.each([
+		'起票せずに直して',
+		'起票しないで直して',
+		'README の誤字も直して',
+		'サーバーを止めて',
+		'起票の前にサーバーを止めて',
+	])('stands down after the added request %s', (content) => {
+		expect(is_after(STANDING, content)).toBe(true)
+	})
 
-	it.each(['起票はやめて', '仕上げは中止', '起票しないで', 'don’t file them', 'cancel the filing'])(
-		'holds once %s revokes it',
-		(revoke) => {
-			expect(is_after(STANDING, revoke)).toBe(false)
-			expect(is_after(STANDING, revoke, ADDED_REQUEST)).toBe(false)
-		},
-	)
+	it.each([
+		'終わったら起票して',
+		'全部対応してから、仕上げて起票してください',
+		'仕上げて起票すること',
+	])('carries %s across an added request', (content) => {
+		expect(is_after(content, ADDED_REQUEST)).toBe(true)
+	})
+
+	it('stands down when a filing word is left beside a revoke', () => {
+		expect(is_satisfied('仕上げは不要、すぐ起票して')).toBe(true)
+	})
 
 	it('stands down on a standing instruction given again after a revoke', () => {
 		expect(is_after(STANDING, '起票はやめて', `全部対応してから、${STANDING}ください`)).toBe(true)
+	})
+})
+
+describe('unasked_filing.ROW.already_satisfied — a revoked standing instruction', () => {
+	it.each([
+		'起票はやめて',
+		'仕上げは中止',
+		'起票しないで',
+		'起票しないでね',
+		'起票しないでおいて',
+		'このセッションは起票せずに進めて',
+		'don’t file them',
+		'cancel the filing',
+	])('holds once %s revokes it', (revoke) => {
+		expect(is_after(STANDING, revoke)).toBe(false)
+		expect(is_after(STANDING, revoke, ADDED_REQUEST)).toBe(false)
+	})
+})
+
+// One filing files every open item, so the first one after the instruction uses it up.
+describe('unasked_filing.ROW.already_satisfied — a used-up standing instruction', () => {
+	const FILING_ID = 'filing-1'
+	const { BRANCH, josh_call_line, result_line, error_result_line } = time_transcript_fixture
+	const FILING = josh_call_line(1, BRANCH, FILING_CALL.input.command, FILING_ID)
+
+	function is_after_filing(result: ReadonlyArray<string>): boolean {
+		const lines = [prompt_line(STANDING), prompt_line(ADDED_REQUEST), FILING, ...result]
+
+		return is_tail_satisfied(lines.join('\n'))
+	}
+
+	it('holds a second filing once one has come back', () => {
+		expect(is_after_filing([result_line(1, BRANCH, FILING_ID)])).toBe(false)
+	})
+
+	it('stands down while the first filing is still in hand', () => {
+		expect(is_after_filing([])).toBe(true)
+	})
+
+	it('stands down after a filing that failed', () => {
+		expect(is_after_filing([error_result_line(1, BRANCH, FILING_ID)])).toBe(true)
+	})
+
+	it('holds a second filing when the instruction is the newest prompt', () => {
+		const lines = [prompt_line(STANDING), FILING, result_line(1, BRANCH, FILING_ID)]
+
+		expect(is_tail_satisfied(lines.join('\n'))).toBe(false)
 	})
 })
 
