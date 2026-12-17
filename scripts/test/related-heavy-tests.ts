@@ -9,7 +9,8 @@ import { vitest_cli_excludes } from './vitest-cli-excludes'
 // the shared harnesses, and a scoped run's wall clock is bounded below by its longest file — over
 // `HEAVY_TEST_MS` each — whatever else it narrows. A heavy file still runs when this change moved it,
 // the module it is named for, or a file it imports directly, so the test written for a module is never
-// left out with it, even when it reaches that module through a harness.
+// left out with it, even when it reaches that module through a harness. A heavy file reached only as a
+// test-read map reader of the change is left out too: the scope's `keep_basis` holds no reader.
 //
 // "Heavy" is read off the CI shards' duration record (`unit-durations.json`), never a named list, so
 // a file that slows down or speeds up moves in or out on the record's next refresh. The whole-suite
@@ -65,7 +66,7 @@ function exclude_flags(
 ): Array<string> {
 	if (scope.mode !== 'related') return []
 
-	const scoped = scope.files.map((file) => path.relative(root, file))
+	const scoped = (scope.keep_basis ?? scope.files).map((file) => path.relative(root, file))
 
 	return excluded_tests(scoped, reader).flatMap((file) => [EXCLUDE_FLAG, file])
 }
