@@ -116,6 +116,25 @@ describe('hook_ledger.record payload fields', () => {
 			command: COMMAND,
 		})
 	})
+
+	it('records the subagent type and id a payload carries, and empty on the main thread', async () => {
+		vi.mocked(git_spawn.read).mockResolvedValue('6587-lane')
+		const directory = path.join(scratch, 'agent-fields')
+		const raw_payload = JSON.stringify({
+			transcript_path: TRANSCRIPT,
+			agent_type: 'reviewer',
+			agent_id: 'a1',
+		})
+		const refusal = { hook: HOOK, reason: BATCHING_REASON }
+
+		await hook_ledger.record({ ...refusal, raw_payload }, at(directory))
+		await hook_ledger.record({ ...refusal, raw_payload: BASH_PAYLOAD }, at(directory))
+
+		const [subagent, main] = lines_in(directory).map((line) => JSON.parse(line) as unknown)
+
+		expect(subagent).toMatchObject({ agent_type: 'reviewer', agent_id: 'a1' })
+		expect(main).toMatchObject({ agent_type: '', agent_id: '' })
+	})
 })
 
 describe('hook_ledger.blocked_reason', () => {

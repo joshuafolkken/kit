@@ -46,7 +46,16 @@ function calls_of(steps: ReadonlyArray<Step>): ReadonlyArray<ToolCall> {
 }
 
 function refusal(tool: string, command: string): LedgerLine {
-	return { at: LEDGER_AT, hook: 'pretool-guard', rule: 'rule', tool, session: 'session', command }
+	return {
+		at: LEDGER_AT,
+		hook: 'pretool-guard',
+		rule: 'rule',
+		tool,
+		session: 'session',
+		command,
+		role: '',
+		agent_id: '',
+	}
 }
 
 function refused(tool: string, input: Record<string, unknown>): Step {

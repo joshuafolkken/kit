@@ -5,6 +5,7 @@ import { document_section } from '#scripts/document/document-section'
 import { distributed_paths } from '#scripts/init/distributed-paths'
 import { find_package_directory } from '#scripts/josh/package-directory'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { role_rules_files } from '#scripts/rules/role-rules-files'
 import { run_park_escalate } from '#scripts/run/park/run-park-escalate'
 
 interface LaneSet {
@@ -28,6 +29,7 @@ const PROMPT_FILE_FLAG = '--append-system-prompt-file'
 const SETTINGS_FLAG = '--settings'
 const PROMPT_FILE_PREFIX = 'josh-lane-instructions-'
 const PROMPT_FILE_SUFFIX = '.md'
+const WORKER_KEY = 'worker'
 const PACKAGE_DIRECTORY = find_package_directory(path.dirname(fileURLToPath(import.meta.url)))
 // Appended only where `josh.worker.escalate` is true, so a repository without it keeps today's text
 // to the byte (joshuafolkken/kit#7356).
@@ -87,6 +89,18 @@ function rules_set(cwd: string, package_directory: string): LaneSet | undefined 
 }
 
 // Only a worker can declare an escalation: a review session never parks the Issue it reads.
+function escalation_of(cwd: string): string {
+	return run_park_escalate.is_enabled(cwd) ? ESCALATION_GUIDE : ''
+}
+
+// The rules lane workers are most often refused on first, ranked from the checkout's own hook ledger
+// by `josh role:rules` (joshuafolkken/kit#9871). The file is kit-only, so a consumer's set is unchanged.
+function worker_rules_of(cwd: string): string {
+	const text = document_section.read_optional(path.join(cwd, role_rules_files.path_of(WORKER_KEY)))
+
+	return text === undefined ? '' : `\n\n${text.trimEnd()}`
+}
+
 function composed_set(
 	cwd: string,
 	package_directory: string,
@@ -94,9 +108,9 @@ function composed_set(
 ): LaneSet | undefined {
 	const set = rules_set(cwd, package_directory)
 
-	if (set === undefined || !is_worker || !run_park_escalate.is_enabled(cwd)) return set
+	if (set === undefined || !is_worker) return set
 
-	return { ...set, text: `${set.text}${ESCALATION_GUIDE}` }
+	return { ...set, text: `${set.text}${escalation_of(cwd)}${worker_rules_of(cwd)}` }
 }
 
 function composed_in(

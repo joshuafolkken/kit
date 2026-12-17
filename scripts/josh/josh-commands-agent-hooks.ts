@@ -80,6 +80,20 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	// Each role's ranked rule lines from the hook ledger, weekly and on demand (joshuafolkken/kit#9871).
+	'role:rules': {
+		script: 'scripts/rules/role-rules-main.ts',
+		is_read_only: false,
+		description:
+			"Print each role's first refusals and same-agent repeats since the last run, and rewrite each role's ranked rule file under docs/maintainers/role-rules from the hook ledger",
+		category: 'Development',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'count since the last run and regenerate the role rule files' },
+			],
+		},
+	},
 	'subagent:stop': {
 		script: 'scripts/hooks/subagent-stop.ts',
 		description:

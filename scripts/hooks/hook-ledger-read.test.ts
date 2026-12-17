@@ -15,7 +15,7 @@ const NOW = new Date('2026-11-09T12:00:00.000Z')
 const TODAY = '2026-11-09T10:00:00.000Z'
 
 function entry(at: string, rule: string, hook = PRETOOL): LedgerLine {
-	return { at, hook, rule, tool: 'Bash', session: '', command: 'ls' }
+	return { at, hook, rule, tool: 'Bash', session: '', command: 'ls', role: '', agent_id: '' }
 }
 
 function line(at: string, rule: string): string {
@@ -62,6 +62,40 @@ describe('hook_ledger_read.read_lines', () => {
 		const directory = path.join(make_directory(PREFIX), 'none')
 
 		await expect(hook_ledger_read.read_lines(directory, 1, NOW)).resolves.toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9871: the subagent fields are read back, and a line at `now` belongs to the next run.
+describe('hook_ledger_read.read_lines — agent fields and the end bound', () => {
+	it('reads the subagent fields, and a line written before them as no agent type', async () => {
+		const subagent = JSON.stringify({
+			...entry(TODAY, 'sub'),
+			agent_type: 'reviewer',
+			agent_id: 'a1',
+		})
+		const old = JSON.stringify({
+			at: TODAY,
+			hook: PRETOOL,
+			rule: 'old',
+			tool: 'Bash',
+			session: '',
+			command: 'ls',
+		})
+		const directory = ledger({ '2026-11-09': [subagent, old] })
+		const [read_subagent, read_old] = await hook_ledger_read.read_lines(directory, 1, NOW)
+
+		expect(read_subagent).toMatchObject({ agent_type: 'reviewer', agent_id: 'a1' })
+		expect(read_old).toMatchObject({ role: '', agent_id: '' })
+		expect(read_old?.agent_type).toBeUndefined()
+	})
+
+	it('cuts a line written at exactly now', async () => {
+		const directory = ledger({
+			'2026-11-09': [line(TODAY, 'in'), line(NOW.toISOString(), 'at-now')],
+		})
+		const lines = await hook_ledger_read.read_lines(directory, 1, NOW)
+
+		expect(lines.map((read) => read.rule)).toStrictEqual(['in'])
 	})
 })
 

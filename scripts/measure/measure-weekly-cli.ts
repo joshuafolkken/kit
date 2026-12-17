@@ -10,6 +10,7 @@ import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_not_before_label } from '#scripts/issue/issue-not-before-label'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_read_cli } from '#scripts/issue/issue-read-cli'
+import { role_rules_cli } from '#scripts/rules/role-rules-cli'
 import { measure_weekly, type DatedBody, type WeeklyReport } from './measure-weekly'
 
 // `josh measure:weekly <issue>` (joshuafolkken/kit#9568) — the standing weekly measurement Issue's
@@ -31,6 +32,8 @@ interface WeeklyContext {
 	now: Date
 	directory: string | undefined
 	rule_value: () => Promise<string>
+	// `josh role:rules` (joshuafolkken/kit#9871), run after the comment; its exit is the run's.
+	role_rules: () => Promise<number>
 }
 
 interface OpenIssue {
@@ -51,6 +54,7 @@ function default_context(): WeeklyContext {
 		now: new Date(),
 		directory: hook_ledger.ledger_directory(),
 		rule_value: read_rule_value,
+		role_rules: async () => await role_rules_cli.run([]),
 	}
 }
 
@@ -112,7 +116,7 @@ async function measure(issue: string, directory: string, context: WeeklyContext)
 
 	console.info(`${url}\nnot before: ${next}`)
 
-	return 0
+	return await context.role_rules()
 }
 
 async function run(
