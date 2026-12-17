@@ -74,6 +74,6 @@ failure prints one line to the `backlogrun` log and keeps the batch ending. `iss
 
 Once the merge is done, `pnpm josh release:scope` says whether a release is owed — `required`, `skip`
 or `unknown`, and `unknown` is never read as `skip`. On `required` the completion summary closes with
-the request and the exact command; the run never types `pnpm josh release` itself, because publishing
-is Tier C (`followup.md` → "When `pnpm josh release` runs", the single source). A `fullrun`
+the request and the exact command; the run never decides to run `pnpm josh release`, because publishing
+is Tier C — a person instructs it, in a terminal or as a whole line of their prompt to the main session (`followup.md` → "When `pnpm josh release` runs", the single source). A `fullrun`
 invoked as one child of a `backlogrun` does not ask it — that batch asks once at its own end.

@@ -13,6 +13,7 @@ import { hook_context, type HookContext } from './hook-context'
 import { hook_ledger } from './hook-ledger'
 import { implementation_shell } from './implementation-shell'
 import { no_filing_declaration } from './no-filing-declaration'
+import { person_instruction } from './person-instruction'
 import { producer_checkpoint } from './producer-checkpoint'
 import { role_command } from './role-command'
 import { step_zero_notice } from './step-zero-notice'
@@ -263,8 +264,13 @@ function refusal_hints(raw_payload: string, cwd: string): string {
 	return hints.map((hint) => hint(raw_payload, cwd)).join('')
 }
 
-function unverified_rule(raw_payload: string, cwd: string): string | undefined {
-	return is_producer_work(raw_payload, cwd) ? undefined : unverified_write(raw_payload)
+// A granted producer's work, or a command the person instructed on their main line
+// (`person-instruction.ts`), runs; any other call keeps its rule.
+function unverified_rule(raw_payload: string, context: HookContext): string | undefined {
+	if (is_producer_work(raw_payload, context.cwd)) return undefined
+	if (person_instruction.grants(raw_payload, context.env)) return undefined
+
+	return unverified_write(raw_payload)
 }
 
 function edit_refusal_tail(raw_payload: string, cwd: string): string | undefined {
@@ -297,7 +303,7 @@ function reason(
 
 	if (tail !== undefined) return scope + tail
 
-	const rule = unverified_rule(raw_payload, context.cwd)
+	const rule = unverified_rule(raw_payload, context)
 	if (rule === undefined) return undefined
 
 	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${refusal_hints(raw_payload, context.cwd)}`
