@@ -1,5 +1,6 @@
 import { metrics_totals } from '#scripts/gate/metrics-totals'
 import { buffered_process } from '#scripts/lib/buffered-process'
+import { wip_verdict_interaction } from '#scripts/run/wip-verdict/wip-verdict-interaction'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
 
@@ -127,9 +128,19 @@ describe('wip_finish_stages — the next actions', () => {
 	})
 })
 
+describe('wip_finish_stages.reaches_brief', () => {
+	it.each([
+		[{}, false],
+		[{ is_after_go: true }, true],
+		[{ is_unconfirmed: true }, true],
+	])('reads %o as reaching the brief: %s', (overrides, expected) => {
+		expect(wip_finish_stages.reaches_brief(mode_of(overrides))).toBe(expected)
+	})
+})
+
 describe('wip_finish_stages.done_next', () => {
 	it('names the report and the go after the first half', () => {
-		expect(wip_finish_stages.done_next(mode_of())).toBe(
+		expect(wip_finish_stages.done_next(mode_of(), false)).toBe(
 			`report the build and wait for the owner's go, then run \`${COMMAND} --after-go\``,
 		)
 	})
@@ -138,7 +149,7 @@ describe('wip_finish_stages.done_next', () => {
 	it.each([{ is_second_round: false }, { is_second_round: true }])(
 		'hands the brief to the main line and names no attest or verdict (%o)',
 		(round) => {
-			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }))
+			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }), true)
 
 			expect(next).toContain('report this brief to the main line, which runs the review')
 			expect(next).not.toContain('review:attest')
@@ -146,18 +157,48 @@ describe('wip_finish_stages.done_next', () => {
 		},
 	)
 
-	it('offers no further round after round 2', () => {
-		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, is_second_round: true }))
+	// wip:verdict refuses a tree no attested review read, so a round-2 fix would leave no verdict.
+	it('offers no further round after round 2 and fixes none of its findings', () => {
+		const mode = mode_of({ is_after_go: true, is_second_round: true })
+		const next = wip_finish_stages.done_next(mode, false)
 
-		expect(next).toContain('this is the last round')
+		expect(next).toContain('this is the last round: fix none of its findings')
+		expect(next).toContain('`"<disposition> <category>:<severity>:<file>"`')
+		expect(next).toContain(
+			'a Low `dropped` or `filed:#<N>`, a factually wrong one `false-positive`',
+		)
+		expect(next).toContain("fixing a Medium or High needs the owner's call for a further review")
 		expect(next).not.toContain('--round 2')
+		expect(next).not.toContain('commit and report')
 	})
 
 	it('sends a review fix straight into round 2 without a second go', () => {
-		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true }))
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true }), false)
 
 		expect(next).toContain(`at once run \`${COMMAND} --no-confirm --round 2\``)
 		expect(next).not.toContain("owner's go")
+	})
+})
+
+// The selfcheck lists the interaction questions inside the code brief, so a due pass is named apart.
+describe('wip_finish_stages.done_next — the interaction review', () => {
+	const SEPARATE = 'the change also needs the interaction review, a separate brief'
+
+	it.each([{ is_second_round: false }, { is_second_round: true }])(
+		'names its own brief, submit and attest before the verdict where it is due (%o)',
+		(round) => {
+			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }), true)
+
+			expect(next).toContain(SEPARATE)
+			expect(next).toContain(`${wip_verdict_interaction.ROUTE}, before the verdict`)
+		},
+	)
+
+	it('names it nowhere it is not due, nor before the go', () => {
+		expect(wip_finish_stages.done_next(mode_of({ is_after_go: true }), false)).not.toContain(
+			SEPARATE,
+		)
+		expect(wip_finish_stages.done_next(mode_of(), true)).not.toContain(SEPARATE)
 	})
 })
 

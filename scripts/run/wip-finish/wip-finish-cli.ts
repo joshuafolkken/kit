@@ -2,6 +2,7 @@
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_chain, type ChainRun } from '#scripts/run/review/run-chain'
+import { wip_verdict_interaction } from '#scripts/run/wip-verdict/wip-verdict-interaction'
 import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
 
 // `josh wip:finish <name> [--after-go | --no-confirm] [--round 2] [--accept-metrics <why>]` — a
@@ -74,6 +75,11 @@ function stop_report(chain: ChainRun, name: string): string {
 	return `${report}\nran: ${run_chain.stages_line(chain.stages)}`
 }
 
+// Read only where the next line names the review: the bare first half ends at the report.
+async function is_interaction_due(mode: FinishMode): Promise<boolean> {
+	return wip_finish_stages.reaches_brief(mode) && (await wip_verdict_interaction.is_due())
+}
+
 async function run(argv: ReadonlyArray<string>): Promise<number> {
 	const mode = request_of(argv)
 
@@ -84,7 +90,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 	if (chain.stops.length > 0) return refuse(stop_report(chain, mode.name))
 	print(run_chain.done_report(chain.stages, mode.name, COMMAND))
-	print(`next: ${wip_finish_stages.done_next(mode)}`)
+	print(`next: ${wip_finish_stages.done_next(mode, await is_interaction_due(mode))}`)
 
 	return run_chain.SUCCESS_EXIT_CODE
 }
