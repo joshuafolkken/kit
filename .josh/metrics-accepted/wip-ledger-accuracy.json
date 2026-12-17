@@ -1,7 +1,7 @@
 {
-	"reason": "Ledger accuracy: demoted notices are recorded and counted apart (is_notice through record, read, group, CLI, passed, role-rules, weekly), rule labels lose the model name and keep their former openings so old refusals still count",
+	"reason": "Ledger accuracy: demoted notices counted apart from refusals; rule labels lose the model name and keep each former opening through its old colon (consultation former reason read at delivery with the model) so old refusals keep their label in rule-value, guard-friction and rule-rephrase",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 36
+		"scripts.code_lines": 46
 	}
 }
