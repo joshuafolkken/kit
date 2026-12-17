@@ -100,7 +100,7 @@ function is_pr_merge(command: string): boolean {
 // (`scripts/hooks/person-instruction.ts`).
 const HUMAN_MERGE_ROUTE = 'pnpm josh pr:human-merge <N>'
 const PR_MERGE_REASON =
-	'⛔ direct PR merge: it skips the verified route; a merge is Tier C.' +
+	'⛔ direct PR merge: it skips the verified route; a merge is Tier C. ' +
 	'Merge with `pnpm josh followup` if the run authorizes it. When the person’s own line in this ' +
 	`turn says to merge PR N (\`N マージして\` / \`merge N\`), run \`${HUMAN_MERGE_ROUTE}\` (its ` +
 	'refusal names the `--prompted-at` time). Otherwise leave it to the user (`operating-rules.md` → ' +

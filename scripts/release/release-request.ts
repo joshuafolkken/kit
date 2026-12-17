@@ -5,8 +5,10 @@ import { session_cite } from '#scripts/issue/session-cite'
 // The release request a run closes its completion report with once `release:scope` answers
 // `required`. The open release Issue is looked up by `issue_release_cli.find_open` — the one search
 // `issue:release` and `pnpm josh release` share — so the run never lists it with a raw `gh api`.
+// The person's own line releases too: their main session runs it (`person-instruction.ts`).
 const UNKNOWN = 'unknown'
-const RELEASE_COMMAND = 'run `pnpm josh release` on the default branch of the primary checkout'
+const RELEASE_COMMAND =
+	'type 「リリースして」 (or `release`) as a line of its own, or run `pnpm josh release` on the default branch of the primary checkout'
 
 type OpenRelease = number | typeof NONE | undefined
 
