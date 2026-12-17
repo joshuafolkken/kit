@@ -243,24 +243,24 @@ function is_revoked(prompt: string): boolean {
 	return rest !== words && !has_filing_word(rest)
 }
 
-// The clause the instruction stands in: from its start to the next comma or the sentence's end, so a
-// clause after it ("…file it, one is enough") is not read as the instruction's own ending. Only the
-// sentence-final forms (`QUESTION_END`) are read on the clause; a question mark or a consultation
-// anywhere in the sentence (`NOT_IMPERATIVE`) still makes it a question.
-function standing_clause(sentence: string): string | undefined {
-	const match = STANDING.exec(sentence)
-	if (match === null) return undefined
-	const from = sentence.slice(match.index)
-	const close = from.slice(match[0].length).search(COMMA)
+// The clause the instruction stands in: from its start to the next comma, so a clause after it
+// ("…file it, one is enough") is not read as the instruction's own ending.
+function clause_of(from: string, length: number): string {
+	const close = from.slice(length).search(COMMA)
 
-	return close === -1 ? from : from.slice(0, match[0].length + close)
+	return close === -1 ? from : from.slice(0, length + close)
 }
 
+// Read from the instruction's start, so a question asked before it ("can you fix this? then file")
+// does not take it back. A question mark or a consultation anywhere after the start (`NOT_IMPERATIVE`)
+// makes it a question; the sentence-final forms (`QUESTION_END`) are read on its own clause only.
 function is_standing_sentence(sentence: string): boolean {
-	const clause = standing_clause(sentence)
-	if (clause === undefined || NOT_IMPERATIVE.test(sentence)) return false
+	const match = STANDING.exec(sentence)
+	if (match === null) return false
+	const from = sentence.slice(match.index)
+	if (NOT_IMPERATIVE.test(from)) return false
 
-	return !QUESTION_END.test(clause)
+	return !QUESTION_END.test(clause_of(from, match[0].length))
 }
 
 function is_standing(prompt: string): boolean {
