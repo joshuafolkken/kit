@@ -345,11 +345,11 @@ function refusal_for_round(reading: ChangeReading, round: number): string | unde
 // cap spent and the ship would run another round past it. An Issue run is read from the branch's number.
 async function issue_run_refusal(round: number): Promise<string | undefined> {
 	if (round <= review_round.SECOND_ROUND) return undefined
-	const issue = git_branch.issue_from_branch(await git_command.branch())
+	const branch = await git_command.branch()
 
-	if (issue === undefined) return undefined
+	if (git_branch.issue_from_branch(branch) === undefined) return undefined
 
-	return `review:brief refused: round ${String(round)} is the wip flow's — an Issue run (#${String(issue)}, read from the branch) ends at its whole-change round ${String(review_round.SECOND_ROUND)} (\`prompts/review.md\` → "Review round cap")`
+	return `review:brief refused: round ${String(round)} is the wip flow's — an Issue run (branch \`${branch}\`) ends at its whole-change round ${String(review_round.SECOND_ROUND)} (\`prompts/review.md\` → "Review round cap")`
 }
 
 async function round_refusal(reading: ChangeReading, round: number): Promise<string | undefined> {

@@ -94,7 +94,7 @@ describe('josh review:brief --round 3 by flow', () => {
 		vi.mocked(git_command.branch).mockResolvedValue('9999-lane')
 
 		await expect(review_brief_cli.run(ROUND_THREE)).resolves.toBe(REFUSED_EXIT_CODE)
-		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('#9999'))
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('`9999-lane`'))
 		expect(mocked_refusal).not.toHaveBeenCalled()
 	})
 
