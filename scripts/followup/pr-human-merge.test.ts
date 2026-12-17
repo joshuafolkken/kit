@@ -1,9 +1,10 @@
+import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { read_pull } from '#scripts/gh/git-gh-pr-read'
 import type { RestPull } from '#scripts/gh/git-gh-pr-rest'
 import { NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pr_human_merge } from './pr-human-merge'
 
 vi.mock('#scripts/gh/git-gh-command')
@@ -32,8 +33,24 @@ function lane_pull(overrides: Partial<RestPull> = {}): RestPull {
 
 beforeEach(() => {
 	vi.resetAllMocks()
+	// The suite may itself run inside a lane worker; the person's own session carries no role.
+	vi.stubEnv(agent_session_role.KEY, '')
 	vi.mocked(read_pull).mockResolvedValue(lane_pull())
 	vi.mocked(git_gh_issue_write.read_label_names).mockResolvedValue([NEEDS_HUMAN_MERGE_LABEL])
+})
+
+afterEach(() => {
+	vi.unstubAllEnvs()
+})
+
+describe('pr_human_merge.merge in a launched session', () => {
+	it.each(['worker', 'scheduler'])('refuses a %s session before reading anything', async (role) => {
+		vi.stubEnv(agent_session_role.KEY, role)
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow("a person's own session")
+		expect(read_pull).not.toHaveBeenCalled()
+		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
+	})
 })
 
 describe('pr_human_merge.merge', () => {

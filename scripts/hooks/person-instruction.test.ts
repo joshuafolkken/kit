@@ -180,4 +180,11 @@ describe('person-instructed release outside the main line', () => {
 	it('leaves a worker lane unscoped, as before', () => {
 		expect(verdict({ prompts: [], role: 'worker' })).toBeUndefined()
 	})
+
+	// The hook leaves a worker unscoped, so `pr-human-merge.test.ts` pins the command's own refusal.
+	it('grants no human merge to a worker', () => {
+		const call = payload({ prompts: [MERGE_LINE], command: MERGE })
+
+		expect(person_instruction.grants(call, context('worker').env)).toBe(false)
+	})
 })

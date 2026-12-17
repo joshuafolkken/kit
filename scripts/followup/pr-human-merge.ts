@@ -1,3 +1,4 @@
+import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { read_pull } from '#scripts/gh/git-gh-pr-read'
@@ -78,7 +79,16 @@ async function assert_waiting(issue: string): Promise<void> {
 	throw new Error(`Issue ${cite(issue)} does not carry ${NEEDS_HUMAN_MERGE_LABEL}`)
 }
 
+// A launched session (a lane worker, a scheduler) is a run, and a run never merges its own human wait;
+// the consultation hook leaves a worker unscoped, so the command refuses it itself.
+function assert_person_session(): void {
+	if (!agent_session_role.is_launched()) return
+
+	throw new Error(`josh ${pr_human_merge_spelling.COMMAND} runs only in a person's own session`)
+}
+
 async function merge(args: ReadonlyArray<string>): Promise<string> {
+	assert_person_session()
 	const { pr_number, head_sha } = parse_arguments(args)
 	const pull = await read_lane_pull(pr_number)
 
