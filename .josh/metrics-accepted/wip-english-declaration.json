@@ -1,0 +1,8 @@
+{
+	"reason": "English forms of the no-filing declaration, end and approval phrases: the added regex, phrase lists, normalized read and the doc line naming the English declaration",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 10,
+		"ai_cost.on_demand_bytes": 116
+	}
+}
