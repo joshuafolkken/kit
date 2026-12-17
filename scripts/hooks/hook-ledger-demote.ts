@@ -64,6 +64,6 @@ async function restore(rule: string, file: string): Promise<string> {
 	return `${PREFIX} restored ${rule} to blocking`
 }
 
-const hook_ledger_demote = { candidates, candidates_of, report, restore }
+const hook_ledger_demote = { candidates_of, report, restore }
 
 export { hook_ledger_demote }

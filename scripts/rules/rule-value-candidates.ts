@@ -229,10 +229,7 @@ const rule_value_candidates = {
 	render,
 	unmatched_rules,
 	verdict_of,
-	DEMOTE_UNMEASURED,
 	MIN_RUNS_FOR_RETIREMENT,
-	NONE,
-	UNMEASURED,
 }
 
 export type { LedgerEvidence, RuleVerdict, Verdict, VerdictEvidence }
