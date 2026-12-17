@@ -7,6 +7,7 @@ import { file_reader } from '#scripts/lib/read-file'
 import { z } from 'zod'
 import type { HookContext } from './hook-context'
 import { hook_ledger } from './hook-ledger'
+import { refusal_rule_id } from './refusal-rule-id'
 
 // The guard rules demoted from blocking to notice (joshuafolkken/kit#6591). `josh hook:ledger --demote
 // --apply` records a rule whose refusals the same session mostly went on to run; the PreToolUse guard
@@ -53,8 +54,10 @@ async function write_rules(demoted: ReadonlySet<string>, file = DEMOTED_FILE): P
 	await writeFile(file, `${body}\n`)
 }
 
+// By the rule id the ledger now names a line with, or by the prose name an older demotion recorded
+// (`"direct git status"`), so a rule demoted before joshuafolkken/kit#9893 stays demoted.
 function is_demoted(reason: string, demoted: ReadonlySet<string>): boolean {
-	return demoted.has(hook_ledger.rule_of(reason))
+	return demoted.has(refusal_rule_id.of(reason) ?? '') || demoted.has(hook_ledger.rule_of(reason))
 }
 
 // The first refusal whose rule is not demoted blocks; where every refusal is demoted, the first one

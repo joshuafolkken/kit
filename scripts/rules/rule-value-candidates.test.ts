@@ -167,13 +167,19 @@ describe('rule_value_candidates.judge — one row per rule, ranked', () => {
 	})
 })
 
-// The ledger files a refusal under its `⛔ <rule>:` opening, not the row id (`hook-ledger.ts`).
+// The ledger files a refusal under its row id, older lines under its `⛔ <rule>:` opening (`hook-ledger.ts`).
 describe('rule_value_candidates.ledger_names — the ledger name a row is matched by', () => {
-	it('is the name the ledger writes for the row’s own refusal', () => {
-		const rule = rule_of(NO_RUN)
+	it('is the row id first, then the name older lines carry for the row’s own refusal', () => {
+		const names = rule_value_candidates.ledger_names(rule_of(NO_RUN))
 
-		expect(rule_value_candidates.ledger_names(rule)).toContain(hook_ledger.rule_of(rule.reason))
-		expect(rule_value_candidates.ledger_names(rule)).not.toContain(NO_RUN)
+		expect(names[0]).toBe(NO_RUN)
+		expect(names).toContain(hook_ledger.rule_of(rule_of(NO_RUN).reason))
+	})
+
+	it('matches a ledger line named by a row id', () => {
+		const ledger = ledger_of([], [NO_RUN])
+
+		expect(rule_value_candidates.unmatched_rules(evidence([], { ledger }))).toStrictEqual([])
 	})
 
 	it('lists a ledger name no row files under, and not one a row does', () => {

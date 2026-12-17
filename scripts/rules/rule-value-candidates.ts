@@ -94,12 +94,13 @@ function is_retirable(reading: RuleReading, evidence: VerdictEvidence): boolean 
 	return evidence.runs >= MIN_RUNS_FOR_RETIREMENT && reading.is_measurable && reading.sessions === 0
 }
 
-// The names the hook ledger files a row's refusals under: each reason read as `hook_ledger.rule_of`
-// reads it — the `⛔ <rule>:` opening, not the row id — current and former, Stop blocks included.
+// The names the hook ledger files a row's refusals under: the row id a line carries since
+// joshuafolkken/kit#9893, then each reason read as `hook_ledger.rule_of` reads it — the `⛔ <rule>:`
+// opening older lines and the Stop blocks were named by — current and former.
 function ledger_names(rule: MeasuredRule): Array<string> {
 	const reasons = [rule.reason, ...(rule.former_reasons ?? []), ...(rule.stop_reasons ?? [])]
 
-	return reasons.map((reason) => hook_ledger.rule_of(reason))
+	return [rule.id, ...reasons.map((reason) => hook_ledger.rule_of(reason))]
 }
 
 function is_named(

@@ -1,4 +1,5 @@
 import { agent_headless } from '#scripts/agent/agent-headless'
+import { refusal_rule_id } from '#scripts/hooks/refusal-rule-id'
 import { delivered_rules_harness } from '#tools/rules/delivered-rules-harness'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { delivered_rules } from './delivered-rules'
@@ -39,6 +40,13 @@ describe('delivered_rules.delivery — a direct filing is refused and pointed at
 
 		expect(delivered_rules.delivery(payload, NOW_MS)).toBe(delivered_rules.DIRECT_FILING_REASON)
 		expect(delivered_rules.delivery(payload, A_LATER_MS)).toBe(delivered_rules.DIRECT_FILING_REASON)
+	})
+
+	// joshuafolkken/kit#9893: the hook ledger names the refusal's line by this id.
+	it('notes the refusing row id for the refusal text', () => {
+		const reason = delivered_rules.delivery(payload_of('noted-id', DIRECT_FILING_COMMAND), NOW_MS)
+
+		expect(refusal_rule_id.of(reason ?? '')).toBe('direct-filing')
 	})
 
 	it('names the command that files instead', () => {

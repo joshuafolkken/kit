@@ -1,0 +1,7 @@
+{
+	"reason": "#9893 adds the refusal-rule-id leaf module and id-based ledger naming",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 21
+	}
+}
