@@ -11,6 +11,9 @@ const THREE = 3
 const ONE_REFUSED = 1
 const HELD_MINUTE = 30
 const HELD_ID = 'filing-held'
+const { BRANCH, result_line } = time_transcript_fixture
+const PIPED_FAILURE = '✗ duplicate candidate(s) 12 not declared separate'
+const BACKGROUND_LAUNCH = 'Command running in background with ID: b1x2y3'
 const HELD_CALL_LINE = time_transcript_fixture.tool_call_line(
 	HELD_MINUTE,
 	time_transcript_fixture.BRANCH,
@@ -42,6 +45,14 @@ describe('filing_count', () => {
 
 		expect(turn_filings.filing_count(tail)).toBe(THREE)
 	})
+
+	// A pipe (`issue:file … | tail`) hands back the call as a success; josh's failure line says it filed
+	// nothing.
+	it('does not count a filing whose piped output reports a failure', () => {
+		const piped = result_line(HELD_MINUTE, BRANCH, HELD_ID, PIPED_FAILURE)
+
+		expect(turn_filings.filing_count([HELD_CALL_LINE, piped].join('\n'))).toBe(0)
+	})
 })
 
 // `unasked-filing.ts` reads which filings came back: a call still in hand has filed nothing yet.
@@ -58,6 +69,23 @@ describe('settled_count', () => {
 
 	it('does not count a filing still in hand', () => {
 		expect(turn_filings.settled_count(HELD_CALL_LINE, is_filing)).toBe(0)
+	})
+
+	it('does not settle a filing whose piped output reports a failure', () => {
+		const tail = [HELD_CALL_LINE, result_line(HELD_MINUTE, BRANCH, HELD_ID, PIPED_FAILURE)].join(
+			'\n',
+		)
+
+		expect(turn_filings.settled_count(tail, is_filing)).toBe(0)
+	})
+
+	it('does not count a filing launched in the background', () => {
+		const tail = [
+			HELD_CALL_LINE,
+			result_line(HELD_MINUTE, BRANCH, HELD_ID, BACKGROUND_LAUNCH),
+		].join('\n')
+
+		expect(turn_filings.settled_count(tail, is_filing)).toBe(0)
 	})
 
 	it('reads the filing commands the caller names', () => {

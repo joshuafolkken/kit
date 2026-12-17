@@ -61,9 +61,12 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 // (`observation-filing.md`). Only this phrase carries to a later prompt — a one-shot filing word (file
 // this one, a run command) does not. Read per sentence after NO_FILING_PHRASES are removed, and only in
 // the imperative ("finish, then file"; "once done, file"): a past-tense mention, a question or a
-// consultation names the instruction without giving it. One filing uses it up (`is_used_up`).
+// consultation names the instruction without giving it — a question needs no mark: a sentence ending
+// in a question or permission form ("may I?", "is that OK?") asks too. One filing uses it up
+// (`stands_in`).
 const STANDING = /(?:仕上げ|終わ)[^。\n]{0,20}?起票(?:して(?![たる])|すること)/u
-const NOT_IMPERATIVE = /[?？]|どう(?:思|かな|です|だろう)|ますか|でしょうか|べきか/u
+const NOT_IMPERATIVE = /[?？]|どう(?:思|かな|です|だろう)|ますか|でしょうか|べきか|もいい/u
+const QUESTION_END = /(?:か[なね]?|いい(?:です)?)\s*$/u
 const SENTENCE_END = /[。．.!！\n]/u
 // A stop word whose object or subject is the filing or the finish ends it, and so does a newer no-filing
 // declaration (`no-filing-declared.ts`). The adverbial "fix it without filing" asks for no-filing work
@@ -240,7 +243,9 @@ function is_revoked(prompt: string): boolean {
 }
 
 function is_standing_sentence(sentence: string): boolean {
-	return STANDING.test(sentence) && !NOT_IMPERATIVE.test(sentence)
+	if (NOT_IMPERATIVE.test(sentence) || QUESTION_END.test(sentence)) return false
+
+	return STANDING.test(sentence)
 }
 
 function is_standing(prompt: string): boolean {

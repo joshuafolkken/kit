@@ -303,6 +303,7 @@ describe('unasked_filing — quoted instructions', () => {
 // one-shot filing word in an earlier prompt does not carry.
 const STANDING = '仕上げて起票して'
 const ADDED_REQUEST = '原因を調べて'
+const HANDOFF_NEW = 'pnpm josh run:handoff kickoff new --brief-file /tmp/standing-brief.md'
 
 // A tail of the person's prompts, oldest first.
 function is_after(...contents: ReadonlyArray<string>): boolean {
@@ -323,6 +324,8 @@ describe('unasked_filing.ROW.already_satisfied — no standing instruction', () 
 		'仕上げて起票した',
 		'仕上げて起票してた',
 		'仕上げたら起票してどう思う',
+		'終わったら起票していいですか',
+		'仕上げたら起票してもいいかな',
 	])('does not carry the mention %s, which gives no instruction', (content) => {
 		expect(is_after(content, ADDED_REQUEST)).toBe(false)
 	})
@@ -394,6 +397,13 @@ describe('unasked_filing.ROW.already_satisfied — a used-up standing instructio
 
 	it('stands down after a filing that failed', () => {
 		expect(is_after_filing([error_result_line(1, BRANCH, FILING_ID)])).toBe(true)
+	})
+
+	it('holds a second filing once a kickoff hand-off filed', () => {
+		const handoff = josh_call_line(1, BRANCH, HANDOFF_NEW, FILING_ID)
+		const lines = [prompt_line(STANDING), handoff, result_line(1, BRANCH, FILING_ID)]
+
+		expect(is_tail_satisfied(lines.join('\n'))).toBe(false)
 	})
 
 	it('holds a second filing when the instruction is the newest prompt', () => {

@@ -18,9 +18,11 @@ interface TailFilings {
 	// The `tool_use` id of every filing on the tail.
 	filing_ids: Array<string>
 	// The id of every result that came back as a failure — a guard refusal, or `issue:file` holding the
-	// filing itself (a lint problem, an unacknowledged duplicate), which files nothing either.
+	// filing itself (a lint problem, an unacknowledged duplicate), which files nothing either, even
+	// behind a pipe that hid its exit.
 	failures: Set<string>
-	// The id of every result that came back at all — a call still in hand has none.
+	// The id of every result that came back with the command done — a call still in hand, or one
+	// launched in the background, has none.
 	answered: Set<string>
 	is_filing: FilingCommand
 }
@@ -34,9 +36,16 @@ function is_filing_use(block: Block, is_filing: FilingCommand): boolean {
 	return is_filing(time_shell.bash_command(block.input))
 }
 
+// `is_error` reports the Bash call, not the command in it: a piped filing exits with the pipe's last
+// status, so josh's own failure line counts too (`time-reported-failure.ts`). A background launch is
+// answered at once while the filing still runs, so it is not counted as answered.
+function collect_result(block: Block, found: TailFilings): void {
+	if (block.is_error === true || block.has_failure_line) found.failures.add(block.result_id)
+	if (block.background_id === '') found.answered.add(block.result_id)
+}
+
 function collect_block(block: Block, found: TailFilings): void {
-	if (block.result_id !== '') found.answered.add(block.result_id)
-	if (block.result_id !== '' && block.is_error === true) found.failures.add(block.result_id)
+	if (block.result_id !== '') collect_result(block, found)
 	if (is_filing_use(block, found.is_filing)) found.filing_ids.push(block.id)
 }
 
