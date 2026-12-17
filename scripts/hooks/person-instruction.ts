@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { pr_human_merge_spelling } from '#scripts/followup/pr-human-merge-spelling'
 import { json_value } from '#scripts/lib/json-value'
 import { last_prompt } from '#scripts/rules/last-prompt'
 import { time_shell } from '#scripts/time-runtime/time-shell'
@@ -29,8 +30,21 @@ function release_line(command: string): string | undefined {
 	return command === RELEASE ? RELEASE : undefined
 }
 
+const HUMAN_MERGE_PREFIX = `pnpm josh ${pr_human_merge_spelling.COMMAND} `
+
+// A `needs-human-merge` wait ends with the person merging (`followup-human-merge.ts`); their
+// `merge #<N>` line is that merge, for the one PR it names. The command pins the head the session
+// showed them and merges only a kit lane's PR (`pr-human-merge.ts`), so the number is all the line
+// must match.
+function human_merge_line(command: string): string | undefined {
+	if (!command.startsWith(HUMAN_MERGE_PREFIX)) return undefined
+	const request = pr_human_merge_spelling.parse(command.slice(HUMAN_MERGE_PREFIX.length))
+
+	return request === undefined ? undefined : `merge #${String(request.pr_number)}`
+}
+
 // The one allow list: each entry names why the person's line is enough.
-const INSTRUCTIONS: ReadonlyArray<Instruction> = [release_line]
+const INSTRUCTIONS: ReadonlyArray<Instruction> = [release_line, human_merge_line]
 
 const MAIN_LINE_SCHEMA = z.object({
 	tool_name: z.literal('Bash'),

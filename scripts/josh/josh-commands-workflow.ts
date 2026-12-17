@@ -58,6 +58,22 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		default_script_arguments: [YES, SKIP_COMMIT, SKIP_PUSH],
 		usage: { examples: [{ arguments: '', note: 'open the PR for the current <N>-<slug> branch' }] },
 	},
+	// The merge a person names with a `merge #<N>` prompt line (`scripts/hooks/person-instruction.ts`).
+	'pr:human-merge': {
+		script: 'scripts/followup/pr-human-merge-main.ts',
+		description:
+			'Merge a kit lane PR waiting on needs-human-merge, pinned to the head the person was shown',
+		category: 'Workflow',
+		reference: ['<N> --sha <head>', 'maintainer', ['network']],
+		usage: {
+			examples: [
+				{
+					arguments: '<N> --sha <40-hex head>',
+					note: 'refused unless the Issue it closes carries needs-human-merge, its head is that Issue’s <N>-lane branch and the head is still <head>',
+				},
+			],
+		},
+	},
 	// **The optional form, on both**. The mandatory `--env-file=.env` is resolved by node before the
 	// script's first line: on a machine with no `.env` it dies as `.env: not found` with exit code 9,
 	// even where `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` exist as real environment variables — a

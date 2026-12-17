@@ -128,6 +128,7 @@ const JOSH_SHARED_WRITES: ReadonlySet<string> = new Set([
 	'latest:update',
 	'overrides',
 	'pr',
+	'pr:human-merge',
 	'release',
 	'release:github',
 	'ship',

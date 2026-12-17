@@ -107,6 +107,66 @@ describe('person-instructed release on the main line', () => {
 	)
 })
 
+const HEAD = 'a'.repeat(40)
+const MERGE_LINE = 'merge #42'
+const MERGE = `pnpm josh pr:human-merge 42 --sha ${HEAD}`
+const MERGE_WRITE = '`josh pr:human-merge`, a shared-state write'
+
+function merge_verdict(call: Call): string | undefined {
+	return verdict({ prompts: [MERGE_LINE], command: MERGE, ...call })
+}
+
+describe('person-instructed human merge on the main line', () => {
+	it.each([MERGE_LINE, `読んだ\n${MERGE_LINE}`, `  ${MERGE_LINE}  `])(
+		'grants the merge under the prompt %j',
+		(prompt) => {
+			expect(merge_verdict({ prompts: [prompt] })).toBeUndefined()
+		},
+	)
+
+	it.each([
+		'merge #43',
+		'merge #042',
+		'merge 42',
+		'Merge #42',
+		`\`${MERGE_LINE}\``,
+		`> ${MERGE_LINE}`,
+		`${MERGE_LINE} してよい?`,
+		`"${MERGE_LINE}"`,
+	])('refuses the merge under the prompt %j', (prompt) => {
+		expect(merge_verdict({ prompts: [prompt] })).toContain(MERGE_WRITE)
+	})
+
+	it('refuses the merge line of an earlier turn', () => {
+		expect(merge_verdict({ prompts: [MERGE_LINE, 'ありがとう'] })).toContain(MERGE_WRITE)
+	})
+
+	it('refuses the merge when a hand-back opened the turn', () => {
+		expect(merge_verdict({ lines: [HAND_BACK] })).toContain(MERGE_WRITE)
+	})
+
+	it('refuses the merge from a subagent', () => {
+		expect(merge_verdict({ unit: SUBAGENT })).toContain(MERGE_WRITE)
+	})
+})
+
+describe('person-instructed human merge of another command', () => {
+	it.each([
+		`pnpm josh pr:human-merge 43 --sha ${HEAD}`,
+		'pnpm josh pr:human-merge 42',
+		'pnpm josh pr:human-merge 42 --sha abc',
+		`pnpm josh pr:human-merge 42 --sha ${HEAD} --yes`,
+		`pnpm josh pr:human-merge --sha ${HEAD} 42`,
+		`${MERGE} && git push`,
+	])('refuses the command %j under the person’s line', (command) => {
+		expect(merge_verdict({ command })).toBeDefined()
+	})
+
+	it('does not let the merge line grant the release', () => {
+		expect(verdict({ prompts: [MERGE_LINE] })).toContain(SHARED_WRITE)
+	})
+})
+
 describe('person-instructed release outside the main line', () => {
 	it('refuses a subagent’s call under the person’s line', () => {
 		expect(verdict({ unit: SUBAGENT })).toContain(SHARED_WRITE)

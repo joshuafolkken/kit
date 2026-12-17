@@ -1,0 +1,109 @@
+import { git_gh_command } from '#scripts/gh/git-gh-command'
+import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
+import { read_pull } from '#scripts/gh/git-gh-pr-read'
+import type { RestPull } from '#scripts/gh/git-gh-pr-rest'
+import { NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pr_human_merge } from './pr-human-merge'
+
+vi.mock('#scripts/gh/git-gh-command')
+vi.mock('#scripts/gh/git-gh-issue-write')
+vi.mock('#scripts/gh/git-gh-pr-read')
+
+const PR = 42
+const ISSUE = '9901'
+const HEAD = 'a'.repeat(40)
+const OTHER_HEAD = 'b'.repeat(40)
+const REPOSITORY = { full_name: 'joshuafolkken/kit' }
+const ARGUMENTS = [String(PR), '--sha', HEAD]
+const NOT_LANE = `PR #${String(PR)} is not a kit lane pull request`
+
+function lane_pull(overrides: Partial<RestPull> = {}): RestPull {
+	return {
+		number: PR,
+		state: 'open',
+		body: `closes #${ISSUE}`,
+		head: { ref: `${ISSUE}-lane`, sha: HEAD, repo: REPOSITORY },
+		base: { ref: 'main', repo: REPOSITORY },
+		...overrides,
+	}
+}
+
+beforeEach(() => {
+	vi.resetAllMocks()
+	vi.mocked(read_pull).mockResolvedValue(lane_pull())
+	vi.mocked(git_gh_issue_write.read_label_names).mockResolvedValue([NEEDS_HUMAN_MERGE_LABEL])
+})
+
+describe('pr_human_merge.merge', () => {
+	it('merges the lane pull request at the head the person was shown', async () => {
+		await expect(pr_human_merge.merge(ARGUMENTS)).resolves.toBe(`Merged PR #42 at ${HEAD}`)
+		expect(read_pull).toHaveBeenCalledWith(PR)
+		expect(git_gh_issue_write.read_label_names).toHaveBeenCalledWith(ISSUE)
+		expect(git_gh_command.pr_merge_number).toHaveBeenCalledWith(`${ISSUE}-lane`, PR, HEAD)
+	})
+
+	it.each([
+		[[String(PR)]],
+		[[String(PR), '--sha', 'abc']],
+		[['042', '--sha', HEAD]],
+		[[...ARGUMENTS, '--yes']],
+	])('refuses the arguments %j before reading anything', async (args) => {
+		await expect(pr_human_merge.merge(args)).rejects.toThrow('usage: josh pr:human-merge')
+		expect(read_pull).not.toHaveBeenCalled()
+	})
+
+	it('refuses a head that moved since the person was shown it', async () => {
+		vi.mocked(read_pull).mockResolvedValue(
+			lane_pull({ head: { ref: `${ISSUE}-lane`, sha: OTHER_HEAD, repo: REPOSITORY } }),
+		)
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow('moved')
+		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
+	})
+
+	it('refuses a closed pull request', async () => {
+		vi.mocked(read_pull).mockResolvedValue(lane_pull({ state: 'closed' }))
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow('is not open')
+	})
+})
+
+describe('pr_human_merge.merge outside a waiting kit lane', () => {
+	it.each([
+		[
+			'a Dependabot head',
+			{ ref: 'dependabot/npm_and_yarn/vite-7.0.0', sha: HEAD, repo: REPOSITORY },
+		],
+		['another Issue’s lane', { ref: '9902-lane', sha: HEAD, repo: REPOSITORY }],
+		['a fork', { ref: `${ISSUE}-lane`, sha: HEAD, repo: { full_name: 'someone/kit' } }],
+		['a deleted fork', { ref: `${ISSUE}-lane`, sha: HEAD, repo: undefined }],
+	])('refuses %s', async (_name, head) => {
+		vi.mocked(read_pull).mockResolvedValue(lane_pull({ head }))
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow(NOT_LANE)
+		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
+	})
+
+	it('refuses a pull request that closes no Issue', async () => {
+		vi.mocked(read_pull).mockResolvedValue(lane_pull({ body: 'Bump vite' }))
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow(NOT_LANE)
+	})
+
+	it('refuses when the Issue does not carry the label', async () => {
+		vi.mocked(git_gh_issue_write.read_label_names).mockResolvedValue(['run:lane'])
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow(
+			`Issue #${ISSUE} does not carry ${NEEDS_HUMAN_MERGE_LABEL}`,
+		)
+		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
+	})
+
+	it('refuses when the labels cannot be read', async () => {
+		vi.mocked(git_gh_issue_write.read_label_names).mockResolvedValue(undefined)
+
+		await expect(pr_human_merge.merge(ARGUMENTS)).rejects.toThrow('Cannot read the labels')
+		expect(git_gh_command.pr_merge_number).not.toHaveBeenCalled()
+	})
+})
