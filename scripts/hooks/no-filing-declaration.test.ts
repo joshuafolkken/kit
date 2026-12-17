@@ -294,6 +294,11 @@ describe('no-filing declaration — the English approval', () => {
 	it.each([
 		['a single-quoted line over several lines', "'\napprove dependency: zod\n'"],
 		['a curly-quoted line', '‘approve dependency: zod’'],
+		[
+			'a single quotation in Japanese prose over several lines',
+			"これを'\napprove dependency: zod\n'と書けばいい？",
+		],
+		['a line with two contractions', "approve dependency: zod isn't needed, don't add it"],
 		['a line without the colon', 'approve dependency updates later'],
 		['a plural line without the colon', 'approve dependencies ws zod'],
 		['the phrase inside a sentence', 'please approve dependency: zod'],

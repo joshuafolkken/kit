@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
+import { issue_citation } from '#scripts/rules/issue-citation'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { z } from 'zod'
 
@@ -62,8 +63,9 @@ const APPROVAL_FILE = 'approved-packages.json'
 // A prompt holding a tag, a quotation mark or a backtick approves nothing at all. Pasted text and a
 // harness notification arrive wrapped in a tag and could forge its closing one; a quotation can span
 // lines, and removing one that shares the approval's line would leave a line that approves. An
-// apostrophe between two letters is a contraction ("Let's"), not a quotation mark.
-const NOT_OWN_WORDS = /[<「」『』“”‘"`]|(?<!\p{L})['’]|['’](?!\p{L})/u
+// apostrophe between two Latin letters is a contraction ("Let's"), not a quotation mark; beside kana
+// or kanji it stays a quotation mark.
+const NOT_OWN_WORDS = /[<「」『』“”‘"`]|(?<![A-Za-z])['’]|['’](?![A-Za-z])/u
 
 const PROMPT_SCHEMA = z.object({
 	hook_event_name: z.literal('UserPromptSubmit'),
@@ -109,7 +111,10 @@ function line_packages(names: string): Array<string> {
 
 function approving_packages(prompt: string): Array<string> {
 	if (NOT_OWN_WORDS.test(prompt)) return []
-	const lines = normalized_words(prompt).matchAll(APPROVING_LINE)
+	// No quotation is left to remove, so the lines are read whole: the quote stripping of `own_words`
+	// would cut the text between two contractions out of an approving line.
+	const prose = issue_citation.prose_lines(prompt).join('\n').normalize('NFKC')
+	const lines = prose.matchAll(APPROVING_LINE)
 
 	return [...lines].flatMap(([, names = '']) => line_packages(names))
 }
