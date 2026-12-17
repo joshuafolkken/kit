@@ -108,7 +108,7 @@ describe('stop_rules.stop_outcome — a close listing a decision with no decisio
 	})
 })
 
-// A turn an automated notice opened, with nothing new, is answered with the two close lines alone.
+// A turn an automated notice opened, with nothing new, is answered with its close lines alone.
 // A reply without them, on that turn or the person's, is sent back for the close.
 describe('stop_rules.stop_outcome — a no-news reply to an automated notice', () => {
 	const PLAIN = 'Nothing new since the last report.'

@@ -8,7 +8,7 @@ const SECTION_HEADING = '## concise-reply'
 const NEXT_REVIEW = 'Next: wait for the review'
 const NOTHING_LEFT_JA = 'このセッションのやり残しはない'
 const AGENT_JA = 'エージェント指示: 記載漏れはない'
-// The no-news reply while user decisions are pending: the two close lines with the rest listed.
+// The no-news reply while user decisions are pending: the close lines with the rest listed.
 const PENDING_DECISIONS = `${AGENT_JA}\n次の一手: F1 を決める（推奨: A）\n- F2 の採否\n- F3 の採否`
 // joshuafolkken/kit#9638 review: a table under the short close lines is not the no-news reply.
 const NEXT_WITH_TABLE = `${AGENT_JA}\n次の一手: レビュー待ち\n| a | b |\n| 1 | 2 |`
@@ -199,7 +199,7 @@ describe('reply_close.reason_of — a close followed by a table or list', () => 
 	})
 })
 
-// A no-news reply to an automated notice is its two close lines alone.
+// A no-news reply to an automated notice is its close lines alone (the agent line optional).
 describe('reply_close.is_quiet_notice', () => {
 	const QUIET = '新しい報告はありません。前回の報告のとおりです。'
 	const WAIT_NEXT = '次の一手: 調査の戻りを待つ'
@@ -421,7 +421,7 @@ describe('reply_close.waiting_reason — a table above the wait close lines', ()
 	})
 })
 
-// The wait reply is the two close lines, each within the quiet-notice limit.
+// The wait reply is its close lines, each within the quiet-notice limit.
 describe('reply_close.waiting_reason — a wait reply short of the close', () => {
 	it('sends back a close line longer than the quiet-notice limit', () => {
 		const long = `${AGENT_JA}\n次の一手: ${'a'.repeat(reply_close.QUIET_NOTICE_LIMIT)}`

@@ -412,17 +412,12 @@ test file pins:
   checked, and whether the interim output was minimal has no line a hook can read. The person's
   prompt is read past the transcript tail (`last_prompt.prompt_reach`): a session's first turn writes large
   harness lines after the prompt, and a prompt read as missing had let that reply through with no close. A
-  no-news reply to an automated notice owes the two lines too: an exempt one-liner had left the session's
-  last reply without the instruction gaps. While a subagent delegated since the person's last prompt is
-  out (`delegated_out`), whatever opened the turn, the agent line is optional: the session sends several
-  replies before the reports are back, and a repeated unchanged line is noise; the reply once every
-  delegated report is back owes both lines, a notice-opened summary included. Other pending work does not
-  lift it, since a background command may never end and the last reply would then skip it. A subagent
-  counts as back only on its `<task-notification>` or a `TaskStop` result (`lane_background.pending_agent_ids`);
-  one that ends with neither — the session killed or resumed under it, an error that writes no notice —
-  keeps `delegated_out` true, so the agent line stays optional until the person's next prompt starts a
-  new `last_prompt.since_person` window. The agent line comes before the next-step line, since a line
-  right after a list item joins that item and the pending decisions are listed under the next-step line. A
+  no-news reply to an automated notice owes the next-step line too: an exempt one-liner had left the
+  session's last reply without what is left. `delegated_out` (a subagent delegated since the person's last
+  prompt is still out) only marks a notice turn as a wait for the `reply wait` check. A subagent counts as
+  back only on its `<task-notification>` or a `TaskStop` result (`lane_background.pending_agent_ids`); one
+  that ends with neither — the session killed or resumed under it, an error that writes no notice — keeps
+  `delegated_out` true until the person's next prompt starts a new `last_prompt.since_person` window. A
   code-block-only reply, a `Recommended:` decision, a held stop (its decision refusal asks the same), a lane
   child, a headless session or a transcript with no prompt of the person's within that reach is silent; a reply also over the length limit gets both asks in one refusal,
   since the loop-breaker lets the rewrite stop unchecked
