@@ -95,7 +95,8 @@ already had the subject investigated; you build the requested change.
   - At the start, when the brief names `wip/<name>`: `pnpm josh git:checkpoint <name> "start"` on
     the clean tree — it commits nothing and brings `wip/<name>` in (the worktree starts at the
     current `main` tip, so the branch carries `main` too).
-  - Each git command runs alone from the worktree cwd (no `cd`, no `git -C`); `main` comes in with
+  - Each git command runs from the worktree cwd as its own Bash call: no `cd`, `git -C`, chain, pipe
+    or redirect; `main` comes in with
     the bare `pnpm josh wip:finish <name>`, which merges it — never a bare `main:merge` or a raw
     `git fetch`.
   - Part of the branch moves to an Issue → revert those files by hand and checkpoint; no new branch.

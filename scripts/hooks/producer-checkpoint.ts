@@ -59,6 +59,15 @@ function allows(command: string): boolean {
 	return has_checkpoint && segments.every((segment) => is_passing_segment(segment))
 }
 
-const producer_checkpoint = { allows }
+// The segments that keep a command holding the checkpoint refused (a `cd`, or one the shell rule
+// refuses alone), so the refusal can name them; [] when no segment is the checkpoint.
+function blocking_segments(command: string): Array<string> {
+	const segments = shell_segments.quote_aware_commands_of(command)
+	if (segments.every((segment) => !is_checkpoint_segment(segment))) return []
+
+	return segments.filter((segment) => !is_passing_segment(segment))
+}
+
+const producer_checkpoint = { allows, blocking_segments }
 
 export { producer_checkpoint }
