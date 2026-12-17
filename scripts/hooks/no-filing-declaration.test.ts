@@ -79,6 +79,46 @@ describe('no-filing declaration — who declares it', () => {
 	)
 })
 
+// A review finding relayed in a subagent's hand-back was recorded as the person's declaration.
+const FINDING = `kind=state-reasoning bug-risks:medium — a session no-filing declaration (${VARIANT}/このセッションは起票しない) does not revoke it`
+const HAND_BACK = `Another Claude session sent a message:\n<agent-message from="af04e3853a22e5a3e">\n[Subagent hand-back] The report follows:\n  ${FINDING}\n</agent-message>`
+const NOTIFICATION = `<task-notification>\n<task-id>b1</task-id>\n<result>${FINDING}</result>\n</task-notification>`
+
+describe('no-filing declaration — a turn the harness opens', () => {
+	it.each([
+		['a subagent hand-back', HAND_BACK],
+		['a task notification', NOTIFICATION],
+	])('records nothing from %s carrying the phrase', (_name, prompt) => {
+		const transcript_path = session()
+
+		expect(update(submitted(transcript_path, prompt))).toBeUndefined()
+		expect(is_declared(transcript_path)).toBe(false)
+		expect(no_filing_declaration.is_requested(submitted(transcript_path, prompt))).toBe(false)
+	})
+
+	it('keeps the person’s declaration through a later notice carrying the phrase', () => {
+		const transcript_path = declared()
+
+		expect(update(submitted(transcript_path, HAND_BACK))).toBe(DECLARING)
+	})
+
+	it('does not end the declaration on the end phrase inside a notice', () => {
+		const transcript_path = declared()
+		const notice = `<task-notification>\n<result>${END}</result>\n</task-notification>`
+
+		expect(update(submitted(transcript_path, notice))).toBe(DECLARING)
+		expect(is_declared(transcript_path)).toBe(true)
+	})
+
+	it('still declares from the person’s prompt after a notice', () => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, NOTIFICATION))
+
+		expect(update(submitted(transcript_path, DECLARING))).toBe(DECLARING)
+	})
+})
+
 // 2026-11-28: the person wrote the phrase with one particle different and nothing was recorded.
 describe('no-filing declaration — the phrase', () => {
 	it.each([

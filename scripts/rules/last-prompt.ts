@@ -23,6 +23,11 @@ const HUMAN_ORIGIN = 'human'
 // The origins of an automated notice: a background task's completion notification and a subagent's
 // hand-back. A skill body (`isMeta`) or a Codex harness line is not one.
 const NOTICE_ORIGINS: ReadonlySet<string> = new Set(['task-notification', 'peer'])
+// The tags those notices' text opens with, for a reader with no `origin` to go by: a `UserPromptSubmit`
+// payload carries the text alone. A subagent's message or hand-back comes after a line of the
+// harness's own, so the tag is looked for anywhere: a person's prompt that pastes one is not their own
+// words either.
+const NOTICE_TAGS: ReadonlyArray<string> = ['<task-notification>', '<agent-message ']
 // How far back a prompt off the tail is looked for — a bound on one hook's read, not the whole of a
 // long run's transcript, which grows past it (`transcript-tail.ts`; joshuafolkken/kit#7781). A call's
 // prompt is looked for this far before the call's line, wherever that line is (`call_reach`).
@@ -113,6 +118,11 @@ function is_notice_line(line: string): boolean {
 	const kind = parsed.data?.origin?.kind
 
 	return typeof kind === 'string' && NOTICE_ORIGINS.has(kind)
+}
+
+// **A prompt's text an automated notice wrote** — read off the text, for a payload with no `origin`.
+function is_notice_text(prompt: string): boolean {
+	return NOTICE_TAGS.some((tag) => prompt.includes(tag))
 }
 
 // **This turn was opened by an automated notice, not the person**. False when no opener is on the tail.
@@ -276,6 +286,7 @@ const last_prompt = {
 	call_prompt,
 	call_prompt_at,
 	is_beyond_reach,
+	is_notice_text,
 	is_notice_turn,
 	is_send_back,
 	pause_start,
