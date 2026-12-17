@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
-import { run_chain } from '#scripts/run/review/run-chain'
+import { run_chain, type ChainRun } from '#scripts/run/review/run-chain'
 import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
 
 // `josh wip:finish <name> [--after-go | --no-confirm] [--round 2] [--accept-metrics <why>]` — a
@@ -67,6 +67,13 @@ function print(text: string): void {
 	console.info(text)
 }
 
+// A stopped finish is the one most worth timing, so its report keeps each stage's elapsed time too.
+function stop_report(chain: ChainRun, name: string): string {
+	const report = run_chain.stops_report(chain.stops, name, COMMAND)
+
+	return `${report}\nran: ${run_chain.stages_line(chain.stages)}`
+}
+
 async function run(argv: ReadonlyArray<string>): Promise<number> {
 	const mode = request_of(argv)
 
@@ -75,8 +82,8 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	const runner = run_chain.josh_runner(`${COMMAND} ${mode.name}`)
 	const chain = await run_chain.run_untraced(stages, mode.name, print, runner)
 
-	if (chain.stops.length > 0) return refuse(run_chain.stops_report(chain.stops, mode.name, COMMAND))
-	print(run_chain.done_report(stages, mode.name, COMMAND))
+	if (chain.stops.length > 0) return refuse(stop_report(chain, mode.name))
+	print(run_chain.done_report(chain.stages, mode.name, COMMAND))
 	print(`next: ${wip_finish_stages.done_next(mode)}`)
 
 	return run_chain.SUCCESS_EXIT_CODE
