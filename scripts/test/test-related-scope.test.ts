@@ -398,4 +398,24 @@ describe('related_scope.resolve_scope — the heavy files a scoped run keeps', (
 
 		expect(related_heavy_tests.exclude_flags(scope, ROOT, reader)).toContain(heavy)
 	})
+
+	it('leaves out a heavy file the change reaches only as a read-map reader', () => {
+		const map_reader = { ...reader, durations: { [DATA_READER_FILE]: reader.durations[heavy] } }
+		const scope = related_scope.resolve_scope(request([DATA_SOURCE_FILE]))
+
+		expect(scope.files).toContain(at(DATA_READER_FILE))
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, map_reader)).toEqual([
+			related_heavy_tests.EXCLUDE_FLAG,
+			DATA_READER_FILE,
+		])
+	})
+})
+
+// The part of a narrowed scope that keeps a heavy file: the changed code, never its map readers.
+describe('related_scope.resolve_scope — the keep basis', () => {
+	it('holds the changed code and none of the readers the map adds for it or a document', () => {
+		const scope = related_scope.resolve_scope(request([DATA_SOURCE_FILE, DOCUMENT_FILE]))
+
+		expect(scope).toMatchObject({ mode: 'related', keep_basis: [at(DATA_SOURCE_FILE)] })
+	})
 })
