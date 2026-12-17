@@ -1,0 +1,10 @@
+{
+	"reason": "review round cap 2 to 3: one cap constant with its range and last-round check in code, and the round-3 verification text in review.md, the rubric and the wip landing docs",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 30,
+		"rules.lines": 3,
+		"ai_cost.on_demand_bytes": 416,
+		"prose.long_paragraphs": 1
+	}
+}

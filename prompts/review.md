@@ -88,8 +88,11 @@ by the three-way disposition below, and record the pass with
 Three rounds is the ceiling, not the schedule (`scripts/review/review-round.ts` → `REVIEW_ROUND_CAP`);
 whether round 2 is due is `pnpm josh review:round2`'s answer (below). Round 3 is a second
 verification pass over the fix delta, in round 2's shape; a fix after round 3 is the owner's call. An
-Issue run's `josh ship` still ends at its whole-change round 2 and parks a spent cap. The interaction
-review is not one of the three.
+Issue run's `josh ship` still ends at its whole-change round 2 and parks a spent cap. Under
+`backlog:drive` the driver grants one more final round per Issue before a person is reached
+(`scripts/backlog/backlog-drive-parent-act.ts`), so a backlogrun ship gets 3 rounds in effect; a
+standalone ship (`fullrun` / `prrun`) reaches a person after round 2. The interaction review is not
+one of the three.
 
 The Issue moved after a recorded round → `josh ship` decides (`scripts/review/review-round-reuse.ts`); a spent cap → park for the owner.
 

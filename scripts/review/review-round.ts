@@ -34,7 +34,10 @@ function parse_round(argv: ReadonlyArray<string>): number | undefined {
 	return numbered_round(argv)
 }
 
-function from_brief(brief: string, fallback: Round = '1'): Round {
+// The whole-change round a ship reads is round 2, so a brief names round 1 or 2, never the cap's.
+type BriefRound = Exclude<Round, '3'>
+
+function from_brief(brief: string, fallback: BriefRound = '1'): BriefRound {
 	return brief.split('\n').includes(FINAL_LINE) ? '2' : fallback
 }
 
