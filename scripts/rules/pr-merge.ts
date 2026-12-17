@@ -100,13 +100,11 @@ function is_pr_merge(command: string): boolean {
 // (`scripts/hooks/person-instruction.ts`).
 const HUMAN_MERGE_ROUTE = 'pnpm josh pr:human-merge <N>'
 const PR_MERGE_REASON =
-	'⛔ direct PR merge: `gh pr merge`, a `gh api` / `curl` call to `…/pulls/<N>/merge`, a ' +
-	'`mergePullRequest` / `enablePullRequestAutoMerge` mutation, or a GraphQL body read from a file ' +
-	'merges outside the verified route, and a merge is Tier C. Merge with `pnpm josh followup` if the ' +
-	'run authorizes it. When the person’s own line in this turn says to merge PR N (`N マージして` / ' +
-	`\`merge N\`), run \`${HUMAN_MERGE_ROUTE}\` — its refusal names the \`--prompted-at\` time to add. ` +
-	'Otherwise leave it to the user (`operating-rules.md` → git-rules). This rule fires on every ' +
-	'occurrence.'
+	'⛔ direct PR merge: it skips the verified route; a merge is Tier C.' +
+	'Merge with `pnpm josh followup` if the run authorizes it. When the person’s own line in this ' +
+	`turn says to merge PR N (\`N マージして\` / \`merge N\`), run \`${HUMAN_MERGE_ROUTE}\` (its ` +
+	'refusal names the `--prompted-at` time). Otherwise leave it to the user (`operating-rules.md` → ' +
+	'git-rules). Fires on every occurrence.'
 
 const ROW = {
 	id: 'pr-merge',
