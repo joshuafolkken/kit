@@ -22,7 +22,11 @@ vi.mock('#scripts/josh/session-model-record', () => ({
 const ENTRY = 'scripts/security/security-audit-provision-main.ts'
 const SESSION_START_FLAG = '--session-start'
 const SESSION_MODEL_FLAG = '--session-model'
+const SUBAGENT_START_FLAG = '--subagent-start'
 const PRINTED = `${RULES}\n`
+const SUBAGENT_OUTPUT = {
+	hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: RULES },
+}
 
 const CASES = main_entry_fixture.entry_cases({
 	command: 'audit:provision',
@@ -88,6 +92,18 @@ describe('security-audit-provision-main — the first-use rules', () => {
 			write.mockRestore()
 		},
 	)
+
+	it('hands the rules to a subagent as its start context, recording nothing', async () => {
+		const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+		await main_entry_fixture.run_entry(ENTRY, [SUBAGENT_START_FLAG])
+
+		expect(write).toHaveBeenCalledWith(`${JSON.stringify(SUBAGENT_OUTPUT)}\n`)
+		expect(pin).not.toHaveBeenCalled()
+		expect(record_from_stdin).not.toHaveBeenCalled()
+		expect(run).not.toHaveBeenCalled()
+		write.mockRestore()
+	})
 
 	it('prints no rules on a manual call', async () => {
 		const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)

@@ -20,7 +20,7 @@
 - **Commands use pnpm, never npm or npx — run or handed to the user.** `prompts/collaboration-workflow/operating-rules.md` → "pnpm-only".
 - **Output language follows `JOSH_SESSION_LANG`** (default `ja`) for session output and artifact prose; English for Issue/PR/test titles, code comments, commits and script strings. `prompts/collaboration-workflow/overview.md` (also "AI docs").
 - **Durable rules belong in prompts/docs, not local MEMORY.** `prompts/collaboration-workflow/principles.md` → "durable-rules".
-- **Hook-delivered rules** (Edit/Write edits, shell bodies, turn batching, `direct-vitest-run` → `pnpm josh test:related`, `direct-issue-read` → `pnpm josh issue:read`, …): `prompts/collaboration-workflow/rule-delivery.md` → "配送されている規則".
+- **Hook-delivered rules** (Edit/Write edits, shell bodies, turn batching, …): `prompts/collaboration-workflow/rule-delivery.md` → "配送されている規則".
 
 ### Decision autonomy
 

@@ -20,10 +20,32 @@ import { security_audit_provision } from './security-audit-provision'
 //
 // **Both starts print the first-use rules** (`session-start-rules.ts`): a startup or a `/clear` opens an
 // empty context, and the hook's stdout is the session's context before its first call.
+//
+// **`--subagent-start` prints the same rules to a subagent** — the `SubagentStart` hook: an Agent-tool
+// subagent opens an empty context too, and only a JSON `additionalContext` reaches it (plain stdout
+// does not). The payload is the subagent's, so it pins nothing and records no model.
 const SESSION_START_FLAG = '--session-start'
 const SESSION_MODEL_FLAG = '--session-model'
+const SUBAGENT_START_FLAG = '--subagent-start'
+
+function subagent_start_output(): string {
+	const output = {
+		hookSpecificOutput: {
+			hookEventName: 'SubagentStart',
+			additionalContext: session_start_rules.render(),
+		},
+	}
+
+	return `${JSON.stringify(output)}\n`
+}
 
 async function main(argv: ReadonlyArray<string>): Promise<void> {
+	if (argv.includes(SUBAGENT_START_FLAG)) {
+		process.stdout.write(subagent_start_output())
+
+		return
+	}
+
 	const is_session_start = argv.includes(SESSION_START_FLAG)
 
 	if (is_session_start) session_owner_pin.pin()
