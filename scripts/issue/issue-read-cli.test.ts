@@ -159,6 +159,59 @@ describe('issue_read_cli.run — --json', () => {
 	})
 })
 
+// `--jq <expr>` applies to the `--json` object, as `gh issue view --json … --jq` does.
+describe('issue_read_cli.parse_request — --jq', () => {
+	it('reads the expression beside --json', () => {
+		expect(issue_read_cli.parse_request([ISSUE, '--json', 'body', '--jq', '.body'])).toEqual({
+			issue_numbers: [ISSUE],
+			fields: ['body'],
+			jq: '.body',
+		})
+	})
+
+	it('refuses --jq without --json, or with an empty expression', () => {
+		expect(issue_read_cli.parse_request([ISSUE, '--jq', '.body'])).toBeUndefined()
+		expect(issue_read_cli.parse_request([ISSUE, '--json', 'body', '--jq', ' '])).toBeUndefined()
+	})
+})
+
+describe('issue_read_cli.run — --jq', () => {
+	it('prints the outputs as gh --jq does: a string raw, one per line', async () => {
+		classified_mock.mockResolvedValue(READ)
+
+		expect(await issue_read_cli.run([ISSUE, '--json', 'title,body', '--jq', '.title, .body'])).toBe(
+			SUCCESS,
+		)
+		expect(printed()).toBe('A title\nThe body')
+	})
+
+	it('prints a non-string output as compact JSON', async () => {
+		classified_mock.mockResolvedValue(READ)
+
+		expect(await issue_read_cli.run([ISSUE, '--json', 'state', '--jq', '{s: .state}'])).toBe(
+			SUCCESS,
+		)
+		expect(printed()).toBe(JSON.stringify({ s: 'open' }))
+	})
+
+	it('reports an expression outside the supported subset and prints nothing for it', async () => {
+		classified_mock.mockResolvedValue(READ)
+
+		expect(await issue_read_cli.run([ISSUE, '--json', 'state', '--jq', '.state // "x"'])).toBe(
+			FAILURE,
+		)
+		expect(printed()).toBe('')
+		expect(reported()).toContain('unsupported jq expression')
+	})
+
+	it('reports a jq runtime error rather than an empty answer', async () => {
+		classified_mock.mockResolvedValue(READ)
+
+		expect(await issue_read_cli.run([ISSUE, '--json', 'body', '--jq', '.body[]'])).toBe(FAILURE)
+		expect(reported()).toContain('Cannot iterate over string')
+	})
+})
+
 // joshuafolkken/kit#5851: a body from one repository beside the comments of another is a block about
 // two different issues of the same number.
 describe('issue_read_cli.run — the repository it reads', () => {
@@ -301,9 +354,9 @@ describe('issue_read_cli.run — a number that produced nothing', () => {
 		expect(reported()).toContain('[--repo <owner/repo>]')
 	})
 
-	it('names --json in the usage it prints', async () => {
+	it('names --json and --jq in the usage it prints', async () => {
 		expect(await issue_read_cli.run([])).toBe(FAILURE)
-		expect(reported()).toContain('[--json <fields>]')
+		expect(reported()).toContain('[--json <fields> [--jq <expr>]]')
 	})
 })
 
