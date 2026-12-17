@@ -58,6 +58,9 @@ with no `model` is given `sonnet` by the hook (the `agent-model` row of `pnpm jo
 
 **With no launcher role, broad reading → an investigation-model unit** — Claude
 `JOSH_INVESTIGATION_MODEL`, Codex `gpt-6.1-sol` (`consultation-investigation` rows).
+Narrow checks of its own: up to 2 files read and not edited and 2 search turns per unit (a
+one-file `grep -n` is free; a dispatch resets both); the 3rd goes in the next brief — the
+`investigation` guard refuses it (`scripts/delegation/delegation-policy.ts`).
 Terminal UI render → `verify-ui` (narrow).
 Design on `claude-opus-5-5` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
 A launched session's `### 方式の選択` plan or `needs-decision` park → the same unit first

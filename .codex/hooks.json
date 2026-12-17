@@ -32,6 +32,18 @@
 				]
 			}
 		],
+		"SubagentStart": [
+			{
+				"matcher": "",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "sh \"$( (unset GIT_DIR GIT_WORK_TREE; git rev-parse --show-toplevel 2>/dev/null) || git rev-parse --show-toplevel)/scripts/hooks/run-hook.sh\" audit-provision --subagent-start",
+						"timeout": 10
+					}
+				]
+			}
+		],
 		"UserPromptSubmit": [
 			{
 				"hooks": [

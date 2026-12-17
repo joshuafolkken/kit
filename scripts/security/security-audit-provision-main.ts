@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import { session_owner_pin } from '#scripts/discovery/session-owner-pin'
 import { session_model_record } from '#scripts/josh/session-model-record'
+import { session_start_rules } from '#scripts/rules/session-start-rules'
 import { security_audit_provision } from './security-audit-provision'
 
 // The `josh audit:provision` entry and the session-start hook's bundle, kept apart from
@@ -15,17 +16,43 @@ import { security_audit_provision } from './security-audit-provision'
 // `--session-start`, which re-pins to whatever owner `origin` names at that moment.
 //
 // **`--session-model` records the model alone** — the `clear` start's hook: `/clear` opens a new
-// transcript on the same machine, so it needs a model record and nothing else (joshuafolkken/kit#5761).
+// transcript on the same machine, so it needs a model record, not the owner pin (joshuafolkken/kit#5761).
+//
+// **Both starts print the first-use rules** (`session-start-rules.ts`): a startup or a `/clear` opens an
+// empty context, and the hook's stdout is the session's context before its first call.
+//
+// **`--subagent-start` prints the same rules to a subagent** — the `SubagentStart` hook: an Agent-tool
+// subagent opens an empty context too, and only a JSON `additionalContext` reaches it (plain stdout
+// does not). The payload is the subagent's, so it pins nothing and records no model.
 const SESSION_START_FLAG = '--session-start'
 const SESSION_MODEL_FLAG = '--session-model'
+const SUBAGENT_START_FLAG = '--subagent-start'
+
+function subagent_start_output(): string {
+	const output = {
+		hookSpecificOutput: {
+			hookEventName: 'SubagentStart',
+			additionalContext: session_start_rules.render(),
+		},
+	}
+
+	return `${JSON.stringify(output)}\n`
+}
 
 async function main(argv: ReadonlyArray<string>): Promise<void> {
+	if (argv.includes(SUBAGENT_START_FLAG)) {
+		process.stdout.write(subagent_start_output())
+
+		return
+	}
+
 	const is_session_start = argv.includes(SESSION_START_FLAG)
 
 	if (is_session_start) session_owner_pin.pin()
 
 	if (is_session_start || argv.includes(SESSION_MODEL_FLAG)) {
 		await session_model_record.record_from_stdin()
+		process.stdout.write(`${session_start_rules.render()}\n`)
 
 		return
 	}
