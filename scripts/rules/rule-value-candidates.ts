@@ -173,7 +173,7 @@ function listed(ids: ReadonlyArray<string>): string {
 }
 
 function verdict_text(verdict: Verdict, rank: number): string {
-	return verdict === 'automate' ? `${verdict} #${String(rank)}` : verdict
+	return verdict === 'automate' ? `${verdict} rank ${String(rank)}` : verdict
 }
 
 // Condense and automate say so where demote, which outranks them, was not read.

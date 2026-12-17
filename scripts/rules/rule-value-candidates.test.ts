@@ -169,8 +169,8 @@ describe('rule_value_candidates.render — the verdict table', () => {
 
 		expect(text.split('\n')).toStrictEqual([
 			`verdicts (${String(MIN_RUNS_FOR_RETIREMENT)} runs, retire threshold ${String(MIN_RUNS_FOR_RETIREMENT)}; demote unmeasured — --period <days> reads the hook ledger):`,
-			`  ${EVERY_OCCURRENCE}  condense (demote unmeasured)     unmeasured`,
-			`  ${JUDGMENT}  automate #1 (demote unmeasured)`,
+			`  ${EVERY_OCCURRENCE}  condense (demote unmeasured)         unmeasured`,
+			`  ${JUDGMENT}  automate rank 1 (demote unmeasured)`,
 		])
 	})
 
@@ -180,8 +180,8 @@ describe('rule_value_candidates.render — the verdict table', () => {
 
 		expect(lines[0]).toContain("demote over the hook ledger's last 7 day(s)")
 		expect(lines.slice(1)).toStrictEqual([
-			`  ${EVERY_OCCURRENCE}  condense     unmeasured`,
-			`  ${JUDGMENT}  automate #1`,
+			`  ${EVERY_OCCURRENCE}  condense         unmeasured`,
+			`  ${JUDGMENT}  automate rank 1`,
 			`ledger rules matching no measured rule: ${SESSION_SCOPE}`,
 		])
 	})
