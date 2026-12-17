@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { project_checks } from '#scripts/gate/project-checks'
 import { hook_context } from '#scripts/hooks/hook-context'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import { hook_ledger_read } from '#scripts/hooks/hook-ledger-read'
@@ -10,23 +11,33 @@ import { role_rules_files } from './role-rules-files'
 import type { StopRule } from './stop-rule-rows'
 
 // `josh role:rules` (joshuafolkken/kit#9871): counts each role's first refusals and same-agent
-// repeats since the last run, and rewrites each role's ranked rule file from the hook ledger.
+// repeats since the last run, and says when each role's ranked rule file would change; `--write`
+// rewrites those files from the hook ledger.
 //
 // **The weekly run and an on-demand run share one baseline**, kept in the common state directory, so
 // neither counts a refusal the other already counted. The ranking reads whole UTC days only, so a
-// rerun on the same day writes the same files.
+// rerun on the same day ranks the same.
+//
+// **Only `--write` touches tracked files**: both triggers run where a tracked change cannot ship (the
+// weekly run, a consultation session), so they file the regeneration and its lane writes. The files
+// are kit-only, so a consumer's run does nothing.
 
 const MS_PER_DAY = 86_400_000
 const FIRST_BASELINE_DAYS = 7
 const RANK_DAYS = 14
 const STATE_NAME = 'role-rules'
 const BASELINE_FILE = 'baseline'
+const WRITE_FLAG = '--write'
 const NO_STATE = 'role:rules: no hook ledger or state directory in this checkout'
+const NOT_KIT = 'role:rules: the role rule files are kit-only — nothing to do in this checkout'
 const REPEATED_HINT =
 	'repeated rules — file one refusal-text fix per rule with `pnpm josh issue:file` (auto-ok):'
+const STALE_HINT =
+	'role rule files are stale — file one Issue with `pnpm josh issue:file` (auto-ok) whose lane runs `pnpm josh role:rules --write`'
 
 interface RoleRulesContext {
 	now: Date
+	is_kit: boolean
 	ledger: string | undefined
 	state: string | undefined
 	output: string
@@ -44,6 +55,7 @@ function default_context(): RoleRulesContext {
 
 	return {
 		now: new Date(),
+		is_kit: project_checks.is_kit_repository(context.cwd),
 		ledger: hook_ledger.ledger_directory(context),
 		state: hook_ledger.directory_of(STATE_NAME, context),
 		output: path.join(context.cwd, role_rules_files.DIRECTORY),
@@ -168,32 +180,63 @@ async function write_baseline(state: string, now: Date): Promise<void> {
 	await writeFile(path.join(state, BASELINE_FILE), `${now.toISOString()}\n`)
 }
 
-async function regenerate(directories: Directories, context: RoleRulesContext): Promise<number> {
-	const { ledger, output, state } = directories
-	const counted = await counted_since(directories, context.now)
+async function ranked_files(ledger: string, context: RoleRulesContext): Promise<Array<RoleFile>> {
 	const ranked = await hook_ledger_read.read_lines(ledger, RANK_DAYS, utc_midnight(context.now))
-	const listed = await listed_in(output)
 
-	await write_files(output, role_rules.files_of(role_rules.tally(ranked), context.rows))
-	report(counted, listed)
-	await write_baseline(state, context.now)
+	return role_rules.files_of(role_rules.tally(ranked), context.rows)
+}
+
+// Whether writing would change the directory: the same keys, each with the same text.
+async function differs(output: string, files: ReadonlyArray<RoleFile>): Promise<boolean> {
+	const keys = await written_keys(output)
+	const texts = await Promise.all(
+		files.map(async (file) => await read_optional(path_in(output, file.key))),
+	)
+
+	return keys.length !== files.length || texts.some((text, index) => text !== files[index]?.text)
+}
+
+async function measure(directories: Directories, context: RoleRulesContext): Promise<number> {
+	const counted = await counted_since(directories, context.now)
+	const files = await ranked_files(directories.ledger, context)
+
+	report(counted, await listed_in(directories.output))
+	if (await differs(directories.output, files)) console.info(STALE_HINT)
+	await write_baseline(directories.state, context.now)
 
 	return 0
 }
 
-async function run(
-	_argv: ReadonlyArray<string>,
-	context: RoleRulesContext = default_context(),
-): Promise<number> {
+async function regenerate(directories: Directories, context: RoleRulesContext): Promise<number> {
+	await write_files(directories.output, await ranked_files(directories.ledger, context))
+
+	return 0
+}
+
+function directories_of(context: RoleRulesContext): Directories | undefined {
 	const { ledger, state, output } = context
 
-	if (ledger !== undefined && state !== undefined) {
-		return await regenerate({ ledger, state, output }, context)
-	}
+	return ledger === undefined || state === undefined ? undefined : { ledger, state, output }
+}
 
-	console.error(NO_STATE)
+function refused(message: string, code: number): number {
+	console.error(message)
 
-	return 1
+	return code
+}
+
+async function run(
+	argv: ReadonlyArray<string>,
+	context: RoleRulesContext = default_context(),
+): Promise<number> {
+	const directories = directories_of(context)
+
+	if (!context.is_kit) return refused(NOT_KIT, 0)
+	if (directories === undefined) return refused(NO_STATE, 1)
+
+	return argv.includes(WRITE_FLAG)
+		? await regenerate(directories, context)
+		: await measure(directories, context)
 }
 
 const role_rules_cli = { run }

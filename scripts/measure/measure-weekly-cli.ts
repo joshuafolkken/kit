@@ -27,6 +27,8 @@ const MS_PER_DAY = 86_400_000
 const OPEN_STATE = 'OPEN'
 const RULE_VALUE_COMMAND = ['--silent', 'josh', 'rule:value']
 const RULE_VALUE_BUFFER = 16_777_216
+const ROLE_RULES_FAILED =
+	'measure:weekly: the comment is posted and the Issue re-armed; role:rules failed — rerun only `pnpm josh role:rules`:'
 
 interface WeeklyContext {
 	now: Date
@@ -105,6 +107,17 @@ function refused(message: string): number {
 	return 1
 }
 
+// The comment is posted and the Issue re-armed before it, so a failure names the one step to rerun.
+async function role_rules_after(context: WeeklyContext): Promise<number> {
+	try {
+		return await context.role_rules()
+	} catch (error) {
+		console.error(`${ROLE_RULES_FAILED} ${String(error)}`)
+
+		return 1
+	}
+}
+
 async function measure(issue: string, directory: string, context: WeeklyContext): Promise<number> {
 	const open = await read_open(issue)
 
@@ -116,7 +129,7 @@ async function measure(issue: string, directory: string, context: WeeklyContext)
 
 	console.info(`${url}\nnot before: ${next}`)
 
-	return await context.role_rules()
+	return await role_rules_after(context)
 }
 
 async function run(

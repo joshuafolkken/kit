@@ -351,10 +351,11 @@ The prospect lines, the comparison and the re-arm: `prompts/collaboration-workfl
 
 <!-- usage: role:rules -->
 
-Print each role's first refusals and same-agent repeats since the last run, and rewrite each role's ranked rule file under docs/maintainers/role-rules from the hook ledger.
+Print each role's first refusals and same-agent repeats since the last run and whether the ranked rule files under docs/maintainers/role-rules are stale; --write rewrites them from the hook ledger (kit only).
 
 ```bash
-pnpm josh role:rules   # count since the last run and regenerate the role rule files
+pnpm josh role:rules           # count since the last run and report stale role rule files
+pnpm josh role:rules --write   # rewrite the role rule files (a regeneration Issue's lane)
 ```
 
 <!-- /usage -->

@@ -85,12 +85,13 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		script: 'scripts/rules/role-rules-main.ts',
 		is_read_only: false,
 		description:
-			"Print each role's first refusals and same-agent repeats since the last run, and rewrite each role's ranked rule file under docs/maintainers/role-rules from the hook ledger",
+			"Print each role's first refusals and same-agent repeats since the last run and whether the ranked rule files under docs/maintainers/role-rules are stale; --write rewrites them from the hook ledger (kit only)",
 		category: 'Development',
 		reference: ['', 'automation', ['files']],
 		usage: {
 			examples: [
-				{ arguments: '', note: 'count since the last run and regenerate the role rule files' },
+				{ arguments: '', note: 'count since the last run and report stale role rule files' },
+				{ arguments: '--write', note: "rewrite the role rule files (a regeneration Issue's lane)" },
 			],
 		},
 	},

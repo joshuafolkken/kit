@@ -31,7 +31,7 @@ PR の効果を測る後続 Issue の起票:
 
 - 規則（hook・ガード）を変える PR の効果 → 計測 Issue を起票せず、ラベル `measure:weekly` の常設 Issue に `pnpm josh issue:comment <N>` で ``- 見込み: `<hook:ledger の規則>` <減る|0> <説明> (#<PR>)`` を 1 行（`scripts/measure/measure-weekly.ts`）。
 - 週次の実施 → `pnpm josh measure:weekly <N>`。前週比較と「見込みどおり減らなかった規則」を 1 コメントし、閉じずに `- 実施可能日:` を 7 日後へ移す（`scripts/measure/measure-weekly-cli.ts`）。
-- 役割別の差し戻し → `pnpm josh role:rules`（週次の実施が続けて回す。相談セッションでユーザーが指示したときも同じ: `scripts/rules/role-rules-cli.ts`）。
+- 役割別の差し戻し（kit のみ）→ `pnpm josh role:rules`（週次の実施が続けて回す。相談セッションでユーザーが指示したときも同じ）。規則ファイルが古いと出たら、`pnpm josh role:rules --write` を回す Issue を 1 件起票（`scripts/rules/role-rules-cli.ts`）。
 
 ## 期待効果に届かなかったとき
 

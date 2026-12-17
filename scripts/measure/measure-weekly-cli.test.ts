@@ -81,6 +81,15 @@ describe('measure_weekly_cli.run — one weekly run', () => {
 		expect(role_rules).toHaveBeenCalledOnce()
 	})
 
+	it('fails after the comment and the re-arm when role:rules throws, naming the rerun', async () => {
+		role_rules.mockRejectedValue(new Error('boom'))
+
+		expect(await measure_weekly_cli.run([ISSUE], context(LEDGER))).toBe(1)
+		expect(issue_comment).toHaveBeenCalledOnce()
+		expect(issue_edit_body).toHaveBeenCalledOnce()
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('rerun only'))
+	})
+
 	it('reads no prospect from an untrusted comment', async () => {
 		read_issue.mockResolvedValue(issue_result(OPEN, false))
 
