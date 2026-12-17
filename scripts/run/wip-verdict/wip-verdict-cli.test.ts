@@ -287,7 +287,7 @@ describe('wip_verdict_cli.run — the interaction slot refused', () => {
 		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal })
 
 		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(1)
-		expect(console.error).toHaveBeenCalledExactlyOnceWith(refusal)
+		expect(console.error).toHaveBeenCalledExactlyOnceWith(`wip verdict: not recorded — ${refusal}`)
 	})
 
 	it('names the --interaction route for an override, not a bare positional', async () => {

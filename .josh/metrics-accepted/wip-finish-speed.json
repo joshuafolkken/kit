@@ -1,7 +1,7 @@
 {
-	"reason": "items 7 (per-stage elapsed time in wip:finish reports), 8 (producer:brief isolation line) and 11 (wip:verdict --interaction override route) add their own +19 code lines; nothing removable",
+	"reason": "items 7, 8 and 11 add their own +19 code lines; review round 1 fix adds +6 (UNDISPOSED_MARK export and slot_refusal so only the undisposed-Low refusal names the override route); nothing removable",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 19
+		"scripts.code_lines": 25
 	}
 }
