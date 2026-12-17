@@ -251,7 +251,7 @@ function stress_board(board: StressBoard): {
 }
 
 const { MIN_PANEL_ROWS, MIN_PANEL_WIDTH } = run_board_theme_layout
-const THEMES: ReadonlyArray<ThemeValue> = ['wopr', 'trace', 'flux', 'codec', 'nixie', 'skynet']
+const THEMES: ReadonlyArray<ThemeValue> = ['wopr', 'trace', 'flux', 'codec', 'skynet']
 const DEMO = { edge: 114, px: 68, panel_rows: 7 }
 // A live board at 200×50 lays its rules and panel out so (a real-data `board:replay`).
 const LIVE = { edge: 118, px: 69 }

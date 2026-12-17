@@ -139,7 +139,6 @@ const TRACE_HEADER_ROWS = [HEADER_FIRST, HEADER_BELOW]
 const LEVELS = {
 	trace: /TRACE [■-]{5}/u,
 	codec: /CAUTION \d+\.\d+/u,
-	nixie: /[αβ] ATTRACTOR FIELD|WORLD LINE SHIFTING…/u,
 	skynet: /THREAT: [A-Z]+/u,
 } as const
 
@@ -230,8 +229,6 @@ const ALLOWANCES = {
 		cells_named(CODEC_PORTRAIT_SNAPS, CODEC_PORTRAIT_CELLS),
 		cells_named(CODEC_PICKUP_SNAPS, CODEC_PICKUP_CELLS),
 	),
-	// The level's own text, which the opening's digit noise may half cover.
-	nixie: level_moved(/ATTRACTOR FIELD|WORLD LINE/u),
 	// The films' texts, reboot (opening) and shutdown (ending), each part held by its own tests
 	// (`run-board-theme-skynet-reroute.test.ts`, `run-board-theme-skynet-ending.test.ts`).
 	skynet: masks_of(

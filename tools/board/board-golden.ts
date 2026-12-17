@@ -27,7 +27,6 @@ const TICKS: Readonly<Record<GoldenTheme, number>> = {
 	trace: 40,
 	flux: 120,
 	codec: 140,
-	nixie: 100,
 	skynet: 60,
 	rk800: 154,
 }

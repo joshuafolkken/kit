@@ -11,7 +11,7 @@ import type { ThemeFactory } from './run-board-theme-host-types'
 
 // The confirmed theme demo's frames as a theme port's test checks them (joshuafolkken/kit#8917).
 // `__snapshots__/run-board-theme-host-snaps.jsonl.gz` holds, one JSON line `{ key, text }` a frame,
-// the demo's DEMO_SNAP text (60 rows) for each theme key 1-6 (magi took its snaps to its add-on): events i, p, r, n at a spread of ticks
+// the demo's DEMO_SNAP text (60 rows) for each theme key 1-5 (magi and nixie took their snaps to their add-ons, skynet's renumbered from 6 to 5): events i, p, r, n at a spread of ticks
 // and eight ticks spread over the opening (o) and the ending (x). They were recorded from
 // `.josh/tmp/scratch/fixed-v21-theme-demo.mjs` with `DEMO_SNAP="<key>,…" DEMO_SNAP_ROWS=60` and no
 // terminal (199 columns, 60 rows); the recording script was
@@ -25,12 +25,12 @@ const compare = run_board_theme_host_demo_compare_fixture
 const SNAPS_URL = new URL('__snapshots__/run-board-theme-host-snaps.jsonl.gz', import.meta.url)
 const SNAPS = compare.snaps_of(readFileSync(SNAPS_URL))
 
-// The demo's snaps of the theme with key `theme_key` (1-6).
+// The demo's snaps of the theme with key `theme_key` (1-5).
 function demo_snaps(theme_key: number): Array<DemoSnap> {
 	return SNAPS.filter(({ theme }) => theme === theme_key)
 }
 
-// `factory` named as the built-in theme of demo key `theme_key` (1-6), the built-in themes in their
+// `factory` named as the built-in theme of demo key `theme_key` (1-5), the built-in themes in their
 // order.
 function demo_factory(factory: ThemeFactory, theme_key: number): ThemeFactory {
 	return named(factory, run_board_theme_names.BUILT_IN_THEMES[theme_key - 1] ?? '')

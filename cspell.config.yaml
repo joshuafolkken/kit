@@ -638,7 +638,6 @@ words:
   # works' titles a theme is also launched by.
   - backtothefuture
   - metalgear
-  - steinsgate
   - shutil
   # npm package name weighed in `docs/maintainers/shell-tokenizer.md` (joshuafolkken/kit#7334).
   - shlex

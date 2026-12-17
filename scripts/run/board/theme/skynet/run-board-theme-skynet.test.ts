@@ -3,11 +3,11 @@ import { run_board_theme_demo_allowance_fixture } from '#scripts/run/board/theme
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_skynet } from './run-board-theme-skynet'
 
-// joshuafolkken/kit#8917: the TERMINATOR theme draws the confirmed demo's frames (theme key 6).
+// joshuafolkken/kit#8917: the TERMINATOR theme draws the confirmed demo's frames (theme key 5).
 
 const { expect_demo_check, expect_demo_snaps, theme_of } = run_board_theme_host_snap_fixture
 const { ALLOWANCES, LEVELS, expect_level_at_edge } = run_board_theme_demo_allowance_fixture
-const THEME_KEY = 6
+const THEME_KEY = 5
 
 describe('run_board_theme_skynet', () => {
 	it('matches the demo', () => {

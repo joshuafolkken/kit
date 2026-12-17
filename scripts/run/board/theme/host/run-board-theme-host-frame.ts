@@ -41,7 +41,6 @@ const SPINNERS: ReadonlyMap<string, string> = new Map([
 	['BTTF', '│╱─╲'],
 	['MATRIX', 'ｦｱｳｴｵｶｷｹｺｻ'],
 	['METAL GEAR', '▁▂▃▅▇█▇▅▃▂'],
-	['STEINS;GATE', '0123456789'],
 	['TERMINATOR', '▖▘▝▗'],
 ])
 // The header's third row carries the signs column's spinner.
