@@ -34,7 +34,8 @@ const INDENT = '  '
 const UNMEASURED = 'unmeasured'
 const DEMOTE_UNMEASURED = '(demote unmeasured)'
 // `--period` found no hook ledger to read — outside a repository, or under a test run (`hook-ledger.ts`).
-const LEDGER_UNREADABLE = 'unreadable'
+// A const assertion, so the namespace member keeps the literal type rather than widening to `string`.
+const LEDGER_UNREADABLE = 'unreadable' as const
 
 type Verdict = 'retire' | 'demote' | 'condense' | 'automate' | 'keep'
 
