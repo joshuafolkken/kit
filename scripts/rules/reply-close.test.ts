@@ -622,8 +622,11 @@ describe('reply_close.reason_of — an undecided item asked without a decision t
 		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBeUndefined()
 	})
 
-	it('passes an undecided bullet saying none', () => {
-		const message = [BODY, '', AGENT_JA, NEXT_REVIEW_JA, '- 未決: なし'].join('\n')
+	it.each([
+		['an undecided bullet saying none', '- 未決: なし'],
+		['a decision already confirmed', '- D1 は「A」で確定しました'],
+	])('passes %s', (_name, bullet) => {
+		const message = [BODY, '', AGENT_JA, NEXT_REVIEW_JA, bullet].join('\n')
 
 		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBeUndefined()
 	})

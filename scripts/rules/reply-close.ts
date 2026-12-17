@@ -65,7 +65,7 @@ const CLOSE_ONLY =
 // request to answer in quoted set words ("write X", "confirm with X"). A simple check of the obvious
 // words, not a parse of the line.
 const DECISION_WORD_PATTERN =
-	/推奨|判断|承認|未決|」と書いて|」で確定|recommend|decision|\bdecide\b|approve|approval/iu
+	/推奨|判断|承認|未決|」と書いて|」で確定して|recommend|decision|\bdecide\b|approve|approval/iu
 const NO_WAIT_PATTERN = /不要|なし|済み|\bnone\b|\bnot needed\b|\bdone\b/iu
 
 // What the stop knows of the session's work, read by the close checks. `is_pending` — a background task
