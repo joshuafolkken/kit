@@ -609,6 +609,16 @@ describe('reply_close.reason_of — an undecided item asked without a decision t
 	it.each([
 		['an undecided bullet', UNDECIDED_CLOSE, ['D1 (no table row)']],
 		['a confirm-with request', [AGENT_JA, NEXT_REVIEW_JA, '- 「A」で確定してください'], []],
+		['a bare undecided bullet', [AGENT_JA, NEXT_REVIEW_JA, '- 未決: 旧フラグを残すか'], []],
+		[
+			'an ask naming a none-word',
+			[
+				AGENT_JA,
+				NEXT_REVIEW_JA,
+				'- 未決 D2: 旧フラグを削除するか（呼び出し元なし）。削除するなら「削除」と書いてください',
+			],
+			['D2 (no table row)'],
+		],
 	])('refuses %s with no table', (_name, close, gaps) => {
 		const message = [BODY, '', ...close].join('\n')
 
@@ -627,6 +637,8 @@ describe('reply_close.reason_of — an undecided item asked without a decision t
 	it.each([
 		['an undecided bullet saying none', '- 未決: なし'],
 		['a decision already confirmed', '- D1 は「A」で確定しました'],
+		['a decision being confirmed', '- D1 は「A」で確定している'],
+		['a past write', '- README に「pnpm のみ」と書いて PR に入れた'],
 	])('passes %s', (_name, bullet) => {
 		const message = [BODY, '', AGENT_JA, NEXT_REVIEW_JA, bullet].join('\n')
 

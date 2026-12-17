@@ -61,11 +61,12 @@ const TABLE_OPENING =
 // that no table has shown — so the rewrite of a reply that owed a table can carry one.
 const CLOSE_ONLY =
 	'Reply with only the close paragraph, with a decision table above it only for a decision it lists that no table has shown'
-// A decision of the person's: a recommendation, a decision or an approval, an undecided item or a
-// request to answer in quoted set words ("write X", "confirm with X"). A simple check of the obvious
-// words, not a parse of the line.
-const DECISION_WORD_PATTERN =
-	/推奨|判断|承認|未決|」と書いて|」で確定して|recommend|decision|\bdecide\b|approve|approval/iu
+// A decision of the person's: a recommendation, a decision, an approval or an undecided item. A simple
+// check of the obvious words, not a parse of the line.
+const DECISION_WORD_PATTERN = /推奨|判断|承認|未決|recommend|decision|\bdecide\b|approve|approval/iu
+// A request to answer in quoted set words ("please write X", "please confirm with X"): a decision
+// asked even when the line also names a none-word.
+const ASK_PATTERN = /」(?:と書いて|で確定して)(?:ください|下さい)/u
 const NO_WAIT_PATTERN = /不要|なし|済み|\bnone\b|\bnot needed\b|\bdone\b/iu
 
 // What the stop knows of the session's work, read by the close checks. `is_pending` — a background task
@@ -182,9 +183,10 @@ function is_open(message: string, prompt: string | undefined): boolean {
 
 // A close line naming a decision of the person's that still waits; the agent line is not one.
 function is_listed_decision(line: string): boolean {
-	if (is_agent(line) || NO_WAIT_PATTERN.test(line)) return false
+	if (is_agent(line)) return false
+	if (ASK_PATTERN.test(line)) return true
 
-	return DECISION_WORD_PATTERN.test(line)
+	return !NO_WAIT_PATTERN.test(line) && DECISION_WORD_PATTERN.test(line)
 }
 
 // The list under the close's next-step line names a decision waiting on the person. The next-step line
