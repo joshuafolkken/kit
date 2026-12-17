@@ -207,7 +207,7 @@ function lint_review(review: string, round: number): ReadonlyArray<string> {
 		return mismatch_violations(sections)
 	}
 
-	const shape = round === SECOND_ROUND ? round_two_violations : round_one_violations
+	const shape = round >= SECOND_ROUND ? round_two_violations : round_one_violations
 
 	return [...markdown_shape.fence_violation(review, 'review'), ...shape(sections)]
 }
@@ -217,7 +217,7 @@ function lint_review(review: string, round: number): ReadonlyArray<string> {
 function with_reference(violations: ReadonlyArray<string>, round: number): ReadonlyArray<string> {
 	if (violations.length === 0) return violations
 
-	const section = round === SECOND_ROUND ? ROUND_TWO_SECTION : ROUND_ONE_SECTION
+	const section = round >= SECOND_ROUND ? ROUND_TWO_SECTION : ROUND_ONE_SECTION
 
 	return [...violations, `→ the format: ${RUBRIC} → "${section}"`]
 }

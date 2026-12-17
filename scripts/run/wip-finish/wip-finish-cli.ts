@@ -1,16 +1,16 @@
 #!/usr/bin/env tsx
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
+import { review_round } from '#scripts/review/review-round'
 import { run_chain, type ChainRun } from '#scripts/run/review/run-chain'
 import { wip_verdict_interaction } from '#scripts/run/wip-verdict/wip-verdict-interaction'
 import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
 
-// `josh wip:finish <name> [--after-go | --no-confirm] [--round 2] [--accept-metrics <why>]` — a
+// `josh wip:finish <name> [--after-go | --no-confirm] [--round <n>] [--accept-metrics <why>]` — a
 // no-filing finish's command steps in one call (`wip-finish-stages.ts`), stopping at the first refusal
 // with the action after it.
 
-const USAGE =
-	'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2>] [--accept-metrics <why>]'
+const USAGE = `Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <${review_round.ROUND_CHOICES}>] [--accept-metrics <why>]`
 const OPTIONS = {
 	'accept-metrics': { type: 'string' },
 	'after-go': { type: 'boolean' },
@@ -19,8 +19,6 @@ const OPTIONS = {
 } as const
 const COMMAND = 'wip:finish'
 const FIRST_ROUND = '1'
-const SECOND_ROUND = '2'
-const ROUNDS: ReadonlySet<string> = new Set([FIRST_ROUND, SECOND_ROUND])
 const WIP_PREFIX = /^wip\//u
 const FAILURE_EXIT_CODE = 1
 
@@ -33,17 +31,16 @@ function is_after_go_mixed(values: Values): boolean {
 }
 
 function request_from(name: string, values: Values): FinishMode | undefined {
-	const round = values.round ?? FIRST_ROUND
+	const round = review_round.parse_round(['--round', values.round ?? FIRST_ROUND])
 	const is_after_go = values['after-go'] === true
 	const is_unconfirmed = values['no-confirm'] === true
 
-	if (!ROUNDS.has(round) || (is_after_go && is_after_go_mixed(values))) return undefined
-	const is_second_round = round === SECOND_ROUND
+	if (round === undefined || (is_after_go && is_after_go_mixed(values))) return undefined
 
 	return {
 		name: name.replace(WIP_PREFIX, ''),
 		is_after_go,
-		is_second_round,
+		round,
 		is_unconfirmed,
 		accept_reason: values['accept-metrics'],
 	}

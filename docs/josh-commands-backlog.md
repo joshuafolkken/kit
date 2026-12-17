@@ -371,7 +371,7 @@ pnpm josh wip:verdict --record review-fix --rounds 1
 **Options:**
 
 - `--record <name>` — the `wip/<name>` branch (prefix optional), whose tip must be HEAD and contain the freshly fetched `origin/main`.
-- `--rounds <1|2>` — the round of the last review here.
+- `--rounds <1|2|3>` — the round of the last review here.
 - `--interaction <n>=<disposition>` — a disposition for the interaction review's submitted line `<n>`, as `review:record --from-slot` takes it. A change that needs that pass is refused without its attested review.
 - `<finding>` — each finding, as `review:record` takes it.
 
@@ -400,7 +400,7 @@ pnpm josh wip:finish finish-speed --no-confirm --round 2   # at once after a rev
 - `<name>` — the `wip/<name>` branch (prefix optional).
 - `--after-go` — the half after the owner’s go: `lane:limit`, the gate, the selfcheck and the brief.
 - `--no-confirm` — both halves in one run, where the owner said no confirmation is needed.
-- `--round <1|2>` — the review round; `2` passes `--round 2` to `review:brief`.
+- `--round <1|2|3>` — the review round; `2` to `3` passes the same `--round` to `review:brief`, and round 3 is the last.
 - `--accept-metrics <why>` — records a grown metrics total under this reason instead of stopping; the checkpoint stage commits the record. Not with `--after-go`, which has no metrics stage.
 
 <!-- /usage -->
@@ -1338,7 +1338,7 @@ pnpm josh review:brief --level-only --json   # level and reason, machine-readabl
 **Options:**
 
 - `--full-change` — final round 2 over the whole change (no `--round` or `--interaction`).
-- `--round 2` — target is round 1's fixes and nothing else (widened back to the whole change when the record's change base no longer matches).
+- `--round 2..3` — a verification round: target is the fixes since round 1 and nothing else (widened back to the whole change when the record's change base no longer matches).
 - `--level-only` — print the level alone (level to stdout, reason to stderr); bypasses the scoped-green refusal.
 - `--staged` / `--json` — the staged diff; machine-readable level and reason.
 

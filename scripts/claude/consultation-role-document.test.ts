@@ -212,7 +212,7 @@ describe('no-filing finish before the hand-off', () => {
 		'「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる',
 		'`producer:brief <name> --finish-quote "<言葉>"`',
 		'`wip:finish <name> --after-go` で `gate` と `review:selfcheck` が緑（手順 4）',
-		'コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す（直したら了承を待たずに `--round 2` で 2 周目へ進み、修正は後で報告する',
+		'コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す（直したら了承を待たずに次の周へ進み（`--round 2`、2 周目の修正後は `--round 3`。3 周目が最後）、修正は後で報告する',
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',

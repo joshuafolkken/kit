@@ -396,13 +396,14 @@ describe('review_brief_cli.parse_round', () => {
 		[[], 1],
 		[['--round', '1'], 1],
 		[['--round', '2'], 2],
+		[['--round', '3'], 3],
 	])('reads %j as round %i', (argv, expected) => {
 		expect(review_brief_cli.parse_round(argv)).toBe(expected)
 	})
 
 	// A misspelled flag that fell through to a default would hand round 2 the whole diff, which is the
 	// scope this command exists to narrow — so every unrecognized form is a usage error.
-	it.each([[['--round']], [['--round', '3']], [['--round', '2x']], [['--rounds', '2']], [['2']]])(
+	it.each([[['--round']], [['--round', '4']], [['--round', '2x']], [['--rounds', '2']], [['2']]])(
 		'refuses %j',
 		(argv) => {
 			expect(review_brief_cli.parse_round(argv)).toBeUndefined()

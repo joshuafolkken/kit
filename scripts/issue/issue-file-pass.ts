@@ -2,6 +2,7 @@ import { git_gh_issue_list, MAX_SCANNED } from '#scripts/gh/git-gh-issue-list'
 import type { ImplementRate } from '#scripts/lane/lane-implement-rate'
 import { lane_net_read } from '#scripts/lane/lane-net-read'
 import type { SizeRatios } from '#scripts/lane/lane-size-stats'
+import { status_icons } from '#scripts/lib/status-icons'
 import { defect_origin_cli } from './defect-origin-cli'
 import { issue_auto_ok, type AutoOkFiling } from './issue-auto-ok'
 import { issue_cap_files } from './issue-cap-files'
@@ -82,7 +83,9 @@ function refusals_of(
 		issue_file.origin_problem(filing.body, filing.target, filing.current),
 	]
 
-	return problems.filter((problem) => problem !== undefined).map((problem) => `✖ ${problem}`)
+	return problems
+		.filter((problem) => problem !== undefined)
+		.map((problem) => `${status_icons.HOLD_ICON} ${problem}`)
 }
 
 // `open` names the candidates still unanswered; the `--distinct` to paste carries the ones the call
@@ -94,7 +97,7 @@ function unacknowledged_message(
 	const listed = open.map(String).join(',')
 	const pasted = [...new Set([...declared, ...open])].map(String).join(',')
 
-	return `✖ duplicate candidate(s) ${listed} not declared separate — read each (\`issue-fold-existing.md\`); fold into a duplicate, or reissue with \`--distinct ${pasted}\` when each is a separate deliverable.`
+	return `${status_icons.HOLD_ICON} duplicate candidate(s) ${listed} not declared separate — read each (\`issue-fold-existing.md\`); fold into a duplicate, or reissue with \`--distinct ${pasted}\` when each is a separate deliverable.`
 }
 
 // The target's open Issues, pull requests excluded by the listing itself; `undefined` when unreadable.
@@ -133,7 +136,7 @@ async function is_wip_clear(filing: Filing): Promise<boolean> {
 	const setting = issue_wip.read_cap()
 
 	if (setting.kind === 'problem') {
-		console.error(`✖ ${setting.problem}`)
+		console.error(`${status_icons.HOLD_ICON} ${setting.problem}`)
 
 		return false
 	}
@@ -160,7 +163,7 @@ function is_measure_clear(outcome: ScoutOutcome): boolean {
 	const problem = measure_twin.problem(outcome.measure_twins ?? [])
 
 	if (problem === undefined) return true
-	console.error(`✖ ${problem}`)
+	console.error(`${status_icons.HOLD_ICON} ${problem}`)
 
 	return false
 }
@@ -199,7 +202,7 @@ function labels_of(filing: Filing): ReadonlyArray<string> | undefined {
 	const problem = filing.args.handoff_problem ?? issue_file.triage_problem(labels)
 
 	if (problem === undefined) return labels
-	console.error(`✖ ${problem}`)
+	console.error(`${status_icons.HOLD_ICON} ${problem}`)
 
 	return undefined
 }
@@ -212,7 +215,7 @@ async function cap_refusals(filing: Filing): Promise<ReadonlyArray<string>> {
 		await issue_cap_files.near_cap(filing.body, process.cwd()),
 	)
 
-	return problem === undefined ? [] : [`✖ ${problem}`]
+	return problem === undefined ? [] : [`${status_icons.HOLD_ICON} ${problem}`]
 }
 
 // The body's unreadable premises, run in this checkout — so, like `cap_refusals`, only for a filing
@@ -220,7 +223,9 @@ async function cap_refusals(filing: Filing): Promise<ReadonlyArray<string>> {
 function premise_refusals(filing: Filing): ReadonlyArray<string> {
 	if (!issue_file.is_same_repository(filing.target, filing.current)) return []
 
-	return premise_judge.draft_problems(filing.body).map((problem) => `✖ ${problem}`)
+	return premise_judge
+		.draft_problems(filing.body)
+		.map((problem) => `${status_icons.HOLD_ICON} ${problem}`)
 }
 
 // A bug body with no traced origin gets the merges `defect:origin` would propose, searched in this
@@ -248,7 +253,7 @@ async function rework_refusals(filing: Filing): Promise<ReadonlyArray<string>> {
 
 	const problem = rework_classification.problem(filing.body, delivered)
 
-	return problem === undefined ? [] : [`✖ ${problem}`]
+	return problem === undefined ? [] : [`${status_icons.HOLD_ICON} ${problem}`]
 }
 
 function admitted_with(candidates: ReadonlyArray<string>): boolean {
@@ -285,7 +290,7 @@ async function is_source_clear(filing: Filing): Promise<boolean> {
 	})
 
 	if (problem === undefined) return true
-	console.error(`✖ ${problem}`)
+	console.error(`${status_icons.HOLD_ICON} ${problem}`)
 
 	return false
 }

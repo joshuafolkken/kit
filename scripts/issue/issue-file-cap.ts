@@ -1,3 +1,4 @@
+import { status_icons } from '#scripts/lib/status-icons'
 import { run_hold_member } from '#scripts/run/hold/run-hold-member'
 import { issue_file_fold } from './issue-file-fold'
 import { session_cite } from './session-cite'
@@ -35,7 +36,7 @@ function owner_of(origin: string | undefined): string {
 
 function reason_of(origin: string | undefined): string {
 	return (
-		`✖ filing cap: ${owner_of(origin)} has already filed ${String(FILING_CAP)} Issues, the ceiling ` +
+		`${status_icons.HOLD_ICON} filing cap: ${owner_of(origin)} has already filed ${String(FILING_CAP)} Issues, the ceiling ` +
 		"per originating work item. Stop filing and report; a further Issue is a person's to file from " +
 		'their own session (`.claude/skills/workflow-commands/prerequisite.md`).'
 	)
