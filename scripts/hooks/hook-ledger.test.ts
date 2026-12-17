@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { reply_close } from '#scripts/rules/reply-close'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
@@ -18,6 +19,7 @@ const TRANSCRIPT = '/sessions/a.jsonl'
 const COMMAND = 'pnpm josh gate'
 const CONTEXT_ROLE = 'context-role'
 const BATCHING_REASON = '⛔ batching: 3 single-call turns in a row. Reissue this.'
+const BATCHING_VARIANT = 'N single-call turns in a row'
 const STOP_REFUSAL = {
 	hook: 'stop-guard',
 	reason: 'held',
@@ -57,7 +59,7 @@ describe('hook_ledger.record', () => {
 		expect(JSON.parse(lines[0] ?? '')).toMatchObject({
 			hook: HOOK,
 			rule: 'batching',
-			matched: '',
+			matched: BATCHING_VARIANT,
 			tool: 'Bash',
 			issue: 6587,
 			session: TRANSCRIPT,
@@ -190,6 +192,20 @@ describe('hook_ledger.record empty payload', () => {
 
 		expect(lines_in(directory)).toHaveLength(1)
 	})
+
+	it('labels a Stop refusal naming no matched rule by its variant', async () => {
+		vi.mocked(git_spawn.read).mockResolvedValue('6587-lane')
+		const directory = path.join(scratch, 'stop-variant')
+		const reason = `${reply_close.TABLE_OPENING}. Add one.`
+
+		await hook_ledger.record({ ...STOP_REFUSAL, reason }, at(directory))
+
+		expect(JSON.parse(lines_in(directory)[0] ?? '')).toMatchObject({
+			tool: hook_ledger.STOP_TOOL,
+			matched: hook_ledger.matched_of(reason),
+		})
+		expect(hook_ledger.matched_of(reason)).toMatch(/^your close lists a decision/u)
+	})
 })
 
 describe('hook_ledger.rule_of', () => {
@@ -207,6 +223,10 @@ describe('hook_ledger.rule_of', () => {
 	})
 })
 
+function edit_cut_reason(count: number, file: string): string {
+	return `⛔ edit cut: ${String(count)} edits to \`${file}\` in a row. Stop.`
+}
+
 // The sub-rule a session-scope refusal names (#5793), kept so its count can be broken down.
 describe('hook_ledger.matched_of', () => {
 	const matched = 'redirect to `/tmp/x.txt`'
@@ -218,8 +238,33 @@ describe('hook_ledger.matched_of', () => {
 		expect(hook_ledger.matched_of(`x${hook_ledger.MATCHED_OPENING}${matched}.`)).toBe(matched)
 	})
 
-	it('reads none from a reason naming no matched rule', () => {
-		expect(hook_ledger.matched_of(BATCHING_REASON)).toBe('')
+	it('reads the first sentence after the colon from a reason naming no matched rule', () => {
+		expect(hook_ledger.matched_of(BATCHING_REASON)).toBe(BATCHING_VARIANT)
+	})
+
+	it('gives each opening of one rule its own label', () => {
+		const pending = hook_ledger.matched_of(`${reply_close.PENDING_OPENING}. Wait for it.`)
+		const table = hook_ledger.matched_of(`${reply_close.TABLE_OPENING}; add one.`)
+
+		expect(pending).not.toBe('')
+		expect(table).not.toBe('')
+		expect(pending).not.toBe(table)
+	})
+
+	it('reads one label whatever count or path a reason carries', () => {
+		const label = 'N edits to <path> in a row'
+
+		expect(hook_ledger.matched_of(edit_cut_reason(3, 'a/b.ts'))).toBe(label)
+		expect(hook_ledger.matched_of(edit_cut_reason(12, 'c/d/e.ts'))).toBe(label)
+	})
+
+	it('reads none from a reason whose opening names no rule or has no colon', () => {
+		expect(hook_ledger.matched_of('held')).toBe('')
+		expect(hook_ledger.matched_of('⛔ scoped checks not green on this tree')).toBe('')
+	})
+
+	it('caps the label at the rule head', () => {
+		expect(hook_ledger.matched_of(`⛔ x: ${'y'.repeat(100)}`)).toHaveLength(hook_ledger.RULE_HEAD)
 	})
 })
 
