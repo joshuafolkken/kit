@@ -44,7 +44,7 @@ const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const CLOSED_NOTE = 'the carry already marks the retrospective as run; nothing is owed'
 const BRIEF_DIRECTORY_NOTE =
-	'This directory is for this hand-off only; it is removed when the hand-off settles.'
+	'This directory is for this hand-off only; a waited hand-off that settles removes it.'
 const USAGE =
 	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--held <name>]... [--again] | brief-path | retrospective | backlogrun [...]'
 

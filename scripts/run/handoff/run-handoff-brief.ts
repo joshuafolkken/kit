@@ -137,8 +137,14 @@ function append_ledger(target: string, text: string): void {
 	appendFileSync(target, text)
 }
 
-function is_stale_empty(directory: string, now: number): boolean {
-	return statSync(directory).mtimeMs < now - STALE_BRIEF_MS && readdirSync(directory).length === 0
+// `rmdirSync` removes only an empty directory, so one holding a file is kept; a directory another
+// session removed or wrote into meanwhile is that session's, and the sweep moves on.
+function remove_if_stale_empty(directory: string, now: number): void {
+	try {
+		if (statSync(directory).mtimeMs < now - STALE_BRIEF_MS) rmdirSync(directory)
+	} catch {
+		// Raced with another session (ENOENT) or not empty (ENOTEMPTY): leave it.
+	}
 }
 
 function brief_directories(root: string): Array<string> {
@@ -153,9 +159,8 @@ function brief_directories(root: string): Array<string> {
 // the next `brief-path` removes the old ones. A directory holding a file may be another session's draft.
 function sweep_empty_briefs(cwd: string, now: number): void {
 	const root = path.resolve(cwd, JOSH_TMP_DIRECTORY)
-	const stale = brief_directories(root).filter((directory) => is_stale_empty(directory, now))
 
-	for (const directory of stale) rmdirSync(directory)
+	for (const directory of brief_directories(root)) remove_if_stale_empty(directory, now)
 }
 
 // A fresh brief path under `cwd`, relative to it — the one fresh-path maker `scratch:path` uses too.
