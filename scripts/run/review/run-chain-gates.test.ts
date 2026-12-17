@@ -73,7 +73,7 @@ afterEach(() => {
 	vi.restoreAllMocks()
 })
 
-// joshuafolkken/kit#7926: a metrics growth asks its reason right after check:related.
+// joshuafolkken/kit#7926: a metrics growth asks its reason once the check:related group ends.
 describe('run_chain_gates — the metrics growth', () => {
 	it('stops after the check:related group, before run:review, asking for the reason (ac-64bc9e6f)', async () => {
 		totals_answer(GROWTH)
