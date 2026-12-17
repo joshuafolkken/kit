@@ -9,7 +9,11 @@ import { vitest_cli_excludes } from './vitest-cli-excludes'
 // the shared harnesses, and a scoped run's wall clock is bounded below by its longest file — over
 // `HEAVY_TEST_MS` each — whatever else it narrows. A heavy file still runs when this change moved it,
 // the module it is named for, or a file it imports directly, so the test written for a module is never
-// left out with it, even when it reaches that module through a harness.
+// left out with it, even when it reaches that module through a harness. A heavy file reached only as a
+// test-read map reader of the change is left out too: the scope's `keep_basis` holds no reader.
+// Nothing is left out when that would leave the run no test, so a change to a heavy test's own record
+// alone (a golden file) is verified by its heavy reader; mixed with an unrelated code change, that
+// reader is left out and runs only in the whole suite and CI.
 //
 // "Heavy" is read off the CI shards' duration record (`unit-durations.json`), never a named list, so
 // a file that slows down or speeds up moves in or out on the record's next refresh. The whole-suite
@@ -57,7 +61,24 @@ function file_reader(root: string): HeavyReader {
 	return { ...direct_importers.source_reader(root), durations: unit_durations.read(root) }
 }
 
-// The `--exclude` flags a scope's vitest run carries: none unless it narrowed to related files.
+// The files handed to vitest: the selected `tests` when set, else the scope's files.
+function run_files(scope: Exclude<RelatedScope, { mode: 'none' }>): ReadonlyArray<string> {
+	return scope.tests ?? scope.files
+}
+
+// Whether leaving `excluded` out empties the run: every file handed to vitest is one of them.
+function empties_run(
+	handed: ReadonlyArray<string>,
+	root: string,
+	excluded: ReadonlyArray<string>,
+): boolean {
+	const left_out = new Set(excluded)
+
+	return handed.every((file) => left_out.has(path.relative(root, file)))
+}
+
+// The `--exclude` flags a scope's vitest run carries: none unless it narrowed to related files, and
+// none when they would leave the run no test.
 function exclude_flags(
 	scope: RelatedScope,
 	root: string,
@@ -65,9 +86,12 @@ function exclude_flags(
 ): Array<string> {
 	if (scope.mode !== 'related') return []
 
-	const scoped = scope.files.map((file) => path.relative(root, file))
+	const scoped = (scope.keep_basis ?? scope.files).map((file) => path.relative(root, file))
+	const excluded = excluded_tests(scoped, reader)
 
-	return excluded_tests(scoped, reader).flatMap((file) => [EXCLUDE_FLAG, file])
+	if (empties_run(run_files(scope), root, excluded)) return []
+
+	return excluded.flatMap((file) => [EXCLUDE_FLAG, file])
 }
 
 const related_heavy_tests = {

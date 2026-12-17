@@ -96,6 +96,43 @@ describe('related_heavy_tests.exclude_flags', () => {
 	})
 })
 
+// A heavy file the scope reaches only as a read-map reader is not kept by being in `files`.
+describe('related_heavy_tests.exclude_flags — the keep basis', () => {
+	it('leaves out a heavy file the scope holds only as a reader, outside its keep basis', () => {
+		const scope = { ...related(LIGHT_FILE, HEAVY_FILE), keep_basis: [path.join(ROOT, LIGHT_FILE)] }
+
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, READER)).toContain(HEAVY_FILE)
+	})
+
+	it('keeps a changed heavy file its keep basis holds', () => {
+		const scope = { ...related(LIGHT_FILE, HEAVY_FILE), keep_basis: [path.join(ROOT, HEAVY_FILE)] }
+
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, READER)).not.toContain(HEAVY_FILE)
+	})
+})
+
+// Leaving out every file handed to vitest would run nothing, so nothing is left out then.
+describe('related_heavy_tests.exclude_flags — a run it would empty', () => {
+	const only_heavy = { ...related(HEAVY_FILE), keep_basis: [] }
+
+	it('excludes nothing when every scoped file would be left out', () => {
+		expect(related_heavy_tests.exclude_flags(only_heavy, ROOT, READER)).toEqual([])
+	})
+
+	it('judges by the selected tests when they are set', () => {
+		const scope = { ...related(LIGHT_FILE), keep_basis: [], tests: [path.join(ROOT, HEAVY_FILE)] }
+
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, READER)).toEqual([])
+	})
+
+	it('still excludes when a selected test would be left to run', () => {
+		const tests = [path.join(ROOT, HEAVY_FILE), path.join(ROOT, LIGHT_FILE)]
+		const scope = { ...related(HEAVY_FILE), keep_basis: [], tests }
+
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, READER)).toContain(HEAVY_FILE)
+	})
+})
+
 describe('related_heavy_tests.exclude_flags — the test named for a changed module', () => {
 	it('keeps it when it reaches that module only through a harness', () => {
 		const flags = related_heavy_tests.exclude_flags(related(NAMED_MODULE), ROOT, READER)

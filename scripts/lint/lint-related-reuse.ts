@@ -6,12 +6,13 @@ import type { BufferedProcessResult } from '#scripts/lib/buffered-process'
 import { eslint_reuse, type ReuseStore } from './eslint-reuse'
 
 // **`lint:related`'s structural and unused members stages, reused while none of their inputs moved**
-// (joshuafolkken/kit#9499). Each records its green under its own label (`verification-inputs.ts`).
+// (joshuafolkken/kit#9499). Each records its green under a declared label (`verification-inputs.ts`).
 //
 // The structural guard tests read the whole program whenever they are due, so any due run records.
 // A run that is not due ran nothing and returns 0 without touching the record. The unused members scan
-// reads the whole program only with no file list; a narrowed scan reuses a whole green — a superset —
-// but never records its own.
+// reads the whole program only with no file list, the gate's `exports` check exactly, so it shares the
+// `exports` record: either side's whole green spares the other's run. A narrowed scan reuses a whole
+// green — a superset — but never records its own, so it never vouches for the gate.
 
 const STRUCTURAL_COMMAND = 'structural'
 const UNUSED_MEMBERS_COMMAND = 'unused-members'
@@ -45,7 +46,7 @@ async function unused_members(
 	store?: ReuseStore,
 ): Promise<UnusedMembersRun> {
 	const stage = {
-		label: gate_labels.UNUSED_MEMBERS_LABEL,
+		label: gate_labels.EXPORTS_LABEL,
 		command: UNUSED_MEMBERS_COMMAND,
 		record: files === undefined,
 	}
