@@ -1,4 +1,5 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
+import { run_board_sound_voice } from '#scripts/run/board/sound/run-board-sound-voice'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
 import { run_board_theme_host_fonts } from '#scripts/run/board/theme/host/run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
@@ -79,6 +80,20 @@ describe('run_board_theme_addon_api for magi', () => {
 			typing_ticks: run_board_theme_host_state.typing_ticks,
 			retitled_lead: run_board_theme_rules.retitled_lead,
 			NOTICE_ISSUE: run_board_theme_host_sample.NOTICE_ISSUE,
+		})
+	})
+})
+
+describe('run_board_theme_addon_api for nixie', () => {
+	it('hands out the helpers the nixie add-on draws and sounds with (joshuafolkken/kit#9649)', () => {
+		expect(run_board_theme_addon_api).toMatchObject({
+			tear: run_board_theme_host_grid.tear,
+			big_digit: run_board_theme_host_fonts.big_digit,
+			TRACE_EVERY: run_board_theme_host_state.TRACE_EVERY,
+			TRACE_ON: run_board_theme_host_state.TRACE_ON,
+			finished: run_board_theme_host_state.finished,
+			NOTICE_TEXT: run_board_theme_host_sample.NOTICE_TEXT,
+			mix: run_board_sound_voice.mix,
 		})
 	})
 })

@@ -3,6 +3,7 @@ import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-boa
 import { run_board_sound_score } from '#scripts/run/board/sound/run-board-sound-score'
 import type { ThemeAddon } from './addon/run-board-theme-addon-api'
 import type { ThemeDefinition } from './host/run-board-theme-host-addon'
+import type { InstalledAddon } from './run-board-theme-addon-code'
 import { run_board_theme_addon_load } from './run-board-theme-addon-load'
 
 // The theme add-ons kit draws, after its built-in themes and in demo key order, as loaded before the
@@ -10,18 +11,20 @@ import { run_board_theme_addon_load } from './run-board-theme-addon-load'
 // the names table (`run-board-theme-names.ts`) for the usage and help; a board shows only the ones here.
 const { ADDONS } = run_board_theme_addon_load
 
-// The name an add-on's WAVs are cached under: its palette's name and a digest of its sound data. A WAV's
-// file name carries kit's sources digest but not the add-on's, so without it an edited add-on sound, or
-// a palette named like kit's, would play the WAV cached before.
-function sound_name_of(addon: ThemeAddon): string {
+// The name an add-on's WAVs are cached under: its palette's name and a digest of its sound data with its
+// code digest (`run-board-theme-addon-code.ts`). A WAV's file name carries kit's sources digest but not
+// the add-on's, so without it an edited add-on sound, or a palette named like kit's, would play the WAV
+// cached before; the code digest covers the sound parts that are functions, which the data drops.
+function sound_name_of(addon: InstalledAddon): string {
 	const { sound } = addon.def
+	const text = JSON.stringify([sound, addon.code_digest])
 
-	return `${sound.palette.name}-${run_board_sound_name.digest(JSON.stringify(sound))}`
+	return `${sound.palette.name}-${run_board_sound_name.digest(text)}`
 }
 
 // An add-on's row of the theme definitions: its data, with the WAVs its sound is written to — kit's to
 // write, so an add-on ships its sound as data alone.
-function definition_of(addon: ThemeAddon): ThemeDefinition {
+function definition_of(addon: InstalledAddon): ThemeDefinition {
 	const { intro, sound } = addon.def
 	const palette = { ...sound.palette, name: sound_name_of(addon) }
 	const voices = run_board_sound_palettes_extra.voices_of(palette.name, sound.letter, sound.end)
