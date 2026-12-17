@@ -29,7 +29,7 @@ const DECLARE = 'このセッションは起票せずに'
 // read NFKC-normalized, so full-width letters and stops count as their plain forms.
 const DECLARED: ReadonlyArray<RegExp> = [
 	/このセッション(?:は|では)起票(?:せずに|しない(?=$|[\s。、，．,.!！]))/mu,
-	/^[ \t]*(?:this session: no filing|no filing (?:in|for) this session|(?:do not|don['’]t) file in this session)[.!]?[ \t]*$/imu,
+	/^[ \t]*(?:this session:[ \t]*no filing|no filing (?:in|for) this session|(?:do not|don['’]t) file in this session)[.!]?[ \t]*$/imu,
 ]
 // The end is read before the declaration, so a phrase here never declares; `END` is the one the
 // documents show first.
