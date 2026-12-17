@@ -1,5 +1,6 @@
 import { investigation_reads } from '#scripts/delegation/investigation-reads'
 import { hook_context, type HookContext } from '#scripts/hooks/hook-context'
+import { refusal_rule_id } from '#scripts/hooks/refusal-rule-id'
 import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
 import { time_batch_guard, type GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { agent_model } from './agent-model'
@@ -337,10 +338,14 @@ function delivery(
 	now_ms: number,
 	context: HookContext = hook_context.from_process(),
 ): string | undefined {
-	for (const guard of GUARDS.values()) {
+	for (const [id, guard] of GUARDS) {
 		const reason = guard.refusal(raw_payload, { now_ms, context })
 
-		if (reason !== undefined) return reason
+		if (reason !== undefined) {
+			refusal_rule_id.note(reason, id)
+
+			return reason
+		}
 	}
 
 	return undefined

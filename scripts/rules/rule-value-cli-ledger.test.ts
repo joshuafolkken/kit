@@ -75,12 +75,12 @@ function demoted_name(): string {
 	return hook_ledger.rule_of(rule?.reason ?? '')
 }
 
-// Ten passed refusals under `file-body`'s ledger name, and one under a name no row files under.
-function ledger_directory(): string {
+// Ten passed refusals under `name` (`file-body`'s older ledger name by default), and one under a name
+// no row files under.
+function ledger_directory(name: string = demoted_name()): string {
 	const root = make_directory(TEMPORARY_PREFIX)
 	const directory = path.join(root, 'ledger')
 	const session = passing_session(root)
-	const name = demoted_name()
 	const lines = [
 		...Array.from({ length: MIN_REFUSALS }, () => ledger_line(name, session)),
 		ledger_line(UNMATCHED, ''),
@@ -116,17 +116,24 @@ afterEach(() => {
 })
 
 describe('rule_value_cli.run_rule_value — --period reads the hook ledger', () => {
-	it('demotes the row the ledger shows mostly passing and lists the name no row files under', async () => {
-		vi.spyOn(hook_ledger, 'ledger_directory').mockReturnValue(ledger_directory())
+	// joshuafolkken/kit#9893: lines are named by the row id now; older lines by the prose opening.
+	it.each([
+		['the older prose name', demoted_name()],
+		['the row id', DEMOTED_ID],
+	])(
+		'demotes the row the ledger shows mostly passing under %s, and lists the name no row files under',
+		async (_label, name) => {
+			vi.spyOn(hook_ledger, 'ledger_directory').mockReturnValue(ledger_directory(name))
 
-		const output = await printed_period()
-		const lines = output.split('\n')
+			const output = await printed_period()
+			const lines = output.split('\n')
 
-		expect(lines.filter((line) => /^ {2}\S+ +demote\b/u.test(line))).toStrictEqual([
-			expect.stringMatching(new RegExp(`^ {2}${DEMOTED_ID} +demote`, 'u')),
-		])
-		expect(lines).toContain(`ledger rules matching no measured rule: ${UNMATCHED}`)
-	})
+			expect(lines.filter((line) => /^ {2}\S+ +demote\b/u.test(line))).toStrictEqual([
+				expect.stringMatching(new RegExp(`^ {2}${DEMOTED_ID} +demote`, 'u')),
+			])
+			expect(lines).toContain(`ledger rules matching no measured rule: ${UNMATCHED}`)
+		},
+	)
 
 	it('gives no demote verdict to a rule the demoted-rules file already demotes', async () => {
 		const cwd = make_directory(TEMPORARY_PREFIX)

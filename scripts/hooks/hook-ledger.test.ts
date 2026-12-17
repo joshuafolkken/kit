@@ -5,10 +5,11 @@ import { git_spawn } from '#scripts/git/git-spawn'
 import { reply_close } from '#scripts/rules/reply-close'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { HookContext } from './hook-context'
 import { hook_ledger } from './hook-ledger'
+import { refusal_rule_id } from './refusal-rule-id'
 
 vi.mock('#scripts/git/git-spawn', () => ({ git_spawn: { read: vi.fn() } }))
 
@@ -20,6 +21,9 @@ const COMMAND = 'pnpm josh gate'
 const CONTEXT_ROLE = 'context-role'
 const BATCHING_REASON = '⛔ batching: 3 single-call turns in a row. Reissue this.'
 const BATCHING_VARIANT = 'N single-call turns in a row'
+const LANE_BRANCH = '9893-lane'
+const GIT_STATUS_ID = 'direct-git-status'
+const GIT_STATUS_REASON = '⛔ direct git status: use `pnpm josh tree:status`.'
 const STOP_REFUSAL = {
 	hook: 'stop-guard',
 	reason: 'held',
@@ -103,6 +107,48 @@ describe('hook_ledger.record is_notice', () => {
 		)
 
 		expect(notices).toStrictEqual([true, false])
+	})
+})
+
+describe('hook_ledger.record rule id', () => {
+	afterEach(() => {
+		refusal_rule_id.clear()
+	})
+
+	it('names a line by the rule id noted for its refusal, whatever its prose reads', async () => {
+		vi.mocked(git_spawn.read).mockResolvedValue(LANE_BRANCH)
+		const directory = path.join(scratch, 'rule-id')
+
+		refusal_rule_id.note(GIT_STATUS_REASON, GIT_STATUS_ID)
+
+		await hook_ledger.record(
+			{ hook: HOOK, reason: GIT_STATUS_REASON, raw_payload: BASH_PAYLOAD },
+			at(directory),
+		)
+
+		expect(JSON.parse(lines_in(directory)[0] ?? '')).toMatchObject({ rule: GIT_STATUS_ID })
+	})
+
+	it('names a refusal no rule noted by its prose, as before', async () => {
+		vi.mocked(git_spawn.read).mockResolvedValue(LANE_BRANCH)
+		const directory = path.join(scratch, 'rule-prose')
+
+		await hook_ledger.record(
+			{ hook: HOOK, reason: GIT_STATUS_REASON, raw_payload: BASH_PAYLOAD },
+			at(directory),
+		)
+
+		expect(JSON.parse(lines_in(directory)[0] ?? '')).toMatchObject({ rule: 'direct git status' })
+	})
+
+	it('names the unread-issue notice once, whichever issue it cites', () => {
+		const names = [1, 2].map((issue) =>
+			hook_ledger.rule_of(
+				`⛔ unread issue update: a person updated issue [#${String(issue)}](https://example.test/${String(issue)}) after this run read it:`,
+			),
+		)
+
+		expect(new Set(names)).toStrictEqual(new Set(['unread issue update']))
 	})
 })
 

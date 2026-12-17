@@ -123,6 +123,17 @@ describe('hook_ledger_passed.read_passed — a refusal reissued by design', () =
 		expect([...(await hook_ledger_passed.read_passed([other, cut]))]).toStrictEqual([other])
 	})
 
+	// joshuafolkken/kit#9893: the cut's lines are named by its row id now.
+	it('does not count the implementation-phase cut’s reissue under its row id', async () => {
+		const cut = {
+			...refusal('Edit', 'a.ts'),
+			session: reissued_session(),
+			rule: implementation_cut.ROW.id,
+		}
+
+		expect([...(await hook_ledger_passed.read_passed([cut]))]).toStrictEqual([])
+	})
+
 	// A demoted rule's notice let its call run, so the call going through is no wrong refusal.
 	it('never counts a notice row', async () => {
 		const notice = { ...refusal('Edit', 'a.ts'), session: reissued_session(), is_notice: true }

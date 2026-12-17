@@ -33,6 +33,8 @@ vi.mock('#scripts/lane/lane-phase', () => ({
 const { run_parent_cut_hook } = await import('#scripts/run/cut/run-parent-cut-hook')
 const { issue_watch_hook } = await import('#scripts/issue/issue-watch-hook')
 const { pretool_outcome_async } = await import('./pretool-guard')
+const { hook_ledger } = await import('./hook-ledger')
+const { issue_watch_gate } = await import('#scripts/issue/issue-watch-gate')
 
 const parent_cut_reason = vi.mocked(run_parent_cut_hook.parent_cut_reason)
 const watch_reason = vi.mocked(issue_watch_hook.watch_reason)
@@ -74,5 +76,14 @@ describe('pretool_outcome_async — the composed issue watch', () => {
 
 		expect(refusal.reason).toBe(PARENT_CUT_REASON)
 		expect(watch_reason).not.toHaveBeenCalled()
+	})
+
+	// joshuafolkken/kit#9893: the notice once made one ledger name per issue it cited.
+	it('files the unread-update refusal under one ledger name, whichever issue it cites', () => {
+		const names = ['1', '2'].map((issue) =>
+			hook_ledger.rule_of(issue_watch_gate.unread_message({ issue, pending: 'an update' })),
+		)
+
+		expect(new Set(names)).toStrictEqual(new Set(['unread issue update']))
 	})
 })

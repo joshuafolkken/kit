@@ -19,8 +19,9 @@ import type { LedgerLine } from './hook-ledger-read'
 const SESSION_READS = 8
 // A rule whose refused call is meant to go through unchanged: the implementation-phase cut passes the
 // reissued edit inside its window by design (`implementation-cut.ts` → `REISSUE_WINDOW_MS`), so that
-// pass is no wrong refusal.
+// pass is no wrong refusal. Under its row id (joshuafolkken/kit#9893) and the prose older lines carry.
 const REISSUED_BY_DESIGN: ReadonlySet<string> = new Set([
+	implementation_cut.ROW.id,
 	hook_ledger.rule_of(implementation_cut.IMPLEMENTATION_CUT_REASON),
 ])
 

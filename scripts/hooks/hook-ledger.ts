@@ -9,6 +9,7 @@ import { observation_ledger_home } from '#scripts/observations/observation-ledge
 import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { z } from 'zod'
 import { hook_context, type HookContext } from './hook-context'
+import { refusal_rule_id } from './refusal-rule-id'
 
 // Every refusal a hook makes, and every demoted rule's notice (`is_notice`), one JSON line each, so a rule can be judged by how often it spoke.
 //
@@ -106,6 +107,12 @@ function rule_of(reason: string): string {
 	return (guard === '' ? opening : guard).slice(0, RULE_HEAD)
 }
 
+// A line is named by the refusing rule's id where one was noted (joshuafolkken/kit#9893), so the
+// catalog matches it however the refusal's prose reads; a guard with no catalog row keeps its prose name.
+function name_of(reason: string): string {
+	return refusal_rule_id.of(reason) ?? rule_of(reason)
+}
+
 function names_rule(body: string): boolean {
 	return (
 		time_transcript_line.guard_from_refusal(body) !== '' ||
@@ -176,7 +183,7 @@ function entry_of(
 	return {
 		at: now.toISOString(),
 		hook: refusal.hook,
-		rule: rule_of(refusal.reason),
+		rule: name_of(refusal.reason),
 		matched: matched_of(refusal.reason),
 		tool: payload.tool_name === '' ? STOP_TOOL : payload.tool_name,
 		role: environment[agent_session_role.KEY] ?? '',

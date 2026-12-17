@@ -98,6 +98,15 @@ describe('role_rules.files_of', () => {
 		expect(role_rules.files_of(tallies, rows)).toStrictEqual([file])
 	})
 
+	// joshuafolkken/kit#9893: a line names its row id now, not its spaced id or title.
+	it('matches a line named by its row id', () => {
+		const id = 'direct-git-status'
+		const titled = { ...row(id), about: { ...row(id).about, title: 'Plain git status' } }
+		const [file] = role_rules.files_of(role_rules.tally([line(id)]), [titled])
+
+		expect(file?.text).toContain(`- \`${id}\`: it fires → topic of ${id}`)
+	})
+
 	it('writes no file for a role whose rules rule:list does not name', () => {
 		const tallies = role_rules.tally([line('gone')])
 
