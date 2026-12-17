@@ -1,0 +1,7 @@
+{
+	"reason": "items 7 (per-stage elapsed time in wip:finish reports), 8 (producer:brief isolation line) and 11 (wip:verdict --interaction override route) add their own +19 code lines; nothing removable",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 19
+	}
+}
