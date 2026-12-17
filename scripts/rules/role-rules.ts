@@ -95,8 +95,12 @@ function goals_of(
 function row_of(rule: string, rows: ReadonlyArray<StopRule>): StopRule | undefined {
 	const name = rule.toLowerCase()
 
+	// A line names its row id since joshuafolkken/kit#9893; older lines carry the spaced id or the title.
 	return rows.find(
-		(row) => row.id.replaceAll('-', ' ') === name || row.about.title.toLowerCase() === name,
+		(row) =>
+			row.id === name ||
+			row.id.replaceAll('-', ' ') === name ||
+			row.about.title.toLowerCase() === name,
 	)
 }
 
