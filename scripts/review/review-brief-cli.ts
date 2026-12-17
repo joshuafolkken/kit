@@ -43,8 +43,7 @@ import { review_untouched_readers, type ReadersRead } from './review-untouched-r
 // so "still running" is the usual answer at this point), how this project runs its unit tests, and —
 // on round 2 — which files the first round's fixes touched.
 
-const USAGE =
-	'Usage: josh review:brief [--round <1|2> | --full-change] | --interaction | --level-only [--staged] [--json]'
+const USAGE = `Usage: josh review:brief [--round <${review_round.ROUND_CHOICES}> | --full-change] | --interaction | --level-only [--staged] [--json]`
 
 // `review:level` folded in here: it was a second command deciding the same
 // thing `review:brief` already prints on its first line, so it is now a mode of this one. `--level-only`

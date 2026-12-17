@@ -28,8 +28,7 @@ import { review_submit_args, type Submission } from './review-submit-args'
 
 const ARGV_OFFSET = 2
 const NONE_FLAG = '--none'
-const USAGE =
-	'Usage: josh review:submit [--interaction] [--review <absolute-path> [--round <1|2>]] < findings | josh review:submit [--interaction] [--review <absolute-path> [--round <1|2>]] --none'
+const USAGE = `Usage: josh review:submit [--interaction] [--review <absolute-path> [--round <${review_round.ROUND_CHOICES}>]] < findings | josh review:submit [--interaction] [--review <absolute-path> [--round <${review_round.ROUND_CHOICES}>]] --none`
 const EMPTY_NOTE = `nothing written — no findings on stdin; a review with none passes ${NONE_FLAG}`
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1

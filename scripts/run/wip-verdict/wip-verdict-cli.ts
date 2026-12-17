@@ -28,8 +28,7 @@ import { wip_verdict_interaction } from './wip-verdict-interaction'
 import { wip_verdict_moved } from './wip-verdict-moved'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
 
-const USAGE =
-	'Usage: josh wip:verdict --record <name> --rounds <1|2> [--interaction <n>=<disposition>...] ["[<disposition> ]<category>:<severity>:<file>"...]'
+const USAGE = `Usage: josh wip:verdict --record <name> --rounds <${review_round.ROUND_CHOICES}> [--interaction <n>=<disposition>...] ["[<disposition> ]<category>:<severity>:<file>"...]`
 const OPTIONS = {
 	record: { type: 'string' },
 	rounds: { type: 'string' },
@@ -39,7 +38,7 @@ const GATE_DUE = `run \`pnpm josh gate ${whole_tree_reuse.WHOLE_TREE_FLAG}\` on 
 const REVIEW_DUE =
 	'no attested review of this branch read this exact tree: brief, review and attest it'
 // Only a branch edit after the attested review reaches the cap's route; a `main` merge made no fix.
-const EDITED_AFTER_REVIEW = `${REVIEW_DUE} — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low`
+const EDITED_AFTER_REVIEW = `${REVIEW_DUE} — past the ${String(review_round.REVIEW_ROUND_CAP)}-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low`
 const INTERACTION_DUE = `this change needs the interaction review and none was attested after the last code brief: run ${wip_verdict_interaction.ROUTE}`
 const INTERACTION_AGAIN = `run the interaction review again: ${wip_verdict_interaction.ROUTE}`
 const INTERACTION_FLAG = '--interaction'

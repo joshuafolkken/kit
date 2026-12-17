@@ -70,7 +70,7 @@ merge is refused: `prompts/collaboration-workflow/report-format.md` → "PR 本�
 
 ## Review level (decided by `pnpm josh review:brief --level-only`, never by judgement)
 
-Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets no review (no reviewer, self-check or interaction review; the gate and CI check it — `scripts/review/review-level-here.ts`), `medium` up to 2 rounds. Only an all-inert change, or a whole diff of 20 added/deleted lines or fewer, gets `low`; larger diffs — documentation, prompts and tests included — binary files and unreadable sizes stay `medium`. Model overrides still apply.
+Use the level `pnpm josh review:brief --level-only [--staged] [--json]` prints: `low` gets no review (no reviewer, self-check or interaction review; the gate and CI check it — `scripts/review/review-level-here.ts`), `medium` up to 3 rounds. Only an all-inert change, or a whole diff of 20 added/deleted lines or fewer, gets `low`; larger diffs — documentation, prompts and tests included — binary files and unreadable sizes stay `medium`. Model overrides still apply.
 
 ---
 
@@ -83,10 +83,13 @@ by the three-way disposition below, and record the pass with
 
 `pnpm josh followup` refuses a due change with none recorded; `pnpm josh ship --review` runs it itself, beside round 1, and stops once on the findings of both.
 
-## Review round cap (2 rounds)
+## Review round cap (3 rounds)
 
-Two rounds is the ceiling, not the schedule; whether round 2 is due is `pnpm josh review:round2`'s
-answer (below). The interaction review is not one of the two.
+Three rounds is the ceiling, not the schedule (`scripts/review/review-round.ts` → `REVIEW_ROUND_CAP`);
+whether round 2 is due is `pnpm josh review:round2`'s answer (below). Round 3 is a second
+verification pass over the fix delta, in round 2's shape; a fix after round 3 is the owner's call. An
+Issue run's `josh ship` still ends at its whole-change round 2 and parks a spent cap. The interaction
+review is not one of the three.
 
 The Issue moved after a recorded round → `josh ship` decides (`scripts/review/review-round-reuse.ts`); a spent cap → park for the owner.
 
@@ -97,7 +100,7 @@ High/Medium exists in the issue's history, and the gate is local; it records `ro
 Missing or unreadable inputs keep round 1; explicit round flags win. Final disposition and the
 independent interaction review still apply.
 
-### A merge-conflict resolution review is not one of the two
+### A merge-conflict resolution review is not one of the three
 
 When `pnpm josh followup` reports `PR checks failed (merge conflict)`, the child resolves the conflict
 in its own lane and reviews the resolution — **that round does not count against the cap**. Procedure
@@ -119,7 +122,7 @@ the reason line says why. The `required` cases and the two `skip` arms are defin
 
 ### Three-way disposition after the cap
 
-After round 2, place every remaining non-High finding in exactly one exit, decided by what the finding
+After the last round, place every remaining non-High finding in exactly one exit, decided by what the finding
 is. **The default exit is branch 3; branch 2 has to be earned.**
 
 1. **Fix it in place** — it closes in a few lines inside a file the diff already changed, with no
@@ -171,5 +174,5 @@ Branch 2 only:
      report what it said; a `none` after such a warning is not "nothing to bundle".
 
 **A confirmed High blocks regardless of round count** — never deferred, fixed-in-place, filed or dropped.
-If one still stands after round 2, do not start a third: stop, send a `confirmation` Telegram, and put
+If one still stands after the last round, do not start another: stop, send a `confirmation` Telegram, and put
 the scope back to the user (usually: split the Issue).
