@@ -48,6 +48,22 @@ describe('jq_filter.run — the measured shapes', () => {
 	})
 })
 
+// Checked against jq itself: `jq -nc '{a:(1,2),b:(3,4)}'`.
+describe('jq_filter.run — object construction order', () => {
+	it('varies the last multi-output entry fastest, as jq does', () => {
+		const objects = [
+			{ a: 1, b: 3 },
+			{ a: 1, b: 4 },
+			{ a: 2, b: 3 },
+			{ a: 2, b: 4 },
+		]
+
+		expect(printed('{a: (1, 2), b: (3, 4)}')).toBe(
+			objects.map((object) => JSON.stringify(object)).join('\n'),
+		)
+	})
+})
+
 describe('jq_filter.run — errors', () => {
 	it('reports a runtime error rather than an empty answer', () => {
 		expect(printed('.body[]')).toBe('error: Cannot iterate over string')
@@ -56,14 +72,12 @@ describe('jq_filter.run — errors', () => {
 	it.each(['select(.n == 1)', '.title // "x"', 'if . then 1 else 2 end', '$x', '..', '.a?'])(
 		'reports %s as outside the subset',
 		(expression) => {
-			expect(jq_filter.is_supported(expression)).toBe(false)
 			expect(printed(expression)).toBe(`error: unsupported jq expression: ${expression}`)
 		},
 	)
 
-	it('refuses trailing tokens and an unclosed bracket', () => {
-		expect(jq_filter.is_supported('.a )')).toBe(false)
-		expect(jq_filter.is_supported('.a[')).toBe(false)
+	it.each(['.a )', '.a['])('refuses %s: trailing tokens or an unclosed bracket', (expression) => {
+		expect(printed(expression)).toBe(`error: unsupported jq expression: ${expression}`)
 	})
 })
 

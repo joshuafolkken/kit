@@ -111,6 +111,25 @@ const batch_notice = outcome(undefined, 'whole-file notice', undefined)
 const later_notice = outcome(undefined, 'lane-child notice', undefined)
 const later_fault = outcome(undefined, undefined, 'stamp unwritable')
 
+// The batching guard runs before the investigation guard, so taking the first notice alone hid the
+// investigation warning on a call where both warned.
+describe('combine_outcomes — warnings on the same call', () => {
+	it('joins the batching and the investigation warning', () => {
+		const batch_warning = outcome(undefined, 'single-call turn 2 of 3', undefined)
+		const investigation_warning = outcome(undefined, 'file 2 of 3', undefined)
+
+		expect(combine_outcomes([batch_warning, investigation_warning], undefined)).toEqual(
+			outcome(undefined, 'single-call turn 2 of 3\n\nfile 2 of 3', undefined),
+		)
+	})
+
+	it('keeps the first refusal alone when another guard only warned', () => {
+		expect(combine_outcomes([later_notice, batch_refused, later_refused], undefined)).toEqual(
+			batch_refused,
+		)
+	})
+})
+
 describe('combine_outcomes', () => {
 	it('shows the batch reason first, over any other refusal', () => {
 		expect(combine_outcomes([batch_refused, later_refused], RULE_REFUSAL)).toEqual(batch_refused)
@@ -139,8 +158,10 @@ describe('combine_outcomes', () => {
 		expect(combine_outcomes([CLEAR, later_fault], undefined)).toEqual(later_fault)
 	})
 
-	it("keeps an earlier guard's notice over a later one", () => {
-		expect(combine_outcomes([batch_notice, later_notice], undefined)).toEqual(batch_notice)
+	it("puts an earlier guard's notice before a later one's", () => {
+		expect(combine_outcomes([batch_notice, later_notice], undefined)).toEqual(
+			outcome(undefined, 'whole-file notice\n\nlane-child notice', undefined),
+		)
 	})
 })
 

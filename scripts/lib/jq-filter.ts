@@ -1,15 +1,14 @@
 import { json_value } from './json-value'
 
-// The subset of jq that `issue:read --jq` applies to its own filtered JSON, so a
-// `gh issue view <N> --json <fields> --jq <expr>` read can be rewritten rather than refused
-// (`direct-issue-read.ts`). In-process rather than the `jq` binary: the guard's hook path compiles the
-// expression to decide whether the rewrite keeps its meaning, and spawns nothing.
+// The subset of jq that `issue:read --jq` (`issue-read-cli.ts`) applies to its own filtered JSON, so a
+// `gh issue view <N> --json <fields> --jq <expr>` read has a `josh` form. In-process rather than the
+// `jq` binary: the read spawns nothing beyond its own fetch.
 //
 // **The subset is the shapes the refused reads used**: paths (`.a.b`, `.[]`, `.[n]`, `.[n:m]`), `|`,
 // `,`, `+`, parentheses, `[…]`, `{…}` (with the `{a}` shorthand), string literals with `\(…)`, numbers,
 // `null` / `true` / `false`, the `@tsv` / `@csv` / `@json` / `@text` formats and the builtins in
-// `BUILTINS`. Anything else does not compile, so the guard keeps refusing that read rather than
-// rewriting it to one that prints something else.
+// `BUILTINS`. Anything else does not compile and is reported as unsupported, never run as something
+// that prints otherwise.
 //
 // **The printing is `gh --jq`'s**: a string raw, any other value as compact JSON, one per line.
 
@@ -384,9 +383,10 @@ function with_entry(
 	entry: ObjectEntry,
 	input: unknown,
 ): ReadonlyArray<Record<string, unknown>> {
-	return entry
-		.value(input)
-		.flatMap((value) => objects.map((object) => ({ ...object, [entry.key]: value })))
+	// jq varies the last entry fastest: `{a:(1,2),b:(3,4)}` is a1b3, a1b4, a2b3, a2b4.
+	return objects.flatMap((object) =>
+		entry.value(input).map((value) => ({ ...object, [entry.key]: value })),
+	)
 }
 
 function objects_of(
@@ -876,10 +876,6 @@ function compile(expression: string): JqFilter | undefined {
 	return compiled.kind === 'ok' ? compiled.value : undefined
 }
 
-function is_supported(expression: string): boolean {
-	return compile(expression) !== undefined
-}
-
 // The expression's outputs for `input`, or the reason it has none: outside the subset, or a jq error
 // such as iterating over a string.
 function run(expression: string, input: unknown): JqResult {
@@ -899,7 +895,7 @@ function output_text(values: ReadonlyArray<unknown>): string {
 	return values.map((value) => text_of(value)).join('\n')
 }
 
-const jq_filter = { is_supported, output_text, run }
+const jq_filter = { output_text, run }
 
 export type { JqResult }
 export { jq_filter }

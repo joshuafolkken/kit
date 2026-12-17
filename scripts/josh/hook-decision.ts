@@ -197,8 +197,9 @@ interface NotifySpec {
 }
 
 // The two instants a pre-refusal warning reads: the refusal's own record, read and never written, so
-// the warning counts in the same frame the refusal will; and the warning's own last firing, so it
-// speaks once per accumulation rather than on every call of a turn.
+// the warning counts in the same frame the refusal will; and the warning's own last firing, which a
+// guard may read to speak once per accumulation (the batching warning does; the investigation warning
+// does not, so it repeats on each search call of the boundary turn).
 interface WarnRecord {
 	refused_at_ms: number
 	warned_at_ms: number
