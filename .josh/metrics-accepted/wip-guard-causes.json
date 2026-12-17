@@ -1,0 +1,12 @@
+{
+	"reason": "New features on the branch: issue:read --jq filter (jq-filter.ts), pre-refusal warnings for batch and investigation guards, session-start first-use rule list; CLAUDE.md names two hook-delivered rules (F19); docs for issue:read --jq",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 869,
+		"rules.lines": 18,
+		"ai_cost.resident_bytes": 98,
+		"ai_cost.on_demand_bytes": 3211,
+		"prose.long_paragraphs": 1,
+		"prose.excess_bold": 1
+	}
+}

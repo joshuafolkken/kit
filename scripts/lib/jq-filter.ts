@@ -21,7 +21,7 @@ type JqResult = { kind: 'ok'; values: ReadonlyArray<unknown> } | { kind: 'error'
 const JQ_NULL = null
 
 class JqError extends Error {
-	name = 'JqError'
+	override name = 'JqError'
 }
 
 function fail(message: string): never {
