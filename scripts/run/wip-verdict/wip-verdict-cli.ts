@@ -138,7 +138,7 @@ async function reviewed_moves(
 function assert_round(request: VerdictRequest, checkout: ReviewCheckout): void {
 	const round = review_round.current(checkout.root)
 
-	if (request.rounds !== round) throw new Error(`the last review here is round ${round}`)
+	if (request.rounds !== round) throw new Error(review_round.mismatch_note(round))
 }
 
 // Level `low` ran no review, so no round here is checked: its record is the zero-finding round.
