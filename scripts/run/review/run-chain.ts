@@ -12,6 +12,7 @@ import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-c
 import { lane_phase, type ChainPhase } from '#scripts/lane/lane-phase'
 import { run_ship_pre_detach } from '#scripts/run/ship/run-ship-pre-detach'
 import { test_related_caller } from '#scripts/test/test-related-caller'
+import { time_format } from '#scripts/time-runtime/time-format'
 import { run_chain_reuse } from './run-chain-reuse'
 import { run_review } from './run-review'
 
@@ -95,6 +96,13 @@ interface TimedStage {
 type StageRunner = (argv: ReadonlyArray<string>) => Promise<JoshResult>
 type Print = (text: string) => void
 type StageRow = Omit<ChainStageLedgerRecord, 'issue'>
+
+// A stage as a report names it: a planned stage by name, a stage that ran with its elapsed time too.
+interface NamedStage {
+	readonly name: string
+	readonly elapsed_ms?: number
+}
+
 type Groups = ReadonlyArray<ReadonlyArray<ChainStage>>
 
 // What a run writes beside its stages: a `chain-stage` ledger line per stage and the board phase each
@@ -485,12 +493,23 @@ function stops_report(
 	return several_report(stops, issue, command)
 }
 
+// A stage's name, with its elapsed time where it ran (`main:merge 3.1 s`).
+function stage_label(stage: NamedStage): string {
+	if (stage.elapsed_ms === undefined) return stage.name
+
+	return `${stage.name} ${time_format.format_seconds(stage.elapsed_ms)}`
+}
+
+function stages_line(stages: ReadonlyArray<NamedStage>): string {
+	return stages.map((stage) => stage_label(stage)).join(' → ')
+}
+
 function done_report(
-	stages: ReadonlyArray<ChainStage>,
+	stages: ReadonlyArray<NamedStage>,
 	issue: string,
 	command: string = RUN_CHAIN,
 ): string {
-	return `${command} ${issue} — ran ${stages.map((stage) => stage.name).join(' → ')}`
+	return `${command} ${issue} — ran ${stages_line(stages)}`
 }
 
 const run_chain = {
@@ -504,6 +523,7 @@ const run_chain = {
 	run_stages,
 	run_untraced,
 	stages_from,
+	stages_line,
 	stop_report,
 	stops_report,
 }

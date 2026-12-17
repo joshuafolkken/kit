@@ -406,23 +406,18 @@ test file pins:
   A fence, a quote, a third-party repository or an unknown owner is silent, as for `filing-offer`
 - `scripts/rules/reply-close.test.ts` and `scripts/rules/stop-rules-reply-close.test.ts` — pin the
   `reply-close` stop row (joshuafolkken/kit#8299). A reply whose last paragraph lacks the `次の一手:` / `Next:`
-  line or the `エージェント指示:` / `Agent instructions:` line blocks once, so a person closing the session need
-  not ask what is left or which instruction gaps the session found; nothing left is `次の一手: なし`, so the
-  next-step line is always there. Only the labels are checked: what the instruction line says per filing mode
-  is the prompt rule's, and whether the interim output was minimal has no line a hook can read. The person's
+  line blocks once, so a person closing the session need not ask what is left; nothing left is
+  `次の一手: なし`, so the next-step line is always there. The `エージェント指示:` / `Agent instructions:` line
+  is written only when a gap was found, so it is not checked (joshuafolkken/kit#9867). Only the label is
+  checked, and whether the interim output was minimal has no line a hook can read. The person's
   prompt is read past the transcript tail (`last_prompt.prompt_reach`): a session's first turn writes large
   harness lines after the prompt, and a prompt read as missing had let that reply through with no close. A
-  no-news reply to an automated notice owes the two lines too: an exempt one-liner had left the session's
-  last reply without the instruction gaps. While a subagent delegated since the person's last prompt is
-  out (`delegated_out`), whatever opened the turn, the agent line is optional: the session sends several
-  replies before the reports are back, and a repeated unchanged line is noise; the reply once every
-  delegated report is back owes both lines, a notice-opened summary included. Other pending work does not
-  lift it, since a background command may never end and the last reply would then skip it. A subagent
-  counts as back only on its `<task-notification>` or a `TaskStop` result (`lane_background.pending_agent_ids`);
-  one that ends with neither — the session killed or resumed under it, an error that writes no notice —
-  keeps `delegated_out` true, so the agent line stays optional until the person's next prompt starts a
-  new `last_prompt.since_person` window. The agent line comes before the next-step line, since a line
-  right after a list item joins that item and the pending decisions are listed under the next-step line. A
+  no-news reply to an automated notice owes the next-step line too: an exempt one-liner had left the
+  session's last reply without what is left. `delegated_out` (a subagent delegated since the person's last
+  prompt is still out) only marks a notice turn as a wait for the `reply wait` check. A subagent counts as
+  back only on its `<task-notification>` or a `TaskStop` result (`lane_background.pending_agent_ids`); one
+  that ends with neither — the session killed or resumed under it, an error that writes no notice — keeps
+  `delegated_out` true until the person's next prompt starts a new `last_prompt.since_person` window. A
   code-block-only reply, a `Recommended:` decision, a held stop (its decision refusal asks the same), a lane
   child, a headless session or a transcript with no prompt of the person's within that reach is silent; a reply also over the length limit gets both asks in one refusal,
   since the loop-breaker lets the rewrite stop unchecked

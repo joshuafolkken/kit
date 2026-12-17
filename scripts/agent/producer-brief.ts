@@ -268,6 +268,7 @@ function brief(request: BriefRequest): string {
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
+		`- Dispatched with \`isolation: "worktree"\`: a producer in the main checkout returns without working (\`${PRODUCER_FILE}\`).`,
 		...request_lines(request.requests),
 		`- Build on this branch only; merge another in only when the main line names it (\`${NO_FILING_FILE}\` → "work-branches").`,
 		`- After each finished request: checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`), then report it, as \`${PRODUCER_FILE}\` states; delete a file with \`pnpm josh git:remove <path>\`.`,

@@ -81,9 +81,9 @@ describe('question about running work', () => {
 // 2026-12-05: re-shown tables dropped columns, and unanswered proposals fell out of progress reports.
 describe('decisions and re-shown tables', () => {
 	it.each([
-		'前の表の列を全部残して新しい列を足す',
-		'ユーザーが選ぶ・指す・確かめる一覧（選択肢・提案・判断待ち・残作業・指摘・確認用の表）',
-		'表は行ごとに一番左の列に番号を置き、番号の付いた項目の下の表は枝番にする（`A11` の下は `A11-1`・`A11-2`）',
+		'列も前の表を全部残して足す',
+		'ユーザーが選ぶ・指す・確かめる一覧 → 1 件ごとに番号を振る',
+		'表は左端の列、下の表は枝番 `A11-1`',
 		'ユーザーは番号で答えられる（1 行だけの確認・質問も）',
 		'続く列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告・自動通知のターンでも）',
 	])('states it in principles.md: %s', (requirement) => {
@@ -106,7 +106,7 @@ describe('decisions written down as they happen', () => {
 	it.each([
 		'決まったその場で前項のとおり書きに回す。ユーザーに求められるまで溜めない',
 		'書くべきか本当に判断がつかない件だけをユーザーに問う → 毎回の締めに推奨を添えて挙げる',
-		'書くか決まっていない規則・決定（"durable-rules"）',
+		'未決の規則（"durable-rules"）',
 	])('has principles.md write it down at once: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})

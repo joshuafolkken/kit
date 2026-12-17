@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi } from 'vitest'
@@ -67,6 +67,44 @@ describe('run_handoff_brief.brief_path', () => {
 
 		expect(first).not.toBe(second)
 		expect([first, second].every((brief) => brief.startsWith('.josh/tmp/'))).toBe(true)
+	})
+})
+
+const LONG_AFTER = Date.now() + 86_400_000
+const SCRATCH = '.josh/tmp'
+const EMPTY = 'handoff-brief-empty'
+
+function cwd_with(names: Array<string>): string {
+	const cwd = make_directory('josh-run-handoff-brief-sweep-')
+
+	for (const name of names) mkdirSync(path.join(cwd, SCRATCH, name), { recursive: true })
+
+	return cwd
+}
+
+function exists_under(cwd: string, name: string): boolean {
+	return existsSync(path.join(cwd, SCRATCH, name))
+}
+
+describe('run_handoff_brief.brief_path sweep', () => {
+	it('removes an old empty handoff-brief directory, keeps a new one', () => {
+		const cwd = cwd_with([EMPTY])
+
+		run_handoff_brief.brief_path(cwd)
+		expect(exists_under(cwd, EMPTY)).toBe(true)
+
+		run_handoff_brief.brief_path(cwd, LONG_AFTER)
+		expect(exists_under(cwd, EMPTY)).toBe(false)
+	})
+
+	it('keeps an old one holding a file, other names and nested ones', () => {
+		const names = ['handoff-brief-full', 'other-old', 'keep/handoff-brief-nested']
+		const cwd = cwd_with(names)
+
+		writeFileSync(path.join(cwd, SCRATCH, 'handoff-brief-full/brief.md'), 'draft')
+		run_handoff_brief.brief_path(cwd, LONG_AFTER)
+
+		expect(names.map((name) => exists_under(cwd, name))).toEqual([true, true, true])
 	})
 })
 

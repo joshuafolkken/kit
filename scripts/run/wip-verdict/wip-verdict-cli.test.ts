@@ -274,6 +274,33 @@ describe('wip_verdict_cli.run — the interaction slot refused', () => {
 
 		await expect_refused('no slot')
 	})
+
+	it.each([
+		{ name: 'an invalid slot', refusal: 'the findings slot is not a review report' },
+		{
+			name: 'an unreadable override',
+			refusal: 'unreadable override: x\nUsage: josh review:record',
+		},
+		{ name: 'an override past the slot', refusal: 'no finding 3 in the slot' },
+	])('names no override route for $name', async ({ refusal }) => {
+		stub_interaction_slot(true, [])
+		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal })
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(1)
+		expect(console.error).toHaveBeenCalledExactlyOnceWith(`wip verdict: not recorded — ${refusal}`)
+	})
+
+	it('names the --interaction route for an override, not a bare positional', async () => {
+		stub_interaction_slot(true, [])
+		vi.mocked(review_record_slot.expand).mockReturnValue({
+			argv: [],
+			refusal: 'finding 1 is Low and has no disposition: give 1=fixed, 1=dropped',
+		})
+
+		await expect_refused(
+			'has no disposition: give 1=fixed, 1=dropped — in wip:verdict pass each override as `--interaction <n>=<disposition>`',
+		)
+	})
 })
 
 // joshuafolkken/kit#9695: a review taken before a `main` merge stands when the merge left the change alone.

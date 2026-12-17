@@ -39,7 +39,8 @@ already had the subject investigated; you build the requested change.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too
   (a review fix is the exception: its round 2 goes on at once and the fix is reported after);
   run `wip:finish --after-go` only when your brief says the owner has looked or needs no
-  confirmation (「確認不要」).
+  confirmation (「確認不要」); when the user's finish words already give that go, round 1 is one
+  `wip:finish --no-confirm` call (both halves) and its report follows the review brief.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
   - Before the first `wip:finish`, run
@@ -48,7 +49,7 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     dependencies installed, refactor, spell-check words and docs regeneration, then report. This
-    round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate
+    round: `pnpm josh wip:finish <name> [--after-go | --no-confirm] [--round 2]` only — no separate
     `lint:related`, `test:related` or `gate` run. The bare call (`main` merged in, totals, related
     checks, checkpoint)
     before the report; `--after-go` (`gate --whole-tree`, `pnpm josh review:selfcheck`,
@@ -60,6 +61,7 @@ already had the subject investigated; you build the requested change.
     report the fix with its result; round 2 is the last; when the main line sends it, end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
     checkpoint, then `pnpm josh wip:finish <name> --accept-metrics '<why>'` (the first half only — refused with `--after-go`), which records the growth and finishes in one pass; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
+  - The user's finish words already give the go (「仕上げて」, no confirmation asked) → round 1 is one `pnpm josh wip:finish <name> --no-confirm` call (both halves), not a bare call then `--after-go`.
   - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
     gate asks for it.
