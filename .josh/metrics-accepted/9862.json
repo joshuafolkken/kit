@@ -1,0 +1,7 @@
+{
+	"reason": "the hand-back reader and its fall-through in finished_background are the fix itself (+7 code lines)",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 7
+	}
+}

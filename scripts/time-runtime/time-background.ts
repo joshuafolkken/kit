@@ -77,6 +77,11 @@ const FINISH_PATTERN = /^<task-notification>[\s\S]*?<task-id>([\w-]+)<\/task-id>
 // open for ever, and the lane stop guard blocked every stop after it (joshuafolkken/kit#4472). It is
 // anchored on the result's own first key for the reason `AGENT_LAUNCH_PATTERN` is.
 const STOP_PATTERN = /^\{"message":"Successfully stopped task:\s*([\w-]+)/u
+// A subagent's last word: the hand-back the harness delivers as an `<agent-message>` from it. It can
+// arrive before that agent's task-notification, and a stop in the gap was refused as if the agent
+// still ran (joshuafolkken/kit#9862). `from` is the launch's agentId. The marker must open the body: an
+// interim message merely quoting it is not the agent's end, which `FINISH_PATTERN`'s anchor guards too.
+const HAND_BACK_PATTERN = /^<agent-message from="([\w-]+)">\s*\[Subagent hand-back\]/u
 // The output file every reader of a backgrounded command names, whichever command it uses to read
 // it — `tail`, `cat`, `sed`, `grep`, or the `Monitor` tool, all of which carry the path.
 const OUTPUT_PATTERN = /tasks\/([\w-]+)\.output/u
@@ -123,6 +128,11 @@ function agent_launch_id(text: string): string {
 // which is nearly all of them, since only one line kind in a transcript carries this notice.
 function finished_id(text: string): string {
 	return FINISH_PATTERN.exec(text)?.[1] ?? NO_BACKGROUND
+}
+
+// The subagent a hand-back line comes from, or nothing for every other line.
+function hand_back_agent_id(text: string): string {
+	return HAND_BACK_PATTERN.exec(text)?.[1] ?? NO_BACKGROUND
 }
 
 // The background run a `TaskStop` result reports stopping, or nothing for every other tool result.
@@ -317,6 +327,7 @@ const time_background = {
 	launch_id,
 	agent_launch_id,
 	finished_id,
+	hand_back_agent_id,
 	stopped_id,
 	finished_at,
 	read_id,

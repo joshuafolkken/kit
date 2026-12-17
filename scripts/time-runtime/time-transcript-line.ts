@@ -112,13 +112,16 @@ function stopped_background(content: TranscriptContent | null | undefined): stri
 	return ids.find((id) => id !== time_background.NO_BACKGROUND) ?? time_background.NO_BACKGROUND
 }
 
-// The task this line reports the end of: the harness's notice, or else a `TaskStop` result.
+// The task this line reports the end of: the harness's notice, a subagent's hand-back, or else a
+// `TaskStop` result.
 function finished_background(data: TranscriptRecord): string {
-	const notice = time_background.finished_id(notice_text(data))
+	const text = notice_text(data)
+	const ids = [time_background.finished_id(text), time_background.hand_back_agent_id(text)]
 
-	return notice === time_background.NO_BACKGROUND
-		? stopped_background(data.message?.content)
-		: notice
+	return (
+		ids.find((id) => id !== time_background.NO_BACKGROUND) ??
+		stopped_background(data.message?.content)
+	)
 }
 
 function request_fields(data: TranscriptRecord): Pick<TranscriptLine, 'request_id' | 'effort'> {
