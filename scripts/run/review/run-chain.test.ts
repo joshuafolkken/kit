@@ -450,11 +450,11 @@ describe('run_chain.stops_report', () => {
 	})
 })
 
+const NAME = 'finish-speed'
+const WIP_FINISH = 'wip:finish'
+
 // `wip:finish` has no issue: its runs keep no ledger line and mark no board phase.
 describe('run_chain.run_untraced', () => {
-	const NAME = 'finish-speed'
-	const WIP_FINISH = 'wip:finish'
-
 	it('stops as run_stages does, writing no ledger line and no phase', async () => {
 		const record = vi.spyOn(lane_ledger_write_chain_stage, 'record_chain_stage')
 		const mark = vi.spyOn(lane_phase, 'mark_phase')
@@ -484,6 +484,17 @@ describe('run_chain.run_untraced', () => {
 		)
 		expect(run_chain.stop_report(stop, NAME, WIP_FINISH)).toBe(
 			`${WIP_FINISH} ${NAME} — stopped at ${SELFCHECK} (exit ${String(STOP_EXIT)})\nnext: fix`,
+		)
+	})
+})
+
+describe('run_chain.done_report — a run that was timed', () => {
+	it('names each stage that ran with its elapsed time', () => {
+		const elapsed_ms = 1300
+		const ran = { name: SELFCHECK, at: '2026-12-17T00:00:00.000Z', elapsed_ms }
+
+		expect(run_chain.done_report([ran], NAME, WIP_FINISH)).toBe(
+			`${WIP_FINISH} ${NAME} — ran ${SELFCHECK} 1.3 s`,
 		)
 	})
 })

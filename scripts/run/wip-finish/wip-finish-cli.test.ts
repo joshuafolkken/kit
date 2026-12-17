@@ -9,6 +9,14 @@ const STOP_EXIT = 2
 const AFTER_GO = '--after-go'
 const CHECK_RELATED = 'check:related'
 const ACCEPT_METRICS = '--accept-metrics'
+const MAIN_MERGE = 'main:merge'
+const AT = '2026-12-17T00:00:00.000Z'
+const MERGE_MS = 3100
+const CHECK_MS = 400
+const TIMED = [
+	{ name: MAIN_MERGE, at: AT, elapsed_ms: MERGE_MS },
+	{ name: CHECK_RELATED, at: AT, elapsed_ms: CHECK_MS },
+]
 
 function stage_names(): ReadonlyArray<string> {
 	const [call] = vi.mocked(run_chain.run_untraced).mock.calls
@@ -67,33 +75,33 @@ describe('wip_finish_cli.run — the arguments', () => {
 
 		await wip_finish_cli.run([NAME, AFTER_GO])
 		expect(stage_names()[0]).toBe('lane:limit')
-		expect(stage_names()).not.toContain('main:merge')
+		expect(stage_names()).not.toContain(MAIN_MERGE)
 	})
 })
 
 describe('wip_finish_cli.run — the report', () => {
-	it('prints the stages it ran and the next step', async () => {
-		untraced_returns({ stops: [], stages: [] })
+	it('prints the stages it ran with their elapsed times and the next step', async () => {
+		untraced_returns({ stops: [], stages: TIMED })
 
 		await expect(wip_finish_cli.run([NAME])).resolves.toBe(0)
 		expect(console.info).toHaveBeenCalledWith(
-			`wip:finish ${NAME} — ran main:merge → metrics-totals → check:related → git:checkpoint`,
+			`wip:finish ${NAME} — ran main:merge 3.1 s → check:related 0.4 s`,
 		)
 		expect(console.info).toHaveBeenCalledWith(
 			expect.stringContaining(`next: report the build and wait for the owner's go`),
 		)
 	})
 
-	it('reports the stop and its next action, exiting 1', async () => {
+	it('reports the stop, its next action and the elapsed times, exiting 1', async () => {
 		const stage: ChainStage = { name: CHECK_RELATED, argv: [], next: () => 'fix the red check' }
 
 		const stop = { stage, code: STOP_EXIT, next: stage.next }
 
-		untraced_returns({ stop, stops: [stop], stages: [] })
+		untraced_returns({ stop, stops: [stop], stages: TIMED })
 
 		await expect(wip_finish_cli.run([NAME])).resolves.toBe(1)
 		expect(console.error).toHaveBeenCalledWith(
-			`wip:finish ${NAME} — stopped at check:related (exit 2)\nnext: fix the red check`,
+			`wip:finish ${NAME} — stopped at check:related (exit 2)\nnext: fix the red check\nran: main:merge 3.1 s → check:related 0.4 s`,
 		)
 	})
 })
