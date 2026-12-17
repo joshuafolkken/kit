@@ -3,6 +3,7 @@ import { review_lint } from './review-lint'
 
 const ROUND_ONE = 1
 const ROUND_TWO = 2
+const ROUND_THREE = 3
 const TRACE_LINE =
 	'No issues — Traced an empty list → `[]` returned — confirmed because the loop never runs.'
 const HIGH_FINDING = '- `src/foo.ts:42` (high) — the guard is inverted — negate it'
@@ -214,9 +215,12 @@ describe('review_lint.lint_review — round 2', () => {
 		...section('Summary', '1 high, 1 medium — no-go'),
 	].join('\n')
 
-	it('accepts the verification-pass template without any category heading', () => {
-		expect(lint(conforming, ROUND_TWO)).toEqual([])
-	})
+	it.each([ROUND_TWO, ROUND_THREE])(
+		'accepts the verification-pass template without any category heading in round %i',
+		(round) => {
+			expect(lint(conforming, round)).toEqual([])
+		},
+	)
 
 	it('requires the round-2 headings rather than the nine categories', () => {
 		const violations = lint(round_one(), ROUND_TWO)
@@ -262,11 +266,14 @@ describe('review_lint.with_reference', () => {
 		expect(review_lint.with_reference([], ROUND_ONE)).toEqual([])
 	})
 
-	it('names the round-2 section of the rubric on a round-2 failure', () => {
-		expect(review_lint.with_reference(['✖ x'], ROUND_TWO).at(-1)).toContain(
-			'"The second round is a verification pass, not a second full review"',
-		)
-	})
+	it.each([ROUND_TWO, ROUND_THREE])(
+		'names the verification section of the rubric on a round-%i failure',
+		(round) => {
+			expect(review_lint.with_reference(['✖ x'], round).at(-1)).toContain(
+				'"The second round is a verification pass, not a second full review"',
+			)
+		},
+	)
 })
 
 // joshuafolkken/kit#5627: what `review:submit --review` prints against a review.

@@ -878,7 +878,7 @@ pnpm josh review:submit --review "$PWD/review.md" < findings.txt   # lint the re
 
 - `--none` — a review with no findings; empty stdin without it is refused.
 - `--review <absolute-path>` — the reviewer's markdown review, by absolute path (josh runs from the package root, so a relative path is refused), linted against the rubric's output format in the same call; a violation and a grammar refusal are reported together, and nothing is written while either stands.
-- `--round <1|2>` — the rubric shape `--review` is linted against; round 1 by default.
+- `--round <1|2|3>` — the rubric shape `--review` is linted against; round 1 by default.
 
 <!-- /usage -->
 

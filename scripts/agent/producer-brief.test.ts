@@ -163,7 +163,7 @@ describe('producer_brief.run — the depth of the finish', () => {
 	it('carries the verdict with the finish quote alone', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL])).toBe(0)
 		expect(printed()).toContain('Run the finish (carry) as `.claude/agents/producer.md` states')
-		expect(printed()).toContain('`pnpm josh wip:verdict --record <name> --rounds <1|2>`')
+		expect(printed()).toContain('`pnpm josh wip:verdict --record <name> --rounds <1|2|3>`')
 	})
 
 	it.each([
