@@ -132,7 +132,7 @@ const SHIP_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					arguments: '<N> --accept-metrics "<why>" --from metrics-totals',
-					note: 'after a metrics-totals stop (a total grew, asked right after check:related): run:review records the growth as `metrics --accept` does',
+					note: 'after a metrics-totals stop (a total grew, asked once the check:related group ends): run:review records the growth as `metrics --accept` does',
 				},
 				{
 					arguments: '<N> --from run:review',
