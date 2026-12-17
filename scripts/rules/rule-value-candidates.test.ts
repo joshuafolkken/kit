@@ -48,7 +48,7 @@ function ledger_of(
 ): LedgerEvidence {
 	const demoted = demoted_ids.flatMap((id) => rule_value_candidates.ledger_names(rule_of(id)))
 
-	return { days: 7, rules: [...demoted, ...extra], demoted: new Set(demoted) }
+	return { days: 7, rules: [...demoted, ...extra], demoted: new Set(demoted), applied: new Set() }
 }
 
 function evidence(
@@ -110,6 +110,13 @@ describe('rule_value_candidates.verdict_of — demote, condense, automate', () =
 	it('automates a refused judgment-class rule that is not every-occurrence', () => {
 		expect(verdict(reading(JUDGMENT, { sessions: 2, refusals: 1 }))).toBe('automate')
 		expect(verdict(reading(ONCE_PER_RUN, { sessions: 2, refusals: 1 }))).toBe('keep')
+	})
+
+	it('keeps a refused rule whose demotion is already applied, not condensing it', () => {
+		const refused = reading(EVERY_OCCURRENCE, { sessions: 2, refusals: 1 })
+		const applied = new Set(rule_value_candidates.ledger_names(rule_of(EVERY_OCCURRENCE)))
+
+		expect(verdict(refused, { ledger: { ...ledger_of([]), applied } })).toBe('keep')
 	})
 
 	it('keeps a no-run guard that would otherwise be demoted and automated', () => {

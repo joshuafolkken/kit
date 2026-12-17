@@ -10,7 +10,8 @@ import type { RuleReading } from './rule-value'
 // with a recorded reason. The first verdict whose test the rule meets is its verdict:
 //
 // - **A no-run guard is always kept** (`guard_remedy.is_no_run`): its call must not run at all, so no
-//   reading argues it away.
+//   reading argues it away. So is a rule `.josh/hook-demoted.json` already demotes: that verdict is
+//   acted on.
 // - **Retire**: no run reached the rule, over a window large enough for "never" to mean something.
 //   Below it nothing is judged, since a fresh checkout reaches no rule at all. **Measurable rows
 //   only**: an unmeasured row's trigger is the violation itself, so its `reached 0` says the rule was
@@ -48,12 +49,14 @@ interface RuleVerdict {
 	is_measured: boolean
 }
 
-// The hook ledger over `rule:value --period`'s window: every rule name it refused under, and the ones
-// its demotion rule names — ledger names (`hook_ledger.rule_of`), matched to rows by `ledger_names`.
+// The hook ledger over `rule:value --period`'s window: every rule name it refused under, the ones its
+// demotion rule names, and the ones `.josh/hook-demoted.json` already demotes — ledger names
+// (`hook_ledger.rule_of`), matched to rows by `ledger_names`.
 interface LedgerEvidence {
 	days: number
 	rules: ReadonlyArray<string>
 	demoted: ReadonlySet<string>
+	applied: ReadonlySet<string>
 }
 
 type LedgerReading = LedgerEvidence | typeof LEDGER_UNREADABLE
@@ -99,16 +102,20 @@ function ledger_names(rule: MeasuredRule): Array<string> {
 	return reasons.map((reason) => hook_ledger.rule_of(reason))
 }
 
+function is_named(
+	id: string,
+	names: ReadonlySet<string> | undefined,
+	rules: ReadonlyArray<MeasuredRule>,
+): boolean {
+	return rules.some((rule) => rule.id === id && ledger_names(rule).some((name) => names?.has(name)))
+}
+
 function is_demoted(
 	reading: RuleReading,
 	evidence: VerdictEvidence,
 	rules: ReadonlyArray<MeasuredRule>,
 ): boolean {
-	const demoted = ledger_of(evidence)?.demoted ?? new Set()
-
-	return rules.some(
-		(rule) => rule.id === reading.id && ledger_names(rule).some((name) => demoted.has(name)),
-	)
+	return is_named(reading.id, ledger_of(evidence)?.demoted, rules)
 }
 
 function is_condensable(
@@ -130,12 +137,22 @@ const CHECKS: ReadonlyArray<readonly [Verdict, Check]> = [
 	['automate', is_automation_candidate],
 ]
 
+// A no-run guard, or a rule whose demotion is already applied — its refusals from before the
+// demotion must not read as condense or automate.
+function is_kept(
+	id: string,
+	evidence: VerdictEvidence,
+	rules: ReadonlyArray<MeasuredRule>,
+): boolean {
+	return guard_remedy.is_no_run(id) || is_named(id, ledger_of(evidence)?.applied, rules)
+}
+
 function verdict_of(
 	reading: RuleReading,
 	evidence: VerdictEvidence,
 	rules: ReadonlyArray<MeasuredRule> = delivered_rules.MEASURED_RULES,
 ): Verdict {
-	if (guard_remedy.is_no_run(reading.id)) return 'keep'
+	if (is_kept(reading.id, evidence, rules)) return 'keep'
 
 	return CHECKS.find(([, check]) => check(reading, evidence, rules))?.[0] ?? 'keep'
 }

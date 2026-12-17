@@ -203,7 +203,7 @@ async function read_ledger(period_days: number, cwd: string): Promise<LedgerRead
 	const applied = hook_demoted.read_rules(path.join(cwd, hook_demoted.DEMOTED_FILE))
 	const demoted = new Set(candidates.filter((rule) => !applied.has(rule)))
 
-	return { days: period_days, rules: lines.map((line) => line.rule), demoted }
+	return { days: period_days, rules: lines.map((line) => line.rule), demoted, applied }
 }
 
 function refuse(usage: string): number {
