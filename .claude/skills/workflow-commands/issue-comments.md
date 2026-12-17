@@ -8,9 +8,7 @@ turn as whatever else the run needs:
 
 ```bash
 pnpm josh issue:read <N> [<N> ...]                       # body and comments, one call per batch
-pnpm josh issue:read <N> [<N> ...] --repo <owner/repo>   # an Issue in another repository
-pnpm josh issue:read <N> --json <fields> [--jq <expr>]   # named fields as JSON, filtered as gh --jq
-```
+pnpm josh issue:read <N> [<N> ...] --repo <owner/repo>   # an Issue in another repository```
 
 The command **says when a comment listing could not be read rather than showing no comments**. A raw
 read of this repository's Issue, its comments or its timeline — `repos/{owner}/…` or the repository

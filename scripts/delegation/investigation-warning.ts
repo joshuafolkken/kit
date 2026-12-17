@@ -104,8 +104,9 @@ function text(
 		!investigation_reads.is_refusable_call(call, root) ||
 		investigation_reads.is_unit_run(run) ||
 		warning_of(look, []) === undefined
-	)
+	) {
 		return undefined
+	}
 
 	return warning_of(look, changed_paths_sync.read_changed_paths(root))
 }
