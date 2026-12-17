@@ -120,13 +120,18 @@ function is_inside_turn(line: string): boolean {
 	return parsed.data?.isMeta === true || parsed.data?.isCompactSummary === true
 }
 
+// A normalized prompt line that can open a turn — any but one the harness writes inside a turn.
+function is_turn_boundary(line: string): boolean {
+	return turn_filings.is_prompt_line(line) && !is_inside_turn(line)
+}
+
 // The line that opened this turn, past what the harness wrote inside it. An opener of an unknown
 // origin is kept, so it reads as no person's prompt rather than letting an earlier one stand in.
 function turn_opener(tail: string): string | undefined {
 	return tail
 		.split('\n')
 		.map((line) => codex_prompt.normalize(line))
-		.findLast((line) => turn_filings.is_prompt_line(line) && !is_inside_turn(line))
+		.findLast((line) => is_turn_boundary(line))
 }
 
 // The person's line that opened this turn, or `undefined`. A send-back opener is read as no person's:
@@ -148,10 +153,43 @@ function turn_prompt(tail: string): string {
 	return time_reported_failure.result_text(person.message.content)
 }
 
-// When the person typed the prompt that opened this turn, or `undefined` when the harness opened it
-// or the line carries no time.
-function turn_prompt_time(tail: string): string | undefined {
-	return opener_person(tail)?.timestamp ?? undefined
+// A line the person typed in this turn, and when; `time` is `undefined` when the line carries none.
+interface TurnLine {
+	readonly text: string
+	readonly time: string | undefined
+}
+
+// A line of this turn read as the person's: the opener unless a send-back wrote it; after it, only a
+// queued mid-turn message of `human` origin (`queued_prompt`), never one that reads as a send-back.
+function is_turn_person(line: string, offset: number): boolean {
+	if (offset === 0) return !is_send_back(line)
+	const queued = queued_prompt(line)
+
+	return queued !== undefined && !is_send_back(queued)
+}
+
+function turn_line(line: string): TurnLine | undefined {
+	const person = person_line(line)
+	if (person === undefined) return undefined
+	const text = time_reported_failure.result_text(person.message.content)
+
+	return { text, time: person.timestamp ?? undefined }
+}
+
+// **The current turn's person lines, a message sent mid-turn included**, oldest first, each with its own
+// time: the opener when the person typed it, then each queued message of theirs after it. A notice
+// or a send-back opener is skipped, the queued lines after it still read; none when no opener is on
+// the tail, so a queued line of an earlier turn never stands in.
+function turn_person_lines(tail: string): ReadonlyArray<TurnLine> {
+	const lines = tail.split('\n').map((line) => codex_prompt.normalize(line))
+	const opener = lines.findLastIndex((line) => is_turn_boundary(line))
+	if (opener === -1) return []
+
+	return lines
+		.slice(opener)
+		.filter((line, offset) => is_turn_person(line, offset))
+		.map((line) => turn_line(line))
+		.filter((entry) => entry !== undefined)
 }
 
 // **This turn was opened by an automated notice, not the person**. False when no opener is on the tail.
@@ -310,8 +348,8 @@ const last_prompt = {
 	prompt_reach_bytes: PROMPT_REACH_BYTES,
 	session_reach,
 	since_person,
+	turn_person_lines,
 	turn_prompt,
-	turn_prompt_time,
 }
 
 export { last_prompt }

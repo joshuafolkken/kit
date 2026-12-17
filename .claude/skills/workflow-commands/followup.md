@@ -113,8 +113,8 @@ pnpm josh release:scope          # → required | skip | unknown
 
 **The run never types `pnpm josh release` itself** — it starts the tag → publish → `production` chain,
 outward-facing and effectively irreversible, so Tier C. A person instructs it: typing it in a terminal,
-or as a whole line of their own prompt to the main session, which then runs it
-(`scripts/hooks/person-instruction.ts`). A run never decides to release.
+or as a whole line of their own in the main session's current turn, a message sent mid-turn included,
+which then runs it (`scripts/hooks/person-instruction.ts`). A run never decides to release.
 
 **On `required`, it prints `release_issue: [#N](url)|none|unknown` and the `request:` line** — citing the
 open release Issue `issue:release <N>` links blockers to, or naming `pnpm josh release` alone.

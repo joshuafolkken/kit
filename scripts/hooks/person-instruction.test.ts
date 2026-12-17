@@ -296,8 +296,72 @@ describe('person-instructed human merge bound to the prompt time', () => {
 		expect(refusal).toContain(`${MERGE_COMMAND} <N> --prompted-at ${TIMESTAMP}`)
 	})
 
-	it('names no time when the person did not open the turn', () => {
-		expect(merge_verdict({ lines: [HAND_BACK] })).toContain('Only a prompt the person typed')
+	it('names no time when no line of the person’s is in the turn', () => {
+		expect(merge_verdict({ lines: [HAND_BACK] })).toContain('No dated line the person typed')
+	})
+})
+
+const QUEUED_TIME = '2026-12-17T00:05:00.000Z'
+
+// A message the person sent mid-turn: the harness writes it as a `queued_command` attachment line.
+function queued_line(prompt: string, origin: object | undefined): string {
+	const attachment = { type: 'queued_command', prompt, ...(origin !== undefined && { origin }) }
+
+	return JSON.stringify({ type: 'attachment', timestamp: QUEUED_TIME, attachment })
+}
+
+const QUEUED_MERGE = `${MERGE_COMMAND} 9901 --prompted-at ${QUEUED_TIME}`
+const HUMAN = { kind: 'human' }
+
+describe('person-instructed human merge sent mid-turn', () => {
+	it('grants the merge bound to the queued line’s own time', () => {
+		const lines = [queued_line(MERGE_LINE, HUMAN)]
+
+		expect(merge_verdict({ prompts: ['読んで'], lines, command: QUEUED_MERGE })).toBeUndefined()
+	})
+
+	it('refuses the merge bound to the opener’s time when only the queued line asks', () => {
+		expect(
+			merge_verdict({ prompts: ['読んで'], lines: [queued_line(MERGE_LINE, HUMAN)] }),
+		).toContain(MERGE_WRITE)
+	})
+
+	it('names the queued line’s time in the refusal', () => {
+		const lines = [queued_line(MERGE_LINE, HUMAN)]
+		const refusal = merge_verdict({ prompts: ['読んで'], lines, command: `${MERGE_COMMAND} 9901` })
+
+		expect(refusal).toContain(`--prompted-at ${QUEUED_TIME}`)
+	})
+
+	it.each([
+		['peer', { kind: 'peer' }],
+		['coordinator', { kind: 'coordinator' }],
+		['unclassified', { kind: 'unclassified' }],
+		...['task-notification'].map((kind) => [kind, { kind }] as const),
+		['a missing origin', undefined],
+	])('refuses a queued merge line of %s', (_name, origin) => {
+		const lines = [queued_line(MERGE_LINE, origin)]
+
+		expect(merge_verdict({ prompts: ['読んで'], lines, command: QUEUED_MERGE })).toContain(
+			MERGE_WRITE,
+		)
+	})
+})
+
+describe('person-instructed release sent mid-turn', () => {
+	it.each([
+		['a hand-back', HAND_BACK],
+		['a send-back', prompt_line('Stop hook feedback: x')],
+	])('grants the release from a queued line in a turn %s opened', (_name, opener) => {
+		expect(
+			verdict({ prompts: ['読んで'], lines: [opener, queued_line('リリースして', HUMAN)] }),
+		).toBeUndefined()
+	})
+
+	it('refuses a queued release line of an earlier turn', () => {
+		const lines = [queued_line('リリースして', HUMAN), prompt_line('ありがとう')]
+
+		expect(verdict({ prompts: ['読んで'], lines })).toContain(SHARED_WRITE)
 	})
 })
 

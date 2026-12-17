@@ -11,13 +11,14 @@ import type { HookContext } from './hook-context'
 
 // **A shared-state command the person instructs in their own prompt runs on the main line.** A
 // consultation shell refuses every shared-state write (`implementation-shell-deny.ts`); some of them
-// are a person's decision by design, and the person asking for it in this turn's prompt is that
+// are a person's decision by design, and the person asking for it in a line of this turn is that
 // decision, the same as typing it in a terminal. A run never decides one.
 //
 // Only the person's main line is granted: a call carrying `agent_id` is a subagent's, and a session a
-// kit launcher started (`agent_session_role.is_launched`) is a run's. Only the prompt that opened
-// this turn grants, when the person typed it (`last_prompt.turn_prompt`): a skill body, a task
-// notice or a subagent's hand-back is not the person, and an earlier turn's line does not carry over.
+// kit launcher started (`agent_session_role.is_launched`) is a run's. Only the current turn's person
+// lines grant, a message sent mid-turn included (`last_prompt.turn_person_lines`): a skill body, a
+// task notice or a subagent's hand-back is not the person, and an earlier turn's line does not carry
+// over.
 // Only a line wholly in the person's own words counts (`own_words.whole_lines`): a quoted phrase, a
 // code span or a fenced block is shown, not said, and a line holding one is not read at all. Each
 // line is NFKC-normalized, lower-cased and its spaces collapsed, so full-width digits and signs read
@@ -134,8 +135,6 @@ const MAIN_LINE_SCHEMA = z.object({
 	agent_id: z.never().optional(),
 })
 
-const NO_TURN: TurnPrompt = { lines: [], time: undefined }
-
 // Spaces and tabs only: a line break ends the shell command, so a second line never passes.
 function normalized(command: string): string {
 	return command.trim().replaceAll(/[ \t]+/gu, ' ')
@@ -145,29 +144,35 @@ function prompt_line(line: string): string {
 	return line.normalize('NFKC').toLowerCase().trim().replaceAll(/\s+/gu, ' ')
 }
 
-// The person's own lines of the prompt that opened this turn, and when they typed it.
-function read_turn(transcript_path: string): TurnPrompt {
-	if (!existsSync(transcript_path)) return NO_TURN
+// The person's lines of the current turn, a message sent mid-turn included: each one's own words and
+// the time it carries.
+function read_turn(transcript_path: string): ReadonlyArray<TurnPrompt> {
+	if (!existsSync(transcript_path)) return []
 	const reach = last_prompt.prompt_reach(
 		transcript_tail.read_tail(transcript_path),
 		transcript_path,
 	)
-	const lines = own_words.whole_lines(last_prompt.turn_prompt(reach))
 
-	return {
-		lines: lines.map((line) => prompt_line(line)),
-		time: last_prompt.turn_prompt_time(reach),
-	}
+	return last_prompt.turn_person_lines(reach).map(({ text, time }) => ({
+		lines: own_words.whole_lines(text).map((line) => prompt_line(line)),
+		time,
+	}))
 }
 
 function grant_for(command: string): Grant | undefined {
 	return INSTRUCTIONS.map((grant_of) => grant_of(command)).find((grant) => grant !== undefined)
 }
 
-function is_shown(grant: Grant, turn: TurnPrompt): boolean {
-	if (grant.prompted_at !== undefined && grant.prompted_at !== turn.time) return false
+// The instruction and the time are read off the same line, so a merge binds to the time of the line
+// that asked for it.
+function is_shown_in(grant: Grant, prompt: TurnPrompt): boolean {
+	if (grant.prompted_at !== undefined && grant.prompted_at !== prompt.time) return false
 
-	return turn.lines.some((line) => grant.is_instruction(line))
+	return prompt.lines.some((line) => grant.is_instruction(line))
+}
+
+function is_shown(grant: Grant, turn: ReadonlyArray<TurnPrompt>): boolean {
+	return turn.some((prompt) => is_shown_in(grant, prompt))
 }
 
 interface MainLineCall {
@@ -196,13 +201,24 @@ function grants(raw_payload: string, environment: HookContext['env']): boolean {
 }
 
 const RELEASE_HINT =
-	" A line of the person's own words in this turn's prompt grants it: `リリースして` or `release`."
-const NO_PERSON_TURN = ' Only a prompt the person typed this turn grants a merge.'
+	" A line of the person's own words in this turn, a message sent mid-turn included, grants it: `リリースして` or `release`."
+const NO_PERSON_TURN =
+	' No dated line the person typed is in this turn; only one, a message sent mid-turn included, grants a merge.'
+
+// The time of the person's latest line in this turn that names a pull request to merge, else of their
+// latest line.
+function hint_time(turn: ReadonlyArray<TurnPrompt>): string | undefined {
+	const naming = turn.findLast((prompt) =>
+		prompt.lines.some((line) => asked_number(line) !== undefined),
+	)
+
+	return (naming ?? turn.at(-1))?.time
+}
 
 function merge_hint(time: string | undefined): string {
 	if (time === undefined) return NO_PERSON_TURN
 
-	return ` The person's own line must name the PR as its only number: \`<N> マージして\` or \`merge <N>\`; when it names none, ask them to type the PR number. Then run \`${HUMAN_MERGE_PREFIX}<N> --prompted-at ${time}\` (this turn's prompt time).`
+	return ` The person's own line must name the PR as its only number: \`<N> マージして\` or \`merge <N>\`; when it names none, ask them to type the PR number. Then run \`${HUMAN_MERGE_PREFIX}<N> --prompted-at ${time}\` (the time of the person's line that names it).`
 }
 
 // **A refused grantable command on the main line names the form that passes**: the session cannot
@@ -212,7 +228,7 @@ function hint(raw_payload: string, environment: HookContext['env']): string {
 	if (call?.command === RELEASE) return RELEASE_HINT
 	if (call?.command.startsWith(HUMAN_MERGE_COMMAND) !== true) return ''
 
-	return merge_hint(read_turn(call.transcript_path).time)
+	return merge_hint(hint_time(read_turn(call.transcript_path)))
 }
 
 const person_instruction = { grants, hint }

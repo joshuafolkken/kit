@@ -14,8 +14,9 @@ import { pr_human_merge_spelling } from './pr-human-merge-spelling'
 
 // **`josh pr:human-merge <N> --prompted-at <time>` merges a pull request a person named.** A
 // `needs-human-merge` wait (`followup-human-merge.ts`) ends with the person merging; when they name
-// the pull request in a merge line of their own prompt, the main line runs this for them
-// (`scripts/hooks/person-instruction.ts`, which checks `--prompted-at` is that prompt's time). It
+// the pull request in a merge line of their own this turn (a message sent mid-turn included), the main
+// line runs this for them (`scripts/hooks/person-instruction.ts`, which checks `--prompted-at` is that
+// line's own time). It
 // merges only a kit lane's pull request: one whose Issue carries the label and whose head is that
 // Issue's `<N>-lane` branch in this repository, so a Dependabot, publish-actions or major bump keeps
 // its person on GitHub. The head merged is the one that existed when the person typed the line: the

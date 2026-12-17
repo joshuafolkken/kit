@@ -131,11 +131,16 @@ describe('last_prompt.turn_prompt — what the harness wrote is not the prompt',
 	})
 })
 
-describe('last_prompt.turn_prompt_time', () => {
+// `turn_person_lines` read over the lines: each person line's text and its own time.
+function turn_lines(lines: ReadonlyArray<string>): ReadonlyArray<unknown> {
+	return last_prompt.turn_person_lines(lines.join('\n'))
+}
+
+describe('last_prompt.turn_person_lines — the opener', () => {
 	it('reads when the person typed the prompt that opened this turn', () => {
 		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, TOOL_RESULT_LINE]
 
-		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
+		expect(turn_lines(tail)).toEqual([{ text: PASTED_PROMPT, time: TIMESTAMP }])
 	})
 
 	// An opener of an unknown origin is a turn boundary: the earlier person line does not stand in.
@@ -143,7 +148,7 @@ describe('last_prompt.turn_prompt_time', () => {
 		const tail = [prompt_line(PASTED_PROMPT), prompt_line('hi', { origin: { kind: 'channel' } })]
 
 		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe('')
-		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBeUndefined()
+		expect(turn_lines(tail)).toEqual([])
 	})
 
 	// A skill body the harness wrote later in the turn does not lose the person's time.
@@ -154,16 +159,18 @@ describe('last_prompt.turn_prompt_time', () => {
 		})
 		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, skill]
 
-		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
+		expect(turn_lines(tail)).toEqual([{ text: PASTED_PROMPT, time: TIMESTAMP }])
 	})
 
-	it('reads no time for a turn a Stop-hook send-back opened', () => {
+	it('reads no line or time for a turn a Stop-hook send-back opened', () => {
 		const send_back = prompt_line(SEND_BACK, { timestamp: LATER_TIME })
 		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, send_back]
 
-		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBeUndefined()
+		expect(turn_lines(tail)).toEqual([])
 	})
+})
 
+describe('last_prompt.turn_person_lines — no person opener', () => {
 	it.each([
 		[
 			'a skill body opened the turn',
@@ -172,7 +179,7 @@ describe('last_prompt.turn_prompt_time', () => {
 		['no prompt is on the tail', [ASSISTANT_LINE]],
 		['the prompt carries no time', [prompt_line(PASTED_PROMPT, { timestamp: undefined })]],
 	])('reads nothing when %s', (_name, lines) => {
-		expect(last_prompt.turn_prompt_time(lines.join('\n'))).toBeUndefined()
+		expect(turn_lines(lines)).toEqual([])
 	})
 })
 
@@ -275,6 +282,67 @@ describe('last_prompt.person_prompt — a message sent mid-turn', () => {
 		const tail = [prompt_line(PASTED_PROMPT), queued_line(MID_TURN, 'human')]
 
 		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
+	})
+})
+
+function queued_at(prompt: string, origin: object | undefined, timestamp: string): string {
+	const attachment = { type: 'queued_command', prompt, ...(origin !== undefined && { origin }) }
+
+	return JSON.stringify({ type: 'attachment', timestamp, attachment })
+}
+
+const HUMAN = { kind: 'human' }
+
+describe('last_prompt.turn_person_lines — a message sent mid-turn', () => {
+	it('reads the person’s queued line after the opener, with its own time', () => {
+		const tail = [
+			prompt_line(PASTED_PROMPT),
+			ASSISTANT_LINE,
+			queued_at(MID_TURN, HUMAN, LATER_TIME),
+		]
+
+		expect(turn_lines(tail)).toEqual([
+			{ text: PASTED_PROMPT, time: TIMESTAMP },
+			{ text: MID_TURN, time: LATER_TIME },
+		])
+	})
+
+	it.each([
+		['peer', { kind: 'peer' }],
+		['coordinator', { kind: 'coordinator' }],
+		['unclassified', { kind: 'unclassified' }],
+		[NOTIFICATION, { kind: NOTIFICATION }],
+		['a missing origin', undefined],
+	])('reads no queued line of %s', (_name, origin) => {
+		const tail = [prompt_line(PASTED_PROMPT), queued_at(MID_TURN, origin, LATER_TIME)]
+
+		expect(turn_lines(tail)).toEqual([{ text: PASTED_PROMPT, time: TIMESTAMP }])
+	})
+})
+
+describe('last_prompt.turn_person_lines — a mid-turn message and the turn bounds', () => {
+	it.each([
+		['a task-notification line', prompt_line('done', { origin: { kind: NOTIFICATION } })],
+		['a Stop-hook send-back', prompt_line(SEND_BACK)],
+	])('reads the person’s queued line in a turn %s opened', (_name, opener) => {
+		const tail = [prompt_line(PASTED_PROMPT), opener, queued_at(MID_TURN, HUMAN, LATER_TIME)]
+
+		expect(turn_lines(tail)).toEqual([{ text: MID_TURN, time: LATER_TIME }])
+	})
+
+	it('reads no queued line of an earlier turn', () => {
+		const tail = [
+			queued_at(MID_TURN, HUMAN, TIMESTAMP),
+			prompt_line('next', { timestamp: LATER_TIME }),
+		]
+
+		expect(turn_lines(tail)).toEqual([{ text: 'next', time: LATER_TIME }])
+	})
+
+	it('reads no queued line that reads as a send-back', () => {
+		const tail = [prompt_line(PASTED_PROMPT), queued_at(SEND_BACK, HUMAN, LATER_TIME)]
+
+		expect(turn_lines(tail)).toEqual([{ text: PASTED_PROMPT, time: TIMESTAMP }])
 	})
 })
 
