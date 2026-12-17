@@ -20,11 +20,11 @@
 - **Commands use pnpm, never npm or npx — run or handed to the user.** `prompts/collaboration-workflow/operating-rules.md` → "pnpm-only".
 - **Output language follows `JOSH_SESSION_LANG`** (default `ja`) for session output and artifact prose; English for Issue/PR/test titles, code comments, commits and script strings. `prompts/collaboration-workflow/overview.md` (also "AI docs").
 - **Durable rules belong in prompts/docs, not local MEMORY.** `prompts/collaboration-workflow/principles.md` → "durable-rules".
-- **Hook-delivered rules** (file edits, shell bodies, turn batching, …): `prompts/collaboration-workflow/rule-delivery.md` → "配送されている規則".
+- **Hook-delivered rules** (Edit/Write edits, shell bodies, turn batching, …): `prompts/collaboration-workflow/rule-delivery.md` → "配送されている規則".
 
 ### Decision autonomy
 
-Classify each decision point and act; stop **only** where the user's judgment is genuinely needed. `prompts/collaboration-workflow/operating-rules.md` → "decision-autonomy". The stops left to a person, each with why: `scripts/issue/issue-human-stops.ts`.
+Classify each decision point and act; stop **only** where the user's judgment is genuinely needed. `prompts/collaboration-workflow/operating-rules.md` → "decision-autonomy". Stops left to a person, with why: `scripts/issue/issue-human-stops.ts`.
 
 - **Tier A — reversible implementation / design choices** (library, naming, layout, tests, refactor shape). Pick the clearly-better option, proceed, log it.
 - **Tier B — genuine toss-up, or any non-simplest shape.** Stop, ask with candidates and trade-offs.
