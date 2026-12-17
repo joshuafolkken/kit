@@ -177,6 +177,15 @@ describe('person-instructed release on the main line', () => {
 		expect(verdict({ prompts: [RELEASE, 'ありがとう'] })).toContain(SHARED_WRITE)
 	})
 
+	// The send-back label is plain text: typed by the person or written by the hook, it opens a turn
+	// with no grant, and the earlier line does not carry over.
+	it.each([
+		['a person-typed send-back label', 'Stop hook feedback: release'],
+		['a real Stop-hook send-back', 'Stop hook feedback:\n⛔ reply-close: close on the next step'],
+	])('refuses the release in a turn %s opened', (_name, send_back) => {
+		expect(verdict({ prompts: [RELEASE, send_back] })).toContain(SHARED_WRITE)
+	})
+
 	it.each([`${RELEASE} && git push`, `${RELEASE}\nrm x`, `${RELEASE} --yes`])(
 		'refuses another command %j under the instructing line',
 		(command) => {
@@ -295,6 +304,12 @@ describe('person-instructed human merge bound to the prompt time', () => {
 describe('person-instructed human merge on the main line', () => {
 	it('refuses the merge line of an earlier turn', () => {
 		expect(merge_verdict({ prompts: [MERGE_LINE, 'ありがとう'] })).toContain(MERGE_WRITE)
+	})
+
+	it('refuses the merge in a turn a send-back opened', () => {
+		const prompts = [MERGE_LINE, 'Stop hook feedback: merge 9901']
+
+		expect(merge_verdict({ prompts })).toContain(MERGE_WRITE)
 	})
 
 	it('refuses the merge when a hand-back opened the turn', () => {

@@ -113,10 +113,11 @@ describe('last_prompt.turn_prompt — what the harness wrote is not the prompt',
 		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
 	})
 
-	it('reads the person’s prompt past a Stop-hook send-back', () => {
+	// The send-back label is plain text a person can type, so the line ends the earlier turn.
+	it('reads nothing for a turn a Stop-hook send-back opened', () => {
 		const tail = [prompt_line(PASTED_PROMPT), prompt_line(SEND_BACK)]
 
-		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
+		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe('')
 	})
 
 	it('reads a prompt whose origin is human', () => {
@@ -145,17 +146,22 @@ describe('last_prompt.turn_prompt_time', () => {
 		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBeUndefined()
 	})
 
-	// A skill body or a send-back the harness wrote later in the turn does not lose the person's time.
-	it.each([
-		[
-			'a skill body',
-			prompt_line([{ type: 'text', text: 'x' }], { isMeta: true, timestamp: LATER_TIME }),
-		],
-		['a Stop-hook send-back', prompt_line(SEND_BACK, { timestamp: LATER_TIME })],
-	])('reads the person’s time past %s written after it', (_name, line) => {
-		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, line]
+	// A skill body the harness wrote later in the turn does not lose the person's time.
+	it('reads the person’s time past a skill body written after it', () => {
+		const skill = prompt_line([{ type: 'text', text: 'x' }], {
+			isMeta: true,
+			timestamp: LATER_TIME,
+		})
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, skill]
 
 		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
+	})
+
+	it('reads no time for a turn a Stop-hook send-back opened', () => {
+		const send_back = prompt_line(SEND_BACK, { timestamp: LATER_TIME })
+		const tail = [prompt_line(PASTED_PROMPT), ASSISTANT_LINE, send_back]
+
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBeUndefined()
 	})
 
 	it.each([

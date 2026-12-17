@@ -112,13 +112,12 @@ function is_turn_start(line: string): boolean {
 	return parsed.success && (is_person(parsed.data) || is_notice_line(normalized))
 }
 
-// A prompt line the harness writes inside a turn: a skill body (`isMeta`), a compaction summary or a
-// Stop-hook send-back. Every other prompt line, of whatever origin, is a turn boundary.
+// A prompt line the harness writes inside a turn: a skill body (`isMeta`) or a compaction summary.
+// Every other prompt line, of whatever origin, is a turn boundary.
 function is_inside_turn(line: string): boolean {
 	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
-	if (parsed.data?.isMeta === true || parsed.data?.isCompactSummary === true) return true
 
-	return is_send_back(line)
+	return parsed.data?.isMeta === true || parsed.data?.isCompactSummary === true
 }
 
 // The line that opened this turn, past what the harness wrote inside it. An opener of an unknown
@@ -130,22 +129,29 @@ function turn_opener(tail: string): string | undefined {
 		.findLast((line) => turn_filings.is_prompt_line(line) && !is_inside_turn(line))
 }
 
-// **The prompt that opened this turn, when a person typed it** — '' when the harness opened it (a task
-// notification, a subagent's hand-back), so a question asked turns ago does not answer for a stop the
-// run reached on its own since (`stop-decision.ts` → `is_question`).
-function turn_prompt(tail: string): string {
+// The person's line that opened this turn, or `undefined`. A send-back opener is read as no person's:
+// its label is plain text a person can type, so it ends the earlier turn and grants nothing.
+function opener_person(tail: string): PromptLine | undefined {
 	const opener = turn_opener(tail)
-	if (opener === undefined) return NO_PROMPT
+	if (opener === undefined || is_send_back(opener)) return undefined
 
-	return person_text(opener) ?? NO_PROMPT
+	return person_line(opener)
+}
+
+// **The prompt that opened this turn, when a person typed it** — '' when the harness opened it (a task
+// notification, a subagent's hand-back, a send-back), so a question asked turns ago does not answer
+// for a stop the run reached on its own since (`stop-decision.ts` → `is_question`).
+function turn_prompt(tail: string): string {
+	const person = opener_person(tail)
+	if (person === undefined) return NO_PROMPT
+
+	return time_reported_failure.result_text(person.message.content)
 }
 
 // When the person typed the prompt that opened this turn, or `undefined` when the harness opened it
 // or the line carries no time.
 function turn_prompt_time(tail: string): string | undefined {
-	const opener = turn_opener(tail)
-
-	return opener === undefined ? undefined : (person_line(opener)?.timestamp ?? undefined)
+	return opener_person(tail)?.timestamp ?? undefined
 }
 
 // **This turn was opened by an automated notice, not the person**. False when no opener is on the tail.

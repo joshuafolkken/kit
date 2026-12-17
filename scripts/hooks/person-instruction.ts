@@ -91,12 +91,13 @@ const MERGE_JA = japanese_ask(
 	`(?:${pull_slot('before')} ?(?:[をの] ?)?)?マージ${JA_ASK}(?: ?${pull_slot('after')})?`,
 )
 
-// The pull request a merge line names in its one number slot, or `undefined` when it is no merge
-// line or fills both slots.
+// The number slots a merge line fills, in whichever grammar it matches; none when it is no merge line.
 function merge_groups(line: string): Partial<Record<string, string>> {
 	return MERGE_EN.exec(line)?.groups ?? MERGE_JA.exec(line)?.groups ?? {}
 }
 
+// The pull request a merge line names when exactly one slot holds a number: `undefined` when it is no
+// merge line, or a Japanese line fills the slot both before and after the ask.
 function asked_number(line: string): number | undefined {
 	const groups = merge_groups(line)
 	const slots = [groups['number'], groups['before'], groups['after']]
