@@ -229,15 +229,18 @@ describe('related_scope.resolve_scope — an entries-only change of the pure-pro
 	}
 
 	it('runs the moved entries and the list’s own tests rather than the whole suite', () => {
+		const files = [
+			at(SOURCE_FILE),
+			at(path.join('tools', 'test', 'pure-files.test.ts')),
+			at(path.join('tools', 'test', 'classify-isolation.test.ts')),
+			at(moved_entry),
+		]
+
 		expect(pure_scope([moved_entry])).toStrictEqual({
 			mode: 'related',
-			files: [
-				at(SOURCE_FILE),
-				at(path.join('tools', 'test', 'pure-files.test.ts')),
-				at(path.join('tools', 'test', 'classify-isolation.test.ts')),
-				at(moved_entry),
-			],
+			files,
 			reason: '4 related file(s)',
+			keep_basis: files,
 		})
 	})
 

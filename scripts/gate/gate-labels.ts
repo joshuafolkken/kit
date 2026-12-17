@@ -15,6 +15,8 @@ const UNIT_LABEL = 'test:unit'
 const UNIT_TARGET = 'test:related'
 const BEHAVIOR_LABEL = 'behavior'
 const METRICS_LABEL = 'metrics'
+// Also the record of `lint:related`'s whole-tree unused members scan: both run the same scan over the
+// same inputs, so one green answers for either (`lint-related-reuse.ts`).
 const EXPORTS_LABEL = 'exports'
 // Not a gate step: the guard-test slice `run:chain` and ship's pre-detach run, which records its green
 // under this label alone (`run-chain-reuse.ts`), never answering for the gate's `test:unit`.
@@ -22,10 +24,9 @@ const GUARD_TESTS_LABEL = 'guard-tests'
 // Not a gate step: the eslint half of the gate's `lint`, which records its green under this label alone
 // so a change eslint does not read reuses it (`eslint-reuse.ts`, joshuafolkken/kit#9492).
 const ESLINT_LABEL = 'eslint'
-// Not gate steps: the structural guard tests and the unused members scan `lint:related` runs beside its
-// lint, each recording its green under its own label (`lint-related-reuse.ts`, joshuafolkken/kit#9499).
+// Not a gate step: the structural guard tests `lint:related` runs beside its lint, recording their green
+// under this label alone (`lint-related-reuse.ts`, joshuafolkken/kit#9499).
 const STRUCTURAL_LABEL = 'structural'
-const UNUSED_MEMBERS_LABEL = 'unused-members'
 const LOCKFILE_LABEL = 'lockfile'
 
 // The checks whose warnings must survive the green record: eslint (the `lint` step and its `eslint`
@@ -52,7 +53,6 @@ const gate_labels = {
 	TYPE_CHECK_TARGET,
 	UNIT_LABEL,
 	UNIT_TARGET,
-	UNUSED_MEMBERS_LABEL,
 	WARNING_CHECKER_LABELS,
 }
 
