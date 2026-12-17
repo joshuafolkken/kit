@@ -24,6 +24,7 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { run_handoff_args } from '#scripts/run/handoff/run-handoff-args'
 import { run_handoff_wip } from '#scripts/run/handoff/run-handoff-wip'
 import { wip_verdict_here } from './wip-verdict-here'
+import { wip_verdict_interaction } from './wip-verdict-interaction'
 import { wip_verdict_moved } from './wip-verdict-moved'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
 
@@ -39,10 +40,8 @@ const REVIEW_DUE =
 	'no attested review of this branch read this exact tree: brief, review and attest it'
 // Only a branch edit after the attested review reaches the cap's route; a `main` merge made no fix.
 const EDITED_AFTER_REVIEW = `${REVIEW_DUE} — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low`
-const INTERACTION_DUE =
-	'this change needs the interaction review and none was attested after the last code brief: run `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
-const INTERACTION_AGAIN =
-	'run the interaction review again: `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
+const INTERACTION_DUE = `this change needs the interaction review and none was attested after the last code brief: run ${wip_verdict_interaction.ROUTE}`
+const INTERACTION_AGAIN = `run the interaction review again: ${wip_verdict_interaction.ROUTE}`
 const INTERACTION_FLAG = '--interaction'
 // The undisposed-Low refusal is worded for `review:record`; here a positional is a code finding spec, so
 // a bare `1=dropped` fails as "not a finding spec" (2026-12-17).
@@ -209,7 +208,7 @@ async function interaction_verdict(
 	moved: ReadonlyArray<string>,
 	base: string | undefined,
 ): Promise<VerdictRecord['interaction']> {
-	if ((await review_interaction.pending()) !== 'missing') return undefined
+	if (!(await wip_verdict_interaction.is_due())) return undefined
 
 	await assert_interaction_read_merge(checkout, moved, base)
 
