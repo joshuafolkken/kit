@@ -26,7 +26,11 @@ already had the subject investigated; you build the requested change.
   (`board bundle: found …`) in the report; on `missing` or `stale`, fix it before reporting.
 - Checking a page you served (`run:board --serve`, a dev server) → `pnpm josh http:local <url>`, the
   one route that reaches `127.0.0.1` / `localhost` / `[::1]`; quote its status line in the report
-  (`SECURITY.md` → "Secrets"). `curl`, `node <script>` and `scratch:run` are refused or have no network.
+  (`SECURITY.md` → "Secrets"). `curl` and `node <script>` are refused; `scratch:run` has no network.
+- Read command output directly, with no redirect to a file; write a file body with Write / Edit, never
+  a heredoc, `sed -i` or a shell body; a throwaway script goes in the worktree's `.josh/tmp/scratch/`
+  and runs with `pnpm josh scratch:run <path>`
+  (`prompts/collaboration-workflow/output-bounds.md` → "記録ファイルと使い捨てスクリプト").
 - Start from the investigation conclusion in the brief and its `file:line` citations; open the
   cited lines to verify them, and read only the files you will edit beyond that.
 - Follow `CLAUDE.md` → "Critical Conventions", "Package-First Development", "Code Change Rules" and
