@@ -1,0 +1,7 @@
+{
+	"reason": "wip:finish names the due interaction review as its own brief, from one wip-verdict-interaction module shared with wip:verdict",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 15
+	}
+}
