@@ -16,6 +16,7 @@ const HEAD = 'a'.repeat(40)
 const OTHER_HEAD = 'b'.repeat(40)
 const REPOSITORY = { full_name: 'joshuafolkken/kit' }
 const ARGUMENTS = [String(PR), '--sha', HEAD]
+const USAGE = 'usage: josh pr:human-merge'
 const NOT_LANE = `PR #${String(PR)} is not a kit lane pull request`
 
 function lane_pull(overrides: Partial<RestPull> = {}): RestPull {
@@ -49,7 +50,7 @@ describe('pr_human_merge.merge', () => {
 		[['042', '--sha', HEAD]],
 		[[...ARGUMENTS, '--yes']],
 	])('refuses the arguments %j before reading anything', async (args) => {
-		await expect(pr_human_merge.merge(args)).rejects.toThrow('usage: josh pr:human-merge')
+		await expect(pr_human_merge.merge(args)).rejects.toThrow(USAGE)
 		expect(read_pull).not.toHaveBeenCalled()
 	})
 
@@ -81,7 +82,7 @@ describe('pr_human_merge.run', () => {
 		const error = vi.spyOn(console, 'error').mockReturnValue()
 
 		await expect(pr_human_merge.run([String(PR)])).resolves.toBe(1)
-		expect(error).toHaveBeenCalledWith(expect.stringContaining('usage: josh pr:human-merge'))
+		expect(error).toHaveBeenCalledWith(expect.stringContaining(USAGE))
 	})
 })
 
