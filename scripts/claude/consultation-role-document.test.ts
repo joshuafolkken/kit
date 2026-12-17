@@ -219,7 +219,9 @@ describe('no-filing finish before the hand-off', () => {
 		// 2026-12-15: a decision left open past the finish go added work and a second finish.
 		'同じ `wip/<name>` に作業を足しうる未決の判断を残らず洗い出し、仕上げの了承と一緒に聞く（仕上げは 1 回）',
 		// 2026-12-15: a root cause found in a declared session was proposed as a separate filing.
-		'宣言中に相談で根本原因が見つかった → 別の起票でなく、このセッションの作業として提案する',
+		// 2026-12-17: generalized to any found or proposed item; filing is recommended only where it fits better.
+		'宣言中に見つけた・提案する改善・修正・候補（相談で見つかった根本原因も） → 別の起票でなく、このセッションの作業として提案する',
+		'起票を勧める → このセッションで行わず起票した方がよいものだけ',
 	])('defines the finish in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
