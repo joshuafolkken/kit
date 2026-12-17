@@ -2,6 +2,7 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import type { HookContext } from '#scripts/hooks/hook-context'
 import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
 import { lane_guard_policy } from '#scripts/lane/lane-guard-policy'
+import { consultation_investigation } from '#scripts/rules/consultation-investigation'
 import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { investigation_reads } from './investigation-reads'
@@ -40,6 +41,16 @@ function is_stood_down(environment: HookContext['env']): boolean {
 	)
 }
 
+const CONSULTATION_ROWS = [consultation_investigation.ROW, consultation_investigation.CODEX_ROW]
+
+// A consultation main line stands down too: `consultation-investigation` already refuses its broad
+// reading on every occurrence and tells it narrow checks stay in the main line, which never edits, so
+// this count refused exactly those checks. Asked through that row's own predicate, so a main line it
+// leaves silent (at or below the investigation rate, an unnamed model) keeps this count.
+function is_consultation_main(tail: string, call: GuardedCall, run: GuardRun): boolean {
+	return CONSULTATION_ROWS.some((row) => row.already_satisfied?.(tail, call, run) === false)
+}
+
 function should_block(
 	tail: string,
 	call: GuardedCall,
@@ -48,9 +59,12 @@ function should_block(
 ): boolean {
 	const { cwd, env } = run.context
 
-	if (is_stood_down(env) || lane_guard_policy.mode_here('investigation', cwd, env) !== 'refuse') {
+	if (
+		is_stood_down(env) ||
+		lane_guard_policy.mode_here('investigation', cwd, env) !== 'refuse' ||
+		is_consultation_main(tail, call, run)
+	)
 		return false
-	}
 
 	return investigation_reads.should_block(tail, call, refused_at_ms, run)
 }

@@ -142,12 +142,59 @@ describe('direct_issue_read.issue_read_command — rewrites a widened view', () 
 	})
 })
 
+// A standalone read that is one command of a piped or chained line is rewritten where it stands: what
+// follows it reads `issue:read`'s filtered text.
+describe('direct_issue_read.issue_read_command — rewrites a read inside a piped or chained line', () => {
+	it.each([
+		[`${VIEW} | head`, `${READ} | head`],
+		[`${VIEW} && pnpm josh ms`, `${READ} && pnpm josh ms`],
+		[`${VIEW}\npnpm josh ms`, `${READ}\npnpm josh ms`],
+		[`${VIEW} --json title,body | head -c 2500`, `${READ} --json title,body | head -c 2500`],
+		[`${VIEW} --comments 2>&1 | head -150`, `${READ} 2>&1 | head -150`],
+		[`${VIEW} 2>/dev/null`, `${READ} 2>/dev/null`],
+		[
+			`git log -3 | grep -c 'WIP'; ${VIEW} --repo ${OWN} | head -40`,
+			`git log -3 | grep -c 'WIP'; ${READ_OWN} | head -40`,
+		],
+		[
+			`cd kit && ${VIEW} --json body | grep -n "a|b"`,
+			`cd kit && ${READ} --json body | grep -n "a|b"`,
+		],
+		[`${VIEW}; gh issue view 4664 --comments`, `${READ}; pnpm josh issue:read 4664`],
+		[`gh api repos/${OWN}/issues/${ISSUE} | head`, `${READ} | head`],
+	])('rewrites %j in place to %j', (command, expected) => {
+		expect(direct_issue_read.issue_read_command(command)).toBe(expected)
+	})
+
+	it('lands the rewritten line on the read the row keeps, with no direct read left', () => {
+		const rewritten = direct_issue_read.issue_read_command(`${VIEW} | head; pnpm josh ms`) ?? ''
+		const call = { name: 'Bash', input: { command: rewritten } }
+
+		expect(direct_issue_read.ROW.keeps(call)).toBe(true)
+		expect(direct_issue_read.ROW.is_trigger(call)).toBe(false)
+	})
+})
+
+// A read left on the line, a copy of the call inside a quote, or a `jq` stage keeps the whole line
+// refused: a partial rewrite would still print the untrusted text.
+const JQ_VIEW = `${VIEW} --json body --jq .body`
+
+describe('direct_issue_read.issue_read_command — keeps the refusal on a line it cannot clear', () => {
+	it.each([
+		`${VIEW} | head; ${JQ_VIEW}`,
+		`gh issue view 4664 | head; ${JQ_VIEW}`,
+		`echo "${VIEW}"; ${VIEW}`,
+		`${VIEW} --json title,body | jq -r .body`,
+		`${VIEW} 2>&1 > /tmp/issue.md`,
+		`bash -c '${VIEW}'`,
+	])('keeps refusing the line %j', (command) => {
+		expect(direct_issue_read.issue_read_command(command)).toBeUndefined()
+	})
+})
+
 describe('direct_issue_read.issue_read_command — keeps the refusal', () => {
 	it.each([
-		`${VIEW} | head`,
 		`${VIEW} > /tmp/issue.md`,
-		`${VIEW} && pnpm josh ms`,
-		`${VIEW}\npnpm josh ms`,
 		`${VIEW} -R github.com/${OWN}`,
 		`${VIEW} 4664`,
 		`gh issue view https://github.com/${OWN}/issues/${ISSUE}`,
@@ -187,7 +234,7 @@ describe('direct_issue_read.issue_read_command — rewrites a projection and an 
 
 describe('direct_issue_read.issue_read_command — keeps the refusal on unmapped reads', () => {
 	it.each([
-		`${VIEW} --json body --jq .body`,
+		JQ_VIEW,
 		`${VIEW} --json body -t x`,
 		`${VIEW} --json`,
 		`gh api repos/${OWN}/issues/${ISSUE}/timeline`,
