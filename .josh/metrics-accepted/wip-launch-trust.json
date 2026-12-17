@@ -1,8 +1,10 @@
 {
-	"reason": "install_command: the uninstalled-theme hint resolves an alias kit holds to its value and prints the runnable scoped pnpm add (+3 code lines)",
-	"date": "2026-12-16",
+	"reason": "scripts +55: reply-url Stop rule (reply-url.ts, stop-rules.ts), followup strips needs-human-merge after a human merge (git-followup-label.ts, git-pr-followup-wrapup.ts), theme launch trust decision and scoped install hint; rules +1: principles.md reply-URL line; resident +107: CLAUDE.md pointer to the new \"What to type to start an Issue\" section; on-demand +1543: that section in docs/labels-and-run-states.md, add-on pitfalls entries (upkeep file split, never chain release after followup with &&) and the trust/package-name guidance text",
+	"date": "2026-12-17",
 	"growth": {
-		"ai_cost.on_demand_bytes": 434,
-		"scripts.code_lines": 3
+		"ai_cost.on_demand_bytes": 1543,
+		"scripts.code_lines": 55,
+		"rules.lines": 1,
+		"ai_cost.resident_bytes": 107
 	}
 }
