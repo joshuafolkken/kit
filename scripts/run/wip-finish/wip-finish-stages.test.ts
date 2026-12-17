@@ -164,7 +164,9 @@ describe('wip_finish_stages.done_next', () => {
 
 		expect(next).toContain('this is the last round: fix none of its findings')
 		expect(next).toContain('`"<disposition> <category>:<severity>:<file>"`')
-		expect(next).toContain('a Low `dropped` or `filed`, a factually wrong one `false-positive`')
+		expect(next).toContain(
+			'a Low `dropped` or `filed:#<N>`, a factually wrong one `false-positive`',
+		)
 		expect(next).toContain("fixing a Medium or High needs the owner's call for a further review")
 		expect(next).not.toContain('--round 2')
 		expect(next).not.toContain('commit and report')

@@ -221,7 +221,7 @@ const REVIEW_HANDOFF =
 // Round 2 is the last: the verdict refuses a tree no attested review read, so its findings are not fixed.
 function after_fix(mode: FinishMode): string {
 	if (mode.is_second_round) {
-		return 'this is the last round: fix none of its findings — record each in the verdict as `"<disposition> <category>:<severity>:<file>"`, a Low `dropped` or `filed`, a factually wrong one `false-positive`; fixing a Medium or High needs the owner\'s call for a further review'
+		return 'this is the last round: fix none of its findings — record each in the verdict as `"<disposition> <category>:<severity>:<file>"`, a Low `dropped` or `filed:#<N>`, a factually wrong one `false-positive`; fixing a Medium or High needs the owner\'s call for a further review'
 	}
 
 	return `after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${SECOND_ROUND}\`, reporting the fix after`
