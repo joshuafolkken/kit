@@ -1,8 +1,8 @@
 {
-	"reason": "one per-rule verdict table: verdict logic, ledger name matching, is_no_run and their tests; +4 for excluding demotions already applied in .josh/hook-demoted.json (interaction review)",
+	"reason": "one per-rule verdict table: verdict logic, ledger name matching, is_no_run and their tests; excluding and keeping demotions already applied in .josh/hook-demoted.json (interaction reviews)",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 145,
+		"scripts.code_lines": 157,
 		"ai_cost.on_demand_bytes": 72
 	}
 }
