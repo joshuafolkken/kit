@@ -37,10 +37,15 @@ function is_filing_use(block: Block, is_filing: FilingCommand): boolean {
 }
 
 // `is_error` reports the Bash call, not the command in it: a piped filing exits with the pipe's last
-// status, so josh's own failure line counts too (`time-reported-failure.ts`). A background launch is
-// answered at once while the filing still runs, so it is not counted as answered.
+// status, so the line `issue:file` holds a filing with (`status_icons.HOLD_ICON`) and josh's own
+// failure line count too (`time-reported-failure.ts`). A background launch is answered at once while
+// the filing still runs, so it is not counted as answered.
+function is_failed(block: Block): boolean {
+	return block.is_error === true || block.has_failure_line || block.has_hold_line
+}
+
 function collect_result(block: Block, found: TailFilings): void {
-	if (block.is_error === true || block.has_failure_line) found.failures.add(block.result_id)
+	if (is_failed(block)) found.failures.add(block.result_id)
 	if (block.background_id === '') found.answered.add(block.result_id)
 }
 

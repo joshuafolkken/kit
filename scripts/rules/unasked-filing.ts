@@ -67,6 +67,7 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 const STANDING = /(?:仕上げ|終わ)[^。\n]{0,20}?起票(?:して(?![たる])|すること)/u
 const NOT_IMPERATIVE = /[?？]|どう(?:思|かな|です|だろう)|ますか|でしょうか|べきか|もいい/u
 const QUESTION_END = /(?:か[なね]?|いい(?:です)?)\s*$/u
+const CLAUSE_END = /[、，,]/u
 const SENTENCE_END = /[。．.!！\n]/u
 // A stop word whose object or subject is the filing or the finish ends it, and so does a newer no-filing
 // declaration (`no-filing-declared.ts`). The adverbial "fix it without filing" asks for no-filing work
@@ -242,10 +243,22 @@ function is_revoked(prompt: string): boolean {
 	return rest !== words && !has_filing_word(rest)
 }
 
-function is_standing_sentence(sentence: string): boolean {
-	if (NOT_IMPERATIVE.test(sentence) || QUESTION_END.test(sentence)) return false
+// The clause the instruction stands in: from its start to the next comma or the sentence's end, so a
+// clause after it ("…file it, one is enough") is not read as the instruction's own ending.
+function standing_clause(sentence: string): string | undefined {
+	const match = STANDING.exec(sentence)
+	if (match === null) return undefined
+	const from = sentence.slice(match.index)
+	const close = from.slice(match[0].length).search(CLAUSE_END)
 
-	return STANDING.test(sentence)
+	return close === -1 ? from : from.slice(0, match[0].length + close)
+}
+
+function is_standing_sentence(sentence: string): boolean {
+	const clause = standing_clause(sentence)
+	if (clause === undefined) return false
+
+	return !NOT_IMPERATIVE.test(clause) && !QUESTION_END.test(clause)
 }
 
 function is_standing(prompt: string): boolean {

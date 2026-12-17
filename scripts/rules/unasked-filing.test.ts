@@ -346,6 +346,7 @@ describe('unasked_filing.ROW.already_satisfied — a standing finish-and-file in
 		'終わったら起票して',
 		'全部対応してから、仕上げて起票してください',
 		'仕上げて起票すること',
+		'全部終わったら仕上げて起票して、1件でいい',
 	])('carries %s across an added request', (content) => {
 		expect(is_after(content, ADDED_REQUEST)).toBe(true)
 	})

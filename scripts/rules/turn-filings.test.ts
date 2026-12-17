@@ -12,7 +12,9 @@ const ONE_REFUSED = 1
 const HELD_MINUTE = 30
 const HELD_ID = 'filing-held'
 const { BRANCH, result_line } = time_transcript_fixture
-const PIPED_FAILURE = '✗ duplicate candidate(s) 12 not declared separate'
+// The line `issue:file` holds an unacknowledged duplicate with (`issue-file-pass.ts`).
+const PIPED_FAILURE =
+	'✖ duplicate candidate(s) 12 not declared separate — read each (`issue-fold-existing.md`); fold into a duplicate, or reissue with `--distinct 12` when each is a separate deliverable.'
 const BACKGROUND_LAUNCH = 'Command running in background with ID: b1x2y3'
 const HELD_CALL_LINE = time_transcript_fixture.tool_call_line(
 	HELD_MINUTE,
