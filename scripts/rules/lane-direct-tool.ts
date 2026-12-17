@@ -210,8 +210,8 @@ function is_lane_direct_tool_in(command: string, context: HookContext): boolean 
 }
 
 const LANE_DIRECT_TOOL_REASON =
-	'⛔ lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, or multi-worker eslint: ' +
-	'it overlaps the other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates too), ' +
+	'⛔ lane direct tool: a lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, ' +
+	'or multi-worker eslint, overlaps other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates too), ' +
 	'`pnpm josh lint:related`, `pnpm josh cspell:dot` or `pnpm josh reserved-run <weight> -- <command>`, ' +
 	'eslint `--concurrency off`. One-command lines are rewritten for you. Refused on every occurrence.'
 
@@ -220,6 +220,10 @@ const ROW = {
 	id: 'lane-direct-tool',
 	is_trigger: bash_triggers.on_bash_command(is_lane_direct_tool_in),
 	reason: LANE_DIRECT_TOOL_REASON,
+	// The opening before the rule's name led it, through its colon, so old refusals keep their label.
+	former_reasons: [
+		'⛔ lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, or multi-worker eslint:',
+	],
 	decide: (): boolean => true,
 	rewrite: reserved_input,
 	rewrite_note: RESERVED_NOTE,

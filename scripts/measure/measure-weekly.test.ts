@@ -24,6 +24,7 @@ function ledger_line(rule: string): LedgerLine {
 		command: 'ls',
 		role: '',
 		agent_id: '',
+		is_notice: false,
 	}
 }
 
@@ -94,6 +95,12 @@ describe('measure_weekly.counts_of', () => {
 		const lines = [ledger_line('a'), ledger_line('a'), ledger_line('b')]
 
 		expect(measure_weekly.counts_of(lines)).toStrictEqual({ a: 2, b: 1 })
+	})
+
+	it('leaves a demoted notice out, as it is no refusal', () => {
+		const lines = [ledger_line('a'), { ...ledger_line('a'), is_notice: true }]
+
+		expect(measure_weekly.counts_of(lines)).toStrictEqual({ a: 1 })
 	})
 })
 

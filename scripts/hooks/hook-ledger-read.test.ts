@@ -15,7 +15,21 @@ const NOW = new Date('2026-11-09T12:00:00.000Z')
 const TODAY = '2026-11-09T10:00:00.000Z'
 
 function entry(at: string, rule: string, hook = PRETOOL): LedgerLine {
-	return { at, hook, rule, tool: 'Bash', session: '', command: 'ls', role: '', agent_id: '' }
+	return {
+		at,
+		hook,
+		rule,
+		tool: 'Bash',
+		session: '',
+		command: 'ls',
+		role: '',
+		agent_id: '',
+		is_notice: false,
+	}
+}
+
+function notice(rule: string): LedgerLine {
+	return { ...entry(TODAY, rule), is_notice: true }
 }
 
 function line(at: string, rule: string): string {
@@ -85,7 +99,7 @@ describe('hook_ledger_read.read_lines — agent fields and the end bound', () =>
 		const [read_subagent, read_old] = await hook_ledger_read.read_lines(directory, 1, NOW)
 
 		expect(read_subagent).toMatchObject({ agent_type: 'reviewer', agent_id: 'a1' })
-		expect(read_old).toMatchObject({ role: '', agent_id: '' })
+		expect(read_old).toMatchObject({ role: '', agent_id: '', is_notice: false })
 		expect(read_old?.agent_type).toBeUndefined()
 	})
 
@@ -124,6 +138,17 @@ describe('hook_ledger_read.group', () => {
 			[PRETOOL, 'a', 1],
 			[stop, 'b', 1],
 		])
+	})
+
+	it('counts notices apart from refusals, ranking equal refusals by their notices', () => {
+		const lines = [entry(TODAY, 'a'), notice('a'), entry(TODAY, 'b'), notice('b'), notice('b')]
+		const groups = hook_ledger_read.group(lines)
+
+		expect(groups.map((group) => [group.rule, group.lines.length, group.notices])).toStrictEqual([
+			['b', 1, 2],
+			['a', 1, 1],
+		])
+		expect(groups.flatMap((group) => group.lines).every((read) => !read.is_notice)).toBe(true)
 	})
 
 	it('groups lines an older ledger named by two scope wordings as one session scope', async () => {

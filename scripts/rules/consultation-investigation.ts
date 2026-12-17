@@ -30,15 +30,33 @@ const QUIET = `a launched session (lane, reviewer, scheduler), a delegated unit,
 
 type Satisfied = (tail: string, call: GuardedCall, run: GuardRun) => boolean
 
+// The provider's name opens the reason, so the Claude and Codex rows keep distinct signatures while
+// the ledger label (the opening up to its colon) carries no model name.
+const PROVIDER_LABEL: Readonly<Record<AgentProvider, string>> = {
+	[ANTHROPIC_PROVIDER]: 'Claude',
+	[OPENAI_PROVIDER]: 'Codex',
+}
+
+function opening(provider: AgentProvider): string {
+	return `⛔ consultation investigation (${PROVIDER_LABEL[provider]})`
+}
+
 function reason(provider: AgentProvider, dispatch: string): string {
 	const model = agent_role_profile.investigation_model(provider)
 
 	return (
-		// The dispatch opens the reason, so the Claude and Codex rows keep distinct signatures.
-		`⛔ consultation investigation → ${dispatch} on \`${model}\`: hand it broad investigation; ` +
-		`it returns \`file:line\` citations. ` +
+		`${opening(provider)}: hand broad investigation to ${dispatch} on \`${model}\`; ` +
+		`it cites \`file:line\`. ` +
 		`Narrow checks stay here — ${NARROW_EXAMPLE}. Fires on every occurrence (\`${DELEGATION}\`).`
 	)
+}
+
+// The opening before the provider's name led it, written through its colon so an old refusal under
+// today's model carries the same label.
+function former_reason(provider: AgentProvider, dispatch: string): string {
+	const model = agent_role_profile.investigation_model(provider)
+
+	return `⛔ consultation investigation → ${dispatch} on \`${model}\`:`
 }
 
 // The consultation main line is the session no kit launcher started (joshuafolkken/kit#6901), told
@@ -72,6 +90,9 @@ function row(
 		// only after the rows are imported.
 		get reason(): string {
 			return reason(provider, dispatch)
+		},
+		get former_reasons(): ReadonlyArray<string> {
+			return [former_reason(provider, dispatch)]
 		},
 		already_satisfied: not_consulted_on(provider),
 		decide: (): boolean => true,

@@ -120,7 +120,7 @@ function writes_rule_prose(
 // The instruction in the shape a refusal can carry: what the edit is doing, the two questions it
 // skips, the commands that answer them, and the reissue once they have run.
 const RULE_BODY_REASON =
-	'⛔ rule written into prose (CLAUDE.md, `prompts/**`, skills). Answer question 0 (`pnpm josh oracle:list`) and the ordering question (`pnpm josh ' +
+	'⛔ rule written into prose: CLAUDE.md, `prompts/**` or a skill. Answer question 0 (`pnpm josh oracle:list`) and the ordering question (`pnpm josh ' +
 	'run:step`, ending in `unknown` is fine without an Issue) of ' +
 	'`prompts/collaboration-workflow/residency.md`; refused until both commands are on ' +
 	'the transcript; reissue this as a trigger-plus-pointer line ' +
@@ -166,6 +166,11 @@ const ROW = {
 	id: 'rule-body',
 	is_trigger: writes_rule_prose,
 	reason: RULE_BODY_REASON,
+	// The opening before the colon ended the rule's name, through its old first colon, so old refusals
+	// keep their label.
+	former_reasons: [
+		'⛔ rule written into prose (CLAUDE.md, `prompts/**`, skills). Answer question 0 (`pnpm josh oracle:',
+	],
 	already_satisfied: answered_placement,
 	keeps: bash_triggers.on_bash_command(runs_placement_oracle),
 	about: {

@@ -4,6 +4,7 @@ import { read_repo_file, RULE_DELIVERY_RATIONALE } from '#scripts/document/ai-do
 import { hook_context } from '#scripts/hooks/hook-context'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
+import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
@@ -263,6 +264,18 @@ describe('RULE_BODY_REASON — what the refusal states', () => {
 		['reissue this'],
 	])('carries %j', (marker) => {
 		expect(REASON).toContain(marker)
+	})
+
+	// The ledger names a refusal by its opening up to the colon; the former opening still counts.
+	it('opens with the rule name and keeps the former opening', () => {
+		expect(REASON.startsWith('⛔ rule written into prose: ')).toBe(true)
+		const former = rule_body_guard.ROW.former_reasons.map((reason) =>
+			time_transcript_line.guard_from_refusal(reason),
+		)
+
+		expect(former).toStrictEqual([
+			'rule written into prose (CLAUDE.md, `prompts/**`, skills). Answer question 0 (`pnpm josh oracle',
+		])
 	})
 })
 

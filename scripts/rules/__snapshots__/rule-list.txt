@@ -201,7 +201,7 @@
   - silent: calls per round trip above the floor
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Investigation delegation threshold** (`investigation`, `delegation.md`)
-  - fires: `pnpm josh pretool:guard` — the `Read` / `Bash` that makes the third read of a file the run will not edit; fires **again** once reads pile up to the threshold again
+  - fires: `pnpm josh pretool:guard` — the `Read` / `Bash` that makes the 3rd distinct file read but not yet edited, or the 3rd search turn; fires **again** once reads pile up to the threshold again
   - silent: reads under the threshold — nothing to delegate yet — or a `run:handoff kickoff` child whose brief declares its investigation done
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Concise reply** (`concise-reply`, `principles.md` → "concise-reply")

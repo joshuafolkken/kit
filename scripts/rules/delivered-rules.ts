@@ -306,7 +306,7 @@ const INVESTIGATION_RULE: MeasuredRule = {
 		title: 'Investigation delegation threshold',
 		topic: '`delegation.md`',
 		fires:
-			'the `Read` / `Bash` that makes the third read of a file the run will not edit; fires **again** once reads pile up to the threshold again',
+			'the `Read` / `Bash` that makes the 3rd distinct file read but not yet edited, or the 3rd search turn; fires **again** once reads pile up to the threshold again',
 		quiet:
 			'reads under the threshold — nothing to delegate yet — or a `run:handoff kickoff` child whose brief declares its investigation done',
 	},
