@@ -24,7 +24,7 @@ draining — the failure guard, `--idle 0` — still prints it at the stop posit
 The two targets are **the run itself** (sections one, three, four) and **the repository** (section two,
 and anything the run surfaced that lives outside it).
 
-Weekly → `pnpm josh rule:value --period 30`; its verdicts table, `demote` included, follows `prompts/collaboration-workflow/residency.md` (an Issue per rule), and `hook:ledger --demote --apply` stays the owner's.
+Weekly → `pnpm josh rule:value --period 30`; act on its verdicts per `prompts/collaboration-workflow/residency.md`.
 
 ## What to file — the digest's `Improvement picks`
 
