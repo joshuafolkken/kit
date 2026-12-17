@@ -43,8 +43,15 @@ function current(root?: string): Round {
 	return text === '2' ? '2' : '1'
 }
 
+// The one refusal for a round that disagrees with the brief's: the brief is the round's only source
+// (joshuafolkken/kit#6372), so the way out is another brief, never another argument.
+function mismatch_note(round: Round): string {
+	return `the last review here is round ${round}: the round is read from the last code brief, not from this command's arguments — for round ${String(SECOND_ROUND)}, compose the code brief with \`pnpm josh review:brief ${FULL_CHANGE_FLAG}\` (or \`--round ${String(SECOND_ROUND)}\`), then attest and review that tree`
+}
+
 const review_round = {
 	current,
+	mismatch_note,
 	from_brief,
 	record,
 	parse_round,

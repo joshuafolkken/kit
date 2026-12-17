@@ -25,6 +25,8 @@ const STAMP = { taken_at: TAKEN_AT, ...GATE_TREE }
 const FINDING = 'fixed bug-risks:high:a.ts:1'
 const IDENTITY = { tree: 'a'.repeat(40), inputs: 'inputs', branch: 'wip/x' }
 const ARGV = ['--record', 'x', '--rounds', '2', FINDING]
+const ROUND_ONE_REFUSAL =
+	"the last review here is round 1: the round is read from the last code brief, not from this command's arguments — for round 2, compose the code brief with `pnpm josh review:brief --full-change`"
 const NO_REVIEW = 'no attested review'
 const OPEN_FINDING = 'neither fixed nor a false positive'
 const OPEN_HIGH = 'bug-risks:high:a.ts:1'
@@ -178,10 +180,11 @@ describe('wip_verdict_cli.run — the review', () => {
 		await expect_refused(NO_REVIEW)
 	})
 
+	// joshuafolkken/kit#9892: the refusal says where the round is read from and how to get round 2.
 	it('refuses a round count the review does not have', async () => {
 		vi.mocked(review_round.current).mockReturnValue('1')
 
-		await expect_refused('the last review here is round 1')
+		await expect_refused(ROUND_ONE_REFUSAL)
 	})
 
 	it('refuses an open High', async () => {
