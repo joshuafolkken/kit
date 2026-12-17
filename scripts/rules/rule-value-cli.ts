@@ -1,7 +1,9 @@
 #!/usr/bin/env tsx
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cost_transcript, type SessionFile } from '#scripts/cost-runtime/cost-transcript'
 import { hook_context } from '#scripts/hooks/hook-context'
+import { hook_demoted } from '#scripts/hooks/hook-demoted'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import { hook_ledger_demote } from '#scripts/hooks/hook-ledger-demote'
 import { hook_ledger_read } from '#scripts/hooks/hook-ledger-read'
@@ -188,16 +190,20 @@ function period_since(argv: ReadonlyArray<string>): number | undefined {
 }
 
 // The hook ledger over the period: every rule id it refused under and the ones `hook:ledger --demote`
-// names. Unreadable with no ledger — outside a repository, or under a test run (`hook-ledger.ts`).
+// names, less those `.josh/hook-demoted.json` already demotes — a demotion already applied is no
+// verdict left to act on. Unreadable with no ledger — outside a repository, or under a test run
+// (`hook-ledger.ts`).
 async function read_ledger(period_days: number, cwd: string): Promise<LedgerReading> {
 	const directory = hook_ledger.ledger_directory({ ...hook_context.from_process(), cwd })
 
 	if (directory === undefined) return rule_value_candidates.LEDGER_UNREADABLE
 
 	const lines = await hook_ledger_read.read_lines(directory, period_days, new Date())
-	const demoted = await hook_ledger_demote.candidates_of(lines)
+	const candidates = await hook_ledger_demote.candidates_of(lines)
+	const applied = hook_demoted.read_rules(path.join(cwd, hook_demoted.DEMOTED_FILE))
+	const demoted = new Set(candidates.filter((rule) => !applied.has(rule)))
 
-	return { days: period_days, rules: lines.map((line) => line.rule), demoted: new Set(demoted) }
+	return { days: period_days, rules: lines.map((line) => line.rule), demoted }
 }
 
 function refuse(usage: string): number {

@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { cost_transcript, type SessionFile } from '#scripts/cost-runtime/cost-transcript'
+import { hook_demoted } from '#scripts/hooks/hook-demoted'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -67,13 +68,19 @@ function ledger_line(rule: string, session: string): string {
 	})
 }
 
+// The name the ledger files `file-body`'s refusals under.
+function demoted_name(): string {
+	const rule = delivered_rules.MEASURED_RULES.find((row) => row.id === DEMOTED_ID)
+
+	return hook_ledger.rule_of(rule?.reason ?? '')
+}
+
 // Ten passed refusals under `file-body`'s ledger name, and one under a name no row files under.
 function ledger_directory(): string {
 	const root = make_directory(TEMPORARY_PREFIX)
 	const directory = path.join(root, 'ledger')
 	const session = passing_session(root)
-	const rule = delivered_rules.MEASURED_RULES.find((row) => row.id === DEMOTED_ID)
-	const name = hook_ledger.rule_of(rule?.reason ?? '')
+	const name = demoted_name()
 	const lines = [
 		...Array.from({ length: MIN_REFUSALS }, () => ledger_line(name, session)),
 		ledger_line(UNMATCHED, ''),
@@ -86,8 +93,8 @@ function ledger_directory(): string {
 	return directory
 }
 
-// `rule:value --period 1` over one run, returning what it printed.
-async function printed_period(): Promise<string> {
+// `rule:value --period 1` over one run from `cwd`, returning what it printed.
+async function printed_period(cwd: string = make_directory(TEMPORARY_PREFIX)): Promise<string> {
 	const run = { text: rule_value_fixture.session('ls'), owner: 'run1', modified_ms: Date.now() }
 	const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
@@ -99,9 +106,7 @@ async function printed_period(): Promise<string> {
 		(file) => (file as unknown as FakeFile).text,
 	)
 
-	expect(
-		await rule_value_cli.run_rule_value(['--period', '1'], make_directory(TEMPORARY_PREFIX)),
-	).toBe(0)
+	expect(await rule_value_cli.run_rule_value(['--period', '1'], cwd)).toBe(0)
 
 	return stdout.mock.calls.map((call) => String(call[0])).join('')
 }
@@ -121,6 +126,20 @@ describe('rule_value_cli.run_rule_value — --period reads the hook ledger', () 
 			expect.stringMatching(new RegExp(`^ {2}${DEMOTED_ID} +demote`, 'u')),
 		])
 		expect(lines).toContain(`ledger rules matching no measured rule: ${UNMATCHED}`)
+	})
+
+	it('gives no demote verdict to a rule the demoted-rules file already demotes', async () => {
+		const cwd = make_directory(TEMPORARY_PREFIX)
+		const demoted_file = path.join(cwd, hook_demoted.DEMOTED_FILE)
+
+		mkdirSync(path.dirname(demoted_file))
+		writeFileSync(demoted_file, JSON.stringify({ rules: [demoted_name()] }))
+		vi.spyOn(hook_ledger, 'ledger_directory').mockReturnValue(ledger_directory())
+
+		const output = await printed_period(cwd)
+
+		expect(output).toContain("demote over the hook ledger's last 1 day(s)")
+		expect(output).not.toMatch(/^ {2}\S+ +demote\b/mu)
 	})
 
 	it('says no hook ledger could be read where there is none', async () => {
