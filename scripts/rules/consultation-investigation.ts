@@ -51,6 +51,14 @@ function reason(provider: AgentProvider, dispatch: string): string {
 	)
 }
 
+// The opening before the provider's name led it, written through its colon so an old refusal under
+// today's model carries the same label.
+function former_reason(provider: AgentProvider, dispatch: string): string {
+	const model = agent_role_profile.investigation_model(provider)
+
+	return `⛔ consultation investigation → ${dispatch} on \`${model}\`:`
+}
+
 // The consultation main line is the session no kit launcher started (joshuafolkken/kit#6901), told
 // apart by its launch, not its model: it runs on Opus, the same model a lane does. A launched session
 // has its reading budgeted by its own guards, and a delegated unit — the Fable `design-consultant`
@@ -83,8 +91,9 @@ function row(
 		get reason(): string {
 			return reason(provider, dispatch)
 		},
-		// The opening before the provider's name led it, so old refusals still count.
-		former_reasons: [`⛔ consultation investigation → ${dispatch}`],
+		get former_reasons(): ReadonlyArray<string> {
+			return [former_reason(provider, dispatch)]
+		},
 		already_satisfied: not_consulted_on(provider),
 		decide: (): boolean => true,
 		keeps: is_delegated_investigation,

@@ -220,8 +220,10 @@ const ROW = {
 	id: 'lane-direct-tool',
 	is_trigger: bash_triggers.on_bash_command(is_lane_direct_tool_in),
 	reason: LANE_DIRECT_TOOL_REASON,
-	// The opening before the rule's name led it, so old refusals still count.
-	former_reasons: ['⛔ lane child running `eslint` / `vitest` / `cspell` / `tsc` directly'],
+	// The opening before the rule's name led it, through its colon, so old refusals keep their label.
+	former_reasons: [
+		'⛔ lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, or multi-worker eslint:',
+	],
 	decide: (): boolean => true,
 	rewrite: reserved_input,
 	rewrite_note: RESERVED_NOTE,
