@@ -109,17 +109,29 @@ const batch_refused = outcome('batch refused', undefined, undefined)
 const later_refused = outcome('later refused', undefined, undefined)
 const batch_notice = outcome(undefined, 'whole-file notice', undefined)
 const later_notice = outcome(undefined, 'lane-child notice', undefined)
-const later_fault = outcome(undefined, undefined, 'stamp unwritable')
+const FAULT = 'stamp unwritable'
+const later_fault = outcome(undefined, undefined, FAULT)
+const BATCH_WARNING = 'single-call turn 2 of 3'
+const INVESTIGATION_WARNING = 'file 2 of 3'
 
 // The batching guard runs before the investigation guard, so taking the first notice alone hid the
 // investigation warning on a call where both warned.
 describe('combine_outcomes — warnings on the same call', () => {
 	it('joins the batching and the investigation warning', () => {
-		const batch_warning = outcome(undefined, 'single-call turn 2 of 3', undefined)
-		const investigation_warning = outcome(undefined, 'file 2 of 3', undefined)
+		const batch_warning = outcome(undefined, BATCH_WARNING, undefined)
+		const investigation_warning = outcome(undefined, INVESTIGATION_WARNING, undefined)
 
 		expect(combine_outcomes([batch_warning, investigation_warning], undefined)).toEqual(
-			outcome(undefined, 'single-call turn 2 of 3\n\nfile 2 of 3', undefined),
+			outcome(undefined, `${BATCH_WARNING}\n\n${INVESTIGATION_WARNING}`, undefined),
+		)
+	})
+
+	// The envelope prints `notice ?? fault`, so a fault left in its own field would vanish beside a warning.
+	it("shows an earlier guard's fault beside a later guard's warning", () => {
+		const warning = outcome(undefined, INVESTIGATION_WARNING, undefined)
+
+		expect(combine_outcomes([later_fault, warning], undefined)).toEqual(
+			outcome(undefined, `${FAULT}\n\n${INVESTIGATION_WARNING}`, FAULT),
 		)
 	})
 
