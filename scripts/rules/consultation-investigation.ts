@@ -46,7 +46,7 @@ function reason(provider: AgentProvider, dispatch: string): string {
 
 	return (
 		`${opening(provider)}: hand broad investigation to ${dispatch} on \`${model}\`; ` +
-		`it returns \`file:line\` citations. ` +
+		`it cites \`file:line\`. ` +
 		`Narrow checks stay here — ${NARROW_EXAMPLE}. Fires on every occurrence (\`${DELEGATION}\`).`
 	)
 }

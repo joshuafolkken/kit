@@ -1,0 +1,7 @@
+{
+	"reason": "Ledger accuracy: demoted notices are recorded and counted apart (is_notice through record, read, group, CLI, passed, role-rules, weekly), rule labels lose the model name and keep their former openings so old refusals still count",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 36
+	}
+}

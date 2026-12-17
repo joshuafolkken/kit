@@ -118,8 +118,9 @@ describe('hook_ledger_cli.run — the table', () => {
 			'| hook | rule | refusals | notices | passed unchanged | interrupts |',
 			'| --- | --- | --- | --- | --- | --- |',
 			`| ${GUARD} | batch | 2 | 0 | 1 | 1 |`,
-			`| ${GUARD} | investigation | 1 | 0 | 1 | 0 |`,
+			// Equal refusals rank by their notices.
 			`| ${GUARD} | scope | 1 | 1 | 0 | 0 |`,
+			`| ${GUARD} | investigation | 1 | 0 | 1 | 0 |`,
 		])
 	})
 
