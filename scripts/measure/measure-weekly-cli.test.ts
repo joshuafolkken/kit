@@ -7,7 +7,8 @@ import { measure_weekly_cli, type WeeklyContext } from './measure-weekly-cli'
 // joshuafolkken/kit#9568: the standing weekly measurement run. The GitHub reads and writes are
 // mocked; the hook ledger is a temporary directory.
 
-const { read_issue, issue_comment, issue_edit_body, sync } = vi.hoisted(() => ({
+const { read_issue, issue_comment, issue_edit_body, sync, role_rules } = vi.hoisted(() => ({
+	role_rules: vi.fn<() => Promise<number>>(),
 	read_issue: vi.fn<(issue_number: string) => Promise<unknown>>(),
 	issue_comment: vi.fn<(issue_number: string, body: string) => Promise<string>>(),
 	issue_edit_body: vi.fn<(issue_number: string, body: string) => Promise<string>>(),
@@ -46,7 +47,7 @@ function issue_result(state: string, is_trusted: boolean): unknown {
 }
 
 function context(directory: string | undefined): WeeklyContext {
-	return { now: NOW, directory, rule_value: async () => `${RULE_VALUE}\n` }
+	return { now: NOW, directory, rule_value: async () => `${RULE_VALUE}\n`, role_rules }
 }
 
 function posted(): string {
@@ -58,6 +59,7 @@ beforeEach(() => {
 	issue_comment.mockReset().mockResolvedValue('https://github.com/o/r/issues/9600#issuecomment-1')
 	issue_edit_body.mockReset().mockResolvedValue('')
 	sync.mockReset().mockResolvedValue(undefined)
+	role_rules.mockReset().mockResolvedValue(0)
 	vi.spyOn(console, 'info').mockImplementation(() => undefined)
 	vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
@@ -76,6 +78,16 @@ describe('measure_weekly_cli.run — one weekly run', () => {
 			[{ number: Number(ISSUE), body: expect.stringContaining(NEXT) }],
 			NOW.getTime(),
 		)
+		expect(role_rules).toHaveBeenCalledOnce()
+	})
+
+	it('fails after the comment and the re-arm when role:rules throws, naming the rerun', async () => {
+		role_rules.mockRejectedValue(new Error('boom'))
+
+		expect(await measure_weekly_cli.run([ISSUE], context(LEDGER))).toBe(1)
+		expect(issue_comment).toHaveBeenCalledOnce()
+		expect(issue_edit_body).toHaveBeenCalledOnce()
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('rerun only'))
 	})
 
 	it('reads no prospect from an untrusted comment', async () => {

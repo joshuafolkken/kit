@@ -1,0 +1,11 @@
+{
+	"reason": "#9871 adds josh role:rules (ledger agent fields, tally, generated kit-only role rule files under docs/maintainers/role-rules whose lines copy rule:list text verbatim, incl. its bold), plus one measurement.md pointer line",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 383,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 326,
+		"prose.long_paragraphs": 2,
+		"prose.excess_bold": 5
+	}
+}

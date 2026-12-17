@@ -10,6 +10,7 @@ import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_not_before_label } from '#scripts/issue/issue-not-before-label'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_read_cli } from '#scripts/issue/issue-read-cli'
+import { role_rules_cli } from '#scripts/rules/role-rules-cli'
 import { measure_weekly, type DatedBody, type WeeklyReport } from './measure-weekly'
 
 // `josh measure:weekly <issue>` (joshuafolkken/kit#9568) — the standing weekly measurement Issue's
@@ -26,11 +27,15 @@ const MS_PER_DAY = 86_400_000
 const OPEN_STATE = 'OPEN'
 const RULE_VALUE_COMMAND = ['--silent', 'josh', 'rule:value']
 const RULE_VALUE_BUFFER = 16_777_216
+const ROLE_RULES_FAILED =
+	'measure:weekly: the comment is posted and the Issue re-armed; role:rules failed — rerun only `pnpm josh role:rules`:'
 
 interface WeeklyContext {
 	now: Date
 	directory: string | undefined
 	rule_value: () => Promise<string>
+	// `josh role:rules` (joshuafolkken/kit#9871), run after the comment; its exit is the run's.
+	role_rules: () => Promise<number>
 }
 
 interface OpenIssue {
@@ -51,6 +56,7 @@ function default_context(): WeeklyContext {
 		now: new Date(),
 		directory: hook_ledger.ledger_directory(),
 		rule_value: read_rule_value,
+		role_rules: async () => await role_rules_cli.run([]),
 	}
 }
 
@@ -101,6 +107,17 @@ function refused(message: string): number {
 	return 1
 }
 
+// The comment is posted and the Issue re-armed before it, so a failure names the one step to rerun.
+async function role_rules_after(context: WeeklyContext): Promise<number> {
+	try {
+		return await context.role_rules()
+	} catch (error) {
+		console.error(`${ROLE_RULES_FAILED} ${String(error)}`)
+
+		return 1
+	}
+}
+
 async function measure(issue: string, directory: string, context: WeeklyContext): Promise<number> {
 	const open = await read_open(issue)
 
@@ -112,7 +129,7 @@ async function measure(issue: string, directory: string, context: WeeklyContext)
 
 	console.info(`${url}\nnot before: ${next}`)
 
-	return 0
+	return await role_rules_after(context)
 }
 
 async function run(

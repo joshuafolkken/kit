@@ -347,6 +347,21 @@ pnpm josh measure:weekly 9600   # post the weekly comment and re-arm the issue f
 
 The prospect lines, the comparison and the re-arm: `prompts/collaboration-workflow/measurement.md` → "常設の週次計測 Issue".
 
+### `josh role:rules`
+
+<!-- usage: role:rules -->
+
+Print each role's first refusals and same-agent repeats since the last run and whether the ranked rule files under docs/maintainers/role-rules are stale; --write rewrites them from the hook ledger (kit only).
+
+```bash
+pnpm josh role:rules           # count since the last run and report stale role rule files
+pnpm josh role:rules --write   # rewrite the role rule files (a regeneration Issue's lane)
+```
+
+<!-- /usage -->
+
+`measure:weekly` runs it after its comment, and an on-demand run shares the same baseline: `prompts/collaboration-workflow/measurement.md` → "常設の週次計測 Issue".
+
 ### `josh session:lang`
 
 <!-- usage: session:lang -->

@@ -174,6 +174,9 @@ describe('unasked_filing.ROW.already_satisfied', () => {
 		'/fullrun #12',
 		'halfrun new',
 		'prrun new',
+		// joshuafolkken/kit#9871: the on-demand `role:rules` run files its refusal-text fixes.
+		'差し戻しを直して',
+		'role:rules を回して',
 	])('stands down when the person asked: %s', (content) => {
 		expect(is_satisfied(content)).toBe(true)
 	})

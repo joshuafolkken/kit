@@ -43,6 +43,9 @@ const payload_schema = z.object({
 	tool_name: z.string().catch(''),
 	tool_input: z.unknown().optional(),
 	transcript_path: z.string().catch(''),
+	// Stamped by the harness on a call made inside a subagent; absent on the main thread and on `Stop`.
+	agent_type: z.string().catch(''),
+	agent_id: z.string().catch(''),
 })
 
 const EMPTY_PAYLOAD = payload_schema.parse({})
@@ -62,6 +65,9 @@ interface HookLedgerEntry {
 	issue: number | undefined
 	session: string
 	command: string
+	// The subagent that made the call, '' on the main thread (joshuafolkken/kit#9871).
+	agent_type: string
+	agent_id: string
 }
 
 interface Refusal {
@@ -127,6 +133,8 @@ function entry_of(
 		issue: git_branch.issue_from_branch(branch),
 		session: payload.transcript_path,
 		command: command_of(payload.tool_input),
+		agent_type: payload.agent_type,
+		agent_id: payload.agent_id,
 	}
 }
 

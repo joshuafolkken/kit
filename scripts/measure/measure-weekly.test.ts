@@ -15,7 +15,16 @@ function comment(body: string, created_at: string = RECENT): DatedBody {
 }
 
 function ledger_line(rule: string): LedgerLine {
-	return { at: RECENT, hook: 'guard', rule, tool: 'Bash', session: '', command: 'ls' }
+	return {
+		at: RECENT,
+		hook: 'guard',
+		rule,
+		tool: 'Bash',
+		session: '',
+		command: 'ls',
+		role: '',
+		agent_id: '',
+	}
 }
 
 function report(overrides: Partial<WeeklyReport>): WeeklyReport {

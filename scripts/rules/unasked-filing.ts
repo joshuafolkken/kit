@@ -36,6 +36,11 @@ const FILING_WORDS: ReadonlyArray<RegExp> = [
 	/issue\s*[に化]/iu,
 	/\bfile (?:an? |the |this |these )?(?:issues?|it|them)\b/iu,
 	RUN_COMMAND,
+	// `josh role:rules` prints a refusal-text fix to file per repeated rule, and a regeneration to file
+	// when the role files are stale (joshuafolkken/kit#9871); asking for that run, by its name or its
+	// purpose, asks for those filings.
+	/\brole:rules\b/iu,
+	/差し戻し.{0,8}?直/u,
 ]
 
 // A phrase that declines filing ("fix it without filing") is removed before FILING_WORDS is read,
