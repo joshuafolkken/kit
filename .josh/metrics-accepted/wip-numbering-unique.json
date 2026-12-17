@@ -1,8 +1,8 @@
 {
-	"reason": "new refusal hint naming the blocking segment (blocking_segments, checkpoint_hint), item 10 ledger numbering code, and producer/investigator guidance lines on shell writes and cd; no removable duplication",
+	"reason": "new refusal hint naming the blocking segment (blocking_segments with its unread-command guard from review round 1, checkpoint_hint), item 10 ledger numbering code, and producer/investigator guidance lines; no removable duplication",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 41,
+		"scripts.code_lines": 45,
 		"ai_cost.on_demand_bytes": 188
 	}
 }
