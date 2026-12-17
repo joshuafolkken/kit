@@ -1,0 +1,7 @@
+{
+	"reason": "brief-path now sweeps stale empty handoff-brief directories (+18 code lines with tests)",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 20
+	}
+}

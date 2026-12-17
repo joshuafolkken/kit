@@ -508,9 +508,9 @@ Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `ret
 
 A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1 before launch, naming what lifts the park.
 
-A brief a child already got exits 1 naming when and its log; `--again` repeats it. A waited hand-off that settles (exit 0) removes its `brief-path` directory; a failed, refused or detached one keeps it, and the 14-day `.josh/tmp` prune removes what is left.
+A brief a child already got exits 1 naming when and its log; `--again` repeats it. A waited hand-off that settles (exit 0) removes its `brief-path` directory; a failed, refused or detached one keeps it, and the 14-day `.josh/tmp` prune removes what is left. The next `brief-path` also removes empty `handoff-brief-*` directories older than an hour (one holding a file is kept).
 
-`brief-path` prints the path, then the `kickoff` brief template. A `kickoff` brief with `- 調査済み: はい` (`- Investigated: yes`) starts its child with `JOSH_HANDOFF_INVESTIGATED`, on which the `investigation` row stands down; the child copies the template's lines into the body (`kickoff.md`). The filing checks are unchanged.
+`brief-path` prints the path, one line saying the directory is for that hand-off only, then the `kickoff` brief template. A `kickoff` brief with `- 調査済み: はい` (`- Investigated: yes`) starts its child with `JOSH_HANDOFF_INVESTIGATED`, on which the `investigation` row stands down; the child copies the template's lines into the body (`kickoff.md`). The filing checks are unchanged.
 
 `run:handoff retrospective` starts the end-of-run unit on a generated brief and waits; its close names the calling session as `--owner`, whose carry it is. It exits 0 only once the carry holds the unit's `run:carry --retrospective` mark, and exits 1 without starting when the mark is already there.
 
