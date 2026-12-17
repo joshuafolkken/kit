@@ -8,10 +8,14 @@ observation the depth test turns away, and the kind of miss behind a user-report
 `claude -p` session (a lane child, a woken session), a dispatched lane child, or the `backlogrun`
 parent; the `Stop` hook sends an offer to file back. Interactively, propose the Issue and file it
 once the user confirms. A current-turn instruction to file, or a typed command whose procedure files (a
-split, a prerequisite, an upstream interrupt), is that confirmation already. An earlier turn's
-instruction, a conditional one too (「終わったら起票して」), is not: once its condition is met, ask
-again (`scripts/rules/unasked-filing.ts`). Which item an instruction binds to:
-`prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
+split, a prerequisite, an upstream interrupt), is that confirmation already. A one-shot filing word in
+an earlier prompt (「これ起票して」, a run command) does not carry to a later one. A standing 「仕上げて」
+/ 「仕上げて起票して」 / 「仕上げたら起票して」 holds across the requests the person adds after it:
+finish each added request too, then finish and file every open item without asking. A revoke ends it:
+「起票はやめて」「仕上げは中止」「起票しないで」, "don't file", "cancel the filing"; 「起票せずに〜して」
+for an added request is not one. Any decline you read, even outside these words, ends it too — the
+hook matches only the listed forms (`scripts/rules/unasked-filing.ts`). Which item an instruction
+binds to: `prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
 
 Consultation main line, an instruction to file →
 `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path` (the per-turn scope line, `scripts/agent/agent-session-role.ts` → `LINKED_REQUEST`).

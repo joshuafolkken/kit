@@ -27,6 +27,8 @@ import { shell_segments } from './shell-segments'
 //
 // **The instruction is the person's last prompt**, not the prompt that opened this turn: a subagent's
 // hand-back or a task notice opens a turn the person asked for earlier (`last_prompt.person_prompt`).
+// An earlier prompt counts only with a standing finish-and-file instruction no newer prompt revokes
+// (`STANDING`, `REVOKES`).
 
 // A typed run command: its procedure files (a split, a prerequisite, an upstream interrupt, a `new`
 // form) and stops what it started itself (`unordered-stop.ts`).
@@ -50,6 +52,20 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 	/issue\s*に(?:せず|しないで)/giu,
 	/\bwithout filing\b/giu,
 	/\b(?:don['’]t|do not) file\b/giu,
+]
+
+// **A standing finish-and-file instruction** (finish, then file) holds across the requests the person
+// adds after it: each added one is finished, then everything is finished and filed
+// (`observation-filing.md`). Only this phrase carries to a later prompt — a one-shot filing word (file
+// this one, a run command) does not. Read after NO_FILING_PHRASES are removed.
+const STANDING = /仕上げ[^。\n]{0,20}起票/u
+// A stop word tied to the filing or the finish in one clause ends it. The adverbial "fix it without
+// filing" asks for no-filing work and is no revoke, nor is a bare stop word ("stop the server").
+const REVOKES: ReadonlyArray<RegExp> = [
+	/(?:起票|仕上げ)[^。、\n]{0,8}?(?:やめ|止め|中止|キャンセル|取り消|不要)/u,
+	/(?:起票|仕上げ)[はも]?しないで(?:ください|下さい)?\s*(?:[。．.!?！？\n]|$)/u,
+	/\b(?:don['’]t|do not) file\b/iu,
+	/\bcancel the filing\b/iu,
 ]
 
 // No-filing work defers tests and the gate to the finish; these words ask for them now
@@ -171,17 +187,45 @@ function is_confirmed(prompt: string, tail: string): boolean {
 	return PROPOSALS.some((pattern) => pattern.test(reply))
 }
 
+// The person's own words revoke a standing finish-and-file instruction.
+function is_revoked(prompt: string): boolean {
+	const words = own_words(prompt)
+
+	return REVOKES.some((pattern) => pattern.test(words))
+}
+
+function is_standing(prompt: string): boolean {
+	return STANDING.test(without_no_filing(own_words(prompt)))
+}
+
+// The newest prompt that stands or revokes decides: a standing instruction holds across the requests
+// added after it, until a revoke newer than it.
+function stands_in(prompts: ReadonlyArray<string>): boolean {
+	const decisive = prompts.findLast((prompt) => is_revoked(prompt) || is_standing(prompt))
+
+	return decisive !== undefined && !is_revoked(decisive)
+}
+
+function is_newest_asked(prompt: string, text: string): boolean {
+	if (is_revoked(prompt)) return false
+
+	return is_instructed(prompt) || is_confirmed(prompt, text)
+}
+
 // The person's last prompt asks for filing, or says yes to a proposed Issue — the stand-down that lets
 // an instructed filing through. A prompt a large read pushed off the tail is read further back
 // (`last_prompt.prompt_reach`). In a transcript longer than that reach a prompt not found is unknown,
 // and the filing passes as `unordered-stop` passes — a long run's lawful filing is not stopped for a
-// prompt out of sight; in one the read covers whole, no prompt of the person's is no ask.
+// prompt out of sight; in one the read covers whole, no prompt of the person's is no ask. Failing that,
+// an unrevoked standing finish-and-file instruction in an earlier prompt stands down, read across the
+// session's reach (`last_prompt.session_reach`), not the tail `prompt_reach` stops at.
 function is_asked(tail: string, _call: GuardedCall, run: GuardRun): boolean {
 	const text = last_prompt.prompt_reach(tail, run.transcript)
 	const prompt = last_prompt.person_prompt(text)
 	if (prompt === undefined) return last_prompt.is_beyond_reach(run.transcript)
+	if (is_newest_asked(prompt, text)) return true
 
-	return is_instructed(prompt) || is_confirmed(prompt, text)
+	return stands_in(last_prompt.person_prompts(last_prompt.session_reach(tail, run.transcript)))
 }
 
 function is_run_parent(context: HookContext): boolean {
@@ -243,7 +287,7 @@ const ROW = {
 		fires:
 			'an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence',
 		quiet:
-			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, or a prompt that asks for filing',
+			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked finish-and-file instruction',
 	},
 }
 

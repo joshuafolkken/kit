@@ -298,6 +298,66 @@ describe('unasked_filing — quoted instructions', () => {
 	})
 })
 
+// A standing finish-and-file instruction holds across the requests added after it, until revoked; a
+// one-shot filing word in an earlier prompt does not carry.
+const STANDING = '仕上げて起票して'
+const ADDED_REQUEST = '原因を調べて'
+
+// A tail of the person's prompts, oldest first.
+function is_after(...contents: ReadonlyArray<string>): boolean {
+	return is_tail_satisfied(contents.map((content) => prompt_line(content)).join('\n'))
+}
+
+describe('unasked_filing.ROW.already_satisfied — a one-shot filing word', () => {
+	it.each(['fullrun #12', 'これ起票して', '差し戻しを直して'])(
+		'does not carry the one-shot %s to a later prompt',
+		(content) => {
+			expect(is_after(content, ADDED_REQUEST)).toBe(false)
+		},
+	)
+})
+
+describe('unasked_filing.ROW.already_satisfied — a standing finish-and-file instruction', () => {
+	it.each(['起票せずに直して', 'README の誤字も直して', 'サーバーを止めて'])(
+		'stands down after the added request %s',
+		(content) => {
+			expect(is_after(STANDING, content)).toBe(true)
+		},
+	)
+
+	it.each(['起票はやめて', '仕上げは中止', '起票しないで', 'don’t file them', 'cancel the filing'])(
+		'holds once %s revokes it',
+		(revoke) => {
+			expect(is_after(STANDING, revoke)).toBe(false)
+			expect(is_after(STANDING, revoke, ADDED_REQUEST)).toBe(false)
+		},
+	)
+
+	it('stands down on a standing instruction given again after a revoke', () => {
+		expect(is_after(STANDING, '起票はやめて', `全部対応してから、${STANDING}ください`)).toBe(true)
+	})
+})
+
+describe('unasked_filing.ROW.already_satisfied — a standing instruction off the turn', () => {
+	it('stands down on a hand-back-opened turn after the instruction', () => {
+		const hand_back = origin_line('<subagent-report>done</subagent-report>', 'peer')
+		const tail = [origin_line('仕上げたら起票して', 'human'), hand_back].join('\n')
+
+		expect(is_tail_satisfied(tail)).toBe(true)
+	})
+
+	it('reads an instruction older than the tail inside the reach', () => {
+		const transcript = path.join(WORK_DIRECTORY, `${randomUUID()}.jsonl`)
+		const large_read = reply_line('x'.repeat(TAIL_BYTES))
+		const lines = [prompt_line(STANDING), large_read, prompt_line(ADDED_REQUEST)]
+
+		writeFileSync(transcript, lines.join('\n'))
+		const run = { ...TAIL_ONLY, transcript }
+
+		expect(unasked_filing.ROW.already_satisfied(read_tail(transcript), FILING_CALL, run)).toBe(true)
+	})
+})
+
 describe('unasked_filing.ROW.already_satisfied — a yes to a proposal', () => {
 	it.each(['はい', 'お願いします', 'yes', 'OK'])(
 		'stands down on a yes to a proposed Issue: %s',
