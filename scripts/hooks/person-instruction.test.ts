@@ -302,6 +302,7 @@ describe('person-instructed human merge bound to the prompt time', () => {
 })
 
 const QUEUED_TIME = '2026-12-17T00:05:00.000Z'
+const NOTICE_KIND = 'task-notification'
 
 // A message the person sent mid-turn: the harness writes it as a `queued_command` attachment line.
 function queued_line(prompt: string, origin: object | undefined): string {
@@ -337,7 +338,7 @@ describe('person-instructed human merge sent mid-turn', () => {
 		['peer', { kind: 'peer' }],
 		['coordinator', { kind: 'coordinator' }],
 		['unclassified', { kind: 'unclassified' }],
-		...['task-notification'].map((kind) => [kind, { kind }] as const),
+		[NOTICE_KIND, { kind: NOTICE_KIND }],
 		['a missing origin', undefined],
 	])('refuses a queued merge line of %s', (_name, origin) => {
 		const lines = [queued_line(MERGE_LINE, origin)]
