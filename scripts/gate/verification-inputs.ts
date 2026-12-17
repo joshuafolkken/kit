@@ -243,7 +243,6 @@ const DECLARATIONS: ReadonlyMap<string, InputDeclaration> = new Map([
 	[gate_labels.SPELL_CHECK_LABEL, SPELLING],
 	[gate_labels.TYPE_CHECK_LABEL, compiled(is_source_input)],
 	[gate_labels.EXPORTS_LABEL, compiled(is_source_input)],
-	[gate_labels.UNUSED_MEMBERS_LABEL, compiled(is_source_input)],
 	// The structural guard tests judge source text alone; a change with no source moves no verdict of
 	// theirs (`structural-checks.ts`), while a test configuration change does.
 	[gate_labels.STRUCTURAL_LABEL, { ...compiled(is_source_input), ...STRUCTURAL_TOOLING }],

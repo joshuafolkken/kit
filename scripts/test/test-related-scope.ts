@@ -38,8 +38,12 @@ interface NoTestScope {
 }
 
 // `tests` are the test files `test-related-select.ts` picked for a run that narrows, absolute — handed
-// to vitest in place of the scope's own reading (joshuafolkken/kit#7976).
-type RelatedScope = (ChangedFileScope & { tests?: ReadonlyArray<string> }) | NoTestScope
+// to vitest in place of the scope's own reading (joshuafolkken/kit#7976). `keep_basis` is the part of
+// `files` that keeps a heavy test in a narrowed run — the changed code and the entry tests, never a
+// test-read map reader (`related-heavy-tests.ts`), absolute; absent, all of `files` is.
+type RelatedScope =
+	| (ChangedFileScope & { tests?: ReadonlyArray<string>; keep_basis?: ReadonlyArray<string> })
+	| NoTestScope
 
 // The extensions vitest can walk a module graph back from. Every other changed file is resolved
 // through the test-read map instead.
@@ -134,6 +138,12 @@ interface Selection {
 	unread: ReadonlyArray<string>
 }
 
+// A selection a narrowed scope is built from, with the part of its files that keeps a heavy test
+// (`RelatedScope`'s `keep_basis`).
+interface NarrowedSelection extends Selection {
+	keep_basis: ReadonlyArray<string>
+}
+
 // Either the selection the changed non-code files resolve to, or why they cannot be resolved — with
 // the repository-root-relative files that sent the run to the whole suite, where a file did.
 type MapResolution = Selection | { reason: string; triggers?: ReadonlyArray<string> }
@@ -215,7 +225,7 @@ function none_scope(unread: ReadonlyArray<string>, root: string): NoTestScope {
 
 // Nothing to select is "no test" only when something settled it; an empty or vanished selection
 // still runs the whole suite.
-function narrowed_scope(selection: Selection, request: ScopeRequest): RelatedScope {
+function narrowed_scope(selection: NarrowedSelection, request: ScopeRequest): RelatedScope {
 	if (selection.files.length === 0 && selection.unread.length > 0) {
 		return none_scope(selection.unread, request.root)
 	}
@@ -226,7 +236,10 @@ function narrowed_scope(selection: Selection, request: ScopeRequest): RelatedSco
 
 	if (present.length === 0) return all_scope(NOTHING_RELATABLE_REASON)
 
-	return { mode: 'related', files: present, reason: `${String(present.length)} related file(s)` }
+	const keep_basis = selection.keep_basis.map((file) => path.join(request.root, file))
+	const reason = `${String(present.length)} related file(s)`
+
+	return { mode: 'related', files: present, reason, keep_basis }
 }
 
 // The part only the map's tree differs by that reached no test — settled as surely as an unread file,
@@ -291,7 +304,7 @@ function resolve_read(
 	const files = [...code, ...code_readers(code, request.map), ...resolution.files, ...entry_tests]
 	const unread = [...resolution.unread, ...left_out(request, code)]
 
-	return narrowed_scope({ files, unread }, request)
+	return narrowed_scope({ files, unread, keep_basis: [...code, ...entry_tests] }, request)
 }
 
 // `undefined` and `[]` are deliberately different inputs. The first says the change could not be

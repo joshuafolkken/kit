@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { unused_members_check } from '#scripts/exports/unused-members-check'
-import type { CheckRecords } from '#scripts/gate/check-reuse'
+import { check_reuse, type CheckRecords } from '#scripts/gate/check-reuse'
+import { gate_labels } from '#scripts/gate/gate-labels'
 import type { GateTree } from '#scripts/gate/gate-tree'
 import { structural_checks } from '#scripts/gate/structural-checks'
 import type { ChangedFileScope } from '#scripts/git/changed-file-scope'
@@ -97,8 +98,8 @@ describe('lint_related_reuse.unused_members', () => {
 		)
 
 		expect(run).toHaveBeenCalledTimes(1)
-		// The reused line names this stage, not eslint.
-		expect(reused.output).toMatch(/^unused-members: reused/u)
+		// The reused line names the shared record, not eslint.
+		expect(reused.output).toMatch(/^exports: reused/u)
 	})
 
 	it('scans again when a source input moved', async () => {
@@ -119,5 +120,64 @@ describe('lint_related_reuse.unused_members', () => {
 		await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, RECORDED))
 
 		expect(run).toHaveBeenCalledTimes(2)
+	})
+})
+
+// The labels the gate would reuse on `tree` from the records `lint:related` left.
+async function gate_reusable(records: CheckRecords, tree: GateTree): Promise<Array<string>> {
+	const reused = await check_reuse.reusable_checks([gate_labels.EXPORTS_LABEL], tree, records)
+
+	return [...reused.keys()]
+}
+
+// How many times a whole `lint:related` scan ran on `tree` right after the gate's `exports` went green.
+async function scans_after_gate_green(prefix: string, tree: GateTree): Promise<number> {
+	const run = spawn_green()
+	const records = records_in(prefix)
+
+	check_reuse.write_green_labels([gate_labels.EXPORTS_LABEL], RECORDED, records)
+	await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, tree))
+
+	return run.mock.calls.length
+}
+
+// item 18: the gate's `exports` check and the whole-tree unused members scan run the same scan over the
+// same inputs, so they share one green record.
+describe('lint_related_reuse.unused_members shares the gate exports record', () => {
+	it('lets the gate reuse a whole-tree lint:related green for exports', async () => {
+		spawn_green()
+		const records = records_in('shared-whole-')
+
+		await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, RECORDED))
+
+		await expect(gate_reusable(records, RECORDED)).resolves.toStrictEqual([
+			gate_labels.EXPORTS_LABEL,
+		])
+	})
+
+	it('reuses the gate exports green for a whole-tree scan', async () => {
+		await expect(scans_after_gate_green('shared-gate-', RECORDED)).resolves.toBe(0)
+	})
+
+	it('never vouches for the gate exports with a narrowed scan', async () => {
+		spawn_green()
+		const records = records_in('shared-narrowed-')
+
+		await lint_related_reuse.unused_members(ROOT, [SOURCE], store_on(records, RECORDED))
+
+		await expect(gate_reusable(records, RECORDED)).resolves.toStrictEqual([])
+	})
+
+	it('lets a moved source defeat the gate reuse of a lint:related green', async () => {
+		spawn_green()
+		const records = records_in('shared-moved-')
+
+		await lint_related_reuse.unused_members(ROOT, undefined, store_on(records, RECORDED))
+
+		await expect(gate_reusable(records, SOURCE_MOVED)).resolves.toStrictEqual([])
+	})
+
+	it('lets a moved source defeat the scan reuse of a gate exports green', async () => {
+		await expect(scans_after_gate_green('shared-gate-moved-', SOURCE_MOVED)).resolves.toBe(1)
 	})
 })
