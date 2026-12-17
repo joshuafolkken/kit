@@ -48,13 +48,12 @@ function is_passing_segment(segment: string): boolean {
 	return git_argv.program_of(segment)?.name !== 'cd' && !implementation_shell.is_unsafe(segment)
 }
 
-// A heredoc or a substitution hides what the command runs, so its segments are not read.
+// A command passes when every segment is the checkpoint, a merge, or one the shell rule passes alone;
+// a heredoc, a substitution or a `cd` beside it is not read, so it keeps the refusal.
 function is_unread(command: string): boolean {
 	return time_shell.has_heredoc(command) || SUBSTITUTION.test(command)
 }
 
-// A command passes when every segment is the checkpoint, a merge, or one the shell rule passes alone;
-// a heredoc, a substitution or a `cd` beside it is not read, so it keeps the refusal.
 function allows(command: string): boolean {
 	if (is_unread(command)) return false
 	const segments = shell_segments.quote_aware_commands_of(command)
