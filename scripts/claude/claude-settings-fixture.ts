@@ -27,6 +27,7 @@ interface HookMatcher {
 // misspelled event here fails to compile instead of reading as an absent hook.
 interface HooksBlock {
 	SessionStart?: ReadonlyArray<HookMatcher>
+	SubagentStart?: ReadonlyArray<HookMatcher>
 	UserPromptSubmit?: ReadonlyArray<HookMatcher>
 	PreToolUse?: ReadonlyArray<HookMatcher>
 	PostToolUse?: ReadonlyArray<HookMatcher>

@@ -31,7 +31,9 @@ its `review:attest` step.
 - In a wip flow, brief and attest the code review first, then the interaction review: a code brief
   closes the interaction slot and drops its nonce.
 - Create the review file with the Write tool and correct it with Edit; never write or rewrite it with
-  a shell heredoc (`cat > /tmp/review-N-r1.md <<'EOF'`). Run a throwaway script with
+  a shell heredoc (`cat > /tmp/review-N-r1.md <<'EOF'`). A fix to a checkout file goes through Edit
+  too, never `sed -i` or a file body in a shell command
+  (`prompts/collaboration-workflow/file-edits.md`). Run a throwaway script with
   `pnpm josh scratch:run <path>`, never `node -e` or `python3 -c`.
 - Read the tree state with `pnpm josh tree:status`; never run `git status`, alone or chained after
   `review:attest` or another command.
