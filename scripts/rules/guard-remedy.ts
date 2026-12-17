@@ -18,6 +18,8 @@ interface GuardRemedy {
 	remedy: Remedy
 	// Why the hook cannot make the step itself — printed by `rule:list` as `not automated`.
 	why: string
+	// Set on the rows whose call must not run at all: `rule:value` keeps them whatever they measure.
+	is_no_run?: true
 }
 
 const REWRITTEN =
@@ -49,6 +51,10 @@ function judgment(why: string): GuardRemedy {
 	return { remedy: 'judgment', why }
 }
 
+function no_run(): GuardRemedy {
+	return { remedy: 'judgment', why: NO_RUN, is_no_run: true }
+}
+
 const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	// The rewrites: each fix is the same call made right.
 	'piped-verification': rewrite(), // wrapped in `(set -o pipefail; …)`
@@ -66,11 +72,11 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	),
 	'rule-body': judgment('a trigger-plus-pointer line is written, not derived'),
 	'direct-filing': judgment(ANOTHER_COMMAND),
-	'unasked-filing': judgment(NO_RUN),
+	'unasked-filing': no_run(),
 	'from-user-quote': judgment(
 		'which of the person’s words the relayed comment quotes is the author’s',
 	),
-	'unordered-stop': judgment(NO_RUN),
+	'unordered-stop': no_run(),
 	// A standalone `gh issue comment <N> --body-file <path>` run as `pnpm josh issue:comment`; an inline
 	// `--body` is refused, since `issue:comment` trims it and expands `\n` (joshuafolkken/kit#7330).
 	'direct-issue-comment': rewrite(),
@@ -108,14 +114,14 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'run-watcher': judgment(ANOTHER_COMMAND),
 	'parent-cut': judgment(ANOTHER_COMMAND),
 	'issue-watch': judgment(ANOTHER_COMMAND),
-	'third-party-write': judgment(NO_RUN),
-	'git-force': judgment(NO_RUN),
-	'worktree-mutation': judgment(NO_RUN),
-	'index-mutation': judgment(NO_RUN),
-	'destructive-command': judgment(NO_RUN),
-	'repo-admin': judgment(NO_RUN),
-	'protected-file': judgment(NO_RUN),
-	egress: judgment(NO_RUN),
+	'third-party-write': no_run(),
+	'git-force': no_run(),
+	'worktree-mutation': no_run(),
+	'index-mutation': no_run(),
+	'destructive-command': no_run(),
+	'repo-admin': no_run(),
+	'protected-file': no_run(),
+	egress: no_run(),
 	'memory-durable-write': judgment(
 		'the prompt/doc change that replaces the memory is prose only the model can write',
 	),
@@ -151,8 +157,14 @@ function is_rewrite(id: string): boolean {
 	return remedy_of(id) === 'rewrite'
 }
 
+// A row family resolves as `remedy_of` does: `git-force:<x>` is a `git-force` row.
+function is_no_run(id: string): boolean {
+	return entry_of(id)?.is_no_run === true
+}
+
 const guard_remedy = {
 	GUARD_REMEDIES,
+	is_no_run,
 	is_rewrite,
 	remedy_of,
 	why_of,
