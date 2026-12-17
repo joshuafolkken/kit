@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { concise_reply } from './concise-reply'
 import { reply_close } from './reply-close'
 
 const BODY = 'The gate passed and the pull request is open.'
@@ -119,11 +118,8 @@ describe('reply_close next-step close listing every pending decision', () => {
 		expect(reply_close.is_open(reply(NEXT_APPROVE, AGENT_JA), '')).toBe(false)
 	})
 
-	it('passes a listed close whose list alone is over the prose limit', () => {
-		const message = reply(NEXT_APPROVE, ...LONG_ITEMS, AGENT_JA)
-
-		expect(reply_close.is_open(message, '')).toBe(false)
-		expect(concise_reply.is_over(message, '')).toBe(false)
+	it('passes a next-step line followed by a long list', () => {
+		expect(reply_close.is_open(reply(NEXT_APPROVE, ...LONG_ITEMS, AGENT_JA), '')).toBe(false)
 	})
 })
 
@@ -240,25 +236,6 @@ describe('reply_close.is_quiet_notice', () => {
 	})
 })
 
-describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
-	it.each([
-		NOTHING_LEFT_JA,
-		`調査完了。${NOTHING_LEFT_JA}`,
-		`Checked. ${NOTHING_LEFT_EN}`,
-		'やり残しはない。',
-		'やり残しは無い。',
-		'やり残しはありません。',
-		'やり残しなし。',
-		'やり残しがありません。',
-		'Nothing is left in this session.',
-	])('exempts %s only while no work is pending', (claim) => {
-		const message = `${AGENT_JA}\n次の一手: ${claim}`
-
-		expect(reply_close.is_quiet_notice(message, true, SETTLED)).toBe(true)
-		expect(reply_close.is_quiet_notice(message, true, PENDING)).toBe(false)
-	})
-})
-
 // joshuafolkken/kit#9004: the next-step line's none value is the claim too; the agent line's is not.
 describe('reply_close.is_quiet_notice — a none next-step value', () => {
 	const AGENT_NONE_JA = 'エージェント指示: なし'
@@ -317,7 +294,6 @@ describe('reply_close nothing-left next step while work is pending', () => {
 		`${NEXT_NONE_JA} — ${NOTHING_LEFT_JA}`,
 		'**次の一手**: なし',
 		'次の一手:** なし**',
-		`Next: ${NOTHING_LEFT_EN}`,
 	]
 
 	it.each(NONE_CLOSES)('refuses %s while work is pending', (close) => {

@@ -32,9 +32,8 @@ function prompt_line(text: string, fields: Record<string, unknown> = {}): string
 const SKILL_BODY = prompt_line('the expanded skill body', { isMeta: true })
 const PERSON_LINE = prompt_line(STATUS_PROMPT)
 
-// joshuafolkken/kit#5328: the person's prompt on the tail reaches the length rule, so asking for
-// detail exempts — past a skill body the harness wrote after it.
-describe('write_stop_decision — the concise-reply prompt is wired', () => {
+// The person's prompt on the tail reaches the close rule — past a skill body the harness wrote after it.
+describe("write_stop_decision — the person's prompt is wired", () => {
 	beforeEach(() => {
 		// The suite may itself run inside a kit-launched agent, whose mark would stand the rule aside.
 		vi.stubEnv(agent_headless.KEY, undefined)
@@ -46,20 +45,20 @@ describe('write_stop_decision — the concise-reply prompt is wired', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('sends back a long reply the prompt did not ask detail for', async () => {
-		const written = await decide_in(write_stop_decision, 'en', LONG_REPLY, PERSON_LINE)
+	it('sends back a close-less reply the person prompted, past a skill body', async () => {
+		const tail = [prompt_line('/kickoff #1'), SKILL_BODY].join('\n')
+		const written = await decide_in(write_stop_decision, 'en', LONG_REPLY, tail)
 
-		expect(written.join('')).toContain('⛔ concise reply')
+		expect(written.join('')).toContain(REPLY_CLOSE_REFUSAL)
 	})
 
-	it('lets a closed long reply stop when a slash command asked for the detail', async () => {
-		const tail = [prompt_line('/kickoff 詳しく'), SKILL_BODY].join('\n')
-		const closed = `${LONG_REPLY}\n\nNext: none\nAgent instructions: none`
+	it('lets a long closed reply stop: its length is not checked', async () => {
+		const closed = `${LONG_REPLY}\n\nNext: none`
 
-		expect(await decide_in(write_stop_decision, 'en', closed, tail)).toEqual([])
+		expect(await decide_in(write_stop_decision, 'en', closed, PERSON_LINE)).toEqual([])
 	})
 
-	it('lets a long reply stop when no prompt of the person’s is on the tail', async () => {
+	it('lets a reply stop when no prompt of the person’s is on the tail', async () => {
 		expect(await decide_in(write_stop_decision, 'en', LONG_REPLY, SKILL_BODY)).toEqual([])
 	})
 
