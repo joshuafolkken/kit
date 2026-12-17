@@ -73,6 +73,8 @@ const VERSIONING_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Release the merges main has taken since the version last changed',
 		category: 'Versioning',
 		reference: ['[--dry-run]', 'maintainer', ['git', 'network', 'release']],
+		// `--dry-run` counts and reports only: it fetches, writes and publishes nothing.
+		read_only_flags: ['--dry-run'],
 		usage: {
 			examples: [
 				{ arguments: '' },
@@ -92,9 +94,8 @@ const VERSIONING_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
-	// The read-only half of the one above. `release --dry-run` cannot
-	// answer this question: it refuses off the default branch and on a dirty tree, which is every
-	// position a run asks it from. A `script` entry for the same reason `release` is one.
+	// The machine-readable answer to whether a release is owed, for a run to read (`--json`);
+	// `release --dry-run` reports to a person. A `script` entry for the same reason `release` is one.
 	'release:scope': {
 		script: 'scripts/release/release-scope-main.ts',
 		description: 'Say whether a release is owed, from the unreleased merges on main',
