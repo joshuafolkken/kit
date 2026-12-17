@@ -244,7 +244,9 @@ function is_revoked(prompt: string): boolean {
 }
 
 // The clause the instruction stands in: from its start to the next comma or the sentence's end, so a
-// clause after it ("…file it, one is enough") is not read as the instruction's own ending.
+// clause after it ("…file it, one is enough") is not read as the instruction's own ending. Only the
+// sentence-final forms (`QUESTION_END`) are read on the clause; a question mark or a consultation
+// anywhere in the sentence (`NOT_IMPERATIVE`) still makes it a question.
 function standing_clause(sentence: string): string | undefined {
 	const match = STANDING.exec(sentence)
 	if (match === null) return undefined
@@ -256,9 +258,9 @@ function standing_clause(sentence: string): string | undefined {
 
 function is_standing_sentence(sentence: string): boolean {
 	const clause = standing_clause(sentence)
-	if (clause === undefined) return false
+	if (clause === undefined || NOT_IMPERATIVE.test(sentence)) return false
 
-	return !NOT_IMPERATIVE.test(clause) && !QUESTION_END.test(clause)
+	return !QUESTION_END.test(clause)
 }
 
 function is_standing(prompt: string): boolean {

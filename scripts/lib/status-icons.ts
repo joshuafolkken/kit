@@ -18,7 +18,6 @@
 //
 // **The warning icon is read as well.** It opens the gate's `not verified` verdict — a gate that ran no
 // check — which `josh-verdict.ts` reads back, so it is declared here for the reason the other two are.
-
 //
 // **The hold icon is read as well.** `josh issue:file` opens each line that refuses or holds a filing
 // with it, and `turn-filings.ts` reads it back so a piped filing that filed nothing is not counted as

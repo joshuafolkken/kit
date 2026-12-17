@@ -326,6 +326,8 @@ describe('unasked_filing.ROW.already_satisfied — no standing instruction', () 
 		'仕上げたら起票してどう思う',
 		'終わったら起票していいですか',
 		'仕上げたら起票してもいいかな',
+		'終わったら起票して、いいですか？',
+		'仕上げたら起票して、っていう運用でいい？',
 	])('does not carry the mention %s, which gives no instruction', (content) => {
 		expect(is_after(content, ADDED_REQUEST)).toBe(false)
 	})
