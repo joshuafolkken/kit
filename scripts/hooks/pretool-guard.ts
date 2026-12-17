@@ -49,10 +49,25 @@ function is_clear(outcome: GuardOutcome): boolean {
 
 // Fold the guards' verdicts into one. A refusal wins over everything else, in the entry order the
 // separate hooks had: the outcomes in the order given, then the rule guard's reason. When nothing
-// refuses, the first guard that spoke passes its notice or fault through untouched — so a lane child's
-// `notice`-mode guidance reaches the model rather than only spending its stamp (joshuafolkken/kit#3877).
-// A refusal from a demoted rule yields to any other refusal and otherwise speaks as a notice
-// (`hook-demoted.ts`, joshuafolkken/kit#6591).
+// refuses, a lone guard that spoke passes its notice or fault through untouched — so a lane child's
+// `notice`-mode guidance reaches the model rather than only spending its stamp (joshuafolkken/kit#3877);
+// where several spoke, every fault and then every notice is joined into one notice, since the envelope
+// prints `notice ?? fault` and one guard's text must never hide another's on the same call. A refusal
+// from a demoted rule yields to any other refusal and otherwise speaks as a notice (`hook-demoted.ts`,
+// joshuafolkken/kit#6591).
+function spoken_outcome(outcomes: ReadonlyArray<GuardOutcome>): GuardOutcome {
+	const spoken = outcomes.filter((outcome) => !is_clear(outcome))
+	const [first] = spoken
+
+	if (first === undefined || spoken.length === 1) return first ?? CLEAR
+
+	const faults = spoken.map((outcome) => outcome.fault)
+	const notices = spoken.map((outcome) => outcome.notice)
+	const texts = [...faults, ...notices].filter((text) => text !== undefined)
+
+	return { reason: undefined, notice: texts.join('\n\n'), fault: faults.find(Boolean) }
+}
+
 function combine_outcomes(
 	outcomes: ReadonlyArray<GuardOutcome>,
 	rule_reason: string | undefined,
@@ -62,11 +77,7 @@ function combine_outcomes(
 		(reason) => reason !== undefined,
 	)
 
-	return (
-		hook_demoted.verdict(reasons, demoted) ??
-		outcomes.find((outcome) => !is_clear(outcome)) ??
-		CLEAR
-	)
+	return hook_demoted.verdict(reasons, demoted) ?? spoken_outcome(outcomes)
 }
 
 // The once-per-session reminders are the last word: asked only where every guard stayed clear, so a
