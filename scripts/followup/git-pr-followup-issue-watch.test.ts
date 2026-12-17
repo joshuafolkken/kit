@@ -21,7 +21,7 @@ vi.mock('#scripts/issue/issue-watch-gate', () => ({
 }))
 
 vi.mock('./git-followup-label', () => ({
-	git_followup_label: { strip_in_progress: vi.fn() },
+	git_followup_label: { strip_in_progress: vi.fn(), strip_needs_human_merge: vi.fn() },
 }))
 
 vi.mock('./git-followup-issue-close', () => ({

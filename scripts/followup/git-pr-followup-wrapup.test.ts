@@ -24,7 +24,7 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 }))
 
 vi.mock('./git-followup-label', () => ({
-	git_followup_label: { strip_in_progress: vi.fn() },
+	git_followup_label: { strip_in_progress: vi.fn(), strip_needs_human_merge: vi.fn() },
 }))
 
 vi.mock('./git-followup-issue-close', () => ({
@@ -67,6 +67,7 @@ const mocked_edit_body = vi.mocked(git_gh_command.issue_edit_body)
 const mocked_comment = vi.mocked(git_gh_command.issue_comment)
 const mocked_close_epics = vi.mocked(epic_close.close_completed_epics)
 const mocked_strip_label = vi.mocked(git_followup_label.strip_in_progress)
+const mocked_strip_wait = vi.mocked(git_followup_label.strip_needs_human_merge)
 const mocked_ensure_closed = vi.mocked(git_followup_issue_close.ensure_issue_closed)
 
 async function run_wrapup(input: Partial<WrapupInput>): Promise<void> {
@@ -91,6 +92,7 @@ beforeEach(() => {
 	mocked_comment.mockResolvedValue('')
 	mocked_close_epics.mockResolvedValue()
 	mocked_strip_label.mockResolvedValue()
+	mocked_strip_wait.mockResolvedValue()
 	mocked_ensure_closed.mockResolvedValue()
 	vi.mocked(git_gh_command.pr_merge).mockResolvedValue()
 })
@@ -272,6 +274,38 @@ describe('run_wrapup — the in-progress label', () => {
 		await run_wrapup({ should_merge: false })
 
 		expect(mocked_strip_label).not.toHaveBeenCalled()
+	})
+})
+
+// `followup` stopped at the human merge and labelled the issue `needs-human-merge`; the person merged
+// and re-ran it, and the merged run closed the issue but kept the label.
+describe('run_wrapup — the needs-human-merge label', () => {
+	it('takes the wait off once this run merged the pull request', async () => {
+		await run_wrapup({})
+
+		expect(mocked_strip_wait).toHaveBeenCalledWith(BASE_INPUT.issue_number)
+	})
+
+	it('strips it on a re-run that found the pull request already merged', async () => {
+		await run_wrapup({ is_merged: true })
+
+		expect(mocked_strip_wait).toHaveBeenCalledWith(BASE_INPUT.issue_number)
+		expect(git_gh_command.pr_merge).not.toHaveBeenCalled()
+	})
+
+	it('keeps the wait while nothing has merged', async () => {
+		await run_wrapup({ should_merge: false })
+
+		expect(mocked_strip_wait).not.toHaveBeenCalled()
+	})
+
+	it('names the step and the command that finishes it by hand when the removal fails', async () => {
+		mocked_strip_wait.mockRejectedValue(new Error(GATEWAY_ERROR))
+
+		await run_wrapup({})
+
+		expect(warned_text()).toContain('The `needs-human-merge` label removal failed')
+		expect(warned_text()).toContain('labels/needs-human-merge')
 	})
 })
 

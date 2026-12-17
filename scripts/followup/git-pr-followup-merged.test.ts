@@ -49,7 +49,7 @@ vi.mock('#scripts/epic/epic-close', () => ({
 }))
 
 vi.mock('./git-followup-label', () => ({
-	git_followup_label: { strip_in_progress: vi.fn() },
+	git_followup_label: { strip_in_progress: vi.fn(), strip_needs_human_merge: vi.fn() },
 }))
 
 vi.mock('./git-followup-issue-close', () => ({
@@ -112,6 +112,7 @@ beforeEach(() => {
 	vi.mocked(telegram_notify.send_or_report).mockResolvedValue(true)
 	vi.mocked(epic_close.close_completed_epics).mockResolvedValue()
 	vi.mocked(git_followup_label.strip_in_progress).mockResolvedValue()
+	vi.mocked(git_followup_label.strip_needs_human_merge).mockResolvedValue()
 	vi.mocked(git_followup_issue_close.ensure_issue_closed).mockResolvedValue()
 })
 
@@ -139,6 +140,7 @@ describe('followup — a pull request that merged before the run', () => {
 			is_merged: true,
 		})
 		expect(git_followup_label.strip_in_progress).toHaveBeenCalledWith('42')
+		expect(git_followup_label.strip_needs_human_merge).toHaveBeenCalledWith('42')
 		expect(git_followup_issue_close.ensure_issue_closed).toHaveBeenCalledTimes(1)
 	})
 })

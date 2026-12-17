@@ -198,8 +198,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// crossed the 73728 block; `board:smooth-check` (the smooth board's on/off boundary check) crossed
 	// the 77824 block.
 	{ path: 'docs/josh-commands.md', bytes: 81_920 },
-	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block.
-	{ path: 'docs/labels-and-run-states.md', bytes: 12_288 },
+	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block; the
+	// single source of what to type to start an Issue crossed the 12288 block.
+	{ path: 'docs/labels-and-run-states.md', bytes: 16_384 },
 	// Crossed the 4096 block with the scripts/tools distribution boundary and its per-pair sources
 	// (joshuafolkken/kit#9555).
 	{ path: 'prompts/coding-standards.md', bytes: 8192 },
