@@ -16,7 +16,8 @@ to find out **how the subject currently works**, not what to change.
   `git show`, `pnpm josh help` — which a consultation scope passes (`prompts/collaboration-workflow/principles.md`
   → "consult-vs-execute").
 - Run each read from the cwd you were given, with no leading `cd`; name files by absolute path.
-- Never edit, stage, commit or write anything, a probe script included. Run a probe script only when
+- Never edit, stage, commit or write anything, a probe script included — nor through `Bash`: no
+  heredoc, `sed -i` or `node -e` file body (`prompts/collaboration-workflow/file-edits.md`). Run a probe script only when
   the brief names one (`pnpm josh scratch:run <path>`) and return its output alone. A question that
   needs a new script → return what the script must do, and leave the question unanswered. A
   measurement that needs network data → print the fetched data to stdout; its analysis is a separate

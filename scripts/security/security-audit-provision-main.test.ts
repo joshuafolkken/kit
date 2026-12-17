@@ -8,7 +8,12 @@ const { run, pin, record_from_stdin } = vi.hoisted(() => ({
 	record_from_stdin: vi.fn(),
 }))
 
+const RULES = 'first-use rules'
+
 vi.mock('./security-audit-provision', () => ({ security_audit_provision: { run } }))
+vi.mock('#scripts/rules/session-start-rules', () => ({
+	session_start_rules: { render: (): string => RULES },
+}))
 vi.mock('#scripts/discovery/session-owner-pin', () => ({ session_owner_pin: { pin } }))
 vi.mock('#scripts/josh/session-model-record', () => ({
 	session_model_record: { record_from_stdin },
@@ -16,6 +21,12 @@ vi.mock('#scripts/josh/session-model-record', () => ({
 
 const ENTRY = 'scripts/security/security-audit-provision-main.ts'
 const SESSION_START_FLAG = '--session-start'
+const SESSION_MODEL_FLAG = '--session-model'
+const SUBAGENT_START_FLAG = '--subagent-start'
+const PRINTED = `${RULES}\n`
+const SUBAGENT_OUTPUT = {
+	hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: RULES },
+}
 
 const CASES = main_entry_fixture.entry_cases({
 	command: 'audit:provision',
@@ -57,7 +68,7 @@ describe('security-audit-provision-main', () => {
 	})
 
 	it('records the model alone on a clear start, provisioning nothing', async () => {
-		await main_entry_fixture.run_entry(ENTRY, ['--session-model'])
+		await main_entry_fixture.run_entry(ENTRY, [SESSION_MODEL_FLAG])
 
 		expect(record_from_stdin).toHaveBeenCalledOnce()
 		expect(pin).not.toHaveBeenCalled()
@@ -66,5 +77,40 @@ describe('security-audit-provision-main', () => {
 
 	it('is the source the session-start hook bundle is built from', () => {
 		expect(HOOK_BUNDLES).toContainEqual({ source: ENTRY, out: 'audit-provision' })
+	})
+})
+
+describe('security-audit-provision-main — the first-use rules', () => {
+	it.each([[SESSION_START_FLAG], [SESSION_MODEL_FLAG]])(
+		'prints the first-use rules on a %s start',
+		async (flag) => {
+			const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+			await main_entry_fixture.run_entry(ENTRY, [flag])
+
+			expect(write).toHaveBeenCalledWith(PRINTED)
+			write.mockRestore()
+		},
+	)
+
+	it('hands the rules to a subagent as its start context, recording nothing', async () => {
+		const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+		await main_entry_fixture.run_entry(ENTRY, [SUBAGENT_START_FLAG])
+
+		expect(write).toHaveBeenCalledWith(`${JSON.stringify(SUBAGENT_OUTPUT)}\n`)
+		expect(pin).not.toHaveBeenCalled()
+		expect(record_from_stdin).not.toHaveBeenCalled()
+		expect(run).not.toHaveBeenCalled()
+		write.mockRestore()
+	})
+
+	it('prints no rules on a manual call', async () => {
+		const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+		await main_entry_fixture.run_entry(ENTRY, [])
+
+		expect(write).not.toHaveBeenCalledWith(PRINTED)
+		write.mockRestore()
 	})
 })

@@ -7,6 +7,8 @@ headless のレーン子とレビューセッションは、`CLAUDE.md` を読�
 - Web の情報が要る作業 → レーン子は調べる内容を書いて park（`.claude/skills/workflow-commands/backlogrun-park.md` → "park and continue"）、レビューは所見に書く。WebFetch / WebSearch は起動されない（`scripts/agent/claude-agent-argv.ts` → `LAUNCHED_TOOLS`）。
 - skill の手順が要る → `.claude/skills/<name>/SKILL.md` を Read で読む。Skill ツールは起動されない（`scripts/agent/claude-agent-argv.ts` → `DROPPED_TOOLS`）。
 - 未編集ファイルを 3 件読む前・検索 3 ターン目の前 → `investigator` に委譲（`.claude/skills/workflow-commands/delegation.md`）。独立した呼び出しは 1 ターンにまとめる。
+- ファイルを作る・書き換える → Write / Edit（`prompts/collaboration-workflow/file-edits.md`）。
+- あふれた結果（`tool-results/<id>.txt`）を読む → Read に `offset` か `limit` を付ける、または `grep -n` / `sed -n <from>,<to>p`（`scripts/rules/lane-spilled-read.ts`）。
 - `### 方式の選択` のある計画・`needs-decision` の park の前 → `design-consultant` に相談（`scripts/agent/design-consultation.ts`）。
 - 下の `pnpm josh gate` は、レーン子では `josh ship` が回す（`.claude/skills/workflow-commands/chain-rule.md` → "A lane child"）。
 

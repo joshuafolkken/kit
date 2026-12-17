@@ -52,13 +52,14 @@ const ISSUE_COMMANDS: Record<string, CommandEntry> = {
 		script: 'scripts/issue/issue-read-main.ts',
 		description: "Print each issue's title, body and every comment on it, in one call",
 		category: 'AI tools',
-		reference: [`${ISSUES_WITH_REPO} [--json <fields>]`, 'automation', ['network']],
+		reference: [`${ISSUES_WITH_REPO} [--json <fields> [--jq <expr>]]`, 'automation', ['network']],
 		usage: {
 			examples: [
 				{ arguments: '1715' },
 				{ arguments: '1715 1567 1605', note: CONCURRENT },
 				{ arguments: '42 --repo joshuafolkken/app-kit', note: 'an issue in another repo' },
 				{ arguments: '1715 --json state,labels,body', note: 'the named fields as JSON' },
+				{ arguments: "1715 --json labels --jq '.labels[].name'", note: 'a jq filter on that JSON' },
 			],
 			flags: [
 				REPO_FLAG,
@@ -66,6 +67,11 @@ const ISSUE_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--json <fields>'],
 					description:
 						'print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.',
+				},
+				{
+					names: ['--jq <expr>'],
+					description:
+						'apply a jq expression to each `--json` object, as `gh --jq` does; refused without `--json`.',
 				},
 			],
 		},

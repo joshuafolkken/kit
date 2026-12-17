@@ -1,8 +1,9 @@
 import { will_refuse as will_investigation_refuse } from '#scripts/delegation/investigation-guard'
 import type { HookContext } from '#scripts/hooks/hook-context'
-import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
+import { hook_decision, type GuardRun, type WarnRecord } from '#scripts/josh/hook-decision'
 import { lane_guard_policy, type LaneGuardMode } from '#scripts/lane/lane-guard-policy'
 import { time_batch_guard, type GuardedCall } from '#scripts/time-runtime/time-batch-guard'
+import { time_batch_warning } from '#scripts/time-runtime/time-batch-warning'
 
 // The disk half of the batching guard: find the transcript, read enough of
 // its end, remember when a call was last refused, and write the refusal Claude Code understands.
@@ -114,6 +115,20 @@ function notice_text(call: GuardedCall, tail: string): string {
 	return `${base}${time_batch_guard.recent_candidates(tail)}`
 }
 
+// The pre-refusal warning speaks only where the general rule refuses: a lane child's `notice` and
+// `off` modes are never refused on this count, so a warning there would announce a refusal that never
+// comes.
+function warning_here(
+	tail: string,
+	call: GuardedCall,
+	run: GuardRun,
+	record: WarnRecord,
+): string | undefined {
+	if (batching_mode(run.context) !== 'refuse') return undefined
+
+	return time_batch_warning.text(tail, call, record)
+}
+
 const GUARD = hook_decision.create_transcript_guard({
 	prefix: time_batch_guard.STAMP_PREFIX,
 	switch_key: SWITCH_ENV_KEY,
@@ -127,6 +142,7 @@ const GUARD = hook_decision.create_transcript_guard({
 		should_notify: should_notify_here,
 		text: notice_text,
 	},
+	warn: { prefix: time_batch_warning.STAMP_PREFIX, text: warning_here },
 })
 
 const batch_refusal = GUARD.refusal
@@ -137,6 +153,8 @@ const { is_enabled, refusal_path } = GUARD
 const notice_refusal_path = hook_decision.create_refusal_stamp(
 	time_batch_guard.NOTICE_STAMP_PREFIX,
 ).path
+// The pre-refusal warning's stamp path, for the same cleanup.
+const warning_path = hook_decision.create_refusal_stamp(time_batch_warning.STAMP_PREFIX).path
 const { deny_envelope, load_environment_file, DISABLED_VALUES } = hook_decision
 const STAMP = hook_decision.create_refusal_stamp(time_batch_guard.STAMP_PREFIX)
 
@@ -156,6 +174,7 @@ export {
 	load_environment_file,
 	notice_refusal_path,
 	refusal_path,
+	warning_path,
 	will_refuse,
 	DISABLED_VALUES,
 	SWITCH_ENV_KEY,
