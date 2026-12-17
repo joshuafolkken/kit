@@ -1,0 +1,8 @@
+{
+	"reason": "no-filing.md gains the in-session filing-recommendation rule (+376 on-demand bytes); keep_basis on RelatedScope adds 2 code lines for heavy-test scoping",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 2,
+		"ai_cost.on_demand_bytes": 376
+	}
+}

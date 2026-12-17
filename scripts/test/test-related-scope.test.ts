@@ -400,7 +400,10 @@ describe('related_scope.resolve_scope — the heavy files a scoped run keeps', (
 	})
 
 	it('leaves out a heavy file the change reaches only as a read-map reader', () => {
-		const map_reader = { ...reader, durations: { [DATA_READER_FILE]: reader.durations[heavy] } }
+		const map_reader = {
+			...reader,
+			durations: { [DATA_READER_FILE]: related_heavy_tests.HEAVY_TEST_MS + 1 },
+		}
 		const scope = related_scope.resolve_scope(request([DATA_SOURCE_FILE]))
 
 		expect(scope.files).toContain(at(DATA_READER_FILE))
