@@ -8,7 +8,10 @@ observation the depth test turns away, and the kind of miss behind a user-report
 `claude -p` session (a lane child, a woken session), a dispatched lane child, or the `backlogrun`
 parent; the `Stop` hook sends an offer to file back. Interactively, propose the Issue and file it
 once the user confirms. A current-turn instruction to file, or a typed command whose procedure files (a
-split, a prerequisite, an upstream interrupt), is that confirmation already.
+split, a prerequisite, an upstream interrupt), is that confirmation already. An earlier turn's
+instruction, a conditional one too (「終わったら起票して」), is not: once its condition is met, ask
+again (`scripts/rules/unasked-filing.ts`). Which item an instruction binds to:
+`prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
 
 Consultation main line, an instruction to file →
 `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path` (the per-turn scope line, `scripts/agent/agent-session-role.ts` → `LINKED_REQUEST`).

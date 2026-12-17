@@ -1,0 +1,8 @@
+{
+	"reason": "Three new consultation rules (bind an instruction to one item, current-turn filing authority, read a hand-off state before stopping it) requested by the owner to prevent unasked filing, unasked stops and misreadings",
+	"date": "2026-12-17",
+	"growth": {
+		"rules.lines": 2,
+		"ai_cost.on_demand_bytes": 1326
+	}
+}
