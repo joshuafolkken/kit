@@ -106,7 +106,10 @@ describe('run_handoff_cli.run brief-path', () => {
 		const { ports, lines, requests } = fake()
 
 		expect(await run_handoff_cli.run(['brief-path'], ports)).toBe(0)
-		expect([lines, requests]).toEqual([[`${BRIEF_PATH}\n${run_handoff_template.text()}`], []])
+		expect(lines).toEqual([
+			`${BRIEF_PATH}\nThis directory is for this hand-off only; it is removed when the hand-off settles.\n${run_handoff_template.text()}`,
+		])
+		expect(requests).toEqual([])
 	})
 })
 

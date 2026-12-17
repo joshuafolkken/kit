@@ -508,7 +508,7 @@ Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `ret
 
 A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1 before launch, naming what lifts the park.
 
-A brief a child already got exits 1 naming when and its log; `--again` repeats it. A waited hand-off that settles (exit 0) removes its `brief-path` directory; a failed, refused or detached one keeps it, and the 14-day `.josh/tmp` prune removes what is left.
+A brief a child already got exits 1 naming when and its log; `--again` repeats it. A waited hand-off that settles (exit 0) removes its `brief-path` directory; a failed, refused or detached one keeps it, and the 14-day `.josh/tmp` prune removes what is left. The next `brief-path` also removes empty `handoff-brief-*` directories older than an hour (one holding a file is kept).
 
 `brief-path` prints the path, then the `kickoff` brief template. A `kickoff` brief with `- 調査済み: はい` (`- Investigated: yes`) starts its child with `JOSH_HANDOFF_INVESTIGATED`, on which the `investigation` row stands down; the child copies the template's lines into the body (`kickoff.md`). The filing checks are unchanged.
 
