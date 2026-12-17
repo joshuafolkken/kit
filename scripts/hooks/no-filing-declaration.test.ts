@@ -260,11 +260,8 @@ const CLOSE_SECTION = {
 }
 const CLOSE_RULES = [
 	'main 未反映: <X>',
-	'記載漏れはない',
-	'main 未反映は前回のまま',
 	'起票された直し',
-	'`エージェント指示: 記載漏れはない`',
-	reply_close.JA_AGENT_LABEL,
+	'エージェント指示:',
 	reply_close.JA_NEXT_LABEL,
 ]
 const DECLARATION_RULES = 'prompts/collaboration-workflow/no-filing.md'
@@ -283,7 +280,7 @@ describe('no-filing declaration — the closing note', () => {
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
 		expect(line).toContain(`「${no_filing_declaration.END}」 ends it`)
 		expect(line).toContain(`\`principles.md\` → "${CLOSE_SECTION.heading}"`)
-		expect(line).toContain('a no-news notice reply is its two close lines alone, without it')
+		expect(line).toContain('a no-news notice reply is its close alone, without it')
 		expect(line).not.toContain('have not run')
 		expect(line.length).toBeLessThan(LINE_BUDGET)
 	})

@@ -406,10 +406,10 @@ test file pins:
   A fence, a quote, a third-party repository or an unknown owner is silent, as for `filing-offer`
 - `scripts/rules/reply-close.test.ts` and `scripts/rules/stop-rules-reply-close.test.ts` — pin the
   `reply-close` stop row (joshuafolkken/kit#8299). A reply whose last paragraph lacks the `次の一手:` / `Next:`
-  line or the `エージェント指示:` / `Agent instructions:` line blocks once, so a person closing the session need
-  not ask what is left or which instruction gaps the session found; nothing left is `次の一手: なし`, so the
-  next-step line is always there. Only the labels are checked: what the instruction line says per filing mode
-  is the prompt rule's, and whether the interim output was minimal has no line a hook can read. The person's
+  line blocks once, so a person closing the session need not ask what is left; nothing left is
+  `次の一手: なし`, so the next-step line is always there. The `エージェント指示:` / `Agent instructions:` line
+  is written only when a gap was found, so it is not checked (joshuafolkken/kit#9867). Only the label is
+  checked, and whether the interim output was minimal has no line a hook can read. The person's
   prompt is read past the transcript tail (`last_prompt.prompt_reach`): a session's first turn writes large
   harness lines after the prompt, and a prompt read as missing had let that reply through with no close. A
   no-news reply to an automated notice owes the two lines too: an exempt one-liner had left the session's

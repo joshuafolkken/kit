@@ -244,7 +244,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// design-consultant table line in one merge; the document sat at its ceiling, so raised one block.
 	// concise-reply took the reply-URL line (the Stop rule `reply-url`); the document sat at its
 	// ceiling, so raised one block (residency.md → "at-ceiling").
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 36_864 },
+	// #9867: concise-reply's close shrank to the next-step line alone; the section halved, so lowered.
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 28_672 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
