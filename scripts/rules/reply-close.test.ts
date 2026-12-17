@@ -588,12 +588,49 @@ describe('reply_close.reason_of — a close listing a decision with no decision 
 	})
 })
 
-// The incident: a progress report put proposals awaiting the user (D4, D5) in the 3-column "undecided"
-// table and listed them under the close; an F decision table elsewhere hid the gap.
 const FULL_HEADER = [
 	'| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由 | 選んだ場合の作業 |',
 	'|---|---|---|---|---|---|',
 ]
+
+// The incident: an undecided bullet asking the user to answer in set words, with no decision word and
+// no table above the close.
+const UNDECIDED_CLOSE = [
+	'起票せずに宣言中 — 「このセッションは起票しない」',
+	'エージェント指示: なし（修正用の producer は出していません）',
+	'次の一手: #9883 は backlogrun が引き取ってマージまで進めるので、待つだけです。',
+	'- 未決 D1: 上のテストを追加するかどうか。追加するなら「テスト追加」と書いてください。',
+]
+const UNDECIDED_ROW =
+	'| D1 | テスト追加 | 未追加 | (a) 追加 (b) 見送り | (a)。回帰を防ぐため | テストを足す |'
+const NEXT_REVIEW_JA = '次の一手: レビュー待ち'
+
+describe('reply_close.reason_of — an undecided item asked without a decision table', () => {
+	it.each([
+		['an undecided bullet', UNDECIDED_CLOSE],
+		['a confirm-with request', [AGENT_JA, NEXT_REVIEW_JA, '- 「A」で確定してください']],
+	])('refuses %s with no table', (_name, close) => {
+		const message = [BODY, '', ...close].join('\n')
+
+		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBe(reply_close.build_table_reason())
+	})
+
+	it('passes the undecided bullet under a full decision table with its label row', () => {
+		const table = [...FULL_HEADER, UNDECIDED_ROW]
+		const message = [BODY, '', ...table, '', ...UNDECIDED_CLOSE].join('\n')
+
+		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBeUndefined()
+	})
+
+	it('passes an undecided bullet saying none', () => {
+		const message = [BODY, '', AGENT_JA, NEXT_REVIEW_JA, '- 未決: なし'].join('\n')
+
+		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBeUndefined()
+	})
+})
+
+// The incident: a progress report put proposals awaiting the user (D4, D5) in the 3-column "undecided"
+// table and listed them under the close; an F decision table elsewhere hid the gap.
 const F_TABLE = [...FULL_HEADER, '| F1 Q5 | 上限 | 固定 | (a) (b) | (a)。一つのため | 設定を足す |']
 const D_TABLE = [
 	'| 番号 | 未確定のこと | 推奨の扱いと理由 |',
@@ -650,7 +687,7 @@ describe('reply_close.reason_of — a close with no decision waiting on a table'
 			'a recommendation on the agent line only',
 			['エージェント指示: 推奨: 規則を足す', '次の一手: なし'],
 		],
-		['a decision already taken', [AGENT_JA, '次の一手: レビュー待ち', '- 判断不要', '- 承認済み']],
+		['a decision already taken', [AGENT_JA, NEXT_REVIEW_JA, '- 判断不要', '- 承認済み']],
 		['an action of the user', [AGENT_JA, '次の一手: ユーザーが操作する']],
 		[
 			'a recommendation on the next-step line only',

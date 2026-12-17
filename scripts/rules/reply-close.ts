@@ -61,9 +61,11 @@ const TABLE_OPENING =
 // that no table has shown — so the rewrite of a reply that owed a table can carry one.
 const CLOSE_ONLY =
 	'Reply with only the close paragraph, with a decision table above it only for a decision it lists that no table has shown'
-// A decision of the person's: a recommendation, a decision or an approval. A simple check of the
-// obvious words, not a parse of the line.
-const DECISION_WORD_PATTERN = /推奨|判断|承認|recommend|decision|\bdecide\b|approve|approval/iu
+// A decision of the person's: a recommendation, a decision or an approval, an undecided item or a
+// request to answer in quoted set words ("write X", "confirm with X"). A simple check of the obvious
+// words, not a parse of the line.
+const DECISION_WORD_PATTERN =
+	/推奨|判断|承認|未決|」と書いて|」で確定|recommend|decision|\bdecide\b|approve|approval/iu
 const NO_WAIT_PATTERN = /不要|なし|済み|\bnone\b|\bnot needed\b|\bdone\b/iu
 
 // What the stop knows of the session's work, read by the close checks. `is_pending` — a background task
