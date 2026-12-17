@@ -62,3 +62,31 @@ describe('guard_remedy — every guard says why it is not automated', () => {
 		expect(guard_remedy.why_of(ORACLE_ROW)).toBe(guard_remedy.why_of('oracle-consulted'))
 	})
 })
+
+// `rule:value` keeps a no-run guard whatever its reading says (`rule-value-candidates.ts`).
+describe('guard_remedy.is_no_run — the guards whose call must not run at all', () => {
+	it.each(['git-force', 'egress', 'unasked-filing', 'third-party-write'])('%s is no-run', (id) => {
+		expect(guard_remedy.is_no_run(id)).toBe(true)
+	})
+
+	it.each(['batching', 'file-body', 'piped-verification', 'stop-notify', 'no-such-guard'])(
+		'%s is not',
+		(id) => {
+			expect(guard_remedy.is_no_run(id)).toBe(false)
+		},
+	)
+
+	it('resolves a family row as remedy_of does', () => {
+		expect(guard_remedy.is_no_run('git-force:branch-delete')).toBe(true)
+	})
+
+	it('classes every no-run row judgment', () => {
+		const no_run = Object.keys(guard_remedy.GUARD_REMEDIES).filter((id) =>
+			guard_remedy.is_no_run(id),
+		)
+
+		expect(no_run.map((id) => guard_remedy.remedy_of(id))).toStrictEqual(
+			no_run.map(() => 'judgment'),
+		)
+	})
+})

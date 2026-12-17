@@ -1,11 +1,24 @@
+import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import { describe, expect, it } from 'vitest'
-import { delivered_rules } from './delivered-rules'
+import { delivered_rules, type MeasuredRule } from './delivered-rules'
+import { guard_remedy } from './guard-remedy'
+import type { RefusalLoss } from './rule-refusal-loss'
 import { rule_value, type RuleReading } from './rule-value'
-import { rule_value_candidates } from './rule-value-candidates'
+import {
+	rule_value_candidates,
+	type LedgerEvidence,
+	type VerdictEvidence,
+} from './rule-value-candidates'
 
-// `file-body` is refused on every occurrence (`decide`); `issue-comments` once per run.
+// `file-body` is refused on every occurrence (`decide`), unmeasured; `issue-comments` once per run,
+// measurable; `rule-body` and `timed-rerun` are judgment-class rows refused once per run; `git-force`
+// is a no-run guard.
 const EVERY_OCCURRENCE = 'file-body'
 const ONCE_PER_RUN = 'issue-comments'
+const JUDGMENT = 'rule-body'
+const OTHER_JUDGMENT = 'timed-rerun'
+const NO_RUN = 'git-force'
+const SESSION_SCOPE = 'session scope'
 const { MIN_RUNS_FOR_RETIREMENT } = rule_value_candidates
 
 function reading(id: string, overrides: Partial<RuleReading> = {}): RuleReading {
@@ -16,81 +29,160 @@ function reading(id: string, overrides: Partial<RuleReading> = {}): RuleReading 
 	return { ...blank, ...overrides }
 }
 
-function has_decide(id: string): boolean {
-	return delivered_rules.MEASURED_RULES.some((rule) => rule.id === id && rule.decide !== undefined)
+function rule_of(id: string): MeasuredRule {
+	const found = delivered_rules.MEASURED_RULES.find((rule) => rule.id === id)
+
+	if (found === undefined) throw new Error(`no rule ${id}`)
+
+	return found
 }
 
-describe('rule_value_candidates.retire_candidates — reached 0 over enough runs', () => {
-	const unreached = reading(ONCE_PER_RUN)
-	const unmeasured = reading(EVERY_OCCURRENCE)
-	const reached = reading('direct-issue-read', { sessions: 1 })
+function loss(lost_ms: number): RefusalLoss {
+	return { refusals: 1, recovered: 1, lost_ms, waited_ms: 0, lost_trips: 1 }
+}
 
-	it('lists an unreached measurable rule once the window reaches the threshold', () => {
-		const ids = rule_value_candidates.retire_candidates(
-			[unreached, reached],
-			MIN_RUNS_FOR_RETIREMENT,
-		)
+// The ledger demoting the rows named, by the names the ledger files them under.
+function ledger_of(
+	demoted_ids: ReadonlyArray<string>,
+	extra: ReadonlyArray<string> = [],
+): LedgerEvidence {
+	const demoted = demoted_ids.flatMap((id) => rule_value_candidates.ledger_names(rule_of(id)))
 
-		expect(unreached.is_measurable).toBe(true)
-		expect(ids).toStrictEqual([ONCE_PER_RUN])
+	return { days: 7, rules: [...demoted, ...extra], demoted: new Set(demoted) }
+}
+
+function evidence(
+	readings: ReadonlyArray<RuleReading>,
+	overrides: Partial<VerdictEvidence> = {},
+): VerdictEvidence {
+	return { readings, runs: MIN_RUNS_FOR_RETIREMENT, losses: new Map(), ...overrides }
+}
+
+function verdict(one: RuleReading, overrides: Partial<VerdictEvidence> = {}): string {
+	return rule_value_candidates.verdict_of(one, evidence([one], overrides))
+}
+
+describe('rule_value_candidates — the rows the fixtures stand for', () => {
+	it('classes each fixture row as the tests assume', () => {
+		expect(rule_of(EVERY_OCCURRENCE).decide).toBeDefined()
+		expect(rule_of(ONCE_PER_RUN).decide).toBeUndefined()
+		expect(reading(ONCE_PER_RUN).is_measurable).toBe(true)
+		expect(reading(EVERY_OCCURRENCE).is_measurable).toBe(false)
+		expect([JUDGMENT, OTHER_JUDGMENT].map((id) => guard_remedy.remedy_of(id))).toStrictEqual([
+			'judgment',
+			'judgment',
+		])
+		expect(guard_remedy.is_no_run(NO_RUN)).toBe(true)
+	})
+})
+
+describe('rule_value_candidates.verdict_of — retire', () => {
+	it('retires an unreached measurable rule once the window reaches the threshold', () => {
+		expect(verdict(reading(ONCE_PER_RUN))).toBe('retire')
 	})
 
 	// Its trigger is the violation, so `reached 0` reads "never broken", not "never arose".
-	it('never lists an unmeasured rule, however many runs', () => {
-		const ids = rule_value_candidates.retire_candidates([unmeasured], MIN_RUNS_FOR_RETIREMENT)
-
-		expect(unmeasured.is_measurable).toBe(false)
-		expect(ids).toStrictEqual([])
+	it('never retires an unmeasured rule, however many runs', () => {
+		expect(verdict(reading(EVERY_OCCURRENCE))).toBe('keep')
 	})
 
 	it('judges nothing below the threshold', () => {
-		const ids = rule_value_candidates.retire_candidates(
-			[unreached, unmeasured],
-			MIN_RUNS_FOR_RETIREMENT - 1,
-		)
-
-		expect(ids).toStrictEqual([])
+		expect(verdict(reading(ONCE_PER_RUN), { runs: MIN_RUNS_FOR_RETIREMENT - 1 })).toBe('keep')
 	})
 })
 
-describe('rule_value_candidates.condense_candidates — a hook keeps it on every occurrence', () => {
-	it('lists a refused every-occurrence rule and not a refused once-per-run one', () => {
-		expect(has_decide(EVERY_OCCURRENCE)).toBe(true)
-		expect(has_decide(ONCE_PER_RUN)).toBe(false)
+describe('rule_value_candidates.verdict_of — demote, condense, automate', () => {
+	it('condenses a refused every-occurrence rule and not one never refused', () => {
+		expect(verdict(reading(EVERY_OCCURRENCE, { sessions: 2, refusals: 1 }))).toBe('condense')
+		expect(verdict(reading(EVERY_OCCURRENCE, { sessions: 2 }))).toBe('keep')
+	})
 
-		const ids = rule_value_candidates.condense_candidates([
-			reading(EVERY_OCCURRENCE, { sessions: 2, refusals: 1 }),
-			reading(ONCE_PER_RUN, { sessions: 2, refusals: 1 }),
+	it('demotes a rule the ledger names, ahead of condense', () => {
+		const refused = reading(EVERY_OCCURRENCE, { sessions: 2, refusals: 1 })
+
+		expect(verdict(refused, { ledger: ledger_of([EVERY_OCCURRENCE]) })).toBe('demote')
+	})
+
+	it('automates a refused judgment-class rule that is not every-occurrence', () => {
+		expect(verdict(reading(JUDGMENT, { sessions: 2, refusals: 1 }))).toBe('automate')
+		expect(verdict(reading(ONCE_PER_RUN, { sessions: 2, refusals: 1 }))).toBe('keep')
+	})
+
+	it('keeps a no-run guard that would otherwise be demoted and automated', () => {
+		const refused = reading(NO_RUN, { sessions: 3, refusals: 3 })
+
+		expect(verdict(refused, { ledger: ledger_of([NO_RUN]) })).toBe('keep')
+	})
+})
+
+describe('rule_value_candidates.judge — one row per rule, ranked', () => {
+	it('orders by verdict and ranks automate rows by refusals, then lost time', () => {
+		const readings = [
+			reading(NO_RUN, { sessions: 1, refusals: 9 }),
+			reading(OTHER_JUDGMENT, { sessions: 2, refusals: 2 }),
+			reading(JUDGMENT, { sessions: 2, refusals: 2 }),
+			reading(EVERY_OCCURRENCE, { sessions: 1, refusals: 1 }),
+			reading(ONCE_PER_RUN),
+		]
+		const losses = new Map([
+			[JUDGMENT, loss(5000)],
+			[OTHER_JUDGMENT, loss(1000)],
 		])
 
-		expect(ids).toStrictEqual([EVERY_OCCURRENCE])
-	})
-
-	it('leaves out an every-occurrence rule its hook never refused', () => {
-		expect(rule_value_candidates.condense_candidates([reading(EVERY_OCCURRENCE)])).toStrictEqual([])
+		expect(rule_value_candidates.judge(evidence(readings, { losses }))).toStrictEqual([
+			{ id: ONCE_PER_RUN, verdict: 'retire', is_measured: true },
+			{ id: EVERY_OCCURRENCE, verdict: 'condense', is_measured: false },
+			{ id: JUDGMENT, verdict: 'automate', is_measured: true },
+			{ id: OTHER_JUDGMENT, verdict: 'automate', is_measured: true },
+			{ id: NO_RUN, verdict: 'keep', is_measured: false },
+		])
 	})
 })
 
-describe('rule_value_candidates.render — one line per kind', () => {
-	it('names each candidate and the window it was judged over', () => {
-		const text = rule_value_candidates.render(
-			{ retire: ['a', 'b'], condense: ['c'] },
-			MIN_RUNS_FOR_RETIREMENT,
-		)
+// The ledger files a refusal under its `⛔ <rule>:` opening, not the row id (`hook-ledger.ts`).
+describe('rule_value_candidates.ledger_names — the ledger name a row is matched by', () => {
+	it('is the name the ledger writes for the row’s own refusal', () => {
+		const rule = rule_of(NO_RUN)
 
-		expect(text).toBe(
-			[
-				'candidates:',
-				`  retire (reached 0; ${String(MIN_RUNS_FOR_RETIREMENT)} runs, threshold ${String(MIN_RUNS_FOR_RETIREMENT)}): a, b`,
-				'  condense (refused on every occurrence by its hook): c',
-			].join('\n'),
-		)
+		expect(rule_value_candidates.ledger_names(rule)).toContain(hook_ledger.rule_of(rule.reason))
+		expect(rule_value_candidates.ledger_names(rule)).not.toContain(NO_RUN)
 	})
 
-	it('reads none where a kind has no candidate', () => {
-		const text = rule_value_candidates.render({ retire: [], condense: [] }, 1)
+	it('lists a ledger name no row files under, and not one a row does', () => {
+		const ledger = ledger_of([NO_RUN], [SESSION_SCOPE])
 
-		expect(text).toContain(`): ${rule_value_candidates.NONE}\n`)
-		expect(text.endsWith(`hook): ${rule_value_candidates.NONE}`)).toBe(true)
+		expect(rule_value_candidates.unmatched_rules(evidence([], { ledger }))).toStrictEqual([
+			SESSION_SCOPE,
+		])
+	})
+})
+
+describe('rule_value_candidates.render — the verdict table', () => {
+	const readings = [
+		reading(EVERY_OCCURRENCE, { sessions: 1, refusals: 1 }),
+		reading(JUDGMENT, { sessions: 1, refusals: 1 }),
+	]
+
+	it('says demote was not read, and marks the rows it outranks, without a ledger', () => {
+		const read = evidence(readings)
+		const text = rule_value_candidates.render(rule_value_candidates.judge(read), read)
+
+		expect(text.split('\n')).toStrictEqual([
+			`verdicts (${String(MIN_RUNS_FOR_RETIREMENT)} runs, retire threshold ${String(MIN_RUNS_FOR_RETIREMENT)}; demote unmeasured — --period <days> reads the hook ledger):`,
+			`  ${EVERY_OCCURRENCE}  condense (demote unmeasured)     unmeasured`,
+			`  ${JUDGMENT}  automate #1 (demote unmeasured)`,
+		])
+	})
+
+	it('names the ledger window and lists its unmatched names with a ledger', () => {
+		const read = evidence(readings, { ledger: ledger_of([], [SESSION_SCOPE]) })
+		const lines = rule_value_candidates.render(rule_value_candidates.judge(read), read).split('\n')
+
+		expect(lines[0]).toContain("demote over the hook ledger's last 7 day(s)")
+		expect(lines.slice(1)).toStrictEqual([
+			`  ${EVERY_OCCURRENCE}  condense     unmeasured`,
+			`  ${JUDGMENT}  automate #1`,
+			`ledger rules matching no measured rule: ${SESSION_SCOPE}`,
+		])
 	})
 })
