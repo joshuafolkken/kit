@@ -342,8 +342,10 @@ function notify_outcome(context: GuardContext): GuardOutcome {
 	return { reason: undefined, notice: undefined, fault: result.fault }
 }
 
-// A warning cannot wedge a run (the call proceeds), so an unwritten record only lets it speak again;
-// it is recorded best-effort and shown either way.
+// A warning cannot wedge a run (the call proceeds), so an unwritten record only lets it speak again.
+// The warning is best-effort: `combine_outcomes` (pretool-guard.ts) shows it only when no other guard
+// refuses the call and no demoted notice takes it, yet its stamp is recorded either way. A refusal
+// and its RULE_POINTER are unchanged.
 function warning_disposition(context: GuardContext): GuardOutcome {
 	const { spec, stamp, warn_stamp, tail, call, run } = context
 
