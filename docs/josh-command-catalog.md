@@ -86,7 +86,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh observation:record` | `<key> <depth> <where> <what> [--checkout <path>]` | automation | files | Record an observation sighting and answer whether it is now filed |
 | `josh observations:flush` | — | automation | git, network | Commit the observation ledger as a pull request of its own, and merge it |
 | `josh pr` · `josh gp` | `<message>` | developer | network | Create PR only (skip commit and push) |
-| `josh pr:human-merge` | `<N> --sha <head>` | maintainer | network | Merge a kit lane PR waiting on needs-human-merge, pinned to the head the person was shown |
+| `josh pr:human-merge` | `<N> --sha <head>` | automation | network | Merge a kit lane PR waiting on needs-human-merge, pinned to the head the person was shown |
 | `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words>] [--owns <files> --others <files>] [--request-quote <words>]…` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
 | `josh review:findings` · `josh rvf` | `[--period <days>]` | developer | files | Count review findings by category from the observation ledger |
 | `josh review:record` | `--issue <N> [--interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files | Record a review round’s findings, or check a round was recorded |

@@ -64,7 +64,8 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		description:
 			'Merge a kit lane PR waiting on needs-human-merge, pinned to the head the person was shown',
 		category: 'Workflow',
-		reference: ['<N> --sha <head>', 'maintainer', ['network']],
+		// The session runs it on the person's line; no alias, so the grant matches one spelling.
+		reference: ['<N> --sha <head>', 'automation', ['network']],
 		usage: {
 			examples: [
 				{
