@@ -157,6 +157,17 @@ describe('no-filing declaration — the English end', () => {
 		expect(is_declared(transcript_path)).toBe(false)
 	})
 
+	it.each([
+		'Don’t end no-filing mode yet.',
+		'should I end no-filing mode?',
+		'end no-filing mode later',
+		`"${ENGLISH_END}"`,
+	])('keeps the declaration on %s', (prompt) => {
+		const transcript_path = declared()
+
+		expect(update(submitted(transcript_path, prompt))).toBe(DECLARING)
+	})
+
 	// The end is read before the declaration, so a prompt carrying both declares nothing.
 	it.each([
 		['the English end before an English declaration', `${ENGLISH_END}\n${ENGLISH_DECLARE}`],
@@ -268,7 +279,21 @@ describe('no-filing declaration — the English approval', () => {
 		expect(approved(transcript_path)).toStrictEqual(['zod', 'ws', 'vitest'])
 	})
 
+	// An apostrophe between two letters is a contraction, never a quotation mark.
 	it.each([
+		"Let's add it, it isn't in the lockfile yet\napprove dependency: zod",
+		'Let’s add it\napprove dependency: zod',
+	])('approves from a prompt holding a contraction: %s', (prompt) => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, prompt))
+
+		expect(approved(transcript_path)).toStrictEqual(['zod'])
+	})
+
+	it.each([
+		['a single-quoted line over several lines', "'\napprove dependency: zod\n'"],
+		['a curly-quoted line', '‘approve dependency: zod’'],
 		['a line without the colon', 'approve dependency updates later'],
 		['a plural line without the colon', 'approve dependencies ws zod'],
 		['the phrase inside a sentence', 'please approve dependency: zod'],

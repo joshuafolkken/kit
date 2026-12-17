@@ -32,9 +32,14 @@ const DECLARED: ReadonlyArray<RegExp> = [
 	/^[ \t]*(?:this session:[ \t]*no filing|no filing (?:in|for) this session|(?:do not|don['’]t) file in this session)[.!]?[ \t]*$/imu,
 ]
 // The end is read before the declaration, so a phrase here never declares; `END` is the one the
-// documents show first.
+// documents show first. The English end, like the English declaration, ends only as a whole line, so
+// "Don't end no-filing mode yet." ends nothing.
 const END_PHRASES = ['起票せずにモードを終了', 'end no-filing mode'] as const
-const [END] = END_PHRASES
+const [END, END_ENGLISH] = END_PHRASES
+const ENDING: ReadonlyArray<RegExp> = [
+	new RegExp(END, 'u'),
+	new RegExp(String.raw`^[ \t]*${END_ENGLISH}[.!]?[ \t]*$`, 'imu'),
+]
 // The progress rule while declared; `session-language-cli.ts` prints it in place of the board rule.
 // It carries the trigger and the pointer only: the report's buckets and line rules live once, in the
 // section it names.
@@ -56,8 +61,9 @@ const PACKAGE_NAME = /^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*$/u
 const APPROVAL_FILE = 'approved-packages.json'
 // A prompt holding a tag, a quotation mark or a backtick approves nothing at all. Pasted text and a
 // harness notification arrive wrapped in a tag and could forge its closing one; a quotation can span
-// lines, and removing one that shares the approval's line would leave a line that approves.
-const NOT_OWN_WORDS = /[<「」『』“”‘’"'`]/u
+// lines, and removing one that shares the approval's line would leave a line that approves. An
+// apostrophe between two letters is a contraction ("Let's"), not a quotation mark.
+const NOT_OWN_WORDS = /[<「」『』“”‘"`]|(?<!\p{L})['’]|['’](?!\p{L})/u
 
 const PROMPT_SCHEMA = z.object({
 	hook_event_name: z.literal('UserPromptSubmit'),
@@ -135,9 +141,9 @@ function is_declared(transcript_path: string): boolean {
 // The end is read before the declaration and before the prompt's own grant: the `END` phrase also
 // carries the no-filing phrase.
 function is_ending(prompt: string): boolean {
-	const words = normalized_words(prompt).toLowerCase()
+	const words = normalized_words(prompt)
 
-	return END_PHRASES.some((phrase) => words.includes(phrase))
+	return ENDING.some((pattern) => pattern.test(words))
 }
 
 function declares(text: string): boolean {
