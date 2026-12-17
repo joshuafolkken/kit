@@ -20,7 +20,6 @@ import { turn_filings } from './turn-filings'
 
 const NO_PROMPT = ''
 const HUMAN_ORIGIN = 'human'
-const HARNESS_ORIGIN = 'harness'
 // The origins of an automated notice: a background task's completion notification and a subagent's
 // hand-back. A skill body (`isMeta`) or a Codex harness line is not one.
 const NOTICE_ORIGINS: ReadonlySet<string> = new Set(['task-notification', 'peer'])
@@ -113,21 +112,22 @@ function is_turn_start(line: string): boolean {
 	return parsed.success && (is_person(parsed.data) || is_notice_line(normalized))
 }
 
-// A native harness turn: `codex_prompt.normalize` keeps the turn boundary of a `user` item the person
-// did not write, marked with the `harness` origin.
-function is_harness_turn(line: string): boolean {
+// A prompt line the harness writes inside a turn: a skill body (`isMeta`), a compaction summary or a
+// Stop-hook send-back. Every other prompt line, of whatever origin, is a turn boundary.
+function is_inside_turn(line: string): boolean {
 	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
+	if (parsed.data?.isMeta === true || parsed.data?.isCompactSummary === true) return true
 
-	return parsed.data?.origin?.kind === HARNESS_ORIGIN
+	return is_send_back(line)
 }
 
-// The line that opened this turn — the person's prompt, a notice or a native harness turn — past a
-// skill body or a send-back the harness wrote inside the turn (`is_turn_start`).
+// The line that opened this turn, past what the harness wrote inside it. An opener of an unknown
+// origin is kept, so it reads as no person's prompt rather than letting an earlier one stand in.
 function turn_opener(tail: string): string | undefined {
 	return tail
 		.split('\n')
 		.map((line) => codex_prompt.normalize(line))
-		.findLast((line) => is_turn_start(line) || is_harness_turn(line))
+		.findLast((line) => turn_filings.is_prompt_line(line) && !is_inside_turn(line))
 }
 
 // **The prompt that opened this turn, when a person typed it** — '' when the harness opened it (a task

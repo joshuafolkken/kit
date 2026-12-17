@@ -137,6 +137,14 @@ describe('last_prompt.turn_prompt_time', () => {
 		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBe(TIMESTAMP)
 	})
 
+	// An opener of an unknown origin is a turn boundary: the earlier person line does not stand in.
+	it('reads nothing for a turn a prompt line of an unknown origin opened', () => {
+		const tail = [prompt_line(PASTED_PROMPT), prompt_line('hi', { origin: { kind: 'channel' } })]
+
+		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe('')
+		expect(last_prompt.turn_prompt_time(tail.join('\n'))).toBeUndefined()
+	})
+
 	// A skill body or a send-back the harness wrote later in the turn does not lose the person's time.
 	it.each([
 		[
