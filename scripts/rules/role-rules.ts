@@ -59,7 +59,7 @@ function by_rank(left: RuleTally, right: RuleTally): number {
 function count_line(tallies: Map<string, RuleTally>, seen: Set<string>, line: LedgerLine): void {
 	const key = role_key(line)
 
-	if (key === undefined) return
+	if (key === undefined || line.is_notice) return
 
 	const agent = [key, line.rule, line.session, line.agent_id].join(KEY_SEPARATOR)
 	const counted = tally_of(tallies, key, line.rule)
@@ -69,7 +69,7 @@ function count_line(tallies: Map<string, RuleTally>, seen: Set<string>, line: Le
 	seen.add(agent)
 }
 
-// Every role's tally per rule, the most first refusals first.
+// Every role's tally per rule, the most first refusals first; a demoted notice is not a refusal.
 function tally(lines: ReadonlyArray<LedgerLine>): Array<RuleTally> {
 	const tallies = new Map<string, RuleTally>()
 	const seen = new Set<string>()

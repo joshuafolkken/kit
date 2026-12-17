@@ -83,11 +83,11 @@ function previous_counts(comments: ReadonlyArray<DatedBody>): Counts | undefined
 	return latest === undefined ? undefined : json_value.parse_with(latest, counts_schema)
 }
 
-// Refusals per rule, summed over the hooks that name it.
+// Refusals per rule, summed over the hooks that name it; a demoted notice is not a refusal.
 function counts_of(lines: ReadonlyArray<LedgerLine>): Counts {
 	const counts: Record<string, number> = {}
 
-	for (const line of lines) counts[line.rule] = (counts[line.rule] ?? 0) + 1
+	for (const line of lines) if (!line.is_notice) counts[line.rule] = (counts[line.rule] ?? 0) + 1
 
 	return counts
 }
