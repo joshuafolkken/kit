@@ -117,8 +117,7 @@ async function demote_report(
 	should_apply: boolean,
 	context: LedgerContext,
 ): Promise<string> {
-	const passed = await hook_ledger_passed.read_passed(lines)
-	const rules = hook_ledger_demote.candidates(hook_ledger_read.group(lines), passed)
+	const rules = await hook_ledger_demote.candidates_of(lines)
 
 	return await hook_ledger_demote.report(rules, should_apply, context.demoted_file)
 }

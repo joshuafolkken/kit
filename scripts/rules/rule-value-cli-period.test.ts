@@ -22,7 +22,10 @@ function fake_file(name: string, modified_ms: number): SessionFile {
 }
 
 // Run `rule:value` over the listed files at `NOW_MS`, returning the names of the files it read.
-function read_names(argv: ReadonlyArray<string>, files: ReadonlyArray<SessionFile>): Array<string> {
+async function read_names(
+	argv: ReadonlyArray<string>,
+	files: ReadonlyArray<SessionFile>,
+): Promise<Array<string>> {
 	const read: Array<string> = []
 
 	vi.useFakeTimers({ now: NOW_MS })
@@ -36,7 +39,7 @@ function read_names(argv: ReadonlyArray<string>, files: ReadonlyArray<SessionFil
 
 		return undefined
 	})
-	rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))
+	await rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))
 
 	return read
 }
@@ -53,38 +56,38 @@ describe('rule_value_cli.run_rule_value — --period counts only the trailing wi
 		fake_file('outside', SINCE_MS - 1),
 	]
 
-	it('reads a transcript written at the window start and skips one a millisecond older', () => {
-		expect(read_names(['--period', String(PERIOD_DAYS)], files)).toStrictEqual([
+	it('reads a transcript written at the window start and skips one a millisecond older', async () => {
+		expect(await read_names(['--period', String(PERIOD_DAYS)], files)).toStrictEqual([
 			'inside',
 			'boundary',
 		])
 	})
 
-	it('reads every transcript without --period', () => {
-		expect(read_names(['--fresh'], files)).toStrictEqual(['inside', 'boundary', 'outside'])
+	it('reads every transcript without --period', async () => {
+		expect(await read_names(['--fresh'], files)).toStrictEqual(['inside', 'boundary', 'outside'])
 	})
 })
 
 describe('rule_value_cli.run_rule_value — --period leaves the cache alone', () => {
-	it('prints the reading to stdout and writes no cache', () => {
+	it('prints the reading to stdout and writes no cache', async () => {
 		const cwd = make_directory(TEMPORARY_PREFIX)
 		const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
 		vi.spyOn(cost_transcript, 'list_sessions_across').mockReturnValue([])
 
-		expect(rule_value_cli.run_rule_value(['--period', '1', '--refresh'], cwd)).toBe(0)
+		expect(await rule_value_cli.run_rule_value(['--period', '1', '--refresh'], cwd)).toBe(0)
 		expect(stdout).toHaveBeenCalledExactlyOnceWith(`${rule_value_cli.NO_TARGETS}\n`)
 		expect(existsSync(rule_value_cache.cache_path(cwd, rule_value_cache.CACHE_FILE))).toBe(false)
 	})
 
 	it.each([[[]], [['0']], [['-1']], [['seven']]])(
 		'refuses %j as the period with the usage line',
-		(value: Array<string>) => {
+		async (value: Array<string>) => {
 			const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
 
 			const cwd = make_directory(TEMPORARY_PREFIX)
 
-			expect(rule_value_cli.run_rule_value(['--period', ...value], cwd)).toBe(1)
+			expect(await rule_value_cli.run_rule_value(['--period', ...value], cwd)).toBe(1)
 			expect(stderr).toHaveBeenCalledExactlyOnceWith(`${rule_value_cli.PERIOD_USAGE}\n`)
 		},
 	)

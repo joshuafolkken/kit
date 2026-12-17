@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { delivered_rules } from '#scripts/rules/delivered-rules'
+import { rule_value_candidates } from '#scripts/rules/rule-value-candidates'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hook_demoted } from './hook-demoted'
@@ -54,14 +56,24 @@ function refusals(rule: string, session: string, count: number): Array<string> {
 	return Array.from({ length: count }, () => JSON.stringify({ ...entry, command: COMMAND }))
 }
 
+// The ledger name of the no-run guard `git-force`, whose call must not run at all.
+function no_run_name(): string {
+	const rule = delivered_rules.MEASURED_RULES.find((measured) => measured.id === 'git-force')
+
+	if (rule === undefined) throw new Error('git-force is not a measured rule')
+
+	return rule_value_candidates.ledger_names(rule)[0] ?? ''
+}
+
 // `noisy` refuses 10 times and passes later every time; `rare` passes later but refuses only 9
-// times; `firm` refuses 10 times and never passes later.
+// times; `firm` refuses 10 times and never passes later; the no-run guard passes like `noisy`.
 function context_of(): LedgerContext {
 	const root = make_directory('hook-ledger-demote-test-')
 	const directory = path.join(root, 'ledger')
 	const session = passing_transcript(root)
 	const lines = [
 		...refusals('noisy', session, MIN_REFUSALS),
+		...refusals(no_run_name(), session, MIN_REFUSALS),
 		...refusals('rare', session, MIN_REFUSALS - 1),
 		...refusals('firm', '', MIN_REFUSALS),
 	]
@@ -97,6 +109,15 @@ describe('hook_ledger_cli.run --demote', () => {
 			`${PREFIX} demote noisy`,
 			`${PREFIX} candidates only — the repository owner decides --apply, rule by rule`,
 		])
+	})
+
+	it('never lists or applies a no-run guard, however much of it passed unchanged', async () => {
+		const context = context_of()
+		const output = await printed(['--period', '7', '--demote', '--apply'], context)
+
+		expect(no_run_name()).not.toBe('')
+		expect(output).not.toContain(no_run_name())
+		expect(demoted(context)).toStrictEqual({ rules: ['noisy'] })
 	})
 
 	it('records the listed rules with --apply, keeping those already demoted', async () => {

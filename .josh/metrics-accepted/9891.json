@@ -1,0 +1,8 @@
+{
+	"reason": "one per-rule verdict table: verdict logic, ledger name matching, is_no_run and their tests; hook:ledger --demote leaves no-run guards out of its candidates (interaction review)",
+	"date": "2026-12-17",
+	"growth": {
+		"scripts.code_lines": 175,
+		"ai_cost.on_demand_bytes": 38
+	}
+}
