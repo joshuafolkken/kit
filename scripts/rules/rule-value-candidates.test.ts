@@ -119,6 +119,12 @@ describe('rule_value_candidates.verdict_of — demote, condense, automate', () =
 		expect(verdict(refused, { ledger: { ...ledger_of([]), applied } })).toBe('keep')
 	})
 
+	it('still retires an unreached rule whose demotion is already applied', () => {
+		const applied = new Set(rule_value_candidates.ledger_names(rule_of(ONCE_PER_RUN)))
+
+		expect(verdict(reading(ONCE_PER_RUN), { ledger: { ...ledger_of([]), applied } })).toBe('retire')
+	})
+
 	it('keeps a no-run guard that would otherwise be demoted and automated', () => {
 		const refused = reading(NO_RUN, { sessions: 3, refusals: 3 })
 

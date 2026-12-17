@@ -10,8 +10,8 @@ import type { RuleReading } from './rule-value'
 // with a recorded reason. The first verdict whose test the rule meets is its verdict:
 //
 // - **A no-run guard is always kept** (`guard_remedy.is_no_run`): its call must not run at all, so no
-//   reading argues it away. So is a rule `.josh/hook-demoted.json` already demotes: that verdict is
-//   acted on.
+//   reading argues it away. A rule `.josh/hook-demoted.json` already demotes is kept too, unless it
+//   retires: that demotion is acted on.
 // - **Retire**: no run reached the rule, over a window large enough for "never" to mean something.
 //   Below it nothing is judged, since a fresh checkout reaches no rule at all. **Measurable rows
 //   only**: an unmeasured row's trigger is the violation itself, so its `reached 0` says the rule was
@@ -137,14 +137,22 @@ const CHECKS: ReadonlyArray<readonly [Verdict, Check]> = [
 	['automate', is_automation_candidate],
 ]
 
-// A no-run guard, or a rule whose demotion is already applied — its refusals from before the
-// demotion must not read as condense or automate.
-function is_kept(
+// A rule whose demotion is already applied: its refusals from before the demotion must not read as
+// demote, condense or automate. Retire still holds — an unreached rule is unreached either way.
+function is_applied(
 	id: string,
 	evidence: VerdictEvidence,
 	rules: ReadonlyArray<MeasuredRule>,
 ): boolean {
-	return guard_remedy.is_no_run(id) || is_named(id, ledger_of(evidence)?.applied, rules)
+	return is_named(id, ledger_of(evidence)?.applied, rules)
+}
+
+function first_verdict(
+	reading: RuleReading,
+	evidence: VerdictEvidence,
+	rules: ReadonlyArray<MeasuredRule>,
+): Verdict {
+	return CHECKS.find(([, check]) => check(reading, evidence, rules))?.[0] ?? 'keep'
 }
 
 function verdict_of(
@@ -152,9 +160,11 @@ function verdict_of(
 	evidence: VerdictEvidence,
 	rules: ReadonlyArray<MeasuredRule> = delivered_rules.MEASURED_RULES,
 ): Verdict {
-	if (is_kept(reading.id, evidence, rules)) return 'keep'
+	if (guard_remedy.is_no_run(reading.id)) return 'keep'
 
-	return CHECKS.find(([, check]) => check(reading, evidence, rules))?.[0] ?? 'keep'
+	const found = first_verdict(reading, evidence, rules)
+
+	return found === 'retire' || !is_applied(reading.id, evidence, rules) ? found : 'keep'
 }
 
 // Verdict order first; the automate rows by refusals, then by the time they lost.
