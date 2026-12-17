@@ -26,6 +26,7 @@ after verifying it is inapplicable.
 merge.** Once CI is green, `followup` leaves it open, labels its Issue `needs-human-merge`, prints the
 PR URL and exits 0 with no completion report; red CI fails as usual. Read the diff on GitHub and merge
 there; `--merge` cannot bypass this stop. Re-run `followup` after merging to finish the tail.
+
 The person's `merge #<N>` prompt line → `pnpm josh pr:human-merge <N> --sha <head>` (`scripts/hooks/person-instruction.ts`).
 
 A pre-merge failure stops the run; an unverifiable AI finding or CI failure needing input sends a
