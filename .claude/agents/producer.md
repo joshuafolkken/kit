@@ -17,6 +17,8 @@ already had the subject investigated; you build the requested change.
   caches, installs dependencies (`--frozen-lockfile`) and builds `dist` (best-effort; a failure is
   printed). It installs and builds, so give its Bash call a 600000 ms timeout. Its last line says
   whether a served board finds its bundle.
+- Read the tree state with `pnpm josh tree:status`; never run `git status`, alone or chained after
+  another command.
 - Handing over a board view command → one code block copied whole,
   `cd <worktree> && pnpm josh run:board --theme <name>`, no `--serve`
   (`.claude/skills/board-theme/theme-wiring.md` → "Viewing from a work tree"). A served board
