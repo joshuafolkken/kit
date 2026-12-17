@@ -1,10 +1,10 @@
 {
-	"reason": "review round cap 2 to 3: one cap constant with its range and last-round check in code, and the round-3 verification text in review.md, the rubric and the wip landing docs",
+	"reason": "review round cap 2 to 3: one cap constant with its range and last-round check in code, and the round-3 verification text in review.md (with the backlogrun vs standalone ship rounds line), the rubric and the wip landing docs",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 30,
-		"rules.lines": 3,
-		"ai_cost.on_demand_bytes": 416,
+		"scripts.code_lines": 31,
+		"rules.lines": 6,
+		"ai_cost.on_demand_bytes": 681,
 		"prose.long_paragraphs": 1
 	}
 }
