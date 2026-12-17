@@ -225,9 +225,10 @@ describe('no-filing production authority — a checkpoint commit', () => {
 // A refused git write in a granted producer's worktree names the routes that pass.
 const GIT_ROUTE = '`pnpm josh wip:finish <name>`, which merges it'
 const MERGE_ELSEWHERE = `git -C ${WORKTREE} merge wip/theme`
+const RAW_FETCH = 'git fetch origin main'
 
 describe('no-filing production authority — a refused git write names the route', () => {
-	it.each([MERGE_ELSEWHERE, 'git fetch origin main', `cd ${WORKTREE} && git merge main`])(
+	it.each([MERGE_ELSEWHERE, RAW_FETCH, `cd ${WORKTREE} && git merge main`])(
 		'names the route for `%s`',
 		(command) => {
 			const refusal = shell_at({ transcript_path: asked(), command })
@@ -253,6 +254,27 @@ describe('no-filing production authority — a refused git write names the route
 
 	it('names a command josh has', () => {
 		expect(WORKFLOW_COMMANDS).toHaveProperty(['main:merge'])
+	})
+})
+
+// A refused checkpoint names the segment that kept the refusal, not the chain.
+describe('no-filing production authority — a refused checkpoint names its blocking segment', () => {
+	it('names the `cd` beside a chained checkpoint and keeps the route', () => {
+		const command = `${CHECKPOINT} 2>&1 | tail -5; cd /tmp`
+		const refusal = shell_at({ transcript_path: asked(), command })
+
+		expect(refusal).toContain(REFUSED)
+		expect(refusal).toContain(
+			'The checkpoint itself passes; `cd /tmp` beside it keeps the refusal.',
+		)
+		expect(refusal).toContain(GIT_ROUTE)
+		expect(refusal).toContain('as its own Bash call from its worktree cwd')
+	})
+
+	it('names nothing when no segment is the checkpoint', () => {
+		const refusal = shell_at({ transcript_path: asked(), command: RAW_FETCH })
+
+		expect(refusal).not.toContain('The checkpoint itself passes')
 	})
 })
 

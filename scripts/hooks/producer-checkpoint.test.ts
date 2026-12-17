@@ -40,3 +40,29 @@ describe('producer_checkpoint.allows', () => {
 		expect(producer_checkpoint.allows(command)).toBe(false)
 	})
 })
+
+describe('producer_checkpoint.allows — output pipe and redirect', () => {
+	it.each([`${CHECKPOINT} 2>&1 | tail -5`, `${CHECKPOINT} > /tmp/log.txt 2>&1`])(
+		'allows the checkpoint with its output read `%s`',
+		(command) => {
+			expect(producer_checkpoint.allows(command)).toBe(true)
+		},
+	)
+})
+
+describe('producer_checkpoint.blocking_segments', () => {
+	it.each([
+		['a trailing `cd`', `${CHECKPOINT} 2>&1 | tail -5; cd /tmp`, ['cd /tmp']],
+		['a leading `cd`', `cd /tmp && ${CHECKPOINT}`, ['cd /tmp']],
+		['a push', `${CHECKPOINT} && git push`, ['git push']],
+	])('names %s', (_name, command, expected) => {
+		expect(producer_checkpoint.blocking_segments(command)).toStrictEqual(expected)
+	})
+
+	it.each([
+		['a passing checkpoint', `${CHECKPOINT} 2>&1 | tail -5`],
+		['no checkpoint', 'cd /tmp && git push'],
+	])('names nothing for %s', (_name, command) => {
+		expect(producer_checkpoint.blocking_segments(command)).toStrictEqual([])
+	})
+})
