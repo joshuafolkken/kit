@@ -221,7 +221,7 @@ const REVIEW_HANDOFF =
 // Round 2 is the last: the verdict refuses a tree no attested review read, so its findings are not fixed.
 function after_fix(mode: FinishMode): string {
 	if (mode.is_second_round) {
-		return 'this is the last round: fix none of its findings — record a Low one in the verdict as `"dropped <category>:low:<file>"`; a Medium or High one needs the owner\'s call for a further review before its fix'
+		return 'this is the last round: fix none of its findings — record each in the verdict as `"<disposition> <category>:<severity>:<file>"`, a Low `dropped` or `filed`, a factually wrong one `false-positive`; fixing a Medium or High needs the owner\'s call for a further review'
 	}
 
 	return `after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${SECOND_ROUND}\`, reporting the fix after`
@@ -234,16 +234,21 @@ function interaction_note(is_due: boolean): string {
 	return `; the change also needs the interaction review, a separate brief this one does not cover: ${wip_verdict_interaction.ROUTE}, before the verdict`
 }
 
+// Whether the run reaches the review brief: a bare first half ends at the report instead.
+function reaches_brief(mode: FinishMode): boolean {
+	return mode.is_unconfirmed || mode.is_after_go
+}
+
 // The step after a run that stopped nowhere.
 function done_next(mode: FinishMode, is_interaction_due: boolean): string {
-	if (!mode.is_unconfirmed && !mode.is_after_go) {
+	if (!reaches_brief(mode)) {
 		return `report the build and wait for the owner's go, then run \`${invocation(mode, true)}\``
 	}
 
 	return `${REVIEW_HANDOFF}${interaction_note(is_interaction_due)}; ${after_fix(mode)}`
 }
 
-const wip_finish_stages = { done_next, stages_of }
+const wip_finish_stages = { done_next, reaches_brief, stages_of }
 
 export { wip_finish_stages }
 export type { FinishMode }

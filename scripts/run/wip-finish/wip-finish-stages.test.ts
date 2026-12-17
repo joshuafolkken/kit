@@ -128,6 +128,16 @@ describe('wip_finish_stages — the next actions', () => {
 	})
 })
 
+describe('wip_finish_stages.reaches_brief', () => {
+	it.each([
+		[{}, false],
+		[{ is_after_go: true }, true],
+		[{ is_unconfirmed: true }, true],
+	])('reads %o as reaching the brief: %s', (overrides, expected) => {
+		expect(wip_finish_stages.reaches_brief(mode_of(overrides))).toBe(expected)
+	})
+})
+
 describe('wip_finish_stages.done_next', () => {
 	it('names the report and the go after the first half', () => {
 		expect(wip_finish_stages.done_next(mode_of(), false)).toBe(
@@ -153,8 +163,9 @@ describe('wip_finish_stages.done_next', () => {
 		const next = wip_finish_stages.done_next(mode, false)
 
 		expect(next).toContain('this is the last round: fix none of its findings')
-		expect(next).toContain('`"dropped <category>:low:<file>"`')
-		expect(next).toContain("a Medium or High one needs the owner's call for a further review")
+		expect(next).toContain('`"<disposition> <category>:<severity>:<file>"`')
+		expect(next).toContain('a Low `dropped` or `filed`, a factually wrong one `false-positive`')
+		expect(next).toContain("fixing a Medium or High needs the owner's call for a further review")
 		expect(next).not.toContain('--round 2')
 		expect(next).not.toContain('commit and report')
 	})

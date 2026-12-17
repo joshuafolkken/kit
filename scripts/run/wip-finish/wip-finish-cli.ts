@@ -75,6 +75,11 @@ function stop_report(chain: ChainRun, name: string): string {
 	return `${report}\nran: ${run_chain.stages_line(chain.stages)}`
 }
 
+// Read only where the next line names the review: the bare first half ends at the report.
+async function is_interaction_due(mode: FinishMode): Promise<boolean> {
+	return wip_finish_stages.reaches_brief(mode) && (await wip_verdict_interaction.is_due())
+}
+
 async function run(argv: ReadonlyArray<string>): Promise<number> {
 	const mode = request_of(argv)
 
@@ -85,7 +90,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 	if (chain.stops.length > 0) return refuse(stop_report(chain, mode.name))
 	print(run_chain.done_report(chain.stages, mode.name, COMMAND))
-	print(`next: ${wip_finish_stages.done_next(mode, await wip_verdict_interaction.is_due())}`)
+	print(`next: ${wip_finish_stages.done_next(mode, await is_interaction_due(mode))}`)
 
 	return run_chain.SUCCESS_EXIT_CODE
 }

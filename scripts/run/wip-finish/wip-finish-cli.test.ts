@@ -105,6 +105,14 @@ describe('wip_finish_cli.run — the report', () => {
 		)
 	})
 
+	// The bare first half ends at the report, so it reads nothing for a line it does not print.
+	it('reads no interaction status on the bare first half', async () => {
+		untraced_returns({ stops: [], stages: TIMED })
+
+		await expect(wip_finish_cli.run([NAME])).resolves.toBe(0)
+		expect(wip_verdict_interaction.is_due).not.toHaveBeenCalled()
+	})
+
 	it('reports the stop, its next action and the elapsed times, exiting 1', async () => {
 		const stage: ChainStage = { name: CHECK_RELATED, argv: [], next: () => 'fix the red check' }
 
