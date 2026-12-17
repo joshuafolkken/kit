@@ -3,6 +3,7 @@ import type { IssueReadFailure } from '#scripts/gh/git-gh-issue-read'
 import { gh_rate_limit } from '#scripts/gh/git-gh-rate-limit'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { cli_flags } from '#scripts/lib/cli-flags'
+import { jq_filter } from '#scripts/lib/jq-filter'
 import { issue_read, type IssueComment, type IssueFields } from './issue-read'
 import { issue_read_json } from './issue-read-json'
 import { issue_report_failures, type ReadFailureKind } from './issue-report-failures'
@@ -28,10 +29,14 @@ import { issue_state_cli } from './issue-state-cli'
 
 const FAILURE_EXIT_CODE = 1
 const USAGE =
-	'Usage: josh issue:read <issue-number> [<issue-number> ...] [--repo <owner/repo>] [--json <fields>]'
+	'Usage: josh issue:read <issue-number> [<issue-number> ...] [--repo <owner/repo>] [--json <fields> [--jq <expr>]]'
 const BLOCK_SEPARATOR = '\n\n---\n\n'
 const JSON_SEPARATOR = '\n'
-const OPTIONS = { ...issue_state_cli.REPO_OPTIONS, json: { type: 'string' } } as const
+const OPTIONS = {
+	...issue_state_cli.REPO_OPTIONS,
+	json: { type: 'string' },
+	jq: { type: 'string' },
+} as const
 const FAILURE_TERMS = { success_kind: 'issue', misreading: 'the issue is empty' } as const
 
 interface IssueContent {
@@ -74,6 +79,8 @@ interface ReadRequest {
 	repo?: string
 	// The `--json` projection, absent for the printed blocks.
 	fields?: ReadonlyArray<string>
+	// The `--jq` expression applied to each `--json` object, absent for the object itself.
+	jq?: string
 }
 
 // A token that is not an issue number refuses the whole invocation rather than being dropped.
@@ -89,14 +96,21 @@ function parse_numbers(argv: ReadonlyArray<string>): ReadonlyArray<string> | und
 	return [...new Set(numbers)]
 }
 
-type Projection = { fields?: ReadonlyArray<string> } | undefined
+type Projection = { fields?: ReadonlyArray<string>; jq?: string } | undefined
 
-// `{}` without `--json`; `undefined` — a refusal — for one that names no field.
-function read_projection(value: string | undefined): Projection {
-	if (value === undefined) return {}
+function with_jq(fields: ReadonlyArray<string>, jq: string | undefined): Projection {
+	if (jq === undefined) return { fields }
+
+	return jq.trim() === '' ? undefined : { fields, jq }
+}
+
+// `{}` without `--json`; `undefined` — a refusal — for one that names no field, and for `--jq` without
+// `--json` or with an empty expression: as in `gh`, the expression applies to the `--json` object.
+function read_projection(value: string | undefined, jq: string | undefined): Projection {
+	if (value === undefined) return jq === undefined ? {} : undefined
 	const fields = issue_read_json.parse_fields(value)
 
-	return fields === undefined ? undefined : { fields }
+	return fields === undefined ? undefined : with_jq(fields, jq)
 }
 
 // An unrecognized flag refuses the call rather than being read as a number or dropped, for
@@ -106,7 +120,7 @@ function parse_request(argv: ReadonlyArray<string>): ReadRequest | undefined {
 	if (parsed === undefined) return undefined
 	const repo = issue_state_cli.read_repo(parsed.values.repo)
 	const issue_numbers = parse_numbers(parsed.positionals)
-	const projection = read_projection(parsed.values.json)
+	const projection = read_projection(parsed.values.json, parsed.values.jq)
 
 	if (repo === undefined || projection === undefined) return undefined
 
@@ -179,13 +193,25 @@ async function read_block(issue_number: string): Promise<BlockRead> {
 	}
 }
 
-// One issue as the `--json` projection prints it: an object on one line.
+// The projection as printed: the object on one line, or the `--jq` outputs as `gh --jq` prints them.
+// A jq error — an expression outside the supported subset, or one such as `.[]` on a string — is the
+// issue's failure, never an empty answer.
+function printed_projection(projection: unknown, jq: string | undefined): PrintedResult {
+	if (jq === undefined) return { kind: 'issue', block: JSON.stringify(projection) }
+	const result = jq_filter.run(jq, projection)
+
+	if (result.kind === 'error') return { kind: 'unreadable', hint: result.message }
+
+	return { kind: 'issue', block: jq_filter.output_text(result.values) }
+}
+
+// One issue as the `--json` projection prints it.
 async function read_json_block(
 	issue_number: string,
 	fields: ReadonlyArray<string>,
-	repo: string | undefined,
+	request: ReadRequest,
 ): Promise<PrintedResult> {
-	const read = await issue_read_json.read_projection(issue_number, fields, repo)
+	const read = await issue_read_json.read_projection(issue_number, fields, request.repo)
 
 	if (read.kind === 'unanswerable') {
 		return { kind: 'unreadable', hint: issue_read_json.unanswerable_hint(read.fields) }
@@ -193,12 +219,12 @@ async function read_json_block(
 
 	if (read.kind !== 'read') return await to_failure_result(read)
 
-	return { kind: 'issue', block: JSON.stringify(read.projection) }
+	return printed_projection(read.projection, request.jq)
 }
 
 async function read_printed(issue_number: string, request: ReadRequest): Promise<PrintedResult> {
 	if (request.fields !== undefined) {
-		return await read_json_block(issue_number, request.fields, request.repo)
+		return await read_json_block(issue_number, request.fields, request)
 	}
 
 	const result = await read_issue(issue_number, request.repo)
