@@ -2,7 +2,6 @@ import { run_board_paint } from '#scripts/run/board/run-board-paint'
 import { run_board_theme_codec } from './codec/run-board-theme-codec'
 import { run_board_theme_flux } from './flux/run-board-theme-flux'
 import type { ThemeFactory } from './host/run-board-theme-host-types'
-import { run_board_theme_nixie } from './nixie/run-board-theme-nixie'
 import { run_board_theme_rk800 } from './rk800/run-board-theme-rk800'
 import { run_board_theme_addons } from './run-board-theme-addons'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
@@ -24,7 +23,6 @@ const FACTORIES: ReadonlyMap<string, ThemeFactory> = new Map<string, ThemeFactor
 	['trace', run_board_theme_trace.theme],
 	['flux', run_board_theme_flux.theme],
 	['codec', run_board_theme_codec.theme],
-	['nixie', run_board_theme_nixie.theme],
 	['skynet', run_board_theme_skynet.theme],
 	['rk800', run_board_theme_rk800.theme],
 	...run_board_theme_addons.factories_of(),

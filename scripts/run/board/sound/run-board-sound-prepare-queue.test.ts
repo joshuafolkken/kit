@@ -24,11 +24,11 @@ function row(letters: number): ReturnType<typeof sound_ask> {
 
 describe('run_board_sound_prepare_queue — themes', () => {
 	it('puts the theme asked last at the front, each theme once (A → B → C → A)', () => {
-		const queue = queue_of(['trace', 'flux', 'codec', 'nixie'])
+		const queue = queue_of(['trace', 'flux', 'codec', 'skynet'])
 
-		for (const theme of ['codec', 'nixie', 'flux', 'codec']) request(queue, theme_ask(theme))
+		for (const theme of ['codec', 'skynet', 'flux', 'codec']) request(queue, theme_ask(theme))
 
-		expect(order(queue)).toStrictEqual(['codec', 'flux', 'nixie', 'trace'])
+		expect(order(queue)).toStrictEqual(['codec', 'flux', 'skynet', 'trace'])
 	})
 
 	it('queues nothing for an ask in flight asked again', () => {
