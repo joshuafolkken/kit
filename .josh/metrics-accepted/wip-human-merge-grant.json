@@ -1,8 +1,10 @@
 {
-	"reason": "new pr:human-merge command with its entry, argument spelling and run wrapper; Japanese and English keyword grants as closed whole-line grammars with one number slot; the GitHub branch-activity head binding; own_words moved to its own module; review fixes: turn opener that skips only skill bodies and compaction summaries and reads a send-back or unknown-origin opener as no person line, with their tests",
+	"reason": "wip/human-merge-grant (with wip/english-declaration and wip/release-dry-run-read-only merged in) adds: the pr:human-merge grant with its main and spelling checks and followup wiring; the person-instruction hook with the shared own-words module and last-prompt reading; English no-filing declaration, end and filing-negation phrases with contraction-aware quote stripping; the one-branch rule and English phrases in producer.md / no-filing.md; and the command catalog, labels and release docs for these. Code and on-demand prose grow with these features; rules +2 lines and one long paragraph are the new rule text.",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 326,
-		"ai_cost.on_demand_bytes": 341
+		"scripts.code_lines": 345,
+		"ai_cost.on_demand_bytes": 1585,
+		"rules.lines": 2,
+		"prose.long_paragraphs": 1
 	}
 }
