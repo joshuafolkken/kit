@@ -132,11 +132,16 @@ interface ScopeRequest {
 }
 
 // What the decision narrows to: the files to hand vitest, and the changed files known to reach no
-// test, and the part of the files that keeps a heavy test (`RelatedScope`'s `keep_basis`).
+// test.
 interface Selection {
 	files: ReadonlyArray<string>
 	unread: ReadonlyArray<string>
-	keep_basis?: ReadonlyArray<string>
+}
+
+// A selection a narrowed scope is built from, with the part of its files that keeps a heavy test
+// (`RelatedScope`'s `keep_basis`).
+interface NarrowedSelection extends Selection {
+	keep_basis: ReadonlyArray<string>
 }
 
 // Either the selection the changed non-code files resolve to, or why they cannot be resolved — with
@@ -220,7 +225,7 @@ function none_scope(unread: ReadonlyArray<string>, root: string): NoTestScope {
 
 // Nothing to select is "no test" only when something settled it; an empty or vanished selection
 // still runs the whole suite.
-function narrowed_scope(selection: Selection, request: ScopeRequest): RelatedScope {
+function narrowed_scope(selection: NarrowedSelection, request: ScopeRequest): RelatedScope {
 	if (selection.files.length === 0 && selection.unread.length > 0) {
 		return none_scope(selection.unread, request.root)
 	}
@@ -231,7 +236,7 @@ function narrowed_scope(selection: Selection, request: ScopeRequest): RelatedSco
 
 	if (present.length === 0) return all_scope(NOTHING_RELATABLE_REASON)
 
-	const keep_basis = (selection.keep_basis ?? []).map((file) => path.join(request.root, file))
+	const keep_basis = selection.keep_basis.map((file) => path.join(request.root, file))
 	const reason = `${String(present.length)} related file(s)`
 
 	return { mode: 'related', files: present, reason, keep_basis }

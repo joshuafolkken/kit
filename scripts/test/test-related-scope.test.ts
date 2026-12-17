@@ -39,6 +39,8 @@ const NEW_UNREAD_DIRECTORY_FILE = path.join('scratch', 'added.md')
 
 // How many files the listing has to leave unnamed for the "and N more" line to be exercised.
 const UNLISTED_FILE_COUNT = 2
+// The source every heavy file reads as: importing the module `scripts/thing.ts`.
+const THING_IMPORT_SOURCE = "import { thing } from './thing'\n"
 
 const MAP: ReadMap = {
 	version: 1,
@@ -384,7 +386,7 @@ describe('related_scope.resolve_scope — the heavy files a scoped run keeps', (
 	const reader: HeavyReader = {
 		durations: { [heavy]: related_heavy_tests.HEAVY_TEST_MS + 1 },
 		imports: {},
-		read_source: () => "import { thing } from './thing'\n",
+		read_source: () => THING_IMPORT_SOURCE,
 	}
 
 	it('keeps a heavy file importing the changed module directly', () => {
@@ -410,6 +412,35 @@ describe('related_scope.resolve_scope — the heavy files a scoped run keeps', (
 		expect(related_heavy_tests.exclude_flags(scope, ROOT, map_reader)).toEqual([
 			related_heavy_tests.EXCLUDE_FLAG,
 			DATA_READER_FILE,
+		])
+	})
+})
+
+// A heavy file is never left out when that would leave the run no test: a change to its own golden
+// record alone runs it, the same record beside an unrelated code change does not.
+describe('related_scope.resolve_scope — a change to a heavy test’s own golden record', () => {
+	const golden = path.join('data', 'golden.json')
+	const golden_reader = path.join('scripts', 'golden.test.ts')
+	const map = { ...MAP, readers: { ...MAP.readers, [golden]: [golden_reader] } }
+	const heavy_reader: HeavyReader = {
+		durations: { [golden_reader]: related_heavy_tests.HEAVY_TEST_MS + 1 },
+		imports: {},
+		read_source: () => THING_IMPORT_SOURCE,
+	}
+
+	it('keeps its sole heavy reader when the change is the record alone', () => {
+		const scope = related_scope.resolve_scope(request([golden], { map }))
+
+		expect(scope.files).toEqual([at(golden_reader)])
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, heavy_reader)).toEqual([])
+	})
+
+	it('still leaves that reader out once an unrelated code change is mixed in', () => {
+		const scope = related_scope.resolve_scope(request([golden, OTHER_SOURCE_FILE], { map }))
+
+		expect(related_heavy_tests.exclude_flags(scope, ROOT, heavy_reader)).toEqual([
+			related_heavy_tests.EXCLUDE_FLAG,
+			golden_reader,
 		])
 	})
 })
