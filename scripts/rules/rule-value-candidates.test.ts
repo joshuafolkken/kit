@@ -97,6 +97,10 @@ describe('rule_value_candidates.verdict_of — demote, condense, automate', () =
 		expect(verdict(reading(EVERY_OCCURRENCE, { sessions: 2 }))).toBe('keep')
 	})
 
+	it('retires an unreached rule the ledger also demotes', () => {
+		expect(verdict(reading(ONCE_PER_RUN), { ledger: ledger_of([ONCE_PER_RUN]) })).toBe('retire')
+	})
+
 	it('demotes a rule the ledger names, ahead of condense', () => {
 		const refused = reading(EVERY_OCCURRENCE, { sessions: 2, refusals: 1 })
 
@@ -137,6 +141,17 @@ describe('rule_value_candidates.judge — one row per rule, ranked', () => {
 			{ id: NO_RUN, verdict: 'keep', is_measured: false },
 		])
 	})
+
+	it('ranks the automate row with more refusals first, whatever time it lost', () => {
+		const readings = [
+			reading(JUDGMENT, { sessions: 2, refusals: 2 }),
+			reading(OTHER_JUDGMENT, { sessions: 3, refusals: 3 }),
+		]
+		const losses = new Map([[JUDGMENT, loss(5000)]])
+		const rows = rule_value_candidates.judge(evidence(readings, { losses }))
+
+		expect(rows.map((row) => row.id)).toStrictEqual([OTHER_JUDGMENT, JUDGMENT])
+	})
 })
 
 // The ledger files a refusal under its `⛔ <rule>:` opening, not the row id (`hook-ledger.ts`).
@@ -157,26 +172,32 @@ describe('rule_value_candidates.ledger_names — the ledger name a row is matche
 	})
 })
 
-describe('rule_value_candidates.render — the verdict table', () => {
+// A condense row and an automate row, rendered over the ledger given.
+function rendered(ledger?: VerdictEvidence['ledger']): Array<string> {
 	const readings = [
 		reading(EVERY_OCCURRENCE, { sessions: 1, refusals: 1 }),
 		reading(JUDGMENT, { sessions: 1, refusals: 1 }),
 	]
+	const read = evidence(readings, { ledger })
 
+	return rule_value_candidates.render(rule_value_candidates.judge(read), read).split('\n')
+}
+
+const UNREAD_ROWS = [
+	`  ${EVERY_OCCURRENCE}  condense (demote unmeasured)         unmeasured`,
+	`  ${JUDGMENT}  automate rank 1 (demote unmeasured)`,
+]
+
+describe('rule_value_candidates.render — the verdict table', () => {
 	it('says demote was not read, and marks the rows it outranks, without a ledger', () => {
-		const read = evidence(readings)
-		const text = rule_value_candidates.render(rule_value_candidates.judge(read), read)
-
-		expect(text.split('\n')).toStrictEqual([
+		expect(rendered()).toStrictEqual([
 			`verdicts (${String(MIN_RUNS_FOR_RETIREMENT)} runs, retire threshold ${String(MIN_RUNS_FOR_RETIREMENT)}; demote unmeasured — --period <days> reads the hook ledger):`,
-			`  ${EVERY_OCCURRENCE}  condense (demote unmeasured)         unmeasured`,
-			`  ${JUDGMENT}  automate rank 1 (demote unmeasured)`,
+			...UNREAD_ROWS,
 		])
 	})
 
 	it('names the ledger window and lists its unmatched names with a ledger', () => {
-		const read = evidence(readings, { ledger: ledger_of([], [SESSION_SCOPE]) })
-		const lines = rule_value_candidates.render(rule_value_candidates.judge(read), read).split('\n')
+		const lines = rendered(ledger_of([], [SESSION_SCOPE]))
 
 		expect(lines[0]).toContain("demote over the hook ledger's last 7 day(s)")
 		expect(lines.slice(1)).toStrictEqual([
@@ -184,5 +205,21 @@ describe('rule_value_candidates.render — the verdict table', () => {
 			`  ${JUDGMENT}  automate rank 1`,
 			`ledger rules matching no measured rule: ${SESSION_SCOPE}`,
 		])
+	})
+})
+
+describe('rule_value_candidates.render — the ledger lines', () => {
+	it('reads none where every ledger name matches a measured rule', () => {
+		expect(rendered(ledger_of([NO_RUN])).at(-1)).toBe(
+			'ledger rules matching no measured rule: none',
+		)
+	})
+
+	it('says no ledger could be read where the period found none', () => {
+		const lines = rendered(rule_value_candidates.LEDGER_UNREADABLE)
+
+		expect(lines[0]).toContain('demote unmeasured — no hook ledger to read')
+		expect(lines[0]).not.toContain('--period')
+		expect(lines.slice(1)).toStrictEqual(UNREAD_ROWS)
 	})
 })

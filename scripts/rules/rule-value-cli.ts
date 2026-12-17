@@ -13,7 +13,7 @@ import { rule_refusal_loss } from './rule-refusal-loss'
 import { rule_rephrase } from './rule-rephrase'
 import { rule_value, type RuleReading } from './rule-value'
 import { rule_value_cache, type FreshReading } from './rule-value-cache'
-import { rule_value_candidates, type LedgerEvidence } from './rule-value-candidates'
+import { rule_value_candidates, type LedgerReading } from './rule-value-candidates'
 import { rule_value_prose } from './rule-value-prose'
 import { rule_value_runs, type RunSummary, type Tally } from './rule-value-runs'
 import { rule_value_trend } from './rule-value-trend'
@@ -121,7 +121,7 @@ interface Rendered {
 // The measured-only sections: each rule's verdict, the refusal shapes and each rule's refusal loss,
 // largest first (`rule-refusal-loss.ts`). Like the verdicts, the loss list is not cached. `ledger` is
 // read on `--period` only; without it demote is unmeasured (`rule-value-candidates.ts`).
-function extra_sections(tally: Tally, ledger?: LedgerEvidence): string {
+function extra_sections(tally: Tally, ledger?: LedgerReading): string {
 	const evidence = { ...tally, ledger }
 	const verdicts = rule_value_candidates.render(rule_value_candidates.judge(evidence), evidence)
 	const sections = [
@@ -134,7 +134,7 @@ function extra_sections(tally: Tally, ledger?: LedgerEvidence): string {
 
 // The reading as text, or `NO_TARGETS` when nothing measurable was found — never an empty output that
 // would read as a broken command.
-function render_summaries(summaries: Iterable<RunSummary>, ledger?: LedgerEvidence): Rendered {
+function render_summaries(summaries: Iterable<RunSummary>, ledger?: LedgerReading): Rendered {
 	const tally = rule_value_runs.tally(summaries)
 
 	if (tally.runs === 0) return { table: NO_TARGETS }
@@ -164,7 +164,7 @@ function cached_text(fresh: FreshReading): string {
 	return `${fresh.text.trimEnd()}\n\n${CACHED_NOTE} ${taken_at} — ${FRESH_FLAG} to measure now, with verdicts`
 }
 
-function print_summaries(summaries: Iterable<RunSummary>, ledger?: LedgerEvidence): void {
+function print_summaries(summaries: Iterable<RunSummary>, ledger?: LedgerReading): void {
 	const { table, candidates } = render_summaries(summaries, ledger)
 
 	process.stdout.write(`${[table, candidates].filter(Boolean).join('\n\n')}\n`)
@@ -188,11 +188,11 @@ function period_since(argv: ReadonlyArray<string>): number | undefined {
 }
 
 // The hook ledger over the period: every rule id it refused under and the ones `hook:ledger --demote`
-// names. `undefined` with no ledger — outside a repository, or under a test run (`hook-ledger.ts`).
-async function read_ledger(period_days: number, cwd: string): Promise<LedgerEvidence | undefined> {
+// names. Unreadable with no ledger — outside a repository, or under a test run (`hook-ledger.ts`).
+async function read_ledger(period_days: number, cwd: string): Promise<LedgerReading> {
 	const directory = hook_ledger.ledger_directory({ ...hook_context.from_process(), cwd })
 
-	if (directory === undefined) return undefined
+	if (directory === undefined) return rule_value_candidates.LEDGER_UNREADABLE
 
 	const lines = await hook_ledger_read.read_lines(directory, period_days, new Date())
 	const demoted = await hook_ledger_demote.candidates_of(lines)

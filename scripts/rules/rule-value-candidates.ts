@@ -33,6 +33,8 @@ const COLUMN_GAP = '  '
 const INDENT = '  '
 const UNMEASURED = 'unmeasured'
 const DEMOTE_UNMEASURED = '(demote unmeasured)'
+// `--period` found no hook ledger to read — outside a repository, or under a test run (`hook-ledger.ts`).
+const LEDGER_UNREADABLE = 'unreadable'
 
 type Verdict = 'retire' | 'demote' | 'condense' | 'automate' | 'keep'
 
@@ -53,12 +55,15 @@ interface LedgerEvidence {
 	demoted: ReadonlySet<string>
 }
 
-// `ledger` is absent where no period was read, or no ledger exists: demote is then unmeasured.
+type LedgerReading = LedgerEvidence | typeof LEDGER_UNREADABLE
+
+// `ledger` is absent where no period was read, and unreadable where the period found no ledger: demote
+// is then unmeasured.
 interface VerdictEvidence {
 	readings: ReadonlyArray<RuleReading>
 	runs: number
 	losses: ReadonlyMap<string, RefusalLoss>
-	ledger?: LedgerEvidence | undefined
+	ledger?: LedgerReading | undefined
 }
 
 type Check = (
@@ -75,6 +80,10 @@ interface Ranked {
 
 function is_enforced_on_every_occurrence(id: string, rules: ReadonlyArray<MeasuredRule>): boolean {
 	return rules.some((rule) => rule.id === id && rule.decide !== undefined)
+}
+
+function ledger_of(evidence: VerdictEvidence): LedgerEvidence | undefined {
+	return evidence.ledger === LEDGER_UNREADABLE ? undefined : evidence.ledger
 }
 
 function is_retirable(reading: RuleReading, evidence: VerdictEvidence): boolean {
@@ -94,7 +103,7 @@ function is_demoted(
 	evidence: VerdictEvidence,
 	rules: ReadonlyArray<MeasuredRule>,
 ): boolean {
-	const demoted = evidence.ledger?.demoted ?? new Set()
+	const demoted = ledger_of(evidence)?.demoted ?? new Set()
 
 	return rules.some(
 		(rule) => rule.id === reading.id && ledger_names(rule).some((name) => demoted.has(name)),
@@ -165,7 +174,7 @@ function unmatched_rules(
 ): Array<string> {
 	const names = new Set(rules.flatMap((rule) => ledger_names(rule)))
 
-	return [...new Set(evidence.ledger?.rules)].filter((rule) => !names.has(rule))
+	return [...new Set(ledger_of(evidence)?.rules)].filter((rule) => !names.has(rule))
 }
 
 function listed(ids: ReadonlyArray<string>): string {
@@ -183,15 +192,18 @@ function label_of(verdict: Verdict, rank: number, has_ledger: boolean): string {
 	return has_ledger || !OUTRANKED_BY_DEMOTE.has(verdict) ? label : `${label} ${DEMOTE_UNMEASURED}`
 }
 
+function ledger_note(ledger: LedgerReading | undefined): string {
+	if (ledger === undefined) return 'demote unmeasured — --period <days> reads the hook ledger'
+	if (ledger === LEDGER_UNREADABLE) return 'demote unmeasured — no hook ledger to read'
+
+	return `demote over the hook ledger's last ${String(ledger.days)} day(s)`
+}
+
 function heading(evidence: VerdictEvidence): string {
 	const threshold = String(MIN_RUNS_FOR_RETIREMENT)
 	const window = `${String(evidence.runs)} runs, retire threshold ${threshold}`
-	const ledger =
-		evidence.ledger === undefined
-			? 'demote unmeasured — --period <days> reads the hook ledger'
-			: `demote over the hook ledger's last ${String(evidence.ledger.days)} day(s)`
 
-	return `verdicts (${window}; ${ledger}):`
+	return `verdicts (${window}; ${ledger_note(evidence.ledger)}):`
 }
 
 function rows_text(verdicts: ReadonlyArray<RuleVerdict>, has_ledger: boolean): Array<string> {
@@ -211,16 +223,12 @@ function rows_text(verdicts: ReadonlyArray<RuleVerdict>, has_ledger: boolean): A
 }
 
 function render(verdicts: ReadonlyArray<RuleVerdict>, evidence: VerdictEvidence): string {
-	const unmatched =
-		evidence.ledger === undefined
-			? []
-			: [`ledger rules matching no measured rule: ${listed(unmatched_rules(evidence))}`]
+	const has_ledger = ledger_of(evidence) !== undefined
+	const unmatched = has_ledger
+		? [`ledger rules matching no measured rule: ${listed(unmatched_rules(evidence))}`]
+		: []
 
-	return [
-		heading(evidence),
-		...rows_text(verdicts, evidence.ledger !== undefined),
-		...unmatched,
-	].join('\n')
+	return [heading(evidence), ...rows_text(verdicts, has_ledger), ...unmatched].join('\n')
 }
 
 const rule_value_candidates = {
@@ -229,8 +237,9 @@ const rule_value_candidates = {
 	render,
 	unmatched_rules,
 	verdict_of,
+	LEDGER_UNREADABLE,
 	MIN_RUNS_FOR_RETIREMENT,
 }
 
-export type { LedgerEvidence, RuleVerdict, Verdict, VerdictEvidence }
+export type { LedgerEvidence, LedgerReading, RuleVerdict, Verdict, VerdictEvidence }
 export { rule_value_candidates }
