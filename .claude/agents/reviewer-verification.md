@@ -24,8 +24,12 @@ its `review:attest` step.
   kind as the rubric's "Review output format" says; `--interaction` for
   the interaction brief, the one whose file name carries `interaction-`; `--none` and no stdin when
   there is none). It lints the review and checks the lines together; fix everything it reports and
-  run it again. The dispatcher records that slot with `pnpm josh review:record --from-slot` and
-  never copies findings from your reply.
+  run it again. The dispatcher records that slot with `pnpm josh review:record --issue <N> --from-slot`
+  — in a wip flow, `pnpm josh wip:verdict --interaction <n>=<disposition>` reads the slot instead —
+  and never copies findings from your reply. `--round` must match the last code brief's round, or
+  the submit is refused.
+- In a wip flow, brief and attest the code review first, then the interaction review: a code brief
+  closes the interaction slot and drops its nonce.
 - Create the review file with the Write tool and correct it with Edit; never write or rewrite it with
   a shell heredoc (`cat > /tmp/review-N-r1.md <<'EOF'`). Run a throwaway script with
   `pnpm josh scratch:run <path>`, never `node -e` or `python3 -c`.
