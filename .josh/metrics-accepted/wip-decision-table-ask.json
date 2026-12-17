@@ -1,8 +1,8 @@
 {
-	"reason": "the decision-request rule clause in principles.md (+157 on-demand bytes) and the widened DECISION_WORD_PATTERN wrapping to two lines (+1 code line) are the requested change itself",
+	"reason": "review r1 fixes: the separate ASK_PATTERN request check that overrides none-words (+1 code line net) and the rule prose naming the exact request forms (+6 on-demand bytes), on top of the requested decision-request rule",
 	"date": "2026-12-17",
 	"growth": {
-		"scripts.code_lines": 1,
-		"ai_cost.on_demand_bytes": 157
+		"scripts.code_lines": 2,
+		"ai_cost.on_demand_bytes": 163
 	}
 }
