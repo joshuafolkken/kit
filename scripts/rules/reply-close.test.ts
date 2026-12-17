@@ -607,12 +607,14 @@ const NEXT_REVIEW_JA = '次の一手: レビュー待ち'
 
 describe('reply_close.reason_of — an undecided item asked without a decision table', () => {
 	it.each([
-		['an undecided bullet', UNDECIDED_CLOSE],
-		['a confirm-with request', [AGENT_JA, NEXT_REVIEW_JA, '- 「A」で確定してください']],
-	])('refuses %s with no table', (_name, close) => {
+		['an undecided bullet', UNDECIDED_CLOSE, ['D1 (no table row)']],
+		['a confirm-with request', [AGENT_JA, NEXT_REVIEW_JA, '- 「A」で確定してください'], []],
+	])('refuses %s with no table', (_name, close, gaps) => {
 		const message = [BODY, '', ...close].join('\n')
 
-		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBe(reply_close.build_table_reason())
+		expect(reply_close.reason_of(message, '', 'ja', SETTLED)).toBe(
+			reply_close.build_table_reason(gaps),
+		)
 	})
 
 	it('passes the undecided bullet under a full decision table with its label row', () => {
