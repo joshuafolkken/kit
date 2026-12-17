@@ -266,11 +266,15 @@ function refusal_hints(raw_payload: string, cwd: string): string {
 
 // A granted producer's work, or a command the person instructed on their main line
 // (`person-instruction.ts`), runs; any other call keeps its rule.
-function unverified_rule(raw_payload: string, context: HookContext): string | undefined {
-	if (is_producer_work(raw_payload, context.cwd)) return undefined
-	if (person_instruction.grants(raw_payload, context.env)) return undefined
+function is_granted_call(raw_payload: string, context: HookContext): boolean {
+	return (
+		is_producer_work(raw_payload, context.cwd) ||
+		person_instruction.grants(raw_payload, context.env)
+	)
+}
 
-	return unverified_write(raw_payload)
+function unverified_rule(raw_payload: string, context: HookContext): string | undefined {
+	return is_granted_call(raw_payload, context) ? undefined : unverified_write(raw_payload)
 }
 
 function edit_refusal_tail(raw_payload: string, cwd: string): string | undefined {
