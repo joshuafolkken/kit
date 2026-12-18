@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { run_ship_probe } from '#scripts/run/ship/run-ship-probe'
 import { lane_breakdown_implement } from './lane-breakdown-implement'
@@ -78,6 +78,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const lane_why_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { lane_why_cli }

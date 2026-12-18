@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import { rule_refusal_loss } from '#scripts/rules/rule-refusal-loss'
 import { rule_value_runs } from '#scripts/rules/rule-value-runs'
@@ -141,7 +141,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const lane_phases_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { lane_phases_cli }
 export type { Source }

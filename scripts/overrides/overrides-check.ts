@@ -10,7 +10,7 @@
  *   tsx scripts/overrides/overrides-check.ts --diff HEAD  # compare against a git revision (or <base>...<head>)
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { file_reader } from '#scripts/lib/read-file'
 import { overrides_snapshot_schema } from '#scripts/lib/schemas'
@@ -117,6 +117,6 @@ function main(argv: ReadonlyArray<string>): void {
 	run_diff(range)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { run_overrides_check, main }

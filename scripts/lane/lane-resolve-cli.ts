@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { lane_resolve } from './lane-resolve'
 import { lane_resolve_record } from './lane-resolve-record'
@@ -81,7 +81,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 const lane_resolve_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
 }
 

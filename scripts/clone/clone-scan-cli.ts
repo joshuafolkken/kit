@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { clone_scan } from './clone-scan'
 
 // `josh clone:scan` — count duplication across files and repositories.
@@ -34,6 +34,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const clone_scan_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { clone_scan_cli }

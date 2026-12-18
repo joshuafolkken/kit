@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_branch } from '#scripts/git/git-branch'
 import { git_issue } from '#scripts/git/git-issue'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { acceptance_map_check } from './acceptance-map-check'
 import { acceptance_settle } from './acceptance-settle'
 
@@ -49,7 +49,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return REFUSED_EXIT
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(FIRST_ARGUMENT))
 }
 

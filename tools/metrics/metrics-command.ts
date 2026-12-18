@@ -1,9 +1,10 @@
 #!/usr/bin/env tsx
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { file_reader } from '#scripts/lib/read-file'
 import { line_targets } from '#scripts/lines/line-targets'
@@ -384,7 +385,7 @@ async function run_metrics(argv: ReadonlyArray<string>): Promise<number> {
 	return await run_full(root, metrics, parsed)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_metrics(process.argv.slice(ARGV_OFFSET))
 }
 

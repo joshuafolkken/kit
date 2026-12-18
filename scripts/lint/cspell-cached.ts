@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { project_checks } from '#scripts/gate/project-checks'
 import { CSPELL_CACHE_FILE, CSPELL_CACHE_FLAGS } from '#scripts/josh/josh-command-types'
 import { lane_cache_run } from '#scripts/lane/lane-cache-run'
 import { buffered_process, FAIL_EXIT_CODE } from '#scripts/lib/buffered-process'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 const ARGV_START = 2
 // `--no-progress` turns off cspell's per-file `N/1607 <path> cached` line.
@@ -53,7 +53,7 @@ async function run(extra_arguments: ReadonlyArray<string> = []): Promise<number>
 	return buffered_process.is_process_failed(result) ? FAIL_EXIT_CODE : 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGV_START))
 }
 

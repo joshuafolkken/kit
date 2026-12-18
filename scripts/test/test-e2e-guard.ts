@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 import { existsSync, globSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { environment_flags } from '@joshuafolkken/kit/env'
 import { core_budget } from '#scripts/gate/core-budget'
 import { gate_tree } from '#scripts/gate/gate-tree'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { execa } from 'execa'
 import { test_e2e_stamp } from './test-e2e-stamp'
 
@@ -117,7 +117,7 @@ async function run_and_record(
 	return exit_code
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const extra_arguments = process.argv.slice(ARGV_START)
 	const exit_code = await run_and_record(process.cwd(), extra_arguments)
 

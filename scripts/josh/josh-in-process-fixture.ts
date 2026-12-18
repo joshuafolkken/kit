@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 // Loaded by `josh-in-process.test.ts` through the same dynamic import the dispatcher uses, so the
 // test exercises the real mechanism rather than a stand-in: the argv replacement is what makes the
@@ -12,6 +12,6 @@ function main(argv: ReadonlyArray<string>): void {
 	if (requested !== undefined) process.exitCode = Number(requested)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv)
+if (cli_entry.is_main(import.meta.url)) main(process.argv)
 
 export { main }

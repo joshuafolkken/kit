@@ -1,7 +1,7 @@
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { rebuild_board_web } from '#scripts/build/build-board-web'
 import { atomic_write } from '#scripts/lib/atomic-write'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_board_serve_bundle } from '#scripts/run/board/serve/run-board-serve-bundle'
 import {
 	run_board_theme_addon_load,
@@ -37,6 +37,6 @@ async function main(): Promise<void> {
 
 const run_board_build_main = { built_text }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 export { run_board_build_main }

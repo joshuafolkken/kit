@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { pr_classification } from '#scripts/ci/pr-classification'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { issue_body_keys, type IssueBodyValue } from '#scripts/issue/issue-body-keys'
@@ -9,6 +8,7 @@ import { has_label_name, IN_PROGRESS_LABEL, OTHER_CHANGE_LABEL } from '#scripts/
 import { issue_lint_cli } from '#scripts/issue/issue-lint-cli'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { z } from 'zod'
@@ -224,6 +224,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_kind_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_kind_cli }

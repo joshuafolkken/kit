@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_board_sound_ear_io } from './run-board-sound-ear-io'
 import { run_board_sound_filter } from './run-board-sound-filter'
 import { run_board_sound_loop_repeat, type Search } from './run-board-sound-loop-repeat'
@@ -153,6 +153,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const run_board_sound_loop_repeat_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { run_board_sound_loop_repeat_cli }

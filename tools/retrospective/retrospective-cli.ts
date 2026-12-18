@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
 import { defect_report_cli } from '#scripts/issue/defect-report-cli'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { observation_ledger_line } from '#scripts/observations/observation-ledger-line'
 import { review_finding_ledger } from '#scripts/review/review-finding-ledger'
@@ -123,6 +123,6 @@ async function main(): Promise<void> {
 
 const retrospective_cli = { gather }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 export { retrospective_cli }

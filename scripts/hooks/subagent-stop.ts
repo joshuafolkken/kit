@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { lane_paths } from '#scripts/lane/lane-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
 import { bash_revert } from './bash-revert'
@@ -94,7 +94,7 @@ function respond(raw_payload: string): void {
 
 const subagent_stop = { decide }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	await hook_decision.respond_from_stdin('subagent:stop', respond)
 }
 

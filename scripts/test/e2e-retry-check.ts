@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { appendFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { file_reader } from '#scripts/lib/read-file'
 
 // Whether the preview server process died during a failed E2E attempt.
@@ -138,7 +138,7 @@ function run_retry_check(): boolean {
 	return has_crashed
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	run_retry_check()
 }
 

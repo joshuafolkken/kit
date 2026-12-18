@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
 import { bounded_pool } from '#scripts/lib/bounded-pool'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { poll } from '#scripts/lib/poll'
 import { eval_judge, type Verdict } from './eval-judge'
 import { eval_report } from './eval-report'
@@ -202,6 +202,6 @@ async function run(): Promise<void> {
 
 const eval_run = { main, selected, unknown_scenarios }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await run()
+if (cli_entry.is_main(import.meta.url)) await run()
 
 export { eval_run }

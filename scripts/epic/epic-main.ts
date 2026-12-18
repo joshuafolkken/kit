@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { epic_command } from './epic'
 
@@ -10,7 +10,7 @@ import { epic_command } from './epic'
 //
 // A `gh` failure carries its stderr as the message, which is the useful part; printing it alone
 // keeps a routine "not authenticated" or "label not found" from arriving as a stack trace.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const ARGV_OFFSET = 2
 	const FAILURE_EXIT_CODE = 1
 

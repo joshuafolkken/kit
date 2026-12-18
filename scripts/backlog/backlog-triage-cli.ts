@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import { epic_blocked_by } from '#scripts/epic/epic-blocked-by'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
@@ -8,6 +7,7 @@ import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_run_verdict } from '#scripts/issue/issue-run-verdict'
 import { session_cite } from '#scripts/issue/session-cite'
 import { session_language } from '#scripts/josh/session-language'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { run_park } from '#scripts/run/park/run-park'
@@ -320,6 +320,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const backlog_triage_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { backlog_triage_cli }

@@ -1,5 +1,5 @@
-import { fileURLToPath } from 'node:url'
 import { package_path } from '#scripts/init/init-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { build } from 'esbuild'
 
 // **`josh release:github` as one file plain `node` runs.** publish.yml's `create-release` holds
@@ -51,7 +51,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 	process.exitCode = await run_argv(argv)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv)
+if (cli_entry.is_main(import.meta.url)) await main(process.argv)
 
 const github_release_bundle = { bundle, run_argv }
 

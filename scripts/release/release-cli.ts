@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_command } from '#scripts/git/git-command'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { release_history } from './release-history'
@@ -101,7 +101,7 @@ async function main(): Promise<void> {
 	}
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) void main()
+if (cli_entry.is_main(import.meta.url)) void main()
 
 const release_cli = { is_dry_run_requested, run, run_argv, DRY_RUN_FLAG }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { git_command } from '#scripts/git/git-command'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { line_budget, type FileBudget, type LineBudget } from './line-budget'
 import { line_targets } from './line-targets'
 
@@ -155,7 +155,7 @@ async function run_lines(
 		: await run_arguments(command_arguments, project_root)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_lines(process.argv.slice(ARGV_START), process.cwd())
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { transcript_cwd } from '#scripts/cost-runtime/transcript-cwd'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { cost_run_report } from '#tools/cost/cost-run-report'
 import { cost_run_tree, type RunTree } from '#tools/cost/cost-run-tree'
@@ -162,7 +162,7 @@ const time_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) void main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) void main(process.argv.slice(ARGV_OFFSET))
 
 export type { Options }
 export { time_cli }

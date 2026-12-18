@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { PassResult } from '#scripts/backlog/backlog-drive'
 import { backlog_drive_state } from '#scripts/backlog/backlog-drive-state'
 import { backlog_next_shared } from '#scripts/backlog/backlog-next-shared'
@@ -8,6 +7,7 @@ import { backlog_offer, type OfferAnswer } from '#scripts/backlog/backlog-offer'
 import { backlog_offer_exclude } from '#scripts/backlog/backlog-offer-exclude'
 import type { JoshResult } from '#scripts/josh/josh-run'
 import { lane_ledger } from '#scripts/lane/lane-ledger'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_startup } from '#scripts/run/startup/run-startup'
 import { run_startup_schema, type StartupScope } from '#scripts/run/startup/run-startup-schema'
 import { run_startup_store } from '#scripts/run/startup/run-startup-store'
@@ -307,7 +307,7 @@ async function run(scenario: MeasureScenario, directory: string): Promise<void> 
 }
 
 async function main(): Promise<void> {
-	if (process.argv[1] !== fileURLToPath(import.meta.url)) return
+	if (!cli_entry.is_main(import.meta.url)) return
 	const [input = '', directory = ''] = process.argv.slice(POSITIONALS_START)
 	const scenario = backlog_measure_schema.scenario_schema.parse(
 		JSON.parse(readFileSync(input, 'utf8')),

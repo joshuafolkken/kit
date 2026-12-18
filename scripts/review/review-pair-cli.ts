@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cost_pricing } from '#scripts/cost-runtime/cost-pricing'
 import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { z } from 'zod'
@@ -155,7 +155,7 @@ function run(argv: ReadonlyArray<string>, sources: PairSources = SOURCES): numbe
 	return request === undefined ? refuse(USAGE) : record(request, sources)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = run(process.argv.slice(ARGV_OFFSET))
 }
 

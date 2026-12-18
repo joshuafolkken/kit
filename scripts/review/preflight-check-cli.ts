@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import type { Unmet } from '#scripts/git/git-preflight'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_ship_preflight } from '#scripts/run/ship/run-ship-preflight'
 
 // `josh preflight:check` — `josh ship`'s preflight judgments read off the Issue, the ship body draft
@@ -47,7 +47,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return REFUSED_EXIT
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(FIRST_ARGUMENT))
 }
 

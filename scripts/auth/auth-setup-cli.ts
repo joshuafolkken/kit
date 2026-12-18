@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { execa } from 'execa'
 import { claude_token } from './claude-token'
 import { claude_token_output } from './claude-token-output'
@@ -94,7 +94,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 const auth_setup_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
 }
 

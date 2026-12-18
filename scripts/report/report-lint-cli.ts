@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { text } from 'node:stream/consumers'
-import { fileURLToPath } from 'node:url'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { report_lint } from './report-lint'
 import { report_lint_child_summary } from './report-lint-child-summary'
 
@@ -62,6 +62,6 @@ async function main(): Promise<void> {
 
 const report_lint_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 export { report_lint_cli }

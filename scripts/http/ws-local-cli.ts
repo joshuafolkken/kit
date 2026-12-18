@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { local_route } from '#scripts/http/local-route'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { json_value } from '#scripts/lib/json-value'
 import type { RawData, WebSocket } from 'ws'
 
@@ -243,6 +243,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const ws_local_cli = { DRAW_MESSAGE, OUTPUT_BUDGET, run, main }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { ws_local_cli }

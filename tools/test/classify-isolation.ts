@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { VITEST_INCLUDE_GLOBS } from './vitest-include-globs'
 
 // Isolation requirements — a test matching ANY condition below mutates state a sibling test running
@@ -139,7 +139,7 @@ function write_pure_files(): void {
 	writeFileSync(PURE_FILES_PATH, render_pure_files(classify_pure_files()))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	if (process.argv.includes(WRITE_FLAG)) write_pure_files()
 	else process.stdout.write(`${classify_pure_files().join('\n')}\n`)
 }

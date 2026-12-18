@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { review_record_pinned } from '#scripts/review/review-record-pinned'
 import { test_related_touched } from '#scripts/test/test-related-touched'
 import { execa } from 'execa'
@@ -322,7 +322,7 @@ const check_related = {
 	run_touched,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_cli(process.argv)
 }
 

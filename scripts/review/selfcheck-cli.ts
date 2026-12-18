@@ -2,12 +2,12 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { base_tree } from '#scripts/git/base-tree'
 import { change_base } from '#scripts/git/change-base'
 import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { COMMAND_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
@@ -182,7 +182,7 @@ async function guarded(argv: ReadonlyArray<string>): Promise<number> {
 	}
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await guarded(process.argv.slice(FIRST_ARGUMENT))
 }
 

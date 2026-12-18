@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { format_edited_payload } from '#scripts/hooks/format-edited-file'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { import_move } from './import-move'
 import {
 	rename_identifier,
@@ -200,6 +200,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const rename_cli = { USAGE, format_files, main, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { rename_cli }
