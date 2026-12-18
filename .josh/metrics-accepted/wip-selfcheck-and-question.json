@@ -1,7 +1,7 @@
 {
-	"reason": "New test:related pin row for rule-catalog-output (57) and the lane-state side-effect value (51); both are the minimal shape, nothing left to refactor",
+	"reason": "Round-1 fix for 58: the is_recent fact (24 h bound from the tree .git file) read per tree and its keep verdict in classify, so a live producer on main tip is never swept; plus the pin row (57) and lane-state value (51)",
 	"date": "2026-12-18",
 	"growth": {
-		"scripts.code_lines": 5
+		"scripts.code_lines": 21
 	}
 }
