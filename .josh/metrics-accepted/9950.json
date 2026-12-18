@@ -1,0 +1,7 @@
+{
+	"reason": "The legacy-preinstall matcher gains a second pattern for the pre-#9950 check wording (+2 code lines)",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 2
+	}
+}
