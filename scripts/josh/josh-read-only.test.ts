@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { josh_read_only } from './josh-read-only'
 
 const NOT_READ_ONLY = 'is not read-only'
+const DRY_RUN = '--dry-run'
+const DRY_RUN_VALUE = '--dry-run=x'
 
 describe('josh read-only invocations', () => {
 	it.each([
@@ -79,10 +81,23 @@ describe('release dry-run declaration', () => {
 	const COMMAND = 'release'
 
 	it('passes release --dry-run', () => {
-		expect(josh_read_only.refusal([COMMAND, '--dry-run'])).toBeUndefined()
+		expect(josh_read_only.refusal([COMMAND, DRY_RUN])).toBeUndefined()
 	})
 
-	it.each([[[]], [['--dry-run=x']]])('refuses release %j', (rest) => {
+	it.each([[[]], [[DRY_RUN_VALUE]]])('refuses release %j', (rest) => {
+		expect(josh_read_only.refusal([COMMAND, ...rest])).toContain(NOT_READ_ONLY)
+	})
+})
+
+// `adopt --dry-run` reports the plan and writes nothing; the adoption itself stays refused.
+describe('adopt dry-run declaration', () => {
+	const COMMAND = 'adopt'
+
+	it('passes adopt --dry-run', () => {
+		expect(josh_read_only.refusal([COMMAND, DRY_RUN])).toBeUndefined()
+	})
+
+	it.each([[[]], [[DRY_RUN_VALUE]]])('refuses adopt %j', (rest) => {
 		expect(josh_read_only.refusal([COMMAND, ...rest])).toContain(NOT_READ_ONLY)
 	})
 })
