@@ -1,5 +1,6 @@
 import { json_value } from '#scripts/lib/json-value'
 import { package_manifest } from '#scripts/lib/package-manifest'
+import { safe_chain_proxy } from '#scripts/lib/safe-chain-proxy'
 import { COMMAND_TIMEOUT_MS, FETCH_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { execaSync } from 'execa'
 import semver from 'semver'
@@ -37,7 +38,9 @@ interface ViewAnswer {
 // request runs in a child Node process rather than turning the whole chain async. Node's own
 // `fetch` needs no external binary. A 404 exits `NOT_FOUND_EXIT_CODE`, the registry's "not
 // published"; any other failure (another status, a network error, the timeout) exits otherwise, so a
-// caller that must not read a failure as "not published" can tell the two apart.
+// caller that must not read a failure as "not published" can tell the two apart. The child leaves
+// safe-chain's proxy, whose minimum-age filter would hide a version published minutes ago
+// (`safe-chain-proxy.ts`): this reader answers what public npm carries.
 const NOT_FOUND_EXIT_CODE = 2
 const FETCH_SCRIPT = [
 	'const [url, accept] = process.argv.slice(1)',
@@ -95,7 +98,7 @@ function read_packument(
 	const result = execaSync(
 		process.execPath,
 		['--input-type=module', '-e', FETCH_SCRIPT, url, accept],
-		{ reject: false, timeout: FETCH_TIMEOUT_MS },
+		{ reject: false, timeout: FETCH_TIMEOUT_MS, ...safe_chain_proxy.direct_environment() },
 	)
 
 	const is_success = result.exitCode === 0

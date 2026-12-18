@@ -114,7 +114,12 @@ function fail(message: string): number {
 	return 1
 }
 
-function launch(manifest: Manifest, theme: string, root: string, is_dry_run: boolean): number {
+async function launch(
+	manifest: Manifest,
+	theme: string,
+	root: string,
+	is_dry_run: boolean,
+): Promise<number> {
 	const state = read_state(manifest, theme, root)
 	const reason = theme_launch_plan.refusal(state)
 
@@ -125,7 +130,7 @@ function launch(manifest: Manifest, theme: string, root: string, is_dry_run: boo
 	if (is_dry_run) return 0
 	const slug = theme_launch_plan.repository_slug(manifest.repository?.url)
 
-	theme_launch_steps.run_steps(steps, { root, state, slug })
+	await theme_launch_steps.run_steps(steps, { root, state, slug })
 
 	return 0
 }
@@ -138,32 +143,34 @@ function target(manifest: Manifest | undefined): LaunchTarget | undefined {
 	return theme === undefined ? undefined : { manifest, theme }
 }
 
-function attempt(action: () => number): number {
+async function attempt(action: () => Promise<number>): Promise<number> {
 	try {
-		return action()
+		return await action()
 	} catch (error) {
 		return fail(error instanceof Error ? error.message : String(error))
 	}
 }
 
-function main(
+async function main(
 	argv: ReadonlyArray<string> = process.argv.slice(ARGV_OFFSET),
 	root: string = process.cwd(),
-): number {
+): Promise<number> {
 	const manifest = package_manifest.read_manifest_if_valid(root, manifest_schema)
 	const found = target(manifest)
 
 	if (found === undefined) return fail(String(theme_launch_plan.theme_refusal(manifest?.name)))
 
-	return attempt(() => launch(found.manifest, found.theme, root, argv.includes(DRY_RUN)))
+	return await attempt(
+		async () => await launch(found.manifest, found.theme, root, argv.includes(DRY_RUN)),
+	)
 }
 
-function run(): void {
-	process.exitCode = main()
+async function run(): Promise<void> {
+	process.exitCode = await main()
 }
 
 const theme_launch = { main }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) run()
+if (process.argv[1] === fileURLToPath(import.meta.url)) await run()
 
 export { theme_launch }

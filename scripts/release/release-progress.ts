@@ -161,16 +161,30 @@ async function wait_for_publish(package_name: string, version: string): Promise<
 	return seen.state
 }
 
-// npm takes the upload minutes before it lists it, a lag of npm's own once publish-npm has
-// succeeded, so that wait shows its own line rather than the Publish run's. It keeps the npm limit.
-async function wait_for_registry(package_name: string, version: string): Promise<NpmState> {
-	const is_listed = await wait_line.during(
-		`Waiting for the npm registry to list ${package_name}@${version} (publish-npm succeeded; npm usually takes several minutes)`,
+// Whether public npm lists `<name>@<version>` within the npm limit, `note` closing the wait line. The
+// one listing wait `josh release` and `josh theme:launch`'s publish step share.
+async function wait_for_listing(
+	package_name: string,
+	version: string,
+	note: string,
+): Promise<boolean> {
+	return await wait_line.during(
+		`Waiting for the npm registry to list ${package_name}@${version}${note}`,
 		async () =>
 			await poll.poll_until(
 				() => npm_registry.has_public_version(package_name, version),
 				release_tag.poll_options_for(NPM_TIMEOUT_ENV),
 			),
+	)
+}
+
+// npm takes the upload minutes before it lists it, a lag of npm's own once publish-npm has
+// succeeded, so that wait shows its own line rather than the Publish run's. It keeps the npm limit.
+async function wait_for_registry(package_name: string, version: string): Promise<NpmState> {
+	const is_listed = await wait_for_listing(
+		package_name,
+		version,
+		' (publish-npm succeeded; npm usually takes several minutes)',
 	)
 
 	return is_listed ? PUBLISHED : { kind: 'pending' }
@@ -234,6 +248,7 @@ const release_progress = {
 	pr_merged_line,
 	pr_opened_line,
 	wait_for_distribution,
+	wait_for_listing,
 	GITHUB_RELEASE_TIMEOUT_ENV,
 	NPM_TIMEOUT_ENV,
 }
