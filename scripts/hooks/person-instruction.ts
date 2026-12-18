@@ -232,17 +232,25 @@ function appended_note(command: string): string {
 
 const RELEASE_FORM = ` The command it grants is \`${RELEASE}\`.`
 
+// The command as a whole word of the shell line, so `josh release:github` is not `josh release`.
+function command_call(command: string): RegExp {
+	return new RegExp(String.raw`(?:^|[\s;&|(])${command}(?=$|[\s;&|)])`, 'u')
+}
+
+const RELEASE_CALL = command_call(RELEASE)
+const HUMAN_MERGE_CALL = command_call(HUMAN_MERGE_COMMAND)
+
 // **A refused grantable command on the main line names the form that passes**: the session cannot
 // see the prompt's time, and the person must name the pull request themselves.
 function hint(raw_payload: string, environment: HookContext['env']): string {
 	const call = main_line_call(raw_payload, environment)
 	if (call === undefined) return ''
 
-	if (call.command.includes(RELEASE)) {
+	if (RELEASE_CALL.test(call.command)) {
 		return `${RELEASE_HINT}${RELEASE_FORM}${appended_note(call.command)}`
 	}
 
-	if (!call.command.includes(HUMAN_MERGE_COMMAND)) return ''
+	if (!HUMAN_MERGE_CALL.test(call.command)) return ''
 
 	return `${merge_hint(hint_time(read_turn(call.transcript_path)))}${appended_note(call.command)}`
 }

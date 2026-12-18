@@ -440,6 +440,13 @@ describe('person-instructed release in an appended form', () => {
 		},
 	)
 
+	it('gives another command that starts with the release command no release hint', () => {
+		const refusal = verdict({ command: `${RELEASE}:github` })
+
+		expect(refusal).toBeDefined()
+		expect(refusal).not.toContain(RELEASE_GRANT)
+	})
+
 	it('names no appended form for the exact command refused in a turn without the line', () => {
 		const refusal = verdict({ prompts: ['ありがとう'] })
 
