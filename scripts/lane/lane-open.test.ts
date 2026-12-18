@@ -144,6 +144,16 @@ it('clears the final-round marker of the main checkout for a branch cut anew', a
 	expect(review_final_round.clear).toHaveBeenCalledWith(Number(ISSUE), REPOSITORY_ROOT)
 })
 
+// joshuafolkken/kit#9940: the primary checkout is freed of the lane's branch before the work tree is added.
+it('frees the lane branch from the main checkout before adding the work tree', async () => {
+	await lane_open.open_lane(ISSUE)
+
+	expect(vi.mocked(lane_open_git.lane_primary_branch.free_branch)).toHaveBeenCalledWith(
+		REPOSITORY_ROOT,
+		'1490-lane',
+	)
+})
+
 describe('opening a lane', () => {
 	// The start point is the remote-tracking ref, not the bare name: the bare name resolves to the
 	// local branch, which nothing in this workflow advances (joshuafolkken/kit#1535).

@@ -151,6 +151,11 @@ async function checkout(branch_name: string): Promise<string> {
 	return await git_spawn.read(['checkout', branch_name], SUITE_TIMEOUT_MS)
 }
 
+// Another work tree of the repository — the primary checkout, put back on the default branch from a lane.
+async function checkout_at(directory: string, branch_name: string): Promise<string> {
+	return await git_spawn.read(['-C', directory, 'checkout', branch_name], SUITE_TIMEOUT_MS)
+}
+
 // A commit runs the `pre-commit` and `commit-msg` hooks — a type check among them — so it takes the
 // budget of the suite those hooks may run rather than a local git command's.
 async function commit(message: string): Promise<void> {
@@ -468,6 +473,7 @@ const git_command = {
 	merge_branch,
 	checkout_b,
 	checkout,
+	checkout_at,
 	commit,
 	commit_count_beyond,
 	commit_count_unpushed,
