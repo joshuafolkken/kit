@@ -30,7 +30,8 @@ const GIT_TIMEOUT_MS = 5000
 const SPLIT_FILING_REASON =
 	'⛔ split filing: a briefed `wip/<name>` is not merged into the `--wip` branch, landed or ' +
 	'`--held`. Merge it: `pnpm josh git:checkpoint <kept> "<what>" --merge <name>`, then file once; ' +
-	'a branch landing on its own → `--held <name>`. Fires on every call ' +
+	'a branch landing on its own → `--held <name>`, which holds the new Issue without `auto-ok` until ' +
+	'that branch has a taker, so an unrelated filing waits for it too. Fires on every call ' +
 	'(`prompts/collaboration-workflow/no-filing.md` → "work-branches").'
 
 // The arguments a josh signature passes after `command`, or `undefined` for another command.
