@@ -18,6 +18,7 @@ const FILING_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	'third-party-write': [MULTILINE_FIELD, HEREDOC],
 	'direct-filing': [HEREDOC],
 	'unasked-filing': [],
+	'split-filing': [],
 	'from-user-quote': [],
 	'direct-issue-comment': [HEREDOC],
 	'direct-issue-read': [HEREDOC],

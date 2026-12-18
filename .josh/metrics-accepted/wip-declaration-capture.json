@@ -1,0 +1,10 @@
+{
+	"reason": "round-2 review fix: split-filing counts only an earlier filing whose own result ran, via a shared tail_commands.succeeded pairing",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 150,
+		"rules.lines": 6,
+		"ai_cost.on_demand_bytes": 1617,
+		"prose.long_paragraphs": 1
+	}
+}
