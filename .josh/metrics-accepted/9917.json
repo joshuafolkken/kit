@@ -1,7 +1,0 @@
-{
-	"reason": "adopt --dry-run の読み取り専用宣言のテストと定数で +1 行（意図した増加）",
-	"date": "2026-12-18",
-	"growth": {
-		"scripts.code_lines": 1
-	}
-}

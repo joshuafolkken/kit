@@ -1,9 +1,0 @@
-{
-	"reason": "split-filing refusal names --held's auto-ok hold (interaction review finding)",
-	"date": "2026-12-18",
-	"growth": {
-		"scripts.code_lines": 151,
-		"rules.lines": 1,
-		"ai_cost.on_demand_bytes": 390
-	}
-}
