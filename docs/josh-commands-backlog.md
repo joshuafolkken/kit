@@ -442,7 +442,7 @@ Before any write, the plan's files are counted against the estimate in force (th
 `--planned` with a `--repo` other than the working checkout's repository (`scripts/issue/issue-plan-target.ts`):
 
 - It applies `plan:unverified` instead of `run:planned`, sends no Telegram, and prints the re-plan command. An unreadable checkout counts as another repository.
-- Filing from another repository withholds `auto-ok`. A person may add it; `backlogrun` then picks the issue up and its lane re-plans it in the target's tree.
+- Filing from another repository withholds `auto-ok`. A person or `auto-ok:judge` may add it later; `backlogrun` then picks the issue up and its lane re-plans it in the target's tree.
 - A plan from the target's checkout removes `plan:unverified`, with or without `--planned`; `--planned` also applies `run:planned`.
 - A plan written from another repository's checkout cites the target's behaviour and symbols, not line numbers in its installed `dist`.
 
