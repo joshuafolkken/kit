@@ -146,9 +146,9 @@ function warn_versioned(workspace: string): void {
 		.exclusions.filter((entry) => is_versioned(entry))
 	if (skipped.length === 0) return
 	const head = `not mirrored to ${PROJECT_CONFIG_FILE} (Safe Chain matches names only)`
-	const hint = `write the name without a version in ${WORKSPACE_FILE} to exempt it in CI`
+	const hint = `CI's setup-pnpm exempts it at install while ${WORKSPACE_FILE} and the lockfile list only those versions`
 
-	console.warn(`  ⚠ ${head}: ${skipped.join(', ')}. ${hint} (all versions, no expiry).`)
+	console.warn(`  ⚠ ${head}: ${skipped.join(', ')}. ${hint}.`)
 }
 
 function sync_project_config(root: string): boolean {
