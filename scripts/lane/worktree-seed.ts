@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { repo_discovery } from '#scripts/discovery/repo-discovery'
+import { doctor_consumer } from '#scripts/doctor/doctor-consumer'
 import { buffered_process } from '#scripts/lib/buffered-process'
 import { BUILD_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { lane_cache } from './lane-cache'
@@ -16,8 +17,11 @@ import { lane_install } from './lane-install'
 // (`--frozen-lockfile`), so what is copied and installed stays single-sourced, then builds `dist`.
 // Best-effort like the lane's: it never throws, and a failed install or build is its outcome.
 
+// In a consumer of kit (joshuafolkken/kit#9945) there is no kit `dist` to build — `pnpm build` would
+// build the consumer's own app — so it installs only, and is prepared once its local `josh` bin exists.
+
 type SeedOutcome =
-	'not-a-linked-worktree' | 'ready' | 'prepared' | 'install-failed' | 'build-failed'
+	'not-a-linked-worktree' | 'ready' | 'prepared' | 'installed' | 'install-failed' | 'build-failed'
 
 interface SeedResult {
 	outcome: SeedOutcome
@@ -27,18 +31,24 @@ interface SeedResult {
 
 const BUILD_ARGUMENTS = ['build']
 
-function is_prepared(worktree_root: string): boolean {
-	return (
-		existsSync(path.join(worktree_root, 'node_modules', '.bin', 'tsx')) &&
-		hook_bundle_stamp.is_josh_fresh(worktree_root)
-	)
+function has_bin(worktree_root: string, name: string): boolean {
+	return existsSync(path.join(worktree_root, 'node_modules', '.bin', name))
+}
+
+function is_prepared(worktree_root: string, is_consumer: boolean): boolean {
+	if (is_consumer) return has_bin(worktree_root, 'josh')
+
+	return has_bin(worktree_root, 'tsx') && hook_bundle_stamp.is_josh_fresh(worktree_root)
 }
 
 async function prepare(worktree_root: string): Promise<SeedResult> {
-	if (is_prepared(worktree_root)) return { outcome: 'ready', output: '' }
+	const is_consumer = doctor_consumer.is_kit_consumer(worktree_root)
+
+	if (is_prepared(worktree_root, is_consumer)) return { outcome: 'ready', output: '' }
 	const install = await lane_install.install_dependencies(worktree_root)
 
 	if (!install.is_installed) return { outcome: 'install-failed', output: install.output }
+	if (is_consumer) return { outcome: 'installed', output: '' }
 	const build = await buffered_process.run_buffered_process(BUILD_ARGUMENTS, {
 		cwd: worktree_root,
 		timeout_ms: BUILD_TIMEOUT_MS,
@@ -65,6 +75,8 @@ const SUMMARIES: Readonly<Record<SeedOutcome, string>> = {
 	ready: 'worktree:seed — gate caches copied; dependencies and dist were already in place',
 	prepared:
 		'worktree:seed — gate caches copied, dependencies installed (--frozen-lockfile) and dist built',
+	installed:
+		'worktree:seed — gate caches copied and dependencies installed (--frozen-lockfile); a kit consumer builds no dist',
 	'install-failed':
 		'worktree:seed — gate caches copied, but the dependency install failed; run `pnpm install --frozen-lockfile` here:',
 	'build-failed':

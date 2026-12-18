@@ -468,7 +468,7 @@ pnpm josh subagent:stop   # run by the SubagentStop hook, the payload as JSON on
 
 <!-- usage: worktree:seed -->
 
-Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist`, then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step).
+Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist` (a kit consumer installs only), then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step).
 
 ```bash
 pnpm josh worktree:seed   # in a fresh `.claude/worktrees/agent-*` worktree; rerun before reporting the board
