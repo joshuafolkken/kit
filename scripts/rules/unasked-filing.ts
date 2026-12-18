@@ -122,6 +122,9 @@ const UNASKED_FILING_REASON =
 
 // The person's own words — quotes, code spans and fenced blocks removed (`own-words.ts`).
 const own_words = words_of.of
+// The same words NFKC-normalized — what the declaration hook records on, so a full-width declaration
+// that is recorded also revokes (`no-filing-declaration.ts`).
+const normalized_words = words_of.normalized
 
 function without_no_filing(text: string): string {
 	let rest = text
@@ -132,7 +135,7 @@ function without_no_filing(text: string): string {
 
 // The person's own words decline filing — the reading a no-filing run takes its instruction from.
 function is_no_filing(prompt: string): boolean {
-	const words = own_words(prompt)
+	const words = normalized_words(prompt)
 
 	return without_no_filing(words) !== words
 }
@@ -231,7 +234,7 @@ function without_revokes(words: string): string {
 // The person's own words revoke a standing finish-and-file instruction — unless a filing word is left
 // once the revoke is removed (finish is not needed, file it now).
 function is_revoked(prompt: string): boolean {
-	const words = own_words(prompt)
+	const words = normalized_words(prompt)
 	const rest = without_revokes(words)
 
 	return rest !== words && !has_filing_word(rest)
@@ -258,7 +261,7 @@ function is_standing_sentence(sentence: string): boolean {
 }
 
 function is_standing(prompt: string): boolean {
-	return without_no_filing(own_words(prompt))
+	return without_no_filing(normalized_words(prompt))
 		.split(SENTENCE_END)
 		.some((sentence) => is_standing_sentence(sentence))
 }

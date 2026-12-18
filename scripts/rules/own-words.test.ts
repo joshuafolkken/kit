@@ -44,3 +44,10 @@ describe('own_words.whole_lines', () => {
 		expect(own_words.whole_lines('```\nrelease\n```\n> release')).toEqual([])
 	})
 })
+
+describe('own_words.normalized', () => {
+	it('reads full-width letters and stops as their plain forms, quotes still removed', () => {
+		// cspell:disable-next-line
+		expect(own_words.normalized('ｆｉｌｅ！ 「ｘ」')).toBe('file!')
+	})
+})

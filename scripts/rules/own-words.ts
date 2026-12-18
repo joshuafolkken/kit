@@ -30,6 +30,12 @@ function whole_lines(prompt: string): ReadonlyArray<string> {
 		.filter((line) => of(line) === line)
 }
 
-const own_words = { of, whole_lines }
+// The person's own words NFKC-normalized, so full-width letters and stops count as their plain forms:
+// the one reading the no-filing declaration is recorded on and revokes a standing instruction on.
+function normalized(prompt: string): string {
+	return of(prompt).normalize('NFKC')
+}
+
+const own_words = { normalized, of, whole_lines }
 
 export { own_words }

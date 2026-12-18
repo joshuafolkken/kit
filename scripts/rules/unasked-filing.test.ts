@@ -395,6 +395,12 @@ describe('unasked_filing.ROW.already_satisfied — a revoked standing instructio
 		'このセッションは起票せずに進めて',
 		'don’t file them',
 		'cancel the filing',
+		'this session: no filing',
+		'no filing for this session.',
+		'don’t file in this session',
+		// Full-width, as the declaration hook records it (NFKC).
+		// cspell:disable-next-line
+		'ｎｏ ｆｉｌｉｎｇ ｉｎ ｔｈｉｓ ｓｅｓｓｉｏｎ',
 	])('holds once %s revokes it', (revoke) => {
 		expect(is_after(STANDING, revoke)).toBe(false)
 		expect(is_after(STANDING, revoke, ADDED_REQUEST)).toBe(false)

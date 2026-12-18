@@ -4,6 +4,7 @@ import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
 import { issue_citation } from '#scripts/rules/issue-citation'
 import { no_filing_declared } from '#scripts/rules/no-filing-declared'
+import { own_words } from '#scripts/rules/own-words'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { z } from 'zod'
 
@@ -81,9 +82,7 @@ function clear(transcript_path: string): void {
 	rmSync(record_path(transcript_path, APPROVAL_FILE), { force: true })
 }
 
-function normalized_words(prompt: string): string {
-	return unasked_filing.own_words(prompt).normalize('NFKC')
-}
+const normalized_words = own_words.normalized
 
 function approved_packages(transcript_path: string): ReadonlySet<string> {
 	const file_path = record_path(transcript_path, APPROVAL_FILE)
