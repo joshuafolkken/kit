@@ -10,7 +10,6 @@ const CONFIG = 'tsconfig.json'
 
 function inputs(): string {
 	// Distributed tests cannot import kit's unpublished tools/test helper; cleanup is registered below.
-	// eslint-disable-next-line no-restricted-syntax
 	const root = mkdtempSync(path.join(tmpdir(), 'consumer-toolchain-'))
 
 	onTestFinished(() => rmSync(root, { recursive: true, force: true }))

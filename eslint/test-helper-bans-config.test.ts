@@ -3,7 +3,11 @@ import { config_for_file } from '#tools/test/eslint-config-for-file'
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 import { code_quality_rules } from './rules/code-quality.js'
-import { TEST_HELPER_BAN_ENTRIES } from './rules/test-helper-bans.js'
+import {
+	CLEAR_ALL_MOCKS_IN_BEFORE_EACH_ENTRY,
+	MKDTEMP_SYNC_EXEMPT_FILES,
+	TEST_HELPER_BAN_ENTRIES,
+} from './rules/test-helper-bans.js'
 
 const RULE_ID = 'no-restricted-syntax'
 
@@ -30,6 +34,16 @@ describe('eslint.config.js wires the test-helper bans', () => {
 			...shared_entries(),
 			...TEST_HELPER_BAN_ENTRIES,
 		])
+	})
+
+	it('exempts the distributed tests from the temp-directory ban only', async () => {
+		const results = await Promise.all(
+			MKDTEMP_SYNC_EXEMPT_FILES.map((file: string) => restricted_entries(file)),
+		)
+
+		for (const entries of results) {
+			expect(entries).toEqual([...shared_entries(), CLEAR_ALL_MOCKS_IN_BEFORE_EACH_ENTRY])
+		}
 	})
 
 	it('leaves a non-test module with the shared selectors only', async () => {
