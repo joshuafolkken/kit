@@ -4,11 +4,16 @@ import path from 'node:path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { npm_publish_files } from '#scripts/init/npm-publish-files'
 import { start_exec } from '#scripts/init/start-exec'
+import { package_manifest } from '#scripts/lib/package-manifest'
+import { safe_chain_proxy } from '#scripts/lib/safe-chain-proxy'
+import { release_progress } from '#scripts/release/release-progress'
 import { auto_merge_setting_logic } from '#scripts/repo/auto-merge-setting-logic'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { security_updates_logic } from '#scripts/security/security-updates-logic'
+import { npm_registry } from '#scripts/version/npm-registry'
 import { peer_floor_raise } from '#scripts/version/peer-floor-raise'
 import { execaSync } from 'execa'
+import { z } from 'zod'
 import { theme_launch_plan, type LaunchState, type LaunchStep } from './theme-launch-plan'
 
 // The actions behind each `josh theme:launch` step. Each one runs in the add-on repository's root,
@@ -20,7 +25,7 @@ interface LaunchContext {
 	slug: string | undefined
 }
 
-type StepAction = (context: LaunchContext) => void
+type StepAction = (context: LaunchContext) => Promise<void> | void
 
 interface NpmResult {
 	is_success: boolean
@@ -38,6 +43,7 @@ const INTERACTIVE_STDIO = ['inherit', 'inherit', ['pipe', 'inherit']] as const
 // The registry's answer when the package already carries a trusted publisher npm would match: the
 // one the npmjs.com form or an earlier run set (seen 2026-12-16).
 const ALREADY_TRUSTED = /\bcode E409\b/u
+const version_schema = z.looseObject({ version: z.string() })
 
 function git(args: ReadonlyArray<string>, root: string): void {
 	start_exec.git_run(args, root)
@@ -47,33 +53,10 @@ function pnpm(args: ReadonlyArray<string>, root: string): void {
 	start_exec.run_local('pnpm', args, root)
 }
 
-// What safe-chain hands the package manager it wraps when its registry proxy runs
-// (`@aikidosec/safe-chain` `src/registryProxy/registryProxy.js` → getSafeChainProxyEnvironmentVariables):
-// the loopback proxy, twice, and its MITM CA bundle. `pnpm josh theme:launch` typed in a shell with
-// safe-chain's `pnpm` function runs under that proxy, so every child inherits it, and pnpm 12's
-// browser web-auth poll never finishes through it (`ERR_PNPM_WEBAUTH_TIMEOUT`, login and publish
-// 2FA alike). The same value in both proxy variables is safe-chain's mark; a proxy of the person's
-// own is left alone.
-const SAFE_CHAIN_KEYS = new Set(['HTTPS_PROXY', 'GLOBAL_AGENT_HTTP_PROXY', 'NODE_EXTRA_CA_CERTS'])
-
-function without_safe_chain_proxy(environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-	const proxy = environment['HTTPS_PROXY']
-
-	if (proxy === undefined || proxy !== environment['GLOBAL_AGENT_HTTP_PROXY']) return environment
-
-	return Object.fromEntries(
-		Object.entries(environment).filter(([key]) => !SAFE_CHAIN_KEYS.has(key)),
-	)
-}
-
-// The environment of a browser web-auth command (login, publish's 2FA, npm login and trust):
-// `extendEnv: false`, or execa would merge the removed variables back.
-function web_auth_environment(): { env: NodeJS.ProcessEnv; extendEnv: false } {
-	return { env: without_safe_chain_proxy(process.env), extendEnv: false }
-}
-
+// A browser web-auth command (login, publish's 2FA, npm login and trust) runs outside safe-chain's
+// proxy, whose web-auth poll never finishes (`safe-chain-proxy.ts`).
 function pnpm_web_auth(args: ReadonlyArray<string>, root: string): void {
-	execaSync('pnpm', args, { cwd: root, stdio: 'inherit', ...web_auth_environment() })
+	execaSync('pnpm', args, { cwd: root, stdio: 'inherit', ...safe_chain_proxy.direct_environment() })
 }
 
 // Lands a commit on main the way the person approved: straight to main, no pull request. The commit
@@ -124,16 +107,47 @@ function labels(): void {
 	repository_labels.ensure_labels(GH_REPOSITORY)
 }
 
-// The first version by hand: npm's trusted publishing needs the package to exist. pnpm asks for the
-// browser 2FA step on this terminal.
-function publish({ root }: LaunchContext): void {
-	pnpm_web_auth(['publish', '--access', 'public'], root)
+function package_version(root: string): string {
+	const version = package_manifest.read_manifest_if_valid(root, version_schema)?.version
+
+	if (version === undefined) throw new Error(`${root}/package.json has no version`)
+
+	return version
 }
 
-// `josh sync` hands `publish.yml` only to a package npm already carries under kit's scope
-// (`npm-publish-files.ts`), so it runs after the publish; a registry that has not caught up yet leaves
-// it out, and the run stops for a retry.
-function sync({ root, state }: LaunchContext): void {
+// The first version by hand: npm's trusted publishing needs the package to exist. pnpm asks for the
+// browser 2FA step on this terminal. Its exit code is not the registry listing the version (the
+// nixie add-on's answered `pnpm view` 404 for many minutes after, seen 2026-12-18), so the step ends
+// only once npm lists it.
+async function publish({ root, state }: LaunchContext): Promise<void> {
+	pnpm_web_auth(['publish', '--access', 'public'], root)
+	const version = package_version(root)
+
+	if (await release_progress.wait_for_listing(state.package_name, version, '')) return
+	throw new Error(
+		`pnpm publish exited 0, yet npm never listed ${state.package_name}@${version} within the wait (${release_progress.NPM_TIMEOUT_ENV}). Once ${release_progress.npm_package_url(state.package_name, version)} opens, run josh theme:launch again.`,
+	)
+}
+
+// `josh sync` hands `publish.yml` only to a package the registry's `latest` tag lists
+// (`npm_registry.published_package_name`, `npm-publish-files.ts`), so the step asks that first: a sync
+// run before it would leave its files uncommitted, and the next run's dirty-tree refusal would stop
+// the resume (seen 2026-12-18).
+function sync_refusal({ root, state }: LaunchContext): string | undefined {
+	if (npm_registry.published_package_name(root) !== undefined) return undefined
+	// A failed read stops the step: taken for "no version", it would send the person to publish again.
+	const times = npm_registry.read_release_times(state.package_name, 'throw_unless_absent')
+
+	return theme_launch_plan.release_count(times) > 0
+		? `npm carries ${state.package_name} but does not list it yet. Wait a minute, then run josh theme:launch again.`
+		: `npm has no version of ${state.package_name}: the publish never reached the registry. Run josh theme:launch again; it publishes first.`
+}
+
+function sync(context: LaunchContext): void {
+	const { root, state } = context
+	const refusal = sync_refusal(context)
+
+	if (refusal !== undefined) throw new Error(refusal)
 	pnpm(['josh', 'sync'], root)
 
 	if (!existsSync(path.join(root, npm_publish_files.PUBLISH_WORKFLOW))) {
@@ -182,7 +196,7 @@ function npm_outside_project(args: ReadonlyArray<string>, is_interactive: boolea
 			cwd: directory,
 			stdio,
 			reject: false,
-			...web_auth_environment(),
+			...safe_chain_proxy.direct_environment(),
 		})
 
 		return { is_success: result.exitCode === 0, stderr: result.stderr }
@@ -235,9 +249,13 @@ const STEP_ACTIONS: Readonly<Record<LaunchStep, StepAction>> = {
 	release,
 }
 
-function run_step(step: LaunchStep, context: LaunchContext, done: ReadonlyArray<LaunchStep>): void {
+async function run_step(
+	step: LaunchStep,
+	context: LaunchContext,
+	done: ReadonlyArray<LaunchStep>,
+): Promise<void> {
 	try {
-		STEP_ACTIONS[step](context)
+		await STEP_ACTIONS[step](context)
 	} catch (error) {
 		const cause = error instanceof Error ? error.message : String(error)
 
@@ -245,21 +263,21 @@ function run_step(step: LaunchStep, context: LaunchContext, done: ReadonlyArray<
 	}
 }
 
-function run_steps(steps: ReadonlyArray<LaunchStep>, context: LaunchContext): void {
+async function run_steps(steps: ReadonlyArray<LaunchStep>, context: LaunchContext): Promise<void> {
 	git(['switch', MAIN], context.root)
 
 	for (const [index, step] of steps.entries()) {
 		console.info(
 			`\n[${String(index + 1)}/${String(steps.length)}] ${theme_launch_plan.STEP_LABELS[step]}`,
 		)
-		run_step(step, context, steps.slice(0, index))
+		// eslint-disable-next-line no-await-in-loop -- each step stands on the ones before it
+		await run_step(step, context, steps.slice(0, index))
 	}
 }
 
 const theme_launch_steps = {
 	npm_outside_project,
 	run_steps,
-	without_safe_chain_proxy,
 	KIT_PACKAGE,
 }
 

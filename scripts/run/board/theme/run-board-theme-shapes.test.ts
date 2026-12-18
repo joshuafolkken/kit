@@ -46,17 +46,9 @@ const LEVEL_OF: Readonly<Record<ThemeValue, RegExp>> = {
 }
 // No level display while the board idles: flux has none, codec's CAUTION comes with a NOTICE.
 const EVENT_LEVEL: ReadonlySet<ThemeValue> = new Set(['flux', 'codec'])
-// Their idle rewrites characters anywhere on the board (rain, glitches), lane rows included.
-const SCREEN_WIDE: ReadonlySet<ThemeValue> = new Set(['trace', 'nixie'])
-const WORKS: ReadonlyArray<ThemeValue> = [
-	'wopr',
-	'trace',
-	'flux',
-	'codec',
-	'nixie',
-	'skynet',
-	'rk800',
-]
+// Their idle rewrites characters anywhere on the board (rain), lane rows included.
+const SCREEN_WIDE: ReadonlySet<ThemeValue> = new Set(['trace'])
+const WORKS: ReadonlyArray<ThemeValue> = ['wopr', 'trace', 'flux', 'codec', 'skynet', 'rk800']
 // The lane rows' spinner column (0-based), past the lane's mark column.
 const LANE_SPIN_X = 2
 const ISSUE = /\d{4}/u

@@ -17,20 +17,20 @@ import { run_board_theme_stress_fixture, type StressBoard } from './run-board-th
 
 // joshuafolkken/kit#8917: every theme on boards of other sizes than the demo's, at and above the
 // smallest panel a theme is drawn on (`run-board-theme-layout.ts`: six panel rows, forty columns).
-// Every event, the opening and the ending of all six themes is drawn at sampled ticks; none may
+// Every event, the opening and the ending of all five themes is drawn at sampled ticks; none may
 // throw, every frame keeps the terminal's rows and columns, and while IDLE no theme's panel parts
 // paint over the section under the panel — every character the board writes in the panel's columns
 // on the two rows under its area (the gap and the next section's rule) stays. The demo's idle touches
 // restyle the board everywhere, so styles are not compared; BTTF's crackle lights blank cells anywhere,
-// so blanks are not either; MATRIX's rain and STEINS;GATE's glitches rewrite characters anywhere by
-// design, so their idle is not checked.
+// so blanks are not either; MATRIX's rain rewrites characters anywhere by design, so its idle is not
+// checked.
 
 const { MIN_PANEL_ROWS, edit_board, layout_of } = run_board_theme_layout
 const { frame_of, part_frame_of } = run_board_theme_host_final_fixture
 const { part_of } = run_board_theme_host_frame
 const { MATRIX, SMALLEST, THEMES, stress_board } = run_board_theme_stress_fixture
 // Their idle touches rewrite characters anywhere on the board.
-const SCREEN_WIDE: ReadonlySet<ThemeValue> = new Set(['trace', 'nixie'])
+const SCREEN_WIDE: ReadonlySet<ThemeValue> = new Set(['trace'])
 // Ticks sampled: an event's every seventh, with the normal display after it; a part's every third.
 const EVENT_STEP = 7
 const PART_STEP = 3
@@ -161,7 +161,7 @@ function problems_of(value: ThemeValue, board: Board): Array<string> {
 }
 
 describe('run_board_theme themes on boards of every size', () => {
-	// One case a theme and a board, so no case carries all six themes' frames at once.
+	// One case a theme and a board, so no case carries all five themes' frames at once.
 	const cases = MATRIX.flatMap((stress) => THEMES.map((value) => ({ stress, value })))
 
 	it.each(cases)(

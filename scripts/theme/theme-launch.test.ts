@@ -57,7 +57,7 @@ function throwing_when_asked<T>(fallback: T): (name: string, failure?: string) =
 }
 
 describe('theme_launch.main — a failed registry read', () => {
-	it("stops on kit's latest version instead of reading it as unknown", () => {
+	it("stops on kit's latest version instead of reading it as unknown", async () => {
 		stub_local_reads()
 		const error = vi.spyOn(console, 'error').mockImplementation(vi.fn())
 
@@ -65,11 +65,13 @@ describe('theme_launch.main — a failed registry read', () => {
 		vi.spyOn(npm_registry, 'read_latest').mockImplementation(throwing_when_asked(undefined))
 		vi.spyOn(npm_registry, 'read_release_times').mockReturnValue(undefined)
 
-		expect(theme_launch.main(['--dry-run'], repository_with({ name: THEME_PACKAGE }))).toBe(1)
+		await expect(
+			theme_launch.main(['--dry-run'], repository_with({ name: THEME_PACKAGE })),
+		).resolves.toBe(1)
 		expect(error).toHaveBeenCalledWith(REGISTRY_DOWN)
 	})
 
-	it("stops on the theme's releases instead of reading them as not published", () => {
+	it("stops on the theme's releases instead of reading them as not published", async () => {
 		stub_local_reads()
 		const error = vi.spyOn(console, 'error').mockImplementation(vi.fn())
 
@@ -77,23 +79,27 @@ describe('theme_launch.main — a failed registry read', () => {
 		vi.spyOn(npm_registry, 'read_latest').mockReturnValue('1.0.0')
 		vi.spyOn(npm_registry, 'read_release_times').mockImplementation(throwing_when_asked(undefined))
 
-		expect(theme_launch.main(['--dry-run'], repository_with({ name: THEME_PACKAGE }))).toBe(1)
+		await expect(
+			theme_launch.main(['--dry-run'], repository_with({ name: THEME_PACKAGE })),
+		).resolves.toBe(1)
 		expect(error).toHaveBeenCalledWith(REGISTRY_DOWN)
 	})
 })
 
 describe('theme_launch.main', () => {
-	it('refuses a package that is not a theme add-on', () => {
+	it('refuses a package that is not a theme add-on', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(vi.fn())
 
-		expect(theme_launch.main(['--dry-run'], repository_with({ name: '@someone/kit' }))).toBe(1)
+		await expect(
+			theme_launch.main(['--dry-run'], repository_with({ name: '@someone/kit' })),
+		).resolves.toBe(1)
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('@someone/kit is not one'))
 	})
 
-	it('refuses a directory without a package.json', () => {
+	it('refuses a directory without a package.json', async () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(vi.fn())
 
-		expect(theme_launch.main(['--dry-run'], repository_with(undefined))).toBe(1)
+		await expect(theme_launch.main(['--dry-run'], repository_with(undefined))).resolves.toBe(1)
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('josh-theme-<name>'))
 	})
 })

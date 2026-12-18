@@ -67,7 +67,9 @@ describe('run_board_theme_names.ordered', () => {
 	})
 
 	it('shows every installed first-party theme in its order', () => {
-		expect(ordered(['ghost', 'isac', 'magi', ...BUILT_IN_THEMES])).toStrictEqual(FIRST_PARTY)
+		expect(ordered(['ghost', 'isac', 'magi', 'nixie', ...BUILT_IN_THEMES])).toStrictEqual(
+			FIRST_PARTY,
+		)
 	})
 
 	it('moves the themes after a missing one up, still in the order', () => {
