@@ -96,8 +96,8 @@ the change — which is why the unit is a pair of readings. Re-run that one scen
 pre-change documents (`git stash push -u`, then
 `pnpm josh eval <name>`, then `git stash pop`): red before _and_ after is a standing failure, filed as
 its own Issue and not a reason to hold the change; green before and red after is this change's
-regression, fixed in at most two rounds for the reason `prompts/review.md` caps review rounds. Still
-red after the second, the change is not ready and a person decides. An `unmeasured` one
+regression, fixed in at most three rounds, the later ones only verifying the fixes, for the reason
+`prompts/review.md` caps review rounds. Still red after the third, the change is not ready and a person decides. An `unmeasured` one
 says nothing about the rules — a run of inconclusive verdicts is a statement about the harness or its
 surroundings, and the `?` line on each one names what actually happened (see "How a scenario is
 judged") — and a run that printed no verdict line at all, an absent `claude`

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
+import { no_filing_declared } from '#scripts/rules/no-filing-declared'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { z } from 'zod'
 
@@ -19,13 +20,8 @@ import { z } from 'zod'
 // session (`/clear` included) starts without it and a compaction, which keeps the transcript, keeps
 // it. A `--resume` keeps the transcript too, so its `SessionStart` drops the record: the first prompt
 // after a resume must not reach an edit before the person has seen the declaration again.
+// `DECLARE` is the phrase the documents show; the spellings that declare: `no-filing-declared.ts`.
 const DECLARE = 'このセッションは起票せずに'
-// `DECLARE` is the phrase the documents show; the same phrase with the particle `de-wa` in place of
-// `wa` declares too — on 2026-11-28 it recorded nothing and the producer was refused. No other
-// spelling is read. The plain "do not file" ending declares too (joshuafolkken/kit#9382), but only
-// as a closed statement: followed by the end, a space or a stop, never by a word that turns it into a
-// question or a plan.
-const DECLARED = /このセッション(?:は|では)起票(?:せずに|しない(?=$|[\s。、，．,.!！]))/mu
 const END = '起票せずにモードを終了'
 // The progress rule while declared; `session-language-cli.ts` prints it in place of the board rule.
 // It carries the trigger and the pointer only: the report's buckets and line rules live once, in the
@@ -125,7 +121,7 @@ function is_ending(prompt: string): boolean {
 }
 
 function declares(text: string): boolean {
-	return DECLARED.test(unasked_filing.own_words(text))
+	return no_filing_declared.is_declared(unasked_filing.own_words(text))
 }
 
 // The declaring line, kept as the person wrote it — quotes and code spans included — so the closing

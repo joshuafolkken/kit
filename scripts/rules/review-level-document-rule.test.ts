@@ -164,8 +164,8 @@ describe('the review flow routes to the command, never a typed level', () => {
 })
 
 describe('the round cap is untouched', () => {
-	it('the review prompt still caps the rounds at two', () => {
-		expect(read_unwrapped(REVIEW_PROMPT)).toContain('two')
+	it('the review prompt caps the rounds at three', () => {
+		expect(read_unwrapped(REVIEW_PROMPT)).toContain('Three rounds is the ceiling')
 	})
 
 	// joshuafolkken/kit#3171: the resident documents point at the cap rather than restating its number

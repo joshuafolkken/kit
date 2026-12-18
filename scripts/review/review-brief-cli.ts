@@ -4,6 +4,7 @@ import { bash_output_cap_reader } from '#scripts/document/bash-output-cap'
 import { scoped_green } from '#scripts/gate/scoped-green'
 import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
+import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
@@ -43,8 +44,7 @@ import { review_untouched_readers, type ReadersRead } from './review-untouched-r
 // so "still running" is the usual answer at this point), how this project runs its unit tests, and —
 // on round 2 — which files the first round's fixes touched.
 
-const USAGE =
-	'Usage: josh review:brief [--round <1|2> | --full-change] | --interaction | --level-only [--staged] [--json]'
+const USAGE = `Usage: josh review:brief [--round <${review_round.ROUND_CHOICES}> | --full-change] | --interaction | --level-only [--staged] [--json]`
 
 // `review:level` folded in here: it was a second command deciding the same
 // thing `review:brief` already prints on its first line, so it is now a mode of this one. `--level-only`
@@ -340,6 +340,22 @@ function refusal_for_round(reading: ChangeReading, round: number): string | unde
 	return scoped_green.refusal_for(tree, commit, { test: test_related_verdict.touched_target() })
 }
 
+// **A round past 2 belongs to the wip flow** (`wip:finish --round <n>`): an Issue run's ship counts only
+// its whole-change round 2 as final (`review-final-record.ts`), so a round-3 record there never marks the
+// cap spent and the ship would run another round past it. An Issue run is read from the branch's number.
+async function issue_run_refusal(round: number): Promise<string | undefined> {
+	if (round <= review_round.SECOND_ROUND) return undefined
+	const branch = await git_command.branch()
+
+	if (git_branch.issue_from_branch(branch) === undefined) return undefined
+
+	return `review:brief refused: round ${String(round)} is the wip flow's — an Issue run (branch \`${branch}\`) ends at its whole-change round ${String(review_round.SECOND_ROUND)} (\`prompts/review.md\` → "Review round cap")`
+}
+
+async function round_refusal(reading: ChangeReading, round: number): Promise<string | undefined> {
+	return (await issue_run_refusal(round)) ?? refusal_for_round(reading, round)
+}
+
 // One reading, used by every half below. Read twice, the level could describe a different change from
 // the digests printed beside it — and it would cost four git spawns to do so.
 async function read_change(): Promise<ChangeReading> {
@@ -373,7 +389,7 @@ async function run_review(
 	options: ReviewOptions = {},
 ): Promise<number> {
 	const { commit, tree } = reading
-	const refusal = refusal_for_round(reading, round)
+	const refusal = await round_refusal(reading, round)
 
 	if (refusal !== undefined) return report_error(refusal)
 	const resolved = agent_role_profile.resolve_review(round, process.env)
