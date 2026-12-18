@@ -1,6 +1,6 @@
 ---
 name: reviewer-verification
-description: The pre-commit review's rounds 2 and 3 (the verification passes) in one agent — the `reviewer` agent at the verification effort. Dispatch it for the round `pnpm josh review:brief --round <2|3>` describes, with the `model` the brief prints.
+description: The pre-commit review's rounds after round 1 (the verification passes) in one agent — the `reviewer` agent at the verification effort. Dispatch it for the round `pnpm josh review:brief --round <n>` describes, with the `model` the brief prints.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 effort: high

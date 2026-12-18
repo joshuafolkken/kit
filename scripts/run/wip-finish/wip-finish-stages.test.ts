@@ -8,6 +8,7 @@ const NAME = 'finish-speed'
 const CHECKPOINT = 'git:checkpoint'
 const GATE = 'gate'
 const BRIEF = 'review:brief'
+const ROUND_FLAG = '--round'
 const CHECK_RELATED = 'check:related'
 const MAIN_MERGE = 'main:merge'
 const METRICS = 'metrics-totals'
@@ -85,15 +86,11 @@ describe('wip_finish_stages.stages_of', () => {
 		expect(stage_of(mode_of(), CHECKPOINT).argv.slice(0, 2)).toStrictEqual([CHECKPOINT, NAME])
 	})
 
-	it('passes round 2 to the brief alone', () => {
-		const mode = mode_of({ round: 2 })
+	it.each([2, 3, 4, 5])('passes round %i to the brief, round 1 none', (round) => {
+		const argv = [BRIEF, ROUND_FLAG, String(round)]
 
-		expect(stage_of(mode, BRIEF).argv).toStrictEqual([BRIEF, '--round', '2'])
+		expect(stage_of(mode_of({ round }), BRIEF).argv).toStrictEqual(argv)
 		expect(stage_of(mode_of(), BRIEF).argv).toStrictEqual([BRIEF])
-	})
-
-	it('passes round 3 to the brief as well', () => {
-		expect(stage_of(mode_of({ round: 3 }), BRIEF).argv).toStrictEqual([BRIEF, '--round', '3'])
 	})
 })
 
@@ -150,7 +147,7 @@ describe('wip_finish_stages.done_next', () => {
 	})
 
 	// The review, its attest and the verdict are the main line's, never the producer's next step.
-	it.each([{ round: 1 }, { round: 2 }, { round: 3 }])(
+	it.each([{ round: 1 }, { round: 3 }, { round: 5 }])(
 		'hands the brief to the main line and names no attest or verdict (%o)',
 		(round) => {
 			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }), true)
@@ -163,18 +160,25 @@ describe('wip_finish_stages.done_next', () => {
 })
 
 describe('wip_finish_stages.done_next — the round cap', () => {
+	it('offers the next round after a fix up to round 4', () => {
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, round: 4 }), false)
+
+		expect(next).toContain('--round 5`, reporting the fix after')
+		expect(next).not.toContain('fix none of its findings')
+	})
+
 	// wip:verdict refuses a tree no attested review read, so a fix after the cap would leave no verdict.
-	it('offers no further round after round 3 and fixes none of its findings', () => {
-		const mode = mode_of({ is_after_go: true, round: 3 })
+	it('offers no further round after round 5 and fixes none of its findings', () => {
+		const mode = mode_of({ is_after_go: true, round: 5 })
 		const next = wip_finish_stages.done_next(mode, false)
 
-		expect(next).toContain('this is the last round (3): fix none of its findings')
+		expect(next).toContain('this is the last round (5): fix none of its findings')
 		expect(next).toContain('`"<disposition> <category>:<severity>:<file>"`')
 		expect(next).toContain(
 			'a Low `dropped` or `filed:#<N>`, a factually wrong one `false-positive`',
 		)
 		expect(next).toContain("fixing a Medium or High needs the owner's call for a further review")
-		expect(next).not.toContain('--round 4')
+		expect(next).not.toContain('--round 6')
 		expect(next).not.toContain('commit and report')
 	})
 
