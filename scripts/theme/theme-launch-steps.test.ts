@@ -57,7 +57,7 @@ beforeEach(() => {
 	vi.spyOn(propagate_targets, 'installed_version').mockReturnValue('1.3.0')
 	vi.spyOn(git_gh_exec, 'exec_gh_api_sync').mockReturnValue('')
 	vi.spyOn(wait_line, 'during').mockImplementation(async (_label, work) => await work())
-	vi.spyOn(npm_registry, 'has_public_version').mockReturnValue(true)
+	vi.spyOn(npm_registry, 'read_public_listing').mockReturnValue({ kind: 'listed' })
 })
 
 afterEach(() => {
@@ -170,7 +170,7 @@ describe('theme_launch_steps.run_steps — publish waits for the registry', () =
 		stub_version()
 		await theme_launch_steps.run_steps(['publish'], CONTEXT)
 
-		expect(npm_registry.has_public_version).toHaveBeenCalledWith(
+		expect(npm_registry.read_public_listing).toHaveBeenCalledWith(
 			STATE.package_name,
 			PUBLISHED_VERSION,
 		)
@@ -179,10 +179,23 @@ describe('theme_launch_steps.run_steps — publish waits for the registry', () =
 	it('stops with the cause when npm never lists the version within the wait', async () => {
 		stub_version()
 		vi.stubEnv('JOSH_RELEASE_NPM_TIMEOUT_SECONDS', '1')
-		vi.mocked(npm_registry.has_public_version).mockReturnValue(false)
+		vi.mocked(npm_registry.read_public_listing).mockReturnValue({ kind: 'absent' })
 
 		await expect(theme_launch_steps.run_steps(['publish', 'sync'], CONTEXT)).rejects.toThrow(
 			/stopped at: Publish[\s\S]*pnpm publish exited 0, yet npm never listed @someone\/josh-theme-sample@0\.1\.0/u,
+		)
+	})
+
+	it('names the failed registry read, not absence, when every read fails within the wait', async () => {
+		stub_version()
+		vi.stubEnv('JOSH_RELEASE_NPM_TIMEOUT_SECONDS', '1')
+		vi.mocked(npm_registry.read_public_listing).mockReturnValue({
+			kind: 'unreadable',
+			reason: 'HTTP 503',
+		})
+
+		await expect(theme_launch_steps.run_steps(['publish'], CONTEXT)).rejects.toThrow(
+			/the npm registry read for @someone\/josh-theme-sample@0\.1\.0 kept failing \(HTTP 503\)/u,
 		)
 	})
 })

@@ -1,7 +1,7 @@
 import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { file_reader } from '#scripts/lib/read-file'
-import { npm_registry } from '#scripts/version/npm-registry'
+import { npm_registry, type PublicListing } from '#scripts/version/npm-registry'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { release_progress } from './release-progress'
 
@@ -50,8 +50,17 @@ function given_publishing(package_name: string | undefined): void {
 	vi.spyOn(npm_registry, 'published_package_name').mockReturnValue(package_name)
 }
 
+const LISTED: PublicListing = { kind: 'listed' }
+const ABSENT: PublicListing = { kind: 'absent' }
+const READ_ERROR = 'Public npm request failed: @joshuafolkken/kit: timed out:'
+const DID_NOT_FINISH = 'did not finish'
+
+function given_listing(listing: PublicListing): void {
+	vi.spyOn(npm_registry, 'read_public_listing').mockReturnValue(listing)
+}
+
 function given_npm(is_published: boolean): void {
-	vi.spyOn(npm_registry, 'has_public_version').mockReturnValue(is_published)
+	given_listing(is_published ? LISTED : ABSENT)
 }
 
 // `gh api` answers the release (by its URL, 404 until it exists), the Publish runs list and a
@@ -187,7 +196,7 @@ describe('release_progress.wait_for_distribution when a stage is not reached', (
 		given_release(RELEASE_URL)
 
 		expect(await release_progress.wait_for_distribution(VERSION)).toBe(SUCCESS)
-		expect(npm_registry.has_public_version).not.toHaveBeenCalled()
+		expect(npm_registry.read_public_listing).not.toHaveBeenCalled()
 		expect(printed()).not.toContain('npm')
 		expect(waited()).not.toContain('npm')
 		expect(printed()).toContain(COMPLETE_LINE)
@@ -214,7 +223,7 @@ describe('release_progress.wait_for_distribution waiting lines', () => {
 			].join(''),
 		)
 		expect(first_call_order(vi.mocked(process.stdout.write))).toBeLessThan(
-			first_call_order(vi.mocked(npm_registry.has_public_version)),
+			first_call_order(vi.mocked(npm_registry.read_public_listing)),
 		)
 	})
 })
@@ -290,7 +299,7 @@ describe('release_progress.wait_for_distribution when the Publish run fails', ()
 		given_gh(RELEASE_URL, [publish_run('completed', 'failure')])
 
 		expect(await release_progress.wait_for_distribution(VERSION)).toBe(FAILURE)
-		expect(npm_registry.has_public_version).toHaveBeenCalledTimes(1)
+		expect(npm_registry.read_public_listing).toHaveBeenCalledTimes(1)
 		expect(printed()).toContain(`❌ Publish ${TAG} failed (run ${String(RUN_ID)})`)
 		expect(printed()).toContain(`gh run view ${String(RUN_ID)}`)
 		expect(release_reads()).toBe(0)
@@ -329,7 +338,9 @@ describe('release_progress.wait_for_distribution when the Publish run fails', ()
 // After publish-npm succeeds, the wait left is npm's own listing lag, shown under its own line.
 describe('release_progress.wait_for_distribution — the npm registry lag', () => {
 	it('moves to the registry wait once publish-npm succeeded ahead of the listing', async () => {
-		vi.spyOn(npm_registry, 'has_public_version').mockReturnValueOnce(false).mockReturnValue(true)
+		vi.spyOn(npm_registry, 'read_public_listing')
+			.mockReturnValueOnce(ABSENT)
+			.mockReturnValue(LISTED)
 		given_gh(RELEASE_URL, [publish_run('in_progress')], [job(NPM_JOB, 'success')])
 
 		expect(await release_progress.wait_for_distribution(VERSION)).toBe(SUCCESS)
@@ -338,13 +349,18 @@ describe('release_progress.wait_for_distribution — the npm registry lag', () =
 		expect(printed()).toContain(`📦 Published to npm: ${NPM_URL}`)
 	})
 
-	it('names npm as not reached when the registry wait times out', async () => {
+	// publish-npm succeeded, so the line must not send the reader to a job that finished (v1.4143.0).
+	it('says npm still answers absent when the registry wait times out', async () => {
 		given_npm(false)
 		given_gh(RELEASE_URL, [publish_run('completed', 'success')], [job(NPM_JOB, 'success')])
 
 		expect(await release_progress.wait_for_distribution(VERSION)).toBe(FAILURE)
 		expect(waited()).toContain(registry_label)
-		expect(printed()).toContain(MISSED_NPM)
+		expect(printed()).toContain(
+			`❌ Not listed on npm yet: publish-npm succeeded, but the registry still answers ${PACKAGE}@${VERSION} as absent.\n  Check ${NPM_URL}`,
+		)
+		expect(printed()).not.toContain(MISSED_NPM)
+		expect(printed()).not.toContain(DID_NOT_FINISH)
 		expect(release_reads()).toBe(0)
 	})
 
@@ -354,6 +370,21 @@ describe('release_progress.wait_for_distribution — the npm registry lag', () =
 
 		expect(await release_progress.wait_for_distribution(VERSION)).toBe(SUCCESS)
 		expect(waited()).not.toContain(registry_label)
+	})
+})
+
+// A read that fails every time (the v1.4143.0 timeouts) is not the registry answering "absent".
+describe('release_progress.wait_for_distribution — registry reads that keep failing', () => {
+	it('names the failed registry read, not absence, when every read fails', async () => {
+		given_listing({ kind: 'unreadable', reason: READ_ERROR })
+		given_gh(RELEASE_URL, [publish_run('completed', 'success')], [job(NPM_JOB, 'success')])
+
+		expect(await release_progress.wait_for_distribution(VERSION)).toBe(FAILURE)
+		expect(printed()).toContain(
+			`❌ npm listing unconfirmed: publish-npm succeeded, but reading ${PACKAGE}@${VERSION} from the registry failed (last error: ${READ_ERROR}).`,
+		)
+		expect(printed()).not.toContain('as absent')
+		expect(printed()).not.toContain(DID_NOT_FINISH)
 	})
 })
 
