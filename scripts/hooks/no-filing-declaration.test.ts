@@ -283,7 +283,11 @@ describe('no-filing declaration — the English approval', () => {
 	it.each([
 		"Let's add it, it isn't in the lockfile yet\napprove dependency: zod",
 		'Let’s add it\napprove dependency: zod',
-	])('approves from a prompt holding a contraction: %s', (prompt) => {
+		// The line is read NFKC-normalized, so full-width letters name the plain package.
+		// cspell:disable-next-line
+		'ａｐｐｒｏｖｅ ｄｅｐｅｎｄｅｎｃｙ：ｚｏｄ',
+		'依存の追加を承認：ｚｏｄ',
+	])('approves from a prompt holding a contraction or full-width letters: %s', (prompt) => {
 		const transcript_path = session()
 
 		update(submitted(transcript_path, prompt))
