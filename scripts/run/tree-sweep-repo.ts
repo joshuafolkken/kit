@@ -124,8 +124,8 @@ function lines_of(output: string): Array<string> {
 
 // The commits the merge of `tip` brought into `target`: those `tip` holds and the target commit that
 // merge left from does not. That merge is the oldest commit on target's first-parent chain holding
-// `tip`, so a later merge does not move it. A tree parked on any earlier target commit, or on a branch
-// merged before, is outside; a `tip` target lacks, or took in by fast-forward, brings in none.
+// `tip`, so a later merge does not move it. A tree on a branch not yet merged is outside; a `tip` target
+// lacks, or took in by fast-forward, brings in none.
 async function merged_commits(tip: string, target: string): Promise<Set<string>> {
 	const chain = ['rev-list', '--first-parent', '--ancestry-path', '--reverse', `${tip}..${target}`]
 	const [merge] = lines_of(await git_spawn.read(chain))
@@ -135,14 +135,14 @@ async function merged_commits(tip: string, target: string): Promise<Set<string>>
 	return new Set(lines_of(await git_spawn.read(['rev-list', tip, `^${merge}^1`])))
 }
 
-// The registrations whose HEAD is in `scope`; `undefined` keeps them all.
+// The trees whose HEAD is in `scope` or already in the default branch; `undefined` keeps them all.
 function within(
-	registrations: ReadonlyArray<Registration>,
+	facts: ReadonlyArray<TreeFacts>,
 	scope: ReadonlySet<string> | undefined,
-): Array<Registration> {
-	if (scope === undefined) return [...registrations]
+): Array<TreeFacts> {
+	if (scope === undefined) return [...facts]
 
-	return registrations.filter((entry) => entry.head !== undefined && scope.has(entry.head))
+	return facts.filter((fact) => fact.is_in_main || scope.has(fact.registration.head ?? ''))
 }
 
 async function read_entries(scope: ReadonlySet<string> | undefined): Promise<Array<Entry>> {
@@ -153,12 +153,12 @@ async function read_entries(scope: ReadonlySet<string> | undefined): Promise<Arr
 	])
 	const context = { root, default_branch, cwd: realpathSync(process.cwd()) }
 	const facts = await bounded_pool.bounded_map(
-		within(tree_sweep.parse(porcelain), scope),
+		tree_sweep.parse(porcelain),
 		READ_CONCURRENCY,
 		async (entry) => await read_facts(entry, context),
 	)
 
-	return facts.map((fact) => ({
+	return within(facts, scope).map((fact) => ({
 		registration: fact.registration,
 		is_agent: fact.is_agent,
 		verdict: tree_sweep.classify(fact),
@@ -236,8 +236,10 @@ async function sweep(is_applied: boolean, scope?: ReadonlySet<string>): Promise<
 	return failures === 0 ? SUCCESS_EXIT_CODE : FAILURE_EXIT_CODE
 }
 
-// `--apply` over only the trees whose HEAD is a commit the merge of `tip` brought into `target` — the
-// producer trees of one merged branch. A tree on main or on any other branch is never a candidate.
+// `--apply` over the trees whose HEAD is a commit the merge of `tip` brought into `target` — the
+// producer trees of one merged branch — and the trees whose HEAD the default branch already holds: a
+// tree parked on an older main commit never advances, so no merge would bring its HEAD in. A tree on
+// another, unmerged `wip/` branch is never a candidate.
 async function apply_merged(tip: string, target: string): Promise<number> {
 	return await sweep(true, await merged_commits(tip, target))
 }
