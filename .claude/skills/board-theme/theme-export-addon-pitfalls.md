@@ -95,10 +95,17 @@ step that now prevents it. A new failure → add an entry here and fix that step
 ## D: first publish
 
 - `pnpm login` / `publish` end in `ERR_PNPM_WEBAUTH_TIMEOUT` after browser approval → safe-chain's
-  proxy env → by hand, `command pnpm …`. Prevented by: `theme:launch` (`without_safe_chain_proxy`).
+  proxy env → by hand, `command pnpm …`. Prevented by: `scripts/lib/safe-chain-proxy.ts`.
 - `npm whoami` answers E401 with pnpm logged in → npm keeps its own login. Prevented by:
   `theme:launch` (its trust step logs npm in).
 - `npm trust` 2FA: E404 on `/-/v1/done` at once (cause unproven) → the npmjs.com form.
+- Publish marked done, yet `pnpm view` answered 404 for minutes → npm took ~10 min to list it.
+  Prevented by: `theme-launch-steps.ts` (`publish` waits for the listing).
+- Sync stopped "npm does not list" with its files uncommitted; the re-run refused the dirty tree.
+  Prevented by: `theme-launch-steps.ts` (`sync_refusal`, asked before `josh sync`).
+- Published, yet `pnpm view` gave ERR_PNPM_NO_VERSIONS ("suppressed … minimum package age") →
+  safe-chain's age filter. Prevented by: `npm-registry.ts` (`read_packument` leaves its proxy).
+- Seen: while 0.1.0 propagated, npmjs.com showed a `0.0.0-stage` version on `latest`.
 - The first `josh release` fails "Could not find the commit that last changed the version within the
   last 30 commits that touched package.json." → the version came with the root commit, which has no
   parent to compare with → update kit; its release takes the root as the base when the log ends
