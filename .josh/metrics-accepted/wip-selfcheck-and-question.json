@@ -1,0 +1,7 @@
+{
+	"reason": "New test:related pin row for rule-catalog-output (57) and the lane-state side-effect value (51); both are the minimal shape, nothing left to refactor",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}
