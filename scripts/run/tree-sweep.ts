@@ -2,8 +2,9 @@ import path from 'node:path'
 
 // `josh tree:sweep`'s judgment, apart from git (joshuafolkken/kit#9367). A producer started with
 // `isolation: "worktree"` leaves one tree under `.claude/worktrees/agent-*` and one `worktree-agent-*`
-// branch per checkpoint, and nothing removed them. Only what loses no work is swept: a tree whose
-// commits are in the default branch or on a `wip/` branch, and a registration whose directory is gone.
+// branch per checkpoint, and nothing removed them. Only what loses no work is swept: a tree older than a
+// day whose commits are in the default branch or on a `wip/` branch, the merged branch's own trees, and
+// a registration whose directory is gone.
 // Uncommitted work and a commit kept nowhere else stay for a person; lanes, tool trees and trees a user
 // made are outside `.claude/worktrees/agent-*` and never read as candidates.
 
@@ -27,6 +28,9 @@ interface TreeFacts {
 	exists: boolean
 	is_dirty: boolean
 	is_in_main: boolean
+	// Created within the last day and not brought in by the merge being swept: it may be a live
+	// producer — one started on main's tip is clean, unlocked and in main at once.
+	is_recent: boolean
 	wip_branches: ReadonlyArray<string>
 }
 
@@ -119,6 +123,7 @@ function guard_verdict(facts: TreeFacts): Verdict | undefined {
 
 function content_verdict(facts: TreeFacts): Verdict {
 	if (facts.is_dirty) return { action: 'keep', reason: 'uncommitted changes' }
+	if (facts.is_recent) return { action: 'keep', reason: 'created within the last day' }
 	if (facts.is_in_main) return { action: 'remove', reason: 'HEAD is in the default branch' }
 
 	const [wip] = facts.wip_branches
