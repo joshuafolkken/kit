@@ -123,7 +123,9 @@ async function publish({ root, state }: LaunchContext): Promise<void> {
 	pnpm_web_auth(['publish', '--access', 'public'], root)
 	const version = package_version(root)
 
-	if (await release_progress.wait_for_listing(state.package_name, version, '')) return
+	const listing = await release_progress.wait_for_listing(state.package_name, version, '')
+
+	if (listing.kind === 'listed') return
 	throw new Error(
 		`pnpm publish exited 0, yet npm never listed ${state.package_name}@${version} within the wait (${release_progress.NPM_TIMEOUT_ENV}). Once ${release_progress.npm_package_url(state.package_name, version)} opens, run josh theme:launch again.`,
 	)
