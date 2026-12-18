@@ -50,9 +50,21 @@ describe('run_board_ship_stop.span_of — a stopped ship', () => {
 	})
 })
 
+describe('run_board_ship_stop.span_of — a running ship', () => {
+	it('draws a running ship in progress from its launch', () => {
+		ship_with('running')
+
+		expect(run_board_ship_stop.span_of(LANE, REPOSITORY, NO_ROWS)).toStrictEqual({
+			invocation: `fullrun #${ISSUE}`,
+			started_ms: LAUNCHED_AT,
+			ended_ms: undefined,
+		})
+	})
+})
+
 describe('run_board_ship_stop.span_of — nothing to draw', () => {
-	it.each(['running', 'success'] as const)('draws nothing for a %s ship', (result) => {
-		ship_with(result)
+	it('draws nothing for a success ship', () => {
+		ship_with('success')
 
 		expect(run_board_ship_stop.span_of(LANE, REPOSITORY, NO_ROWS)).toBeUndefined()
 	})
