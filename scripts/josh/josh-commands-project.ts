@@ -245,6 +245,7 @@ const PROJECT_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Upgrade the @joshuafolkken toolkits and other dependencies here, open the PR',
 		category: 'Project',
 		reference: ['[--dry-run]', 'developer', ['files', 'git', 'network', 'processes']],
+		read_only_flags: ['--dry-run'],
 		usage: {
 			examples: [
 				{ arguments: '' },

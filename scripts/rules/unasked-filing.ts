@@ -67,7 +67,7 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 const STANDING = /(?:仕上げ|終わ)[^。?？\n]{0,20}?起票(?:して(?![たる])|すること)/u
 const NOT_IMPERATIVE =
 	/[?？]|どう(?:思|かな|です|だろう)|ますか(?!ら)|ですか(?!ら)|でしょうか|べきか|もいい/u
-const QUESTION_END = /(?:か[なね]?|いい(?:です)?)\s*$/u
+const QUESTION_END = /(?:か[なね]?|っけ|いい(?:です)?)\s*$/u
 const COMMA = /[、，,]/u
 const SENTENCE_END = /[。．.!！\n]/u
 // A stop word whose object or subject is the filing or the finish ends it, and so does a newer no-filing
