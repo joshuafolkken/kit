@@ -1,5 +1,6 @@
 import { existsSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { git_directory } from '#scripts/discovery/git-directory'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_worktree } from '#scripts/git/git-worktree'
@@ -104,17 +105,22 @@ function count_status_peak(): { value: number } {
 	return peak
 }
 
-// Dates a tree's `.git` file, the sweep's creation signal, `age_ms` back.
-function set_created(directory: string, age_ms: number): void {
-	const created = new Date(Date.now() - age_ms)
+function set_mtime(file: string, age_ms: number): void {
+	const time = new Date(Date.now() - age_ms)
 
-	utimesSync(path.join(directory, '.git'), created, created)
+	utimesSync(file, time, time)
 }
 
-// Every live fixture tree is two days old, past the sweep's one-day bound for a live producer.
+// Dates a tree's own gitdir `index`, the sweep's last-git-write signal, `age_ms` back.
+function set_last_used(directory: string, age_ms: number): void {
+	set_mtime(path.join(git_directory.own_git_directory(directory) ?? '', 'index'), age_ms)
+}
+
+// Every live fixture tree was last used two days ago, past the sweep's one-day bound for a live
+// producer.
 function age_trees(): void {
 	for (const name of AGENTS) {
-		if (name !== 'gone') set_created(tree(name), TWO_DAYS_MS)
+		if (name !== 'gone') set_last_used(tree(name), TWO_DAYS_MS)
 	}
 }
 
@@ -315,7 +321,7 @@ describe('tree_sweep_repo.apply_merged — the merged trees and the old trees ma
 		async () => {
 			const tip = await land_board_and_move_on('--no-ff')
 
-			set_created(later_tree(), TWO_DAYS_MS)
+			set_last_used(later_tree(), TWO_DAYS_MS)
 
 			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
 			expect(await registrations()).not.toContain(LATER_TREE)
@@ -330,8 +336,8 @@ describe('tree_sweep_repo.apply_merged — fresh trees', () => {
 		async () => {
 			const tip = await land_board_and_move_on('--no-ff')
 
-			set_created(tree('merged'), 0)
-			set_created(tree('wip'), 0)
+			set_last_used(tree('merged'), 0)
+			set_last_used(tree('wip'), 0)
 
 			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
 			expect(are_listed(await registrations(), ['merged', 'wip'])).toStrictEqual([true, false])
@@ -373,16 +379,42 @@ describe('tree_sweep_repo.apply_merged — a tip no merge brought in', () => {
 	)
 })
 
-describe('tree_sweep_repo.sweep applied — a tree created within the last day', () => {
+describe('tree_sweep_repo.sweep applied — a tree used within the last day', () => {
 	it(
 		'keeps the fresh trees in main and on wip/ and removes the old ones',
 		async () => {
-			set_created(tree('merged'), 0)
-			set_created(tree('wip'), 0)
+			set_last_used(tree('merged'), 0)
+			set_last_used(tree('wip'), 0)
 
 			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
 			expect(are_listed(await registrations(), ['merged', 'wip'])).toStrictEqual([true, true])
-			expect(dry_run_row('agent-merged')).toContain('created within the last day')
+			expect(dry_run_row('agent-merged')).toContain('used within the last day')
+		},
+		SLOW_MS,
+	)
+})
+
+// A live session reusing a tree made days ago keeps writing its index; the `.git` file dates creation.
+describe('tree_sweep_repo.sweep applied — dated by the index, not the .git file', () => {
+	it(
+		'keeps a tree created two days ago whose index was written just now',
+		async () => {
+			set_mtime(path.join(tree('merged'), '.git'), TWO_DAYS_MS)
+			set_last_used(tree('merged'), 0)
+
+			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
+			expect(are_listed(await registrations(), ['merged'])).toStrictEqual([true])
+		},
+		SLOW_MS,
+	)
+
+	it(
+		'removes a tree with a fresh .git file whose index is two days old',
+		async () => {
+			set_mtime(path.join(tree('merged'), '.git'), 0)
+
+			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
+			expect(are_listed(await registrations(), ['merged'])).toStrictEqual([false])
 		},
 		SLOW_MS,
 	)

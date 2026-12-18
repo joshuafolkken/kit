@@ -160,7 +160,7 @@ describe('commands that read the lane check records', () => {
 		const { lines, failed } = await selfcheck_commands.run(['review:brief --interaction'], fake)
 
 		expect(calls).toEqual([])
-		expect(lines).toEqual(['skipped: pnpm josh review:brief --interaction (lane-state)'])
+		expect(lines).toEqual(['skipped: pnpm josh review:brief --interaction (check-records)'])
 		expect(failed).toBe(0)
 	})
 })

@@ -1,5 +1,6 @@
 import { existsSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { git_directory } from '#scripts/discovery/git-directory'
 import { PORCELAIN_FLAG } from '#scripts/git/constants'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
@@ -24,7 +25,7 @@ const ORIGIN_PREFIX = 'refs/remotes/origin/'
 const NO_OPTIONAL_LOCKS_FLAG = '--no-optional-locks'
 // Trees read at once: each runs four git reads, and hundreds at once outlast git_spawn's timeout.
 const READ_CONCURRENCY = 4
-// A tree younger than this may be a live producer and is kept: one day.
+// A tree whose last git write (index) is younger than this may be a live producer and is kept: one day.
 const RECENT_AGE_MS = 86_400_000
 
 interface Entry {
@@ -103,16 +104,21 @@ function holds_cwd(directory: string, cwd: string): boolean {
 	}
 }
 
-// Created within the bound and not a commit of the merge being swept. The `.git` file dates the tree's
-// creation: `git worktree add` writes it once and a checkout or commit never rewrites it. One that
-// cannot be read counts as recent, so the tree is kept.
+// Last git write (index) within the bound and not a commit of the merge being swept. The tree's own
+// gitdir `index` is rewritten by every checkout, add and commit, while the sweep's reads pass
+// `--no-optional-locks`; the `.git` file only dates creation. One that cannot be read counts as
+// recent, so the tree is kept.
 function is_recent(registration: Registration, context: Context): boolean {
 	if (context.merged.has(registration.head ?? '')) return false
 
-	try {
-		const created = statSync(path.join(registration.path, '.git')).mtimeMs
+	const gitdir = git_directory.own_git_directory(registration.path)
 
-		return context.now - created < RECENT_AGE_MS
+	if (gitdir === undefined) return true
+
+	try {
+		const last_used = statSync(path.join(gitdir, 'index')).mtimeMs
+
+		return context.now - last_used < RECENT_AGE_MS
 	} catch {
 		return true
 	}
@@ -260,8 +266,8 @@ async function sweep(is_applied: boolean, scope?: ReadonlySet<string>): Promise<
 // `--apply` over the trees whose HEAD is a commit the merge of `tip` brought into `target` — the
 // producer trees of one merged branch, removed however fresh — and the trees whose HEAD the default
 // branch already holds: a tree parked on an older main commit never advances, so no merge would bring
-// its HEAD in. Of those, `classify` keeps one created within the last day, which may be another lane's
-// live producer started on main's tip. A tree on another, unmerged `wip/` branch is never a candidate.
+// its HEAD in. Of those, `classify` keeps one whose last git write (index) is within the last day, which
+// may be another lane's live producer started on main's tip. A tree on another, unmerged `wip/` branch is never a candidate.
 async function apply_merged(tip: string, target: string): Promise<number> {
 	return await sweep(true, await merged_commits(tip, target))
 }

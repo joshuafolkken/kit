@@ -24,7 +24,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 		reference: [
 			`[${ROUND_FLAG} | --full-change] | --interaction | --level-only [--staged] [--json]`,
 			'automation',
-			['files', 'lane-state'],
+			['files', 'check-records'],
 		],
 		usage: {
 			examples: [

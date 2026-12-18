@@ -23,7 +23,7 @@ const COMMAND_AUDIENCES = ['developer', 'maintainer', 'automation'] as const
 // Declare every real side effect of a command (git, network, release, processes…), not just
 // `files`: `review:selfcheck` runs the commands declared `none` / `files` in a scratch tree, so an
 // under-declared one runs there for real. `theme:launch` was declared `['files']` though it pushes
-// and publishes; `sync` likewise though it creates GitHub labels. `lane-state`: the command reads the
+// and publishes; `sync` likewise though it creates GitHub labels. `check-records`: the command reads the
 // lane's check records and refuses a tree the scoped checks have not read — a scratch tree never has
 // them, so `review:brief` exits 1 there by design.
 const COMMAND_SIDE_EFFECTS = [
@@ -34,7 +34,7 @@ const COMMAND_SIDE_EFFECTS = [
 	'processes',
 	'notifications',
 	'release',
-	'lane-state',
+	'check-records',
 ] as const
 
 type CommandAudience = (typeof COMMAND_AUDIENCES)[number]

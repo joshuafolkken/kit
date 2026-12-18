@@ -24,7 +24,7 @@ function facts(overrides: Partial<TreeFacts> = {}, lock?: string): TreeFacts {
 
 // A producer started on main's tip is clean, unlocked and in main at once: its age keeps it (item 58).
 describe('tree_sweep.classify — a tree created within the last day', () => {
-	const RECENT = { action: 'keep', reason: 'created within the last day' }
+	const RECENT = { action: 'keep', reason: 'used within the last day' }
 
 	it('keeps it when its HEAD is in the default branch, with the reason', () => {
 		expect(tree_sweep.classify(facts({ is_recent: true, is_in_main: true }))).toEqual(RECENT)
