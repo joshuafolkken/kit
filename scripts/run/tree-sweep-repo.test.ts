@@ -18,8 +18,8 @@ const ORPHAN_BRANCH = 'worktree-agent-orphan'
 const AGENTS = ['merged', 'wip', 'dirty', 'orphan', 'locked', 'gone'] as const
 const LATER_TREE = 'agent-later'
 const MAIN = 'main'
-// Clean, unlocked trees outside the merge: on main before it, on main after it, on another `wip/`.
-const KEPT_BY_SCOPE = ['agent-merged', LATER_TREE, 'agent-orphan']
+// The clean, unlocked tree outside the merge and outside main: kept on another `wip/` branch.
+const OTHER_WIP_TREE = 'agent-orphan'
 
 type Agent = (typeof AGENTS)[number]
 
@@ -267,51 +267,42 @@ function dry_run_row(name: string): string {
 	return rows.find((line) => line.includes(name)) ?? ''
 }
 
-describe('tree_sweep_repo.apply_merged — only the trees one merge brought in', () => {
-	it(
-		'removes the merged wip tree and keeps old-main, later-main and other-wip trees',
-		async () => {
-			const tip = await land_board_and_move_on('--no-ff')
+// A tree parked on an older main commit (`agent-merged`) never advanced, so no merge brings its HEAD in:
+// the post-merge sweep takes every tree main already holds as well (item 58).
+describe('tree_sweep_repo.apply_merged — the merged trees and the trees main holds', () => {
+	it.each(['--no-ff', '--ff-only'])(
+		'removes the merged wip tree and the old-main and later-main trees, keeps the rest (%s)',
+		async (merge_flag) => {
+			const tip = await land_board_and_move_on(merge_flag)
 
 			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
 
 			const listed = await registrations()
 
-			expect(are_listed(listed, ['wip'])).toStrictEqual([false])
-			expect(are_listed(listed, ['merged', 'orphan', 'dirty', 'locked'])).not.toContain(false)
-			expect(listed).toContain(LATER_TREE)
-			// The repository-wide sweep would have removed each tree kept above.
+			expect(are_listed(listed, ['wip', 'merged'])).not.toContain(true)
+			expect(listed).not.toContain(LATER_TREE)
+			expect(are_listed(listed, ['orphan', 'dirty', 'locked'])).not.toContain(false)
+			const note = path.join(tree('dirty'), 'note.txt')
+
+			expect(existsSync(note)).toBe(true)
+			// The repository-wide sweep would have removed the tree kept on another wip/ branch.
 			expect(await tree_sweep_repo.sweep(false)).toBe(SUCCESS)
-			expect(KEPT_BY_SCOPE.map((name) => dry_run_row(name).split(' ', 1)[0])).toStrictEqual(
-				KEPT_BY_SCOPE.map(() => 'remove'),
-			)
-		},
-		SLOW_MS,
-	)
-})
-
-describe('tree_sweep_repo.apply_merged — a tip no merge brought in', () => {
-	// A tip on main's first-parent chain is main's own history, not a merge's second parent.
-	it(
-		'removes no tree when main took the tip in by fast-forward',
-		async () => {
-			const tip = await land_board_and_move_on('--ff-only')
-			const before = await registrations()
-
-			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
-			expect(await registrations()).toBe(before)
+			expect(dry_run_row(OTHER_WIP_TREE).split(' ', 1)[0]).toBe('remove')
 		},
 		SLOW_MS,
 	)
 
 	it(
-		'removes no tree for a tip main does not hold',
+		'keeps the unmerged wip tree for a tip main does not hold and removes the old-main tree',
 		async () => {
 			const tip = await git(root(), ['rev-parse', 'wip/board'])
-			const before = await registrations()
 
 			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
-			expect(await registrations()).toBe(before)
+
+			const listed = await registrations()
+
+			expect(are_listed(listed, ['merged'])).toStrictEqual([false])
+			expect(are_listed(listed, ['wip', 'orphan', 'dirty', 'locked'])).not.toContain(false)
 		},
 		SLOW_MS,
 	)
