@@ -6,38 +6,47 @@ import type { BoardSpan } from './run-board-span'
 
 // A handed-off run whose detached ship stopped keeps no hold, so its lane would draw no row; the ship's
 // own result names the stop (joshuafolkken/kit#9308). The record has no end timestamp, so the row opens
-// and closes at the launch.
+// and closes at the launch. A ship still `running` keeps the run drawn in progress, since the worker's
+// hold and process are gone once it ends its turn (joshuafolkken/kit#9931).
 
 const STOPPED_RESULTS: ReadonlySet<string> = new Set(['failed', 'abnormal'])
+const DRAWN_RESULTS: ReadonlySet<string> = new Set([...STOPPED_RESULTS, 'running'])
 
 interface ShipLane {
 	issue: string
 	directory: string
 }
 
-// When `lane`'s detached ship was launched, only where it failed or its supervisor died.
-function stopped_at(lane: ShipLane, repository: string, rows: ProcessTable): number | undefined {
+interface ShipDrawn {
+	launched_at: number
+	is_stopped: boolean
+}
+
+// When `lane`'s detached ship was launched, only where it is running, failed or its supervisor died.
+function drawn_ship(lane: ShipLane, repository: string, rows: ProcessTable): ShipDrawn | undefined {
 	// No rows read: the record's own probes, since a reader of an empty table finds every process gone.
 	const read = rows.length === 0 ? undefined : lane_process_table.start_reader(rows)
 	const ship = run_ship_detach.read_result(repository, lane.issue, read)
 
-	return ship !== undefined && STOPPED_RESULTS.has(ship.result) ? ship.launched_at : undefined
+	if (ship?.launched_at === undefined || !DRAWN_RESULTS.has(ship.result)) return undefined
+
+	return { launched_at: ship.launched_at, is_stopped: STOPPED_RESULTS.has(ship.result) }
 }
 
-/** The stopped row of `lane`'s detached ship in `repository`; `undefined` where its ship did not stop. */
+/** The row of `lane`'s detached ship in `repository`: stopped, or open while running; `undefined` otherwise. */
 function span_of(lane: ShipLane, repository: string, rows: ProcessTable): BoardSpan | undefined {
 	const keyword = lane_child_record.handed_keyword(repository, lane.issue)
 
 	if (keyword === undefined) return undefined
 
-	const launched_at = stopped_at(lane, repository, rows)
+	const ship = drawn_ship(lane, repository, rows)
 
-	if (launched_at === undefined) return undefined
+	if (ship === undefined) return undefined
 
 	return {
 		invocation: `${keyword} ${issue_cite.plain_for('program', lane.issue)}`,
-		started_ms: launched_at,
-		ended_ms: launched_at,
+		started_ms: ship.launched_at,
+		ended_ms: ship.is_stopped ? ship.launched_at : undefined,
 	}
 }
 

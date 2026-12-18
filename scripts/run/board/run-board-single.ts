@@ -151,8 +151,8 @@ function starting_span(lane: OpenLane, rows: ProcessTable): BoardSpan | undefine
 // A single run's hold on its lane, read from its own worktree's git directory (joshuafolkken/kit#7653,
 // #8993), else the run starting there; a dispatched child's row is its `backlogrun`'s
 // (`lane-single-hold.ts`). **The hold is read last**, so a claim made in between draws one normal row.
-// A handed-off run whose detached ship stopped holds nothing; its ship's result draws it stopped
-// (`run-board-ship-stop.ts`, joshuafolkken/kit#9308).
+// A handed-off run whose detached ship stopped or still runs holds nothing; its ship's result draws it
+// stopped, or in progress (`run-board-ship-stop.ts`, joshuafolkken/kit#9308, #9931).
 function lane_span(lane: OpenLane, repository: string, rows: ProcessTable): BoardSpan | undefined {
 	const starting = starting_span(lane, rows)
 

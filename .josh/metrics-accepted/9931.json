@@ -1,0 +1,7 @@
+{
+	"reason": "Detached-ship runs stay drawn while the ship result is running (#9931): +6 code lines for the running branch",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 6
+	}
+}
