@@ -4,6 +4,7 @@ import path from 'node:path'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { ESLINT_CACHE_FILE } from '#scripts/josh/josh-command-types'
 import { buffered_process } from '#scripts/lib/buffered-process'
+import { KIT_PACKAGE_NAME } from '#scripts/version/kit-descriptor'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_install } from './lane-install'
@@ -132,6 +133,41 @@ describe('a stale producer worktree', () => {
 		expect(await outcome_of(WORKTREE)).toBe('prepared')
 		expect(install).toHaveBeenCalledWith(WORKTREE)
 		expect(build).toHaveBeenCalledWith(['build'], expect.objectContaining({ cwd: WORKTREE }))
+	})
+})
+
+// joshuafolkken/kit#9945: a consumer of kit installs only; `pnpm build` there builds its own app.
+const CONSUMER = path.join(MAIN, '.claude', 'worktrees', 'agent-consumer')
+const CONSUMER_JOSH_BIN = path.join(CONSUMER, 'node_modules', '.bin', 'josh')
+
+git('worktree', 'add', '-q', '--detach', CONSUMER)
+writeFileSync(
+	path.join(CONSUMER, 'package.json'),
+	JSON.stringify({ name: 'consumer', devDependencies: { [KIT_PACKAGE_NAME]: '^1.0.0' } }),
+)
+
+describe('a consumer worktree', () => {
+	it('installs without building when it has no node_modules', async () => {
+		const { install, build } = stub_preparation()
+
+		const result = await worktree_seed.seed_worktree(CONSUMER)
+
+		expect(result.outcome).toBe('installed')
+		expect(worktree_seed.report_lines(result)).toEqual([
+			expect.stringContaining('a kit consumer builds no dist'),
+		])
+		expect(install).toHaveBeenCalledWith(CONSUMER)
+		expect(build).not.toHaveBeenCalled()
+	})
+
+	it('leaves a consumer worktree with its local josh bin alone', async () => {
+		const { install } = stub_preparation()
+
+		mkdirSync(path.dirname(CONSUMER_JOSH_BIN), { recursive: true })
+		writeFileSync(CONSUMER_JOSH_BIN, '')
+
+		expect(await outcome_of(CONSUMER)).toBe('ready')
+		expect(install).not.toHaveBeenCalled()
 	})
 })
 

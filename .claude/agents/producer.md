@@ -13,7 +13,10 @@ already had the subject investigated; you build the requested change.
   `.claude/worktrees/`); never edit the main checkout, which a running backlogrun pulls into after
   every merge. Edits outside `.claude/worktrees/` are refused (`scripts/hooks/implementation-authority.ts`).
   Not in a worktree → return to the main line without editing.
-- First command in a fresh worktree: `pnpm josh worktree:seed` — copies the main checkout's warm gate
+- No `node_modules` in a fresh worktree → run `pnpm install --frozen-lockfile` first: without it
+  `pnpm josh` resolves `josh` from `PATH`, where a stale global install answers `Unknown command`
+  (joshuafolkken/kit#9945).
+- Then, first `josh` command in a fresh worktree: `pnpm josh worktree:seed` — copies the main checkout's warm gate
   caches, installs dependencies (`--frozen-lockfile`) and builds `dist` (best-effort; a failure is
   printed). It installs and builds, so give its Bash call a 600000 ms timeout. Its last line says
   whether a served board finds its bundle.
