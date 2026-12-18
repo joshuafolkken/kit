@@ -185,6 +185,19 @@ describe('theme_launch_steps.run_steps — publish waits for the registry', () =
 			/stopped at: Publish[\s\S]*pnpm publish exited 0, yet npm never listed @someone\/josh-theme-sample@0\.1\.0/u,
 		)
 	})
+
+	it('names the failed registry read, not absence, when every read fails within the wait', async () => {
+		stub_version()
+		vi.stubEnv('JOSH_RELEASE_NPM_TIMEOUT_SECONDS', '1')
+		vi.mocked(npm_registry.read_public_listing).mockReturnValue({
+			kind: 'unreadable',
+			reason: 'HTTP 503',
+		})
+
+		await expect(theme_launch_steps.run_steps(['publish'], CONTEXT)).rejects.toThrow(
+			/the npm registry read for @someone\/josh-theme-sample@0\.1\.0 kept failing \(HTTP 503\)/u,
+		)
+	})
 })
 
 // A sync run before npm listed the package left its files uncommitted, and the re-run's dirty-tree
