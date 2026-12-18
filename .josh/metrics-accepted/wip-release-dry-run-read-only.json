@@ -1,8 +1,0 @@
-{
-	"reason": "new person-instruction grant module and its tests (+44 code lines); release docs and skills name the person-instructed release (+213 on-demand bytes)",
-	"date": "2026-12-17",
-	"growth": {
-		"scripts.code_lines": 48,
-		"ai_cost.on_demand_bytes": 213
-	}
-}
