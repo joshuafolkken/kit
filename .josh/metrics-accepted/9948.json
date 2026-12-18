@@ -1,7 +1,0 @@
-{
-	"reason": "read_public_listing distinguishes absent from unreadable npm listings and reports the request failure cause (#9948)",
-	"date": "2026-12-18",
-	"growth": {
-		"scripts.code_lines": 35
-	}
-}
