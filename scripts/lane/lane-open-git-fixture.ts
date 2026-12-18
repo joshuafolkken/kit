@@ -13,12 +13,17 @@ vi.mock('#scripts/git/git-command', () => ({
 		get_default_branch: vi.fn(),
 	},
 }))
+// The primary checkout's branch is `lane-primary-branch.test.ts`'s to pin; here it is a seam.
+vi.mock('./lane-primary-branch', () => ({
+	lane_primary_branch: { free_branch: vi.fn() },
+}))
 vi.mock('#scripts/git/git-worktree', () => ({
 	git_worktree: { ls_remote_branch: vi.fn(), set_upstream: vi.fn(), worktree_add: vi.fn() },
 }))
 
 const { git_command } = await import('#scripts/git/git-command')
 const { git_worktree } = await import('#scripts/git/git-worktree')
+const { lane_primary_branch } = await import('./lane-primary-branch')
 
 const START_POINT = 'refs/remotes/origin/main'
 
@@ -41,6 +46,6 @@ function git_answers(): void {
 	})
 }
 
-const lane_open_git = { git_answers, git_command, git_worktree, START_POINT }
+const lane_open_git = { git_answers, git_command, git_worktree, lane_primary_branch, START_POINT }
 
 export { lane_open_git }
