@@ -1,5 +1,6 @@
-import { existsSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { git_directory } from '#scripts/discovery/git-directory'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_worktree } from '#scripts/git/git-worktree'
@@ -18,8 +19,10 @@ const ORPHAN_BRANCH = 'worktree-agent-orphan'
 const AGENTS = ['merged', 'wip', 'dirty', 'orphan', 'locked', 'gone'] as const
 const LATER_TREE = 'agent-later'
 const MAIN = 'main'
-// Clean, unlocked trees outside the merge: on main before it, on main after it, on another `wip/`.
-const KEPT_BY_SCOPE = ['agent-merged', LATER_TREE, 'agent-orphan']
+// The clean, unlocked tree outside the merge and outside main: kept on another `wip/` branch.
+const OTHER_WIP_TREE = 'agent-orphan'
+// Past tree-sweep-repo.ts's one-day bound for a tree no longer in use.
+const TWO_DAYS_MS = 172_800_000
 
 type Agent = (typeof AGENTS)[number]
 
@@ -102,6 +105,25 @@ function count_status_peak(): { value: number } {
 	return peak
 }
 
+function set_mtime(file: string, age_ms: number): void {
+	const time = new Date(Date.now() - age_ms)
+
+	utimesSync(file, time, time)
+}
+
+// Dates a tree's own gitdir `index`, the sweep's last-git-write signal, `age_ms` back.
+function set_last_used(directory: string, age_ms: number): void {
+	set_mtime(path.join(git_directory.own_git_directory(directory) ?? '', 'index'), age_ms)
+}
+
+// Every live fixture tree was last used two days ago, past the sweep's one-day bound for a live
+// producer.
+function age_trees(): void {
+	for (const name of AGENTS) {
+		if (name !== 'gone') set_last_used(tree(name), TWO_DAYS_MS)
+	}
+}
+
 function are_listed(listed: string, names: ReadonlyArray<Agent>): ReadonlyArray<boolean> {
 	return names.map((name) => listed.includes(`agent-${name}`))
 }
@@ -112,6 +134,7 @@ beforeEach(async () => {
 	await commit(root())
 	await add_trees()
 	await change_trees()
+	age_trees()
 	process.chdir(root())
 	vi.spyOn(console, 'info').mockImplementation(() => undefined)
 	vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -248,14 +271,16 @@ describe('tree_sweep_repo.sweep applied — branches', () => {
 	)
 })
 
+function later_tree(): string {
+	return path.join(path.dirname(tree('wip')), LATER_TREE)
+}
+
 // `wip/board` lands in main (`merge_flag` picks a merge commit or a fast-forward) and main moves on;
 // then a clean, unlocked tree on main's new tip, and the orphan tree kept on another `wip/` branch.
 async function land_board_and_move_on(merge_flag: string): Promise<string> {
-	const later = path.join(path.dirname(tree('wip')), LATER_TREE)
-
 	await git(root(), ['merge', merge_flag, '-m', 'land wip/board', 'wip/board'])
 	await commit(root())
-	await git(root(), [WORKTREE, 'add', '-b', 'worktree-agent-later', later])
+	await git(root(), [WORKTREE, 'add', '-b', 'worktree-agent-later', later_tree()])
 	await git(root(), ['branch', 'wip/other', ORPHAN_BRANCH])
 
 	return await git(root(), ['rev-parse', 'wip/board'])
@@ -267,9 +292,13 @@ function dry_run_row(name: string): string {
 	return rows.find((line) => line.includes(name)) ?? ''
 }
 
-describe('tree_sweep_repo.apply_merged — only the trees one merge brought in', () => {
+// A tree parked on an older main commit (`agent-merged`) never advances, so no merge brings its HEAD
+// in: the post-merge sweep takes every tree main holds as well, once older than a day (item 58). The
+// fixture's trees are two days old; `agent-later` is created fresh on main's tip after the merge.
+describe('tree_sweep_repo.apply_merged — the merged trees and the old trees main holds', () => {
+	// Round-1 regression: another lane's producer, started clean on main's tip, outlives this merge.
 	it(
-		'removes the merged wip tree and keeps old-main, later-main and other-wip trees',
+		'removes the merged wip tree and the old tree in main, keeps the fresh tree on main’s tip',
 		async () => {
 			const tip = await land_board_and_move_on('--no-ff')
 
@@ -277,41 +306,130 @@ describe('tree_sweep_repo.apply_merged — only the trees one merge brought in',
 
 			const listed = await registrations()
 
-			expect(are_listed(listed, ['wip'])).toStrictEqual([false])
-			expect(are_listed(listed, ['merged', 'orphan', 'dirty', 'locked'])).not.toContain(false)
+			expect(are_listed(listed, ['wip', 'merged'])).not.toContain(true)
+			expect(are_listed(listed, ['orphan', 'dirty', 'locked'])).not.toContain(false)
 			expect(listed).toContain(LATER_TREE)
-			// The repository-wide sweep would have removed each tree kept above.
+			// The repository-wide sweep would have removed the old tree kept on another wip/ branch.
 			expect(await tree_sweep_repo.sweep(false)).toBe(SUCCESS)
-			expect(KEPT_BY_SCOPE.map((name) => dry_run_row(name).split(' ', 1)[0])).toStrictEqual(
-				KEPT_BY_SCOPE.map(() => 'remove'),
-			)
+			expect(dry_run_row(OTHER_WIP_TREE).split(' ', 1)[0]).toBe('remove')
+		},
+		SLOW_MS,
+	)
+
+	it(
+		'removes an old tree on main’s tip too',
+		async () => {
+			const tip = await land_board_and_move_on('--no-ff')
+
+			set_last_used(later_tree(), TWO_DAYS_MS)
+
+			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
+			expect(await registrations()).not.toContain(LATER_TREE)
+		},
+		SLOW_MS,
+	)
+})
+
+describe('tree_sweep_repo.apply_merged — fresh trees', () => {
+	it(
+		'keeps a fresh tree behind main and removes the merged branch’s own tree however fresh',
+		async () => {
+			const tip = await land_board_and_move_on('--no-ff')
+
+			set_last_used(tree('merged'), 0)
+			set_last_used(tree('wip'), 0)
+
+			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
+			expect(are_listed(await registrations(), ['merged', 'wip'])).toStrictEqual([true, false])
 		},
 		SLOW_MS,
 	)
 })
 
 describe('tree_sweep_repo.apply_merged — a tip no merge brought in', () => {
-	// A tip on main's first-parent chain is main's own history, not a merge's second parent.
 	it(
-		'removes no tree when main took the tip in by fast-forward',
+		'removes the old trees main holds when main took the tip in by fast-forward',
 		async () => {
 			const tip = await land_board_and_move_on('--ff-only')
-			const before = await registrations()
 
 			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
-			expect(await registrations()).toBe(before)
+
+			const listed = await registrations()
+
+			expect(are_listed(listed, ['wip', 'merged'])).not.toContain(true)
+			expect(are_listed(listed, ['orphan', 'dirty', 'locked'])).not.toContain(false)
+			expect(listed).toContain(LATER_TREE)
 		},
 		SLOW_MS,
 	)
 
 	it(
-		'removes no tree for a tip main does not hold',
+		'keeps the unmerged wip tree for a tip main does not hold and removes the old tree in main',
 		async () => {
 			const tip = await git(root(), ['rev-parse', 'wip/board'])
-			const before = await registrations()
 
 			expect(await tree_sweep_repo.apply_merged(tip, MAIN)).toBe(SUCCESS)
-			expect(await registrations()).toBe(before)
+
+			const listed = await registrations()
+
+			expect(are_listed(listed, ['merged'])).toStrictEqual([false])
+			expect(are_listed(listed, ['wip', 'orphan', 'dirty', 'locked'])).not.toContain(false)
+		},
+		SLOW_MS,
+	)
+})
+
+describe('tree_sweep_repo.sweep applied — a tree used within the last day', () => {
+	it(
+		'keeps the fresh trees in main and on wip/ and removes the old ones',
+		async () => {
+			set_last_used(tree('merged'), 0)
+			set_last_used(tree('wip'), 0)
+
+			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
+			expect(are_listed(await registrations(), ['merged', 'wip'])).toStrictEqual([true, true])
+			expect(dry_run_row('agent-merged')).toContain('used within the last day')
+		},
+		SLOW_MS,
+	)
+})
+
+// A live session reusing a tree made days ago keeps writing its index; the `.git` file dates creation.
+describe('tree_sweep_repo.sweep applied — dated by the index, not the .git file', () => {
+	it(
+		'keeps a tree created two days ago whose index was written just now',
+		async () => {
+			set_mtime(path.join(tree('merged'), '.git'), TWO_DAYS_MS)
+			set_last_used(tree('merged'), 0)
+
+			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
+			expect(are_listed(await registrations(), ['merged'])).toStrictEqual([true])
+		},
+		SLOW_MS,
+	)
+
+	it(
+		'removes a tree with a fresh .git file whose index is two days old',
+		async () => {
+			set_mtime(path.join(tree('merged'), '.git'), 0)
+
+			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
+			expect(are_listed(await registrations(), ['merged'])).toStrictEqual([false])
+		},
+		SLOW_MS,
+	)
+
+	// A `.git` file the sweep cannot stat counts as recent; git cannot read the tree either.
+	it(
+		'keeps a tree whose .git file cannot be read',
+		async () => {
+			const dot_git = path.join(tree('merged'), '.git')
+
+			rmSync(dot_git)
+			symlinkSync(path.join(root(), 'missing'), dot_git)
+
+			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
+			expect(are_listed(await registrations(), ['merged'])).toStrictEqual([true])
 		},
 		SLOW_MS,
 	)
