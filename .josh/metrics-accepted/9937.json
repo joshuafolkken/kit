@@ -1,0 +1,7 @@
+{
+	"reason": "Prompt-time grant hint and appended-form refusal hint (#9937) add the new feature's code",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 39
+	}
+}

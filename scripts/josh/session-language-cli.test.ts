@@ -95,6 +95,20 @@ describe('prompt_lines design hint (joshuafolkken/kit#9533)', () => {
 	})
 })
 
+describe('prompt_lines grant hint (joshuafolkken/kit#9937)', () => {
+	it('appends the grant hint after the design hint', () => {
+		const design = 'Design prompt: y'
+		const grant = "The person's line asks for `pnpm josh release`."
+
+		expect(prompt_lines(ENGLISH_RESULT, false, { design, grant })).toStrictEqual([
+			SCOPE_LINE,
+			ENGLISH_LINE,
+			design,
+			grant,
+		])
+	})
+})
+
 describe('prompt_lines', () => {
 	it('adds the run:board line while a backlogrun is live', () => {
 		expect(prompt_lines(ENGLISH_RESULT, true)).toStrictEqual([SCOPE_LINE, ENGLISH_LINE, BOARD_LINE])
@@ -260,6 +274,29 @@ describe('print_prompt_lines — the design hint', () => {
 			await print_prompt_lines(async () => JSON.stringify({ prompt }))
 
 			expect(info.mock.calls.flat().join('\n').includes('Design request:')).toBe(is_hinted)
+		} finally {
+			vi.restoreAllMocks()
+			vi.unstubAllEnvs()
+		}
+	})
+})
+
+// joshuafolkken/kit#9937: a release line names the exact command before the session spells it.
+describe('print_prompt_lines — the grant hint', () => {
+	it.each([
+		['リリースして', true],
+		['ありがとう', false],
+	])('for %s prints the exact release command: %s', async (prompt, is_hinted) => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+		vi.stubEnv(agent_session_role.KEY, '')
+
+		try {
+			await print_prompt_lines(async () => JSON.stringify({ prompt }))
+
+			expect(info.mock.calls.flat().join('\n').includes('asks for `pnpm josh release`')).toBe(
+				is_hinted,
+			)
 		} finally {
 			vi.restoreAllMocks()
 			vi.unstubAllEnvs()
