@@ -1,7 +1,0 @@
-{
-	"reason": "worktree:seed gains a consumer branch (install only, no kit dist build) for #9945",
-	"date": "2026-12-18",
-	"growth": {
-		"scripts.code_lines": 6
-	}
-}
