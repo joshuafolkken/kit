@@ -174,6 +174,8 @@ function captured(text: string | undefined = ''): string {
 // What execa reports about a finished step. A process that never spawned — an executable that is
 // not there — has no exit code and did not time out either; its own first line (`ENOENT` and the
 // command) is the cause, where `exit timed out` would send the reader after a hang that never was.
+type StdioOption = 'inherit' | readonly ['ignore', 'inherit', 'inherit']
+
 interface StepSpawn {
 	exitCode?: number | undefined
 	timedOut?: boolean
@@ -195,17 +197,22 @@ function step_result(step: string, spawned: StepSpawn): StepResult {
 
 // Run a command in the consumer's directory with its output inherited, so a failing step shows why
 // it failed rather than only `exit 1`, and so the long steps print as they run.
+// The upgrade and sync commands never need an answer from a person; closing their stdin turns a
+// prompt that would wait out the whole timeout into an immediate, named failure.
+const NO_STDIN: StdioOption = ['ignore', 'inherit', 'inherit']
+
 function spawn_step(
 	target: PropagateTarget,
 	step: string,
 	command: ReadonlyArray<string>,
+	stdio: StdioOption = 'inherit',
 ): StepResult {
 	const [executable, ...rest] = command
 	if (executable === undefined) return { step, is_ok: false, detail: NO_COMMAND }
 	const spawned = execaSync(executable, rest, {
 		cwd: target.path,
 		reject: false,
-		stdio: 'inherit',
+		stdio,
 		timeout: SUITE_TIMEOUT_MS,
 	})
 
@@ -467,9 +474,14 @@ function run_each(
 	commands: ReadonlyArray<ToolkitCommand>,
 ): StepResult {
 	for (const { package_name, command } of commands) {
-		const result = spawn_step(target, step, command)
+		const result = spawn_step(target, step, command, NO_STDIN)
 
-		if (!result.is_ok) return { ...result, detail: `${package_name}: ${result.detail ?? 'failed'}` }
+		if (!result.is_ok) {
+			return {
+				...result,
+				detail: `${package_name}: ${command.join(' ')}: ${result.detail ?? 'failed'}`,
+			}
+		}
 	}
 
 	return { step, is_ok: true }

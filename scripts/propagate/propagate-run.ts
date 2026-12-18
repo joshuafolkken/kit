@@ -93,6 +93,9 @@ function skip_reason(target: PropagateTarget): string {
 }
 
 const LEFTOVER_NOTE = 'upgrade/sync changes left uncommitted'
+// The pre-check refuses a dirty tree, so it was clean when `josh vu` started: restoring these two
+// files undoes the upgrade. Shown, not run — the run never deletes changes on its own.
+const UPGRADE_RECOVERY = 'recover with: git restore package.json pnpm-lock.yaml'
 
 // Whether the failure happened after a step that writes into the consumer. The pre-check writes
 // nothing, so a consumer refused there is untouched; everything later leaves changes behind, and a
@@ -108,7 +111,9 @@ function has_leftover_changes(steps: ReadonlyArray<StepResult>): boolean {
 function leftover_of(result: StepResult, steps: ReadonlyArray<StepResult>): string | undefined {
 	if (!has_leftover_changes(steps)) return undefined
 
-	return result.leftover ?? LEFTOVER_NOTE
+	if (result.leftover !== undefined) return result.leftover
+
+	return result.step === STEP_UPGRADE ? `${LEFTOVER_NOTE}; ${UPGRADE_RECOVERY}` : LEFTOVER_NOTE
 }
 
 function failure_reason(result: StepResult, steps: ReadonlyArray<StepResult>): string {
