@@ -110,28 +110,45 @@ function is_split(branch: string, handoff: WorkflowHandoff, cwd: string): boolea
 	return !is_inside(branch, handoff.wip, cwd) && !is_inside(branch, LANDED, cwd)
 }
 
+function files_new(command: string): boolean {
+	return shell_segments
+		.segments_of(command)
+		.some((segment) => unasked_filing.is_handoff_new(segment))
+}
+
+function filing_branches(handoff: WorkflowHandoff | undefined): ReadonlyArray<string> {
+	if (handoff === undefined) return []
+
+	return [...(handoff.wip === undefined ? [] : [handoff.wip]), ...(handoff.held ?? [])]
+}
+
+// Every `wip/<name>` an earlier `run:handoff … new` of this session already filed, as `--wip` or
+// `--held`: that branch stays until its PR merges, and is no longer this filing's to carry.
+function filed_branches(text: string): ReadonlySet<string> {
+	const filings = tail_commands.prior_bash_commands(text).filter((command) => files_new(command))
+
+	return new Set(filings.flatMap((command) => filing_branches(handoff_of(command))))
+}
+
 // The briefed branches this filing leaves out.
 function split_branches(
 	handoff: WorkflowHandoff,
 	text: string,
 	cwd: string,
 ): ReadonlyArray<string> {
-	return [...briefed_branches(text)].filter((branch) => is_split(branch, handoff, cwd))
+	const filed = filed_branches(text)
+	const open = [...briefed_branches(text)].filter((branch) => !filed.has(branch))
+
+	return open.filter((branch) => is_split(branch, handoff, cwd))
 }
 
-// The stand-down: every branch the session briefed is inside the filing.
+// The stand-down: every branch the session briefed is inside the filing, or an earlier one.
 function is_one_filing(tail: string, call: GuardedCall, run: GuardRun): boolean {
 	const handoff = handoff_of(time_shell.bash_command(call.input))
 	if (handoff === undefined) return true
 	const text = last_prompt.session_reach(tail, run.transcript)
 
 	return split_branches(handoff, text, run.context.cwd).length === 0
-}
-
-function files_new(command: string): boolean {
-	return shell_segments
-		.segments_of(command)
-		.some((segment) => unasked_filing.is_handoff_new(segment))
 }
 
 // `decide` returns true so it refuses every occurrence; one filing stands it down first.
@@ -147,7 +164,7 @@ const ROW = {
 		fires:
 			'`pnpm josh run:handoff <keyword> new` while a `wip/<name>` this session ran `producer:brief` on is not the `--wip` branch, merged into it, landed on `origin/main` or under `--held`. Every occurrence',
 		quiet:
-			'every briefed branch merged into the `--wip` branch, landed or under `--held`; a branch git no longer holds; a branch no `producer:brief` of this session named',
+			'every briefed branch merged into the `--wip` branch, landed or under `--held`; a branch git no longer holds; a branch no `producer:brief` of this session named; a branch an earlier `run:handoff … new` of this session named under `--wip` or `--held`',
 	},
 }
 
