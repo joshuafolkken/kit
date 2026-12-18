@@ -187,7 +187,7 @@ describe('propagate_run.run_target — recovery after a failed josh vu', () => {
 		)
 
 		expect(result.reason).toContain(detail)
-		expect(result.reason).toContain('git restore package.json pnpm-lock.yaml')
+		expect(result.reason).toContain('git restore . && git clean -fd')
 	})
 
 	it('does not offer the restore command after a later step fails', () => {

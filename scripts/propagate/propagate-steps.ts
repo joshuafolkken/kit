@@ -171,11 +171,11 @@ function captured(text: string | undefined = ''): string {
 	return text
 }
 
+type StdioOption = 'inherit' | readonly ['ignore', 'inherit', 'inherit']
+
 // What execa reports about a finished step. A process that never spawned — an executable that is
 // not there — has no exit code and did not time out either; its own first line (`ENOENT` and the
 // command) is the cause, where `exit timed out` would send the reader after a hang that never was.
-type StdioOption = 'inherit' | readonly ['ignore', 'inherit', 'inherit']
-
 interface StepSpawn {
 	exitCode?: number | undefined
 	timedOut?: boolean

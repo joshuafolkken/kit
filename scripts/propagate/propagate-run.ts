@@ -93,9 +93,10 @@ function skip_reason(target: PropagateTarget): string {
 }
 
 const LEFTOVER_NOTE = 'upgrade/sync changes left uncommitted'
-// The pre-check refuses a dirty tree, so it was clean when `josh vu` started: restoring these two
-// files undoes the upgrade. Shown, not run — the run never deletes changes on its own.
-const UPGRADE_RECOVERY = 'recover with: git restore package.json pnpm-lock.yaml'
+// The pre-check refuses a dirty tree, so it was clean when `josh vu` started: restoring the whole
+// tree undoes the upgrade, including a registry migration's `.npmrc`. Shown, not run — the run
+// never deletes changes on its own.
+const UPGRADE_RECOVERY = 'recover with: git restore . && git clean -fd'
 
 // Whether the failure happened after a step that writes into the consumer. The pre-check writes
 // nothing, so a consumer refused there is untouched; everything later leaves changes behind, and a
