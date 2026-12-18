@@ -357,6 +357,7 @@ const ROW = {
 
 const unasked_filing = {
 	ROW,
+	is_handoff_new,
 	is_unasked_filing,
 	is_unattended,
 	is_run_command,

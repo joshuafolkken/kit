@@ -17,6 +17,8 @@ const UNMEASURABLE_ROWS: ReadonlyArray<string> = [
 	'credential-body',
 	// Filing only when asked is a call judged by the prompt, not by its own shape.
 	'unasked-filing',
+	// One filing per session is judged by the branches git holds, not by the handoff call's own shape.
+	'split-filing',
 	// Quoting the person is judged by their prompts this session, not by the comment call's own shape.
 	'from-user-quote',
 	'round-one-check-related',

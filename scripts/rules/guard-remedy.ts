@@ -73,6 +73,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'rule-body': judgment('a trigger-plus-pointer line is written, not derived'),
 	'direct-filing': judgment(ANOTHER_COMMAND),
 	'unasked-filing': no_run(),
+	'split-filing': judgment('which producer merges which branch in is the session’s call'),
 	'from-user-quote': judgment(
 		'which of the person’s words the relayed comment quotes is the author’s',
 	),
