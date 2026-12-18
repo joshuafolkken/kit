@@ -42,6 +42,14 @@ function run_verify_reporting(spawned: Record<string, unknown>): StepResult {
 	return propagate_steps.create_step_runner(PLAN)(TARGET, propagate_run.STEP_VERIFY)
 }
 
+function run_upgrade_reporting(spawned: Record<string, unknown>): StepResult {
+	mocked_execa_sync.mockReset()
+	mocked_execa_sync.mockReturnValue(spawned as never)
+	vi.spyOn(propagate_git, 'is_clean').mockReturnValue(false)
+
+	return propagate_steps.create_step_runner(PLAN)(TARGET, propagate_run.STEP_UPGRADE)
+}
+
 const BODY_FILE_FLAG = '--body-file'
 
 interface PullRequestSpawn {
@@ -101,6 +109,34 @@ describe('propagate_steps.create_step_runner — a step that yields no exit code
 
 		expect(result.is_ok).toBe(false)
 		expect(result.detail).toBe('exit timed out')
+	})
+
+	it('names the upgrade command that timed out', () => {
+		const result = run_upgrade_reporting({ exitCode: undefined, timedOut: true })
+
+		expect(result.is_ok).toBe(false)
+		expect(result.detail).toMatch(/^@joshuafolkken\/kit: .+: exit timed out$/u)
+	})
+
+	it('names the upgrade command that exited non-zero', () => {
+		const result = run_upgrade_reporting({ exitCode: 1 })
+
+		expect(result.detail).toMatch(/^@joshuafolkken\/kit: .+: exit 1$/u)
+	})
+
+	it('closes stdin of the upgrade command so a prompt cannot wait out the timeout', () => {
+		let seen_options: unknown
+
+		mocked_execa_sync.mockImplementation(((_file: string, _argv: unknown, options: unknown) => {
+			seen_options = options
+
+			return { exitCode: 0 }
+		}) as never)
+		vi.spyOn(propagate_git, 'is_clean').mockReturnValue(false)
+
+		propagate_steps.create_step_runner(PLAN)(TARGET, propagate_run.STEP_UPGRADE)
+
+		expect(seen_options).toMatchObject({ stdio: ['ignore', 'inherit', 'inherit'] })
 	})
 
 	it('says the spawn failed when execa gives no message of its own', () => {
