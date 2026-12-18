@@ -176,6 +176,30 @@ describe('propagate_run.run_target — how a failure is reported', () => {
 	})
 })
 
+describe('propagate_run.run_target — recovery after a failed josh vu', () => {
+	it.each(['exit 1', 'exit timed out'])('shows the restore command after "%s"', (detail) => {
+		const result = propagate_run.run_target(
+			ready(APP_KIT),
+			(_target: PropagateTarget, step: string): StepResult =>
+				step === propagate_run.STEP_UPGRADE
+					? { step, is_ok: false, detail }
+					: { step, is_ok: true },
+		)
+
+		expect(result.reason).toContain(detail)
+		expect(result.reason).toContain('git restore . && git clean -fd')
+	})
+
+	it('does not offer the restore command after a later step fails', () => {
+		const result = propagate_run.run_target(
+			ready(APP_KIT),
+			fail_step(APP_KIT, propagate_run.STEP_SYNC),
+		)
+
+		expect(result.reason).not.toContain('git restore')
+	})
+})
+
 describe('propagate_run.run_target — where a failure stops', () => {
 	it('stops at the failing step rather than running the rest', () => {
 		const result = propagate_run.run_target(

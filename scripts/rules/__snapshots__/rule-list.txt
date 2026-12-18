@@ -16,6 +16,10 @@
   - fires: `pnpm josh pretool:guard` — an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence
   - silent: an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked finish-and-file instruction
   - not automated: the call must not run at all, or only on a person's word — refusing is the remedy
+- **Split filing** (`split-filing`, `prompts/collaboration-workflow/no-filing.md` → "work-branches")
+  - fires: `pnpm josh pretool:guard` — `pnpm josh run:handoff <keyword> new` while a `wip/<name>` this session ran `producer:brief` on is not the `--wip` branch, merged into it, landed on `origin/main` or under `--held`. Every occurrence
+  - silent: every briefed branch merged into the `--wip` branch, landed or under `--held`; a branch git no longer holds; a branch no `producer:brief` of this session named; a branch an earlier `run:handoff … new` of this session named under `--wip` or `--held`
+  - not automated: which producer merges which branch in is the session’s call
 - **Direct issue comment** (`direct-issue-comment`, `shell-body.md`)
   - fires: `pnpm josh pretool:guard` — a comment to the checkout's own repository outside `josh issue:comment` (`gh issue comment` with no `--repo`, or a `gh api` write to `repos/<owner>/<r>/issues/<N>/comments` whose owner is the `{owner}` placeholder or the checkout's own `owner/repo` spelled out); it points at `pnpm josh issue:comment`. A line that is only `gh issue comment <N>` with one `--body-file` / `-F <path>` is rewritten to `pnpm josh issue:comment <N> --body-file <path>`; every other form is refused, every occurrence
   - silent: `pnpm josh issue:comment`, or reading the comments — the path that writes the run marker, or the user marker with `--from-user`
@@ -45,7 +49,7 @@
   - silent: the first since the last join or detach, a brief since, a `--touched` run, or not a lane child
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Piped verification** (`piped-verification`, `output-bounds.md`)
-  - fires: `pnpm josh pretool:guard` — a pass/fail josh check (`gate` / `check*` / `lint*` / `cspell*` / `test*` / `eval` / `overrides` / `ranges` / `run:chain` / `wip:finish`) in front of a pipe — rewritten under `set -o pipefail` when every filter reads to the end (`tail`, a full-reading `grep`, `cut`, `sort`, `uniq`, `wc`, `tee`, an `awk` / `sed` that cannot exit early and carries no `<` / `>` / `&`), refused otherwise
+  - fires: `pnpm josh pretool:guard` — a pass/fail josh check (`gate` / `check*` / `lint*` / `cspell*` / `test*` / `eval` / `overrides` / `ranges` / `run:chain` / `run:handoff` / `wip:finish`) in front of a pipe — rewritten under `set -o pipefail` when every filter reads to the end (`tail`, a full-reading `grep`, `cut`, `sort`, `uniq`, `wc`, `tee`, an `awk` / `sed` that cannot exit early and carries no `<` / `>` / `&`), refused otherwise
   - silent: the exit code reaches the caller — a failure reads as a failure
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Early progress report** (`early-heartbeat`, `.claude/skills/workflow-commands/progress-watcher.md` → "Progress while the run is quiet")

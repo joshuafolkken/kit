@@ -442,8 +442,9 @@ Before any write, the plan's files are counted against the estimate in force (th
 `--planned` with a `--repo` other than the working checkout's repository (`scripts/issue/issue-plan-target.ts`):
 
 - It applies `plan:unverified` instead of `run:planned`, sends no Telegram, and prints the re-plan command. An unreadable checkout counts as another repository.
-- `plan:unverified` withholds `auto-ok`; `backlog:next` / `backlogrun` skip the issue.
-- `--planned` from the target's checkout removes `plan:unverified` and applies `run:planned`.
+- Filing from another repository withholds `auto-ok`. A person or `auto-ok:judge` may add it later; `backlogrun` then picks the issue up and its lane re-plans it in the target's tree.
+- A plan from the target's checkout removes `plan:unverified`, with or without `--planned`; `--planned` also applies `run:planned`.
+- A plan written from another repository's checkout cites the target's behaviour and symbols, not line numbers in its installed `dist`.
 
 When a dispatched lane child plans its own issue, without `--repo`, the recorded plan then runs `lane:plan` on its backticked paths outside `### 影響を受ける既存の利用者`. It prints the command and the verdict, and exits with `lane:plan`'s code (`2` yield, `3` split, `4` premise). On `wait` (`1`), re-run the printed command, not `issue:plan`.
 
@@ -844,7 +845,7 @@ pnpm josh tree:sweep --apply
 
 <!-- /usage -->
 
-Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree whose HEAD is in the default branch or on a `wip/` branch, with its `worktree-agent-*` branch. Pruned: a gone directory, unlocked or under an `initializing` lock.
+Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree with no git write (index) for a day whose HEAD is in main or on a `wip/` branch, with its `worktree-agent-*` branch; a fresher one may be a live producer and is kept (`used within the last day`). Pruned: a gone directory, unlocked or under an `initializing` lock.
 
 The tree containing the current directory is always kept (`contains the current directory`). No `--force`; a refusal exits 1. `--apply` also runs `git worktree prune` (any unlocked gone tree).
 

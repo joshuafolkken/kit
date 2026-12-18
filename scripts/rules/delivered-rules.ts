@@ -40,6 +40,7 @@ import { round_one_check_related } from './round-one-check-related'
 import { rule_body_guard } from './rule-body-guard'
 import { run_tail_rule } from './run-tail-rule'
 import { shell_body_trigger } from './shell-body-trigger'
+import { split_filing } from './split-filing'
 import { test_declared_commit } from './test-declared-commit'
 import { third_party_write } from './third-party-write'
 import { timed_rerun } from './timed-rerun'
@@ -138,6 +139,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	direct_filing.ROW,
 	// An interactive session's `issue:file` the person did not ask for; unattended runs never fire it.
 	unasked_filing.ROW,
+	// An asked filing that leaves a branch this session briefed out of it.
+	split_filing.ROW,
 	// Before the body rows: a comment posted by hand is refused whatever its body, and the command it
 	// points at takes the body by path, so the body rows have nothing left to say.
 	direct_issue_comment.ROW,
@@ -176,7 +179,7 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 			title: 'Piped verification',
 			topic: '`output-bounds.md`',
 			fires:
-				'a pass/fail josh check (`gate` / `check*` / `lint*` / `cspell*` / `test*` / `eval` / `overrides` / `ranges` / `run:chain` / `wip:finish`) in front of a pipe — rewritten under `set -o pipefail` when every filter reads to the end (`tail`, a full-reading `grep`, `cut`, `sort`, `uniq`, `wc`, `tee`, an `awk` / `sed` that cannot exit early and carries no `<` / `>` / `&`), refused otherwise',
+				'a pass/fail josh check (`gate` / `check*` / `lint*` / `cspell*` / `test*` / `eval` / `overrides` / `ranges` / `run:chain` / `run:handoff` / `wip:finish`) in front of a pipe — rewritten under `set -o pipefail` when every filter reads to the end (`tail`, a full-reading `grep`, `cut`, `sort`, `uniq`, `wc`, `tee`, an `awk` / `sed` that cannot exit early and carries no `<` / `>` / `&`), refused otherwise',
 			quiet: 'the exit code reaches the caller — a failure reads as a failure',
 		},
 	},

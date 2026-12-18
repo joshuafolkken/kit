@@ -90,6 +90,12 @@ const PIN_ROWS: ReadonlyArray<PinRow> = [
 		],
 		tests: ['scripts/build/build-hooks.test.ts'],
 	},
+	// The `rule:list` and `oracle:list` snapshots: every row's prose they render lives in `scripts/rules/`
+	// sources, so a stale `__snapshots__` file fails here instead of in CI past the cap.
+	{
+		sources: [/^scripts\/rules\/[\w-]+\.ts$/u, /^scripts\/rules\/__snapshots__\/[\w-]+\.txt$/u],
+		tests: ['scripts/rules/rule-catalog-output.test.ts'],
+	},
 ]
 
 // `file` is repository-root-relative, as the change was read. The command registry alone, which lists every

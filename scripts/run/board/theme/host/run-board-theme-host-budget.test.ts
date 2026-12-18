@@ -3,7 +3,6 @@ import { run_board_cells_diff } from '#scripts/run/board/run-board-cells-diff'
 import { run_board_screen } from '#scripts/run/board/run-board-screen'
 import { run_board_theme_codec } from '#scripts/run/board/theme/codec/run-board-theme-codec'
 import { run_board_theme_flux } from '#scripts/run/board/theme/flux/run-board-theme-flux'
-import { run_board_theme_nixie } from '#scripts/run/board/theme/nixie/run-board-theme-nixie'
 import { run_board_theme_skynet } from '#scripts/run/board/theme/skynet/run-board-theme-skynet'
 import { run_board_theme_trace } from '#scripts/run/board/theme/trace/run-board-theme-trace'
 import { run_board_theme_wopr } from '#scripts/run/board/theme/wopr/run-board-theme-wopr'
@@ -13,7 +12,7 @@ import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_snap_fixture } from './run-board-theme-host-snap-fixture'
 import type { ThemeFactory, ThemeModule } from './run-board-theme-host-types'
 
-// joshuafolkken/kit#8917: what the six theme ports cost kit's screen on the demo's board (199 columns,
+// joshuafolkken/kit#8917: what the five theme ports cost kit's screen on the demo's board (199 columns,
 // 60 rows). Every frame of every event, opening and ending fits the style id table with room to spare;
 // each theme's whole NOTICE, written frame to frame by kit's diff writer, writes no more than the confirmed
 // demo's own light writer did for the same frames, and stays under the Issue's per-frame average.
@@ -27,7 +26,7 @@ const SIZE = { rows: HOST.layout.h, columns: HOST.layout.w }
 // The style ids every theme's frames use together stay under this share of the id space.
 const STYLE_SHARE = 4
 const AVERAGE_LIMIT = 60 * 1024
-// Every frame of all six themes is built, a few thousand frames each.
+// Every frame of all five themes is built, a few thousand frames each.
 const ALL_THEMES_MS = 180_000
 const ONE_THEME_MS = 60_000
 
@@ -46,7 +45,6 @@ const BUDGETS: ReadonlyArray<Budget> = [
 	// kit's own write over that NOTICE, measured exactly (the user's decision, 2026-12-07).
 	{ name: 'flux', factory: run_board_theme_flux.theme, demo_total: 2_497_324 },
 	{ name: 'codec', factory: run_board_theme_codec.theme, demo_total: 3_589_986 },
-	{ name: 'nixie', factory: run_board_theme_nixie.theme, demo_total: 5_262_908 },
 	{ name: 'skynet', factory: run_board_theme_skynet.theme, demo_total: 5_649_115 },
 ]
 
@@ -81,7 +79,7 @@ function sum(values: ReadonlyArray<number>): number {
 
 describe('run_board_theme ports on the style id table', () => {
 	it(
-		'use a quarter of the style ids at most over every frame of all six themes',
+		'use a quarter of the style ids at most over every frame of all five themes',
 		() => {
 			const styles = new Set<number>()
 

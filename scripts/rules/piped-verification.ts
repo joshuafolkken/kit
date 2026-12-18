@@ -53,6 +53,8 @@ const VERIFICATION_COMMANDS: ReadonlySet<string> = new Set([
 	'ranges',
 	// The chained runs whose exit code is their checks' verdict.
 	'run:chain',
+	// The handoff whose exit code is the filing verdict (`waited_exit` in `run-handoff-cli.ts`).
+	'run:handoff',
 	'test',
 	'test:e2e',
 	'test:related',

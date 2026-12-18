@@ -19,6 +19,7 @@ import {
 	NOT_DIRECTLY_RUNNABLE_LABELS,
 	parked_label_of,
 	PARKED_LABELS,
+	PLAN_UNVERIFIED_LABEL,
 	PRIORITY_CRITICAL_LABEL,
 	REVIEW_CAP_ROUTE_LABEL,
 	RUN_STALLED_LABEL,
@@ -51,7 +52,7 @@ const RUN_STALLED_SPELLING = 'run:stalled'
 const RUN_STALLED_CREATED_CASING = 'Run:Stalled'
 // joshuafolkken/kit#4103: the exclusion `issue-auto-ok.ts` reads, now provisioned so a person can apply it.
 const DEFERRED_SPELLING = 'deferred'
-const NOT_DIRECTLY_RUNNABLE_COUNT = 7
+const NOT_DIRECTLY_RUNNABLE_COUNT = 6
 const PARKED_COUNT = 4
 // joshuafolkken/kit#1083: the route labels are the same GitHub contract, and the aggregation query
 // (`?labels=route:split`) fails silently on a drifted name exactly as the others do.
@@ -114,6 +115,12 @@ describe('NOT_DIRECTLY_RUNNABLE_LABELS', () => {
 	// never whether the issue may run. Added here, `route:interrupt` would make every interrupt
 	// invisible to `epic:next`, so the defect the cap now lets through would be filed and then never
 	// offered — the "filed but never run" state the rule body warns is no better than a lost comment.
+	// joshuafolkken/kit#9921: the lane re-plans such an issue in the target's tree, so excluding it
+	// would leave a person's re-plan from the target's checkout as its only way out.
+	it('does not hold the unverified-plan label', () => {
+		expect(NOT_DIRECTLY_RUNNABLE_LABELS.has(PLAN_UNVERIFIED_LABEL)).toBe(false)
+	})
+
 	it.each(FILING_ROUTE_LABELS.map((label) => label.name))('does not hold %s', (name) => {
 		expect(NOT_DIRECTLY_RUNNABLE_LABELS.has(name)).toBe(false)
 	})

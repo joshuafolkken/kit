@@ -7,7 +7,6 @@ import {
 	HANDOFF_IMPLEMENTING_LABEL,
 	has_label_name,
 	NEEDS_HUMAN_REVIEW_LABEL,
-	PLAN_UNVERIFIED_LABEL,
 	RELEASE_LABEL,
 	RUN_MANUAL_LABEL,
 } from './issue-labels'
@@ -117,7 +116,6 @@ const EXCLUDED_LABELS: ReadonlyArray<readonly [string, string]> = [
 	[DEFERRED_LABEL, 'the Issue is deferred'],
 	[NEEDS_HUMAN_REVIEW_LABEL, 'a person reviews the change before it lands'],
 	[EPIC_LABEL, 'an epic is opted in by a person, and that opts in every descendant'],
-	[PLAN_UNVERIFIED_LABEL, "the plan's estimate was not read from the target's checkout"],
 	[
 		HANDOFF_IMPLEMENTING_LABEL,
 		'filed by a handed-off fullrun/halfrun/prrun new, which implements it itself',

@@ -51,19 +51,6 @@
 		"opening": "7428254f7f712ff8",
 		"ending": "9e6ad11af70fb40c"
 	},
-	"nixie": {
-		"notice": "d31cada702d0e674",
-		"appear": "dd2b7d2bccfd08e2",
-		"typing": "db62e628a816b9bb",
-		"typed": "ca1ae523be272a95",
-		"row3": "dfc7c2381111509c",
-		"row24": "c20a3a90d75f8625",
-		"row40": "78743cb268cac993",
-		"progress5": "8a31e65563a0e194",
-		"progress30": "3255a1f3f0ea4615",
-		"opening": "c78807dd1918ddf6",
-		"ending": "f5fb86312fd508d5"
-	},
 	"skynet": {
 		"notice": "c5513b4ae8330842",
 		"appear": "silent",

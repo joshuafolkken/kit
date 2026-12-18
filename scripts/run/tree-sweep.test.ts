@@ -16,10 +16,32 @@ function facts(overrides: Partial<TreeFacts> = {}, lock?: string): TreeFacts {
 		exists: true,
 		is_dirty: false,
 		is_in_main: false,
+		is_recent: false,
 		wip_branches: [],
 		...overrides,
 	}
 }
+
+// A producer started on main's tip is clean, unlocked and in main at once: its age keeps it (item 58).
+describe('tree_sweep.classify — a tree created within the last day', () => {
+	const RECENT = { action: 'keep', reason: 'used within the last day' }
+
+	it('keeps it when its HEAD is in the default branch, with the reason', () => {
+		expect(tree_sweep.classify(facts({ is_recent: true, is_in_main: true }))).toEqual(RECENT)
+	})
+
+	it('keeps it when its HEAD is on a wip/ branch', () => {
+		expect(tree_sweep.classify(facts({ is_recent: true, wip_branches: ['wip/x'] }))).toEqual(RECENT)
+	})
+
+	it('still prunes it when its directory is gone', () => {
+		expect(tree_sweep.classify(facts({ is_recent: true, exists: false })).action).toBe('prune')
+	})
+
+	it('removes an older one in the default branch as before', () => {
+		expect(tree_sweep.classify(facts({ is_in_main: true })).action).toBe('remove')
+	})
+})
 
 // The six states of the hand-sorted 60 trees (joshuafolkken/kit#9367), in the order of its table.
 describe('tree_sweep.classify — the six states (ac-ba1f5478)', () => {

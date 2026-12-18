@@ -97,7 +97,7 @@ async function refused(argv: Array<string>): Promise<{ code: number; stderr: str
 
 describe('run_board_cli.run --theme refused', () => {
 	it('names the theme values in the usage', () => {
-		expect(run_board_cli.USAGE).toContain('[--theme wopr|trace|flux|codec|nixie|skynet|rk800]')
+		expect(run_board_cli.USAGE).toContain('[--theme wopr|trace|flux|codec|skynet|rk800]')
 	})
 
 	it('draws --chat and pushes --every whatever JOSH_BOARD_THEME holds', async () => {

@@ -322,7 +322,7 @@ const RISE_NOISE: ReadonlyArray<Knot> = [
 ]
 /* eslint-enable @typescript-eslint/no-magic-numbers */
 
-// `knots` before RISE_AT, then `rise`.
+// `knots` before RISE_AT, then the rise's knots.
 function joined(knots: ReadonlyArray<Knot>, rise: ReadonlyArray<Knot>): Array<Knot> {
 	return [...knots.filter(([at]) => at < RISE_AT), ...rise]
 }

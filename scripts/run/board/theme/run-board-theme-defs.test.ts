@@ -2,7 +2,6 @@ import { run_board_header_trace } from '#scripts/run/board/run-board-header-trac
 import { run_board_sound_click_wav } from '#scripts/run/board/sound/run-board-sound-click-wav'
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
-import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
 import { run_board_sound_palettes_film } from '#scripts/run/board/sound/run-board-sound-palettes-film'
 import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-board-sound-palettes-skynet'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
@@ -19,10 +18,7 @@ import { run_board_theme_names } from './run-board-theme-names'
 const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS, row_of } = run_board_theme_defs
 // joshuafolkken/kit#8917: the works the demo added each type and end in their own voice; the codec's
 // has no typed end (its own test below).
-const OWN_VOICES = [
-	['nixie', run_board_sound_nixie],
-	['skynet', run_board_sound_palettes_skynet.SKYNET_VOICES],
-] as const
+const OWN_VOICES = [['skynet', run_board_sound_palettes_skynet.SKYNET_VOICES]] as const
 // Every name `--theme` reads besides the values — the display names, then Issue 4-2's aliases — and the
 // value it names.
 const ALIASES = [
@@ -33,16 +29,14 @@ const ALIASES = [
 	['backtothefuture', 'flux'],
 	['metalgear', 'codec'],
 	['mgs', 'codec'],
-	['steinsgate', 'nixie'],
-	['sg', 'nixie'],
 	['terminator', 'skynet'],
 	['detroit', 'rk800'],
 	['dbh', 'rk800'],
 ] as const
 
 describe('run_board_theme_defs.THEMES', () => {
-	it('names the seven works by their board names after josh-, in the demo key order', () => {
-		expect(THEMES).toStrictEqual(['wopr', 'trace', 'flux', 'codec', 'nixie', 'skynet', 'rk800'])
+	it('names the six works by their board names after josh-, in the demo key order', () => {
+		expect(THEMES).toStrictEqual(['wopr', 'trace', 'flux', 'codec', 'skynet', 'rk800'])
 	})
 
 	it('names every row of the table, in its order', () => {

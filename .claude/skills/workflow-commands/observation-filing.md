@@ -12,7 +12,8 @@ split, a prerequisite, an upstream interrupt), is that confirmation already. A o
 an earlier prompt (「これ起票して」, a run command) does not carry to a later one. A standing
 「仕上げて起票して」 / 「仕上げたら起票して」 / 「終わったら起票して」 holds across the requests the person
 adds after it: finish each added request too, then finish every open item and file once, without
-asking; that filing uses it up. A bare 「仕上げて」 stands for the finish only and files nothing. A
+asking; that filing uses it up. A defect found meanwhile joins the same `wip/<name>`, never a filing of
+its own (`no-filing.md` → "work-branches"). A bare 「仕上げて」 stands for the finish only and files nothing. A
 revoke ends it: 「起票はやめて」「仕上げは中止」「起票しないで」, "don't file", "cancel the filing", or a
 newer no-filing declaration (`no-filing.md`); 「起票せずに〜して」 for an added request is not one. Any
 decline you read, even outside these words, ends it too — the hook matches only the listed forms

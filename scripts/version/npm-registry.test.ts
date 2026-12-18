@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import type { execaSync } from 'execa'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { npm_registry } from './npm-registry'
 
 const execa_outcomes = vi.hoisted(() => vi.fn())
@@ -200,6 +200,27 @@ describe('npm_registry.has_public_version', () => {
 		respond_with(fake_result('', 1))
 
 		expect(npm_registry.has_public_version(KIT_PACKAGE, LATEST)).toBe(false)
+	})
+})
+
+// safe-chain's minimum-age filter hid a version published minutes ago (seen 2026-12-18).
+describe('npm_registry packument reads under safe-chain', () => {
+	const SAFE_CHAIN_PROXY = 'http://127.0.0.1:52123'
+
+	afterEach(() => {
+		vi.unstubAllEnvs()
+	})
+
+	it("sends the request outside safe-chain's registry proxy", () => {
+		vi.stubEnv('HTTPS_PROXY', SAFE_CHAIN_PROXY)
+		vi.stubEnv('GLOBAL_AGENT_HTTP_PROXY', SAFE_CHAIN_PROXY)
+		respond_with(fake_result(LATEST_BODY))
+		npm_registry.read_latest(KIT_PACKAGE)
+		const options: unknown = execa_outcomes.mock.calls.at(-1)?.at(-1)
+
+		expect(options).toMatchObject({ extendEnv: false })
+		expect(options).not.toHaveProperty('env.HTTPS_PROXY')
+		expect(options).not.toHaveProperty('env.GLOBAL_AGENT_HTTP_PROXY')
 	})
 })
 

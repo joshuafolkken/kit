@@ -69,6 +69,13 @@ describe('issue_plan_target.mark_unverified — the label and the re-plan comman
 		)
 	})
 
+	// joshuafolkken/kit#9921: a person's `auto-ok` is the other way out — the lane re-plans it.
+	it('names the auto-ok way out beside the re-plan', async () => {
+		await issue_plan_target.mark_unverified('7', TARGET)
+
+		expect(printed.join('\n')).toContain('or add auto-ok and its lane re-plans it')
+	})
+
 	it('reports a label it could not apply', async () => {
 		issue_add_label.mockResolvedValue(false)
 
