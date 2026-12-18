@@ -245,8 +245,32 @@ describe('unasked_filing — a negated filing phrase', () => {
 		},
 	)
 
+	// Full-width, as the declaration hook reads it (NFKC).
+	// cspell:disable-next-line
+	it('reads the full-width ｎｏ ｆｉｌｉｎｇ as a no-filing request', () => {
+		// cspell:disable-next-line
+		expect(unasked_filing.is_no_filing('ｎｏ ｆｉｌｉｎｇ， ｊｕｓｔ ｆｉｘ ｉｔ')).toBe(true)
+	})
+
 	it('ignores a quoted negated phrase', () => {
 		expect(unasked_filing.is_no_filing('利用者の発言: 「起票せずに直して」')).toBe(false)
+	})
+})
+
+describe('unasked_filing — an English negated filing phrase', () => {
+	it.each([
+		'never file an issue for this',
+		'no filing, just fix it',
+		'skip filing and fix the README',
+		"don't file it",
+		"Let's fix it, but don't file it",
+	])('reads no instruction and a no-filing request in: %s', (content) => {
+		expect(is_satisfied(content)).toBe(false)
+		expect(unasked_filing.is_no_filing(content)).toBe(true)
+	})
+
+	it('stands down on an English instruction beside the negated one', () => {
+		expect(is_satisfied("don't file A, but file an issue for B")).toBe(true)
 	})
 })
 
@@ -309,6 +333,13 @@ const HANDOFF_NEW = 'pnpm josh run:handoff kickoff new --brief-file /tmp/standin
 function is_after(...contents: ReadonlyArray<string>): boolean {
 	return is_tail_satisfied(contents.map((content) => prompt_line(content)).join('\n'))
 }
+
+describe('unasked_filing.ROW.already_satisfied — a half-width sentence end', () => {
+	// NFKC reads the half-width `｡` as `。`, so the filing word stands in a sentence of its own.
+	it('does not carry a filing word a half-width full stop parts from the finish', () => {
+		expect(is_after('仕上げの話は後で｡起票して', ADDED_REQUEST)).toBe(false)
+	})
+})
 
 describe('unasked_filing.ROW.already_satisfied — no standing instruction', () => {
 	it.each(['fullrun #12', 'これ起票して', '差し戻しを直して'])(
@@ -378,6 +409,12 @@ describe('unasked_filing.ROW.already_satisfied — a revoked standing instructio
 		'このセッションは起票せずに進めて',
 		'don’t file them',
 		'cancel the filing',
+		'this session: no filing',
+		'no filing for this session.',
+		'don’t file in this session',
+		// Full-width, as the declaration hook records it (NFKC).
+		// cspell:disable-next-line
+		'ｎｏ ｆｉｌｉｎｇ ｉｎ ｔｈｉｓ ｓｅｓｓｉｏｎ',
 	])('holds once %s revokes it', (revoke) => {
 		expect(is_after(STANDING, revoke)).toBe(false)
 		expect(is_after(STANDING, revoke, ADDED_REQUEST)).toBe(false)

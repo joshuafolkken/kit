@@ -29,6 +29,13 @@ describe('release_request.request_of', () => {
 		})
 	})
 
+	it('names the person’s release line beside the command', () => {
+		const { request } = release_request.request_of(NONE, TARGET)
+
+		expect(request).toContain('type 「リリースして」 (or `release`) as a line of its own')
+		expect(request).toContain('`pnpm josh release`')
+	})
+
 	it('reports unknown, never none, when the listing is unreadable', () => {
 		expect(release_request.request_of(undefined, TARGET).release_issue).toBe(
 			release_request.UNKNOWN,

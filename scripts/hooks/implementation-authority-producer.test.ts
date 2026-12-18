@@ -288,6 +288,9 @@ describe('no-filing production authority — the refusal names the missing grant
 		expect(refusal).toContain(REFUSED)
 		expect(refusal).toContain(GRANT_MISSING)
 		expect(refusal).toContain('「このセッションは起票せずに」')
+		// The hook reads the English phrases too, so the hint names them.
+		expect(refusal).toContain('"do not file"')
+		expect(refusal).toContain('"no filing in this session"')
 		expect(refusal).toContain('dispatched again')
 	})
 

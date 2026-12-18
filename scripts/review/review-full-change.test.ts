@@ -45,13 +45,13 @@ describe('review round selection', () => {
 		).toBeUndefined()
 	})
 
-	// The cap is the single source of the numbered rounds: round 3 is accepted and last, round 2 is not.
+	// The cap is the single source of the numbered rounds: round 5 is accepted and last, round 4 is not.
 	it('accepts every round up to the cap and marks only the cap as the last', () => {
-		expect(review_round.REVIEW_ROUND_CAP).toBe(3)
-		expect(review_round.parse_round(['--round', '3'])).toBe(3)
-		expect(review_round.parse_round(['--round', '4'])).toBeUndefined()
-		expect(review_round.is_last(2)).toBe(false)
-		expect(review_round.is_last(3)).toBe(true)
+		expect(review_round.REVIEW_ROUND_CAP).toBe(5)
+		expect(review_round.parse_round(['--round', '5'])).toBe(5)
+		expect(review_round.parse_round(['--round', '6'])).toBeUndefined()
+		expect(review_round.is_last(4)).toBe(false)
+		expect(review_round.is_last(5)).toBe(true)
 	})
 
 	it('uses the explicit brief round and preserves the caller round for ordinary briefs', () => {

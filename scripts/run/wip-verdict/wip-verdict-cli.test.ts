@@ -26,7 +26,7 @@ const FINDING = 'fixed bug-risks:high:a.ts:1'
 const IDENTITY = { tree: 'a'.repeat(40), inputs: 'inputs', branch: 'wip/x' }
 const ARGV = ['--record', 'x', '--rounds', '2', FINDING]
 const ROUND_ONE_REFUSAL =
-	"the last review here is round 1: the round is read from the last code brief, not from this command's arguments — for round 2, compose the code brief with `pnpm josh review:brief --full-change` (or `--round 2`), for a later round up to 3 with `--round <n>`"
+	"the last review here is round 1: the round is read from the last code brief, not from this command's arguments — for round 2, compose the code brief with `pnpm josh review:brief --full-change` (or `--round 2`), for a later round up to 5 with `--round <n>`"
 const NO_REVIEW = 'no attested review'
 const OPEN_FINDING = 'neither fixed nor a false positive'
 const OPEN_HIGH = 'bug-risks:high:a.ts:1'
@@ -173,7 +173,7 @@ describe('wip_verdict_cli.run — the review', () => {
 		})
 
 		await expect_refused(
-			"past the 3-round cap that review is the owner's call; without it, revert the post-review fix",
+			"past the 5-round cap that review is the owner's call; without it, revert the post-review fix",
 		)
 	})
 

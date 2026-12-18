@@ -7,6 +7,6 @@ const REVIEW = 'prompts/review.md'
 
 describe('review.md headings', () => {
 	it('keeps the round cap', () => {
-		expect(readFileSync(REVIEW, 'utf8')).toContain('## Review round cap (3 rounds)')
+		expect(readFileSync(REVIEW, 'utf8')).toContain('## Review round cap (5 rounds)')
 	})
 })

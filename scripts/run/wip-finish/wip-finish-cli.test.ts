@@ -5,7 +5,7 @@ import { wip_finish_cli } from './wip-finish-cli'
 
 const NAME = 'finish-speed'
 const USAGE =
-	'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2|3>] [--accept-metrics <why>]'
+	'Usage: josh wip:finish <name> [--after-go | --no-confirm] [--round <1|2|3|4|5>] [--accept-metrics <why>]'
 const STOP_EXIT = 2
 const AFTER_GO = '--after-go'
 const CHECK_RELATED = 'check:related'
@@ -44,7 +44,7 @@ describe('wip_finish_cli.run — the arguments', () => {
 		[[]],
 		[[NAME, 'other']],
 		[[NAME, AFTER_GO, '--no-confirm']],
-		[[NAME, '--round', '4']],
+		[[NAME, '--round', '6']],
 		[[NAME, '--unknown']],
 		[[NAME, AFTER_GO, ACCEPT_METRICS, 'why']],
 	])('refuses %j with the usage line', async (argv) => {

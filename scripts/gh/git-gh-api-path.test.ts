@@ -16,6 +16,14 @@ describe('repo_api_path', () => {
 	})
 })
 
+describe('branch_activity_api_path', () => {
+	it('reads the newest activity of one branch, its full ref encoded', () => {
+		expect(git_gh_api_path.branch_activity_api_path('9901-lane')).toBe(
+			`${CURRENT_REPO_PATH}/activity?ref=${encodeURIComponent('refs/heads/9901-lane')}&per_page=1`,
+		)
+	})
+})
+
 describe('issues_api_path', () => {
 	it('builds the issue collection under the current repository', () => {
 		expect(git_gh_api_path.issues_api_path()).toBe(`${CURRENT_REPO_PATH}/issues`)

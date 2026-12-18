@@ -86,7 +86,7 @@ describe('each rule number agrees with its source in code', () => {
 	})
 
 	it('names the review round cap in the heading of review.md', () => {
-		expect(read_repo_file(REVIEW_PROMPT)).toContain('## Review round cap (3 rounds)')
+		expect(read_repo_file(REVIEW_PROMPT)).toContain('## Review round cap (5 rounds)')
 		expect(read_unwrapped(REVIEW_PROMPT)).not.toContain(TWO_REVIEWS)
 	})
 })

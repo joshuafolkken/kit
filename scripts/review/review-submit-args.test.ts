@@ -31,7 +31,7 @@ describe('review_submit_args.submission_of', () => {
 	it.each([
 		[['--round', '2']],
 		[['--review']],
-		[['--review', REVIEW_PATH, '--round', '4']],
+		[['--review', REVIEW_PATH, '--round', '6']],
 		[['--review', REVIEW_PATH, '--review', REVIEW_PATH]],
 		[['positional']],
 		// josh runs from the package root, so a relative path would not be the reviewer's file.

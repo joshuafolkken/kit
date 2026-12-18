@@ -70,7 +70,7 @@ An unclosed first-round finding keeps its original severity; an unresolved High 
 
 ## Review output format
 
-First-round format (rounds 2 and 3 use the one above; in round 3, "First-round findings" lists the round before's). Give every category an explicit verdict; omit none.
+First-round format (later rounds use the one above; from round 3 on, "First-round findings" lists the round before's). Give every category an explicit verdict; omit none.
 
 For each finding:
 

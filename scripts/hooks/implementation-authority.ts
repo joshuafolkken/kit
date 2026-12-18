@@ -207,7 +207,7 @@ function is_producer_work(raw_payload: string, cwd: string): boolean {
 // producer for the main session. The text names what is read (`is_no_filing_production`): never the
 // brief, so a producer does not take its wording for the grant.
 const GRANT_MISSING =
-	' Grant missing: the person’s own prompt before this producer’s dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded; the hook reads neither the brief nor the dispatch prompt, so their wording grants nothing. After the person says either, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
+	' Grant missing: the person’s own prompt before this producer’s dispatch has no 「起票せずに」 / "do not file", and no 「このセッションは起票せずに」 / "no filing in this session" declaration is recorded; the hook reads neither the brief nor the dispatch prompt. Once the person says one, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
 
 function grant_hint(raw_payload: string, cwd: string): string {
 	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
@@ -310,7 +310,10 @@ function reason(
 	const rule = unverified_rule(raw_payload, context)
 	if (rule === undefined) return undefined
 
-	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${refusal_hints(raw_payload, context.cwd)}`
+	const hints = refusal_hints(raw_payload, context.cwd)
+	const person_hint = person_instruction.hint(raw_payload, context.env)
+
+	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${hints}${person_hint}`
 }
 
 function is_producer(agent_type: string): boolean {

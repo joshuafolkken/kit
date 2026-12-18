@@ -69,6 +69,14 @@ function pull_merge_api_path(pr_number: string, repo?: string): string {
 	return `${pull_api_path(pr_number, repo)}/merge`
 }
 
+// The latest GitHub-recorded change to one branch (a push, a force push, a deletion): the activity
+// list, newest first, cut to one entry.
+function branch_activity_api_path(branch_name: string, repo?: string): string {
+	const reference = encodeURIComponent(`refs/heads/${branch_name}`)
+
+	return `${repo_api_path(repo)}/activity?ref=${reference}&per_page=1`
+}
+
 // The files one pull request changes — its own diff, not the merge ref's.
 function pull_files_api_path(pr_number: string, repo?: string): string {
 	return `${pull_api_path(pr_number, repo)}/files`
@@ -156,6 +164,7 @@ const git_gh_api_path = {
 	pull_api_path,
 	pull_merge_api_path,
 	pull_files_api_path,
+	branch_activity_api_path,
 	code_scanning_alerts_api_path,
 	pull_reviews_api_path,
 	commit_api_path,
