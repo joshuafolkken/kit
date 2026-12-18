@@ -28,11 +28,9 @@ const LANDED = 'origin/main'
 const GIT_TIMEOUT_MS = 5000
 
 const SPLIT_FILING_REASON =
-	'⛔ split filing: a `wip/<name>` this session briefed a producer on (`producer:brief <name>`) is ' +
-	'neither the `--wip` branch, merged into it, landed nor under `--held`, so this filing would split ' +
-	'the session’s work into two Issues. Merge it first — the kept branch’s producer runs ' +
-	'`pnpm josh git:checkpoint <kept> "<what>" --merge <name>` — then finish and file once; a branch ' +
-	'meant to land on its own goes under `--held <name>`. Fires on every call ' +
+	'⛔ split filing: a briefed `wip/<name>` is not merged into the `--wip` branch, landed or ' +
+	'`--held`. Merge it: `pnpm josh git:checkpoint <kept> "<what>" --merge <name>`, then file once; ' +
+	'a branch landing on its own → `--held <name>`. Every call ' +
 	'(`prompts/collaboration-workflow/no-filing.md` → "work-branches").'
 
 // The arguments a josh signature passes after `command`, or `undefined` for another command.
