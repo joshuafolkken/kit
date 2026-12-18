@@ -1,8 +1,0 @@
-{
-	"reason": "review r1 fixes: the separate ASK_PATTERN request check that overrides none-words (+1 code line net) and the rule prose naming the exact request forms (+6 on-demand bytes), on top of the requested decision-request rule",
-	"date": "2026-12-17",
-	"growth": {
-		"scripts.code_lines": 2,
-		"ai_cost.on_demand_bytes": 163
-	}
-}

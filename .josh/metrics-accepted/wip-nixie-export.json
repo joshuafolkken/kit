@@ -1,7 +1,0 @@
-{
-	"reason": "nixie export stage A: mix segment builder and new add-on API members, plus add-on code digest module (run-board-theme-addon-code.ts) for WAV names; feature code, nothing duplicate to remove",
-	"date": "2026-12-17",
-	"growth": {
-		"scripts.code_lines": 45
-	}
-}
