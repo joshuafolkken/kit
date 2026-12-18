@@ -153,6 +153,18 @@ describe('selfcheck_commands.run', () => {
 	})
 })
 
+describe('commands that read the lane check records', () => {
+	// `review:brief` refuses a tree the scoped checks have not read, which a scratch tree never is.
+	it('skips a command that reads the lane check records', async () => {
+		const { runner: fake, calls } = runner()
+		const { lines, failed } = await selfcheck_commands.run(['review:brief --interaction'], fake)
+
+		expect(calls).toEqual([])
+		expect(lines).toEqual(['skipped: pnpm josh review:brief --interaction (check-records)'])
+		expect(failed).toBe(0)
+	})
+})
+
 describe('aliases in prose', () => {
 	it('looks an alias up by the command it expands to, never as an unknown command', async () => {
 		const { runner: fake } = runner()

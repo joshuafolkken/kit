@@ -1,5 +1,6 @@
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { git_directory } from '#scripts/discovery/git-directory'
 import { PORCELAIN_FLAG } from '#scripts/git/constants'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
@@ -24,6 +25,8 @@ const ORIGIN_PREFIX = 'refs/remotes/origin/'
 const NO_OPTIONAL_LOCKS_FLAG = '--no-optional-locks'
 // Trees read at once: each runs four git reads, and hundreds at once outlast git_spawn's timeout.
 const READ_CONCURRENCY = 4
+// A tree whose last git write (index) is younger than this may be a live producer and is kept: one day.
+const RECENT_AGE_MS = 86_400_000
 
 interface Entry {
 	registration: Registration
@@ -82,12 +85,14 @@ async function is_dirty(directory: string): Promise<boolean> {
 	}
 }
 
-// What every tree is read against: the agent root, the default branch and this process's working
-// directory, as a real path.
+// What every tree is read against: the agent root, the default branch, this process's working
+// directory as a real path, the commits the merge being swept brought in and the time of the read.
 interface Context {
 	root: string
 	default_branch: string
 	cwd: string
+	merged: ReadonlySet<string>
+	now: number
 }
 
 // A directory removed by another process mid-sweep holds nothing.
@@ -99,11 +104,32 @@ function holds_cwd(directory: string, cwd: string): boolean {
 	}
 }
 
+// Last git write (index) within the bound and not a commit of the merge being swept. The tree's own
+// gitdir `index` is rewritten by every checkout, add and commit, while the sweep's reads pass
+// `--no-optional-locks`; the `.git` file only dates creation. One that cannot be read counts as
+// recent, so the tree is kept.
+function is_recent(registration: Registration, context: Context): boolean {
+	if (context.merged.has(registration.head ?? '')) return false
+
+	const gitdir = git_directory.own_git_directory(registration.path)
+
+	if (gitdir === undefined) return true
+
+	try {
+		const last_used = statSync(path.join(gitdir, 'index')).mtimeMs
+
+		return context.now - last_used < RECENT_AGE_MS
+	} catch {
+		return true
+	}
+}
+
 async function read_facts(registration: Registration, context: Context): Promise<TreeFacts> {
 	const is_agent = tree_sweep.is_agent(registration.path, context.root)
 	const has_directory = existsSync(registration.path)
 	const is_current = holds_cwd(registration.path, context.cwd)
-	const flags = { is_current, is_dirty: false, is_in_main: false }
+	const is_tree_recent = is_recent(registration, context)
+	const flags = { is_current, is_dirty: false, is_in_main: false, is_recent: is_tree_recent }
 	const base = { registration, is_agent, exists: has_directory, ...flags }
 	const { head } = registration
 
@@ -124,8 +150,8 @@ function lines_of(output: string): Array<string> {
 
 // The commits the merge of `tip` brought into `target`: those `tip` holds and the target commit that
 // merge left from does not. That merge is the oldest commit on target's first-parent chain holding
-// `tip`, so a later merge does not move it. A tree parked on any earlier target commit, or on a branch
-// merged before, is outside; a `tip` target lacks, or took in by fast-forward, brings in none.
+// `tip`, so a later merge does not move it. A tree on a branch not yet merged is outside; a `tip` target
+// lacks, or took in by fast-forward, brings in none.
 async function merged_commits(tip: string, target: string): Promise<Set<string>> {
 	const chain = ['rev-list', '--first-parent', '--ancestry-path', '--reverse', `${tip}..${target}`]
 	const [merge] = lines_of(await git_spawn.read(chain))
@@ -135,14 +161,14 @@ async function merged_commits(tip: string, target: string): Promise<Set<string>>
 	return new Set(lines_of(await git_spawn.read(['rev-list', tip, `^${merge}^1`])))
 }
 
-// The registrations whose HEAD is in `scope`; `undefined` keeps them all.
+// The trees whose HEAD is in `scope` or already in the default branch; `undefined` keeps them all.
 function within(
-	registrations: ReadonlyArray<Registration>,
+	facts: ReadonlyArray<TreeFacts>,
 	scope: ReadonlySet<string> | undefined,
-): Array<Registration> {
-	if (scope === undefined) return [...registrations]
+): Array<TreeFacts> {
+	if (scope === undefined) return [...facts]
 
-	return registrations.filter((entry) => entry.head !== undefined && scope.has(entry.head))
+	return facts.filter((fact) => fact.is_in_main || scope.has(fact.registration.head ?? ''))
 }
 
 async function read_entries(scope: ReadonlySet<string> | undefined): Promise<Array<Entry>> {
@@ -151,14 +177,15 @@ async function read_entries(scope: ReadonlySet<string> | undefined): Promise<Arr
 		agent_root(),
 		git_command.get_default_branch(),
 	])
-	const context = { root, default_branch, cwd: realpathSync(process.cwd()) }
+	const cwd = realpathSync(process.cwd())
+	const context = { root, default_branch, cwd, merged: scope ?? new Set(), now: Date.now() }
 	const facts = await bounded_pool.bounded_map(
-		within(tree_sweep.parse(porcelain), scope),
+		tree_sweep.parse(porcelain),
 		READ_CONCURRENCY,
 		async (entry) => await read_facts(entry, context),
 	)
 
-	return facts.map((fact) => ({
+	return within(facts, scope).map((fact) => ({
 		registration: fact.registration,
 		is_agent: fact.is_agent,
 		verdict: tree_sweep.classify(fact),
@@ -236,8 +263,11 @@ async function sweep(is_applied: boolean, scope?: ReadonlySet<string>): Promise<
 	return failures === 0 ? SUCCESS_EXIT_CODE : FAILURE_EXIT_CODE
 }
 
-// `--apply` over only the trees whose HEAD is a commit the merge of `tip` brought into `target` — the
-// producer trees of one merged branch. A tree on main or on any other branch is never a candidate.
+// `--apply` over the trees whose HEAD is a commit the merge of `tip` brought into `target` — the
+// producer trees of one merged branch, removed however fresh — and the trees whose HEAD the default
+// branch already holds: a tree parked on an older main commit never advances, so no merge would bring
+// its HEAD in. Of those, `classify` keeps one whose last git write (index) is within the last day, which
+// may be another lane's live producer started on main's tip. A tree on another, unmerged `wip/` branch is never a candidate.
 async function apply_merged(tip: string, target: string): Promise<number> {
 	return await sweep(true, await merged_commits(tip, target))
 }

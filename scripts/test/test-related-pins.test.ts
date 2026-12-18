@@ -24,6 +24,8 @@ const BYTE_CHECK = 'scripts/document/document-byte-check.test.ts'
 const STAGE_DOCUMENT = 'scripts/run/stage/run-stage-document.test.ts'
 const MAIN_GUARD = 'scripts/build/main-guard-boundary.test.ts'
 const PACK = 'scripts/build/pack-boundary.test.ts'
+const RULE_LISTINGS = 'scripts/rules/rule-catalog-output.test.ts'
+const STOP_GUARD = 'scripts/hooks/stop-guard.ts'
 const NEW_TOOL = 'tools/lane/lane-new.ts'
 const CLI_PAGE = 'docs/cli.md'
 const { MAX_TEST_FILES } = test_pinned_logic
@@ -132,7 +134,7 @@ describe('test_related_pins.pinned_tests for a derived-artifact test', () => {
 		[ENVIRONMENT, ['.claude/skills/workflow-commands/chain-rule.md', CLI_PAGE]],
 		[TELEGRAM, [NOTIFIER, COMMAND_TABLE]],
 		[UNTESTED, [NEW_TOOL, NEW_SCRIPT]],
-		[BUILD_HOOKS, ['scripts/hooks/stop-guard.ts', 'tools/hooks/hook-daemon.ts']],
+		[BUILD_HOOKS, [STOP_GUARD, 'tools/hooks/hook-daemon.ts']],
 		[BUILD_HOOKS, ['scripts/josh/session-language-main.ts', 'scripts/build/build-hooks.ts']],
 	])('pins %s to each of %j', (test, files) => {
 		for (const file of files) expect(test_related_pins.pinned_tests([file])).toContain(test)
@@ -166,6 +168,9 @@ describe('test_related_pins.pinned_tests for a test CI failed first', () => {
 		[PACK, 'scripts/version/peer-floor-raise.ts'],
 		['tools/document/generate-command-usage.test.ts', COMMAND_TABLE],
 		['tools/license/notices.test.ts', 'pnpm-lock.yaml'],
+		[RULE_LISTINGS, 'scripts/rules/unasked-filing.ts'],
+		[RULE_LISTINGS, 'scripts/rules/__snapshots__/rule-list.txt'],
+		[RULE_LISTINGS, 'scripts/rules/__snapshots__/oracle-list.txt'],
 	])('pins %s to %s', (test, file) => {
 		expect(test_related_pins.pinned_tests([file])).toContain(test)
 	})
@@ -175,6 +180,8 @@ describe('test_related_pins.pinned_tests for a test CI failed first', () => {
 		[STAGE_DOCUMENT, '.claude/skills/workflow-commands/SKILL.md'],
 		[MAIN_GUARD, CLI_PAGE],
 		[PACK, NEW_TOOL],
+		[RULE_LISTINGS, 'scripts/rules/unasked-filing.test.ts'],
+		[RULE_LISTINGS, STOP_GUARD],
 	])('leaves %s out of a change to %s', (test, file) => {
 		expect(test_related_pins.pinned_tests([file])).not.toContain(test)
 	})
