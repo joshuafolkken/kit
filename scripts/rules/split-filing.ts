@@ -125,7 +125,7 @@ function filing_branches(handoff: WorkflowHandoff | undefined): ReadonlyArray<st
 // Every `wip/<name>` an earlier `run:handoff … new` of this session already filed, as `--wip` or
 // `--held`: that branch stays until its PR merges, and is no longer this filing's to carry.
 function filed_branches(text: string): ReadonlySet<string> {
-	const filings = tail_commands.prior_bash_commands(text).filter((command) => files_new(command))
+	const filings = tail_commands.succeeded(text, files_new)
 
 	return new Set(filings.flatMap((command) => filing_branches(handoff_of(command))))
 }

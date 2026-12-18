@@ -41,24 +41,48 @@ afterAll(async () => {
 	await git_fixture_workspace.close_workspace(fixture)
 })
 
+const FILED_OTHER = 'pnpm josh run:handoff kickoff new --brief-file a.md --wip other'
+const REFUSED = 'PreToolUse:Bash hook error: ⛔ split filing: merge it first'
+
+// An earlier call and the result the harness wrote back for it.
+interface Earlier {
+	command: string
+	outcome: 'ok' | 'refused' | 'failed'
+}
+
+function result_of(earlier: Earlier, minute: number, id: string): string {
+	if (earlier.outcome === 'ok') return time_transcript_fixture.result_line(minute, 'main', id)
+	const body = earlier.outcome === 'refused' ? REFUSED : 'exit 1'
+
+	return time_transcript_fixture.error_result_line(minute, 'main', id, body)
+}
+
+function call_lines(earlier: Earlier, minute: number): ReadonlyArray<string> {
+	const id = `toolu_${String(minute)}`
+
+	return [
+		time_transcript_fixture.josh_call_line(minute, 'main', earlier.command, id),
+		result_of(earlier, minute, id),
+	]
+}
+
 // The session's transcript: one `producer:brief` call per name, then its earlier calls.
-function briefed(names: ReadonlyArray<string>, earlier: ReadonlyArray<string>): string {
-	const commands = [
-		...names.map((name) => `pnpm josh producer:brief ${name} --request-quote "x"`),
+function briefed(names: ReadonlyArray<string>, earlier: ReadonlyArray<Earlier>): string {
+	const calls = [
+		...names.map((name): Earlier => ({
+			command: `pnpm josh producer:brief ${name} --request-quote "x"`,
+			outcome: 'ok',
+		})),
 		...earlier,
 	]
 
-	return commands
-		.map((command, minute) =>
-			time_transcript_fixture.josh_call_line(minute, 'main', command, `toolu_${String(minute)}`),
-		)
-		.join('\n')
+	return calls.flatMap((call, minute) => call_lines(call, minute)).join('\n')
 }
 
 function is_one_filing(
 	names: ReadonlyArray<string>,
 	command: string = HANDOFF,
-	earlier: ReadonlyArray<string> = [],
+	earlier: ReadonlyArray<Earlier> = [],
 ): boolean {
 	const run = {
 		transcript: path.join(fixture.workspace, 'missing.jsonl'),
@@ -106,15 +130,26 @@ describe('split_filing — a branch the session briefed', () => {
 
 describe('split_filing — a branch an earlier filing of this session took', () => {
 	it.each([
-		['--wip', 'pnpm josh run:handoff kickoff new --brief-file a.md --wip other'],
+		['--wip', FILED_OTHER],
 		['--held', 'pnpm josh run:handoff kickoff new --brief-file a.md --wip merged --held other'],
 	])('passes a second filing when the first named the branch via %s', (_flag, first) => {
-		expect(is_one_filing(['kept', 'other'], HANDOFF, [first])).toBe(true)
+		expect(is_one_filing(['kept', 'other'], HANDOFF, [{ command: first, outcome: 'ok' }])).toBe(
+			true,
+		)
 	})
 
 	it('still refuses when the earlier call filed a numbered Issue, not a new one', () => {
-		const first = 'pnpm josh run:handoff kickoff 12 --brief-file a.md --wip other'
+		const command = 'pnpm josh run:handoff kickoff 12 --brief-file a.md --wip other'
 
-		expect(is_one_filing(['kept', 'other'], HANDOFF, [first])).toBe(false)
+		expect(is_one_filing(['kept', 'other'], HANDOFF, [{ command, outcome: 'ok' }])).toBe(false)
 	})
+
+	it.each(['refused', 'failed'] as const)(
+		'still refuses when the earlier filing of the branch was %s',
+		(outcome) => {
+			expect(is_one_filing(['kept', 'other'], HANDOFF, [{ command: FILED_OTHER, outcome }])).toBe(
+				false,
+			)
+		},
+	)
 })
