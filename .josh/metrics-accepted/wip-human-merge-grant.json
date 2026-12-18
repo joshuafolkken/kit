@@ -1,10 +1,10 @@
 {
-	"reason": "wip/human-merge-grant (with wip/english-declaration and wip/release-dry-run-read-only merged in) adds: the pr:human-merge grant with its main and spelling checks and followup wiring; the person-instruction hook with the shared own-words module and last-prompt reading; English no-filing declaration, end and filing-negation phrases with contraction-aware quote stripping; the one-branch rule and English phrases in producer.md / no-filing.md; and the command catalog, labels and release docs for these. Code and on-demand prose grow with these features; rules +2 lines and one long paragraph are the new rule text.",
-	"date": "2026-12-17",
+	"reason": "round-2 review fixes (one normalized reading of own words for declare and revoke, English declaration tests) and the review round cap raised to 5 for the wip flow with its docs, all in scope of the change",
+	"date": "2026-12-18",
 	"growth": {
-		"scripts.code_lines": 345,
-		"ai_cost.on_demand_bytes": 1585,
-		"rules.lines": 2,
-		"prose.long_paragraphs": 1
+		"scripts.code_lines": 347,
+		"ai_cost.on_demand_bytes": 1628,
+		"rules.lines": 6,
+		"prose.long_paragraphs": 3
 	}
 }
