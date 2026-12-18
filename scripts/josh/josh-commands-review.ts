@@ -1,3 +1,4 @@
+import { review_round_cap as review_round } from '#scripts/review/review-round-cap'
 import type { CommandEntry } from './josh-command-types'
 
 const LEVEL_ONLY = '--level-only'
@@ -6,7 +7,9 @@ const MACHINE_READABLE = 'the verdict and the reason, machine-readable'
 const JSON_FLAG = '--json'
 const RECORD = '--record'
 const FULL_CHANGE = '--full-change'
-const ROUND_FLAG = '--round <1|2>'
+const ROUND_CHOICE = `<${review_round.ROUND_CHOICES}>`
+const ROUND_FLAG = `--round ${ROUND_CHOICE}`
+const ROUNDS_FLAG = `--rounds ${ROUND_CHOICE}`
 
 // The review and delegation commands, split out of `josh-commands-ai.ts` when each command's usage
 // moved onto its entry (#4185). `AI_COMMANDS` spreads this in at the same place, so the map keeps its
@@ -19,7 +22,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			'Print the whole /code-review invocation: level, what the gate already proved, target (--level-only for the level alone)',
 		category: 'AI tools',
 		reference: [
-			'[--round <1|2> | --full-change] | --interaction | --level-only [--staged] [--json]',
+			`[${ROUND_FLAG} | --full-change] | --interaction | --level-only [--staged] [--json]`,
 			'automation',
 			['files'],
 		],
@@ -38,9 +41,9 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 					description: 'final round 2 over the whole change (no `--round` or `--interaction`).',
 				},
 				{
-					names: ['--round 2'],
+					names: [`--round ${review_round.VERIFICATION_ROUNDS}`],
 					description:
-						"target is round 1's fixes and nothing else (widened back to the whole change when the record's change base no longer matches).",
+						"a verification round: target is the fixes since round 1 and nothing else (widened back to the whole change when the record's change base no longer matches).",
 				},
 				{
 					names: [LEVEL_ONLY],
@@ -81,7 +84,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			"Run a wip branch's finish steps in one call — main:merge, metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action",
 		category: 'AI tools',
 		reference: [
-			'<name> [--after-go | --no-confirm] [--round <1|2>] [--accept-metrics <why>]',
+			`<name> [--after-go | --no-confirm] [${ROUND_FLAG}] [--accept-metrics <why>]`,
 			'automation',
 			['processes', 'files', 'git', 'network'],
 		],
@@ -104,7 +107,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					names: [ROUND_FLAG],
-					description: 'the review round; `2` passes `--round 2` to `review:brief`.',
+					description: `the review round; \`2\` to \`${String(review_round.REVIEW_ROUND_CAP)}\` passes the same \`--round\` to \`review:brief\`, and round ${String(review_round.REVIEW_ROUND_CAP)} is the last.`,
 				},
 				{
 					names: ['--accept-metrics <why>'],
@@ -119,7 +122,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 		description: "Record a finished wip branch's gate and review verdicts for the run taking it in",
 		category: 'AI tools',
 		reference: [
-			'--record <name> --rounds <1|2> [--interaction <n>=<disposition>...] [<finding>...]',
+			`--record <name> ${ROUNDS_FLAG} [--interaction <n>=<disposition>...] [<finding>...]`,
 			'automation',
 			['files'],
 		],
@@ -131,7 +134,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 					description:
 						'the `wip/<name>` branch (prefix optional), whose tip must be HEAD and contain the freshly fetched `origin/main`.',
 				},
-				{ names: ['--rounds <1|2>'], description: 'the round of the last review here.' },
+				{ names: [ROUNDS_FLAG], description: 'the round of the last review here.' },
 				{
 					names: ['--interaction <n>=<disposition>'],
 					description:
@@ -147,7 +150,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			"Write a reviewer's findings, read from stdin, where the ship or review:record --from-slot reads them; --review lints the review in the same call",
 		category: 'AI tools',
 		reference: [
-			'[--interaction] [--review <absolute-path> [--round <1|2>]] < findings | … --none',
+			`[--interaction] [--review <absolute-path> [${ROUND_FLAG}]] < findings | … --none`,
 			'automation',
 			['files'],
 		],

@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { error_text } from '#scripts/lib/error-message'
+import { status_icons } from '#scripts/lib/status-icons'
 import { issue_file_batch_entries, type BatchEntry } from './issue-file-batch-entries'
 import { issue_file_cli } from './issue-file-cli'
 import type { ScoutOutcome } from './issue-scout-cli'
@@ -144,7 +145,7 @@ function summary_of(outcomes: ReadonlyArray<Outcome>): string {
 	const filed = outcomes.filter((outcome) => outcome.url !== undefined)
 	const lines = outcomes.map(({ entry, url }) =>
 		url === undefined
-			? `  ✖ refused: ${entry.source} — ${entry.title}`
+			? `  ${status_icons.HOLD_ICON} refused: ${entry.source} — ${entry.title}`
 			: `  ✔ ${url} — ${entry.title}`,
 	)
 

@@ -1,6 +1,7 @@
 import { scoped_green } from '#scripts/gate/scoped-green'
 import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
+import { git_command } from '#scripts/git/git-command'
 import { test_related_verdict } from '#scripts/test/test-related-verdict'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_brief_cli } from './review-brief-cli'
@@ -25,7 +26,9 @@ import { review_tree } from './review-tree'
 vi.mock('#scripts/gate/scoped-green', () => ({ scoped_green: { refusal_for: vi.fn() } }))
 vi.mock('#scripts/git/change-base', () => ({ change_base: { resolved_through_merge: vi.fn() } }))
 vi.mock('#scripts/git/changed-paths', () => ({ changed_paths: { read_changed_paths: vi.fn() } }))
-vi.mock('#scripts/git/git-command', () => ({ git_command: { change_base: vi.fn() } }))
+vi.mock('#scripts/git/git-command', () => ({
+	git_command: { change_base: vi.fn(), branch: vi.fn() },
+}))
 vi.mock('./review-tree', () => ({ review_tree: { read_changed_tree: vi.fn() } }))
 
 const mocked_refusal = vi.mocked(scoped_green.refusal_for)
@@ -79,6 +82,38 @@ describe('josh review:brief without a scoped green record', () => {
 
 		expect(mocked_refusal).toHaveBeenCalledOnce()
 		expect(mocked_refusal).toHaveBeenCalledWith(CHANGED_TREE, RESOLVED_COMMIT)
+	})
+})
+
+// Round 3 is the wip flow's: an Issue run's ship counts only its whole-change round 2 as final, so a
+// round-3 brief there is refused before anything else; the scoped refusal stands in for a composed brief.
+describe('josh review:brief --round 3 by flow', () => {
+	const ROUND_THREE = ['--round', '3']
+
+	it('refuses round 3 on an Issue run branch, before the scoped checks', async () => {
+		vi.mocked(git_command.branch).mockResolvedValue('9999-lane')
+
+		await expect(review_brief_cli.run(ROUND_THREE)).resolves.toBe(REFUSED_EXIT_CODE)
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('`9999-lane`'))
+		expect(mocked_refusal).not.toHaveBeenCalled()
+	})
+
+	it.each(['wip/review-cap-3', 'worktree-agent-a9bdfb1a0d62996bf'])(
+		'lets round 3 through on the wip branch %s',
+		async (branch) => {
+			vi.mocked(git_command.branch).mockResolvedValue(branch)
+			await review_brief_cli.run(ROUND_THREE)
+
+			expect(console.error).toHaveBeenCalledWith(REFUSAL)
+		},
+	)
+
+	it('leaves round 2 on an Issue run branch to the scoped checks', async () => {
+		vi.mocked(git_command.branch).mockClear().mockResolvedValue('9999-lane')
+		await review_brief_cli.run(['--round', '2'])
+
+		expect(git_command.branch).not.toHaveBeenCalled()
+		expect(console.error).toHaveBeenCalledWith(REFUSAL)
 	})
 })
 

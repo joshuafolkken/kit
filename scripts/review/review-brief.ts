@@ -97,11 +97,12 @@ function whole_change_target(root: string, base: string): string {
 	return `Target: the whole change — \`${command}\` plus the untracked files beside it.`
 }
 
+// Every round after the first, up to the cap, is this same pass: its delta is measured from round 1.
 const ROUND_TWO_HEADING =
-	'Round 2 — a verification pass over the fix delta, not a second full review.'
+	'A verification round — a pass over the fix delta since round 1, not another full review.'
 
 const ROUND_TWO_QUESTION =
-	'Ask whether each first-round finding closed and whether the fix itself introduced a defect. Do not re-read the parts of the diff no fix touched.'
+	'Ask whether each finding of the round before closed and whether the fix itself introduced a defect. Do not re-read the parts of the diff no fix touched.'
 
 function no_snapshot_line(root: string, base: string): string {
 	return `No round-1 snapshot was recorded, so the fix delta cannot be named. ${whole_change_target(root, base)}`

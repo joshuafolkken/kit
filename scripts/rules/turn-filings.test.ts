@@ -11,6 +11,11 @@ const THREE = 3
 const ONE_REFUSED = 1
 const HELD_MINUTE = 30
 const HELD_ID = 'filing-held'
+const { BRANCH, result_line } = time_transcript_fixture
+// The line `issue:file` holds an unacknowledged duplicate with (`issue-file-pass.ts`).
+const PIPED_FAILURE =
+	'✖ duplicate candidate(s) 12 not declared separate — read each (`issue-fold-existing.md`); fold into a duplicate, or reissue with `--distinct 12` when each is a separate deliverable.'
+const BACKGROUND_LAUNCH = 'Command running in background with ID: b1x2y3'
 const HELD_CALL_LINE = time_transcript_fixture.tool_call_line(
 	HELD_MINUTE,
 	time_transcript_fixture.BRANCH,
@@ -41,6 +46,52 @@ describe('filing_count', () => {
 		const tail = [filings_tail(THREE), HELD_CALL_LINE, HELD_RESULT_LINE].join('\n')
 
 		expect(turn_filings.filing_count(tail)).toBe(THREE)
+	})
+
+	// A pipe (`issue:file … | tail`) hands back the call as a success; josh's failure line says it filed
+	// nothing.
+	it('does not count a filing whose piped output reports a failure', () => {
+		const piped = result_line(HELD_MINUTE, BRANCH, HELD_ID, PIPED_FAILURE)
+
+		expect(turn_filings.filing_count([HELD_CALL_LINE, piped].join('\n'))).toBe(0)
+	})
+})
+
+// `unasked-filing.ts` reads which filings came back: a call still in hand has filed nothing yet.
+function is_filing(command: string): boolean {
+	return command === FILING_COMMAND
+}
+
+describe('settled_count', () => {
+	it('counts the filings that came back without failing', () => {
+		expect(turn_filings.settled_count(filings_tail(THREE, ONE_REFUSED), is_filing)).toBe(
+			THREE - ONE_REFUSED,
+		)
+	})
+
+	it('does not count a filing still in hand', () => {
+		expect(turn_filings.settled_count(HELD_CALL_LINE, is_filing)).toBe(0)
+	})
+
+	it('does not settle a filing whose piped output reports a failure', () => {
+		const tail = [HELD_CALL_LINE, result_line(HELD_MINUTE, BRANCH, HELD_ID, PIPED_FAILURE)].join(
+			'\n',
+		)
+
+		expect(turn_filings.settled_count(tail, is_filing)).toBe(0)
+	})
+
+	it('does not count a filing launched in the background', () => {
+		const tail = [
+			HELD_CALL_LINE,
+			result_line(HELD_MINUTE, BRANCH, HELD_ID, BACKGROUND_LAUNCH),
+		].join('\n')
+
+		expect(turn_filings.settled_count(tail, is_filing)).toBe(0)
+	})
+
+	it('reads the filing commands the caller names', () => {
+		expect(turn_filings.settled_count(filings_tail(THREE), () => false)).toBe(0)
 	})
 })
 

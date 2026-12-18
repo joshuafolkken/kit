@@ -1,6 +1,7 @@
 import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
+import { status_icons } from '#scripts/lib/status-icons'
 import { run_event_filed, type Filed } from '#scripts/run/event/run-event-filed'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
@@ -136,7 +137,7 @@ function line_of(verdict: FoldVerdict, priors: ReadonlyArray<Filed>): string {
 function held_message(priors: ReadonlyArray<Filed>): string {
 	const listed = priors.map((filed) => String(number_of(filed.reference))).join(',')
 
-	return `✖ fold: add this finding to ${references_of(priors)} (its body or a comment) rather than filing it; a finding that is really a separate deliverable reissues with \`--distinct ${listed}\` (\`split-assessment.md\` → "The question").`
+	return `${status_icons.HOLD_ICON} fold: add this finding to ${references_of(priors)} (its body or a comment) rather than filing it; a finding that is really a separate deliverable reissues with \`--distinct ${listed}\` (\`split-assessment.md\` → "The question").`
 }
 
 // Whether the filing may go on: `true` with no open earlier filing to fold with, and on every verdict

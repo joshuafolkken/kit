@@ -1,4 +1,5 @@
 import type { FollowupStage } from '#scripts/followup/git-followup-stages'
+import { status_icons } from '#scripts/lib/status-icons'
 import type { TranscriptBlock, TranscriptContent } from '#scripts/lib/transcript-record'
 import { time_background } from './time-background'
 import { time_followup_stage } from './time-followup-stage'
@@ -32,6 +33,7 @@ const HOOK_ERROR_LABEL = /^PreToolUse:\S+ hook error: /u
 // way `ERROR_TEXT_LIMIT` bounds `error_text`.
 const TOKEN_LINE = /^[a-z][a-z-]*$/u
 const TOKEN_LINE_LIMIT = 8
+const HOLD_LINE = new RegExp(String.raw`^\s*${status_icons.HOLD_ICON}`, 'mu')
 
 interface Block {
 	type: string
@@ -46,6 +48,9 @@ interface Block {
 	// reads. The text itself is deliberately not kept: a field holding it
 	// would retain every byte the session's tools printed for the length of the parse.
 	has_failure_line: boolean
+	// Whether the body carried a line opening with the icon `josh issue:file` holds a filing with
+	// (`status_icons.HOLD_ICON`) — read by `turn-filings.ts`, under the same prohibition as the bit above.
+	has_hold_line: boolean
 	// The stage rows a `pnpm josh followup` call printed into its own output.
 	// Read here for the same reason the bit above is, and it obeys the same
 	// prohibition: what is kept is the ten-odd parsed laps, never the body they were read from. Empty
@@ -142,6 +147,7 @@ function to_block(raw: TranscriptBlock): Block {
 		input: raw.input,
 		is_error,
 		has_failure_line: time_reported_failure.has_failure_line(text),
+		has_hold_line: HOLD_LINE.test(text),
 		followup_stages: time_followup_stage.read_stages(text),
 		error_text: is_error === true ? text.slice(0, ERROR_TEXT_LIMIT) : '',
 		refusal_guard: is_error === true ? guard_from_refusal(text) : '',

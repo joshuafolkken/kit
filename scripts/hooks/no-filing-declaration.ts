@@ -3,6 +3,7 @@ import path from 'node:path'
 import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
 import { issue_citation } from '#scripts/rules/issue-citation'
+import { no_filing_declared } from '#scripts/rules/no-filing-declared'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { z } from 'zod'
 
@@ -20,18 +21,9 @@ import { z } from 'zod'
 // session (`/clear` included) starts without it and a compaction, which keeps the transcript, keeps
 // it. A `--resume` keeps the transcript too, so its `SessionStart` drops the record: the first prompt
 // after a resume must not reach an edit before the person has seen the declaration again.
+// `DECLARE` is the phrase the documents show; the spellings that declare: `no-filing-declared.ts`.
 const DECLARE = 'このセッションは起票せずに'
-// `DECLARE` is the phrase the documents show; the same phrase with the particle `de-wa` in place of
-// `wa` declares too — on 2026-11-28 it recorded nothing and the producer was refused. No other
-// spelling is read. The plain "do not file" ending declares too (joshuafolkken/kit#9382), but only
-// as a closed statement: followed by the end, a space or a stop, never by a word that turns it into a
-// question or a plan. English declares only as a whole line, a closed statement with a stop at most at
-// its end: "do not file" inside a sentence is the per-prompt negation, never a declaration. The text is
-// read NFKC-normalized, so full-width letters and stops count as their plain forms.
-const DECLARED: ReadonlyArray<RegExp> = [
-	/このセッション(?:は|では)起票(?:せずに|しない(?=$|[\s。、，．,.!！]))/mu,
-	/^[ \t]*(?:this session:[ \t]*no filing|no filing (?:in|for) this session|(?:do not|don['’]t) file in this session)[.!]?[ \t]*$/imu,
-]
+// The text is read NFKC-normalized, so full-width letters and stops count as their plain forms.
 // The end is read before the declaration, so a phrase here never declares; `END` is the one the
 // documents show first. The English end, like the English declaration, ends only as a whole line, so
 // "Don't end no-filing mode yet." ends nothing.
@@ -152,9 +144,7 @@ function is_ending(prompt: string): boolean {
 }
 
 function declares(text: string): boolean {
-	const words = normalized_words(text)
-
-	return DECLARED.some((pattern) => pattern.test(words))
+	return no_filing_declared.is_declared(normalized_words(text))
 }
 
 // The declaring line, kept as the person wrote it — quotes and code spans included — so the closing
