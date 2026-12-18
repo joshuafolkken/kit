@@ -31,7 +31,6 @@ function git(root: string, args: Array<string>): string {
 
 function repository(): string {
 	// Distributed tests cannot import kit's unpublished tools/test helper; cleanup is registered below.
-	// eslint-disable-next-line no-restricted-syntax
 	const root = mkdtempSync(path.join(tmpdir(), 'change-scope-action-'))
 
 	onTestFinished(() => rmSync(root, { recursive: true, force: true }))

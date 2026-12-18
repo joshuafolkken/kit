@@ -14,6 +14,8 @@ import {
 	SPEC_FILENAME_PATTERNS,
 } from './eslint/rules/test-filename.js'
 import {
+	CLEAR_ALL_MOCKS_IN_BEFORE_EACH_ENTRY,
+	MKDTEMP_SYNC_EXEMPT_FILES,
 	TEST_HELPER_BAN_ENTRIES,
 	TEST_HELPER_BAN_PATTERNS,
 } from './eslint/rules/test-helper-bans.js'
@@ -67,6 +69,12 @@ export default [
 			(rules, entry) => extend_restricted_syntax(rules, entry),
 			code_quality_rules,
 		),
+	},
+	// Issue #9934: distributed tests cannot import `temporary_directory`, so they keep `mkdtempSync` and
+	// drop only that ban here; an in-file disable comment would be an unused directive in a consumer.
+	{
+		files: MKDTEMP_SYNC_EXEMPT_FILES,
+		rules: extend_restricted_syntax(code_quality_rules, CLEAR_ALL_MOCKS_IN_BEFORE_EACH_ENTRY),
 	},
 	// joshuafolkken/kit#1233: `create_base_config` above wires the test-filename bans in, and the two
 	// blocks before this one switch `no-restricted-syntax` off wholesale — for the export-convention
