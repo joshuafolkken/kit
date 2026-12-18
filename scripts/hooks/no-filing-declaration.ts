@@ -3,6 +3,7 @@ import path from 'node:path'
 import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
 import { issue_citation } from '#scripts/rules/issue-citation'
+import { last_prompt } from '#scripts/rules/last-prompt'
 import { no_filing_declared } from '#scripts/rules/no-filing-declared'
 import { own_words } from '#scripts/rules/own-words'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
@@ -13,9 +14,10 @@ import { z } from 'zod'
 // pays a round trip each time the phrase is forgotten.
 //
 // **Only the person's own prompt declares it.** The record is written from the `UserPromptSubmit`
-// payload's `prompt`, which the harness fills with what the person typed — an assistant turn, a
-// subagent's hand-back, a tool result and a compaction summary never reach that hook. Quoted text
-// does not count (`unasked_filing.own_words`), so discussing the phrase is not declaring it.
+// payload's `prompt`. That hook also fires for a turn the harness opens — a background task's
+// completion notice, a subagent's message or hand-back — whose text a model wrote, so such a prompt
+// records, ends and approves nothing (`last_prompt.is_notice_text`). Quoted text does not count
+// (`unasked_filing.own_words`), so discussing the phrase is not declaring it.
 //
 // **It lives as long as the session's transcript, minus a resume.** The record sits beside the
 // transcript, in the session directory the harness keeps the subagents' launch records in, so a new
@@ -158,6 +160,7 @@ function declaring_line(prompt: string): string | undefined {
 }
 
 function settle(prompt: string, transcript_path: string): string | undefined {
+	if (last_prompt.is_notice_text(prompt)) return declaration(transcript_path)
 	const file_path = record_path(transcript_path)
 	if (is_ending(prompt)) clear(transcript_path)
 	else record_approval(prompt, transcript_path)
@@ -195,6 +198,7 @@ function is_requested(raw_payload: string): boolean {
 	const parsed = REQUEST_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
 	if (!parsed.success) return false
 	const { prompt } = parsed.data
+	if (last_prompt.is_notice_text(prompt)) return false
 
 	return !is_ending(prompt) && unasked_filing.is_no_filing(prompt)
 }

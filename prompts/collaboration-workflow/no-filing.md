@@ -19,6 +19,7 @@
 
 - すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして（残す側の `producer` が `pnpm josh git:checkpoint <name> "<what>" --merge <other>` でほかを取り込む）仕上げと run を 1 回にする（ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため）。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
 - 宣言中（"handoff"）→ セッションの成果物はすべて 1 本の `wip/<name>` に入れ、並行した別の `wip/<name>` は仕上げ前に必ずそこへマージする（時間と比べて選ぶ既定ではない）。仕上げは利用者の「仕上げ」で 1 回だけ（gate・レビュー・判定の記録が 1 回。ブランチごとに仕上げ・レビューしない）。利用者の「起票して」→ 取り込みの Issue を 1 件起票し（`run:handoff kickoff new --brief-file <path> --wip <name>`。`docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run"）、取り込みは backlogrun に任せる。セッションのブランチに `fullrun` を打つよう利用者に頼まない。例外は 3 つだけ: 利用者が分けると言った・別の既存 Issue に結び付いたブランチ・すでに run に渡したブランチ
+- 仕上げて起票する指示が立っている間に見つけた不具合 → 同じ `wip/<name>` に足し、別の観察・起票にしない。起票はこのセッションのブランチを 1 本にマージしてから 1 回（`scripts/rules/split-filing.ts`）
 - `wip/<name>` の一部を Issue へ切り出す → 新しいブランチは作らない。producer はその側のファイルを手で戻してチェックポイントを積み、Issue は元のコミットと打ち消したコミットを挙げ、そのランがマージ後に `git revert <打ち消したコミット>` で戻す（マージコミットで入るので元のコミットは残る）
 - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）。コミットするファイルに競合マーカーが残る → コミットせず止まる（`scripts/git/git-checkpoint-markers.ts`）
 - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く

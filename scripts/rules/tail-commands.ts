@@ -30,20 +30,44 @@ function prior_bash_commands(tail: string): ReadonlyArray<string> {
 	return tail.split('\n').flatMap((line) => bash_commands_of(line))
 }
 
+function blocks_of(text: string): ReadonlyArray<Block> {
+	return time_transcript_line.parse_text(text).flatMap((line) => line.blocks)
+}
+
+// The blocks whose command `is_call` names.
+function calls_of(
+	blocks: ReadonlyArray<Block>,
+	is_call: (command: string) => boolean,
+): ReadonlyArray<Block> {
+	return blocks.filter((block) => is_call(time_shell.bash_command(block.input)))
+}
+
 // **Whether a call `is_call` names answered with the `token` line** — the call and its own result
 // paired off parsed blocks, so a transcript that merely quotes the command or the token does not
 // count. An unreadable text reads as no answer.
 function answered(text: string, is_call: (command: string) => boolean, token: string): boolean {
-	const blocks = time_transcript_line.parse_text(text).flatMap((line) => line.blocks)
-	const call_ids = new Set(
-		blocks
-			.filter((block) => is_call(time_shell.bash_command(block.input)))
-			.map((block) => block.id),
-	)
+	const blocks = blocks_of(text)
+	const call_ids = new Set(calls_of(blocks, is_call).map((block) => block.id))
 
 	return blocks.some((block) => call_ids.has(block.result_id) && block.token_lines.includes(token))
 }
 
-const tail_commands = { answered, is_bash_use, prior_bash_commands }
+// A result that ran: neither an error nor a hook's `⛔` refusal.
+function is_success(result: Block | undefined): boolean {
+	return result !== undefined && result.is_error !== true && result.refusal_guard === ''
+}
+
+// **The commands `is_call` names whose own result succeeded**, paired the way `answered` pairs
+// them — a call refused by a hook, one that failed, or one with no result yet is left out.
+function succeeded(text: string, is_call: (command: string) => boolean): ReadonlyArray<string> {
+	const blocks = blocks_of(text)
+	const results = new Map(blocks.map((block) => [block.result_id, block]))
+
+	return calls_of(blocks, is_call)
+		.filter((block) => is_bash_use(block) && is_success(results.get(block.id)))
+		.map((block) => time_shell.bash_command(block.input))
+}
+
+const tail_commands = { answered, is_bash_use, prior_bash_commands, succeeded }
 
 export { tail_commands }

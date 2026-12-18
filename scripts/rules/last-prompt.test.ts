@@ -369,6 +369,26 @@ describe('last_prompt.is_notice_turn', () => {
 	})
 })
 
+// A `UserPromptSubmit` payload carries the text alone; a notice is told by its tag.
+describe('last_prompt.is_notice_text', () => {
+	it.each([
+		['a notice’s text', '<task-notification>\n<task-id>b1</task-id>\n</task-notification>'],
+		[
+			'a hand-back’s text',
+			'Another Claude session sent a message:\n<agent-message from="a1">\n[Subagent hand-back] report',
+		],
+	])('is true for %s', (_name, text) => {
+		expect(last_prompt.is_notice_text(text)).toBe(true)
+	})
+
+	it.each([
+		['the person’s own words', PASTED_PROMPT],
+		['a prompt naming the origin kind', `${NOTIFICATION} とは？`],
+	])('is false for %s', (_name, text) => {
+		expect(last_prompt.is_notice_text(text)).toBe(false)
+	})
+})
+
 // The delegated-work wait counts only what was launched since the person's last prompt.
 describe('last_prompt.since_person', () => {
 	const NOTICE = prompt_line('done', { origin: { kind: NOTIFICATION } })
