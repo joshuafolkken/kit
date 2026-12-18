@@ -5,11 +5,8 @@ import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { npm_publish_files } from '#scripts/init/npm-publish-files'
 import { start_exec } from '#scripts/init/start-exec'
 import { package_manifest } from '#scripts/lib/package-manifest'
-import { poll } from '#scripts/lib/poll'
 import { safe_chain_proxy } from '#scripts/lib/safe-chain-proxy'
-import { wait_line } from '#scripts/lib/wait-line'
 import { release_progress } from '#scripts/release/release-progress'
-import { release_tag } from '#scripts/release/release-tag'
 import { auto_merge_setting_logic } from '#scripts/repo/auto-merge-setting-logic'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { security_updates_logic } from '#scripts/security/security-updates-logic'
@@ -118,18 +115,6 @@ function package_version(root: string): string {
 	return version
 }
 
-// The read and budget `josh release` waits on for npm to list a version.
-async function wait_for_listing(package_name: string, version: string): Promise<boolean> {
-	return await wait_line.during(
-		`Waiting for the npm registry to list ${package_name}@${version}`,
-		async () =>
-			await poll.poll_until(
-				() => npm_registry.has_public_version(package_name, version),
-				release_tag.poll_options_for(release_progress.NPM_TIMEOUT_ENV),
-			),
-	)
-}
-
 // The first version by hand: npm's trusted publishing needs the package to exist. pnpm asks for the
 // browser 2FA step on this terminal. Its exit code is not the registry listing the version (the
 // nixie add-on's answered `pnpm view` 404 for many minutes after, seen 2026-12-18), so the step ends
@@ -138,7 +123,7 @@ async function publish({ root, state }: LaunchContext): Promise<void> {
 	pnpm_web_auth(['publish', '--access', 'public'], root)
 	const version = package_version(root)
 
-	if (await wait_for_listing(state.package_name, version)) return
+	if (await release_progress.wait_for_listing(state.package_name, version, '')) return
 	throw new Error(
 		`pnpm publish exited 0, yet npm never listed ${state.package_name}@${version} within the wait (${release_progress.NPM_TIMEOUT_ENV}). Once ${release_progress.npm_package_url(state.package_name, version)} opens, run josh theme:launch again.`,
 	)
@@ -150,7 +135,8 @@ async function publish({ root, state }: LaunchContext): Promise<void> {
 // the resume (seen 2026-12-18).
 function sync_refusal({ root, state }: LaunchContext): string | undefined {
 	if (npm_registry.published_package_name(root) !== undefined) return undefined
-	const times = npm_registry.read_release_times(state.package_name)
+	// A failed read stops the step: taken for "no version", it would send the person to publish again.
+	const times = npm_registry.read_release_times(state.package_name, 'throw_unless_absent')
 
 	return theme_launch_plan.release_count(times) > 0
 		? `npm carries ${state.package_name} but does not list it yet. Wait a minute, then run josh theme:launch again.`

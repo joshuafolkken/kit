@@ -204,6 +204,18 @@ describe('theme_launch_steps.run_steps — sync before npm lists the package', (
 		expect(start_exec.run_local).not.toHaveBeenCalled()
 	})
 
+	it('stops on a failed registry read instead of reading it as never published', async () => {
+		vi.spyOn(npm_registry, 'published_package_name').mockReturnValue(undefined)
+		vi.spyOn(npm_registry, 'read_release_times').mockImplementation((_name, failure) => {
+			if (failure === 'throw_unless_absent') throw new Error('registry down')
+
+			return undefined
+		})
+
+		await expect(theme_launch_steps.run_steps(['sync'], CONTEXT)).rejects.toThrow(/registry down/u)
+		expect(start_exec.run_local).not.toHaveBeenCalled()
+	})
+
 	it('runs josh sync once npm lists the package', async () => {
 		vi.spyOn(npm_registry, 'published_package_name').mockReturnValue(STATE.package_name)
 
