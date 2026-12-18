@@ -3,11 +3,9 @@ import type { Paint } from '#scripts/run/board/run-board-labels'
 import { run_board_sound_click_wav } from '#scripts/run/board/sound/run-board-sound-click-wav'
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
-import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
 import { run_board_sound_palettes_codec } from '#scripts/run/board/sound/run-board-sound-palettes-codec'
 import { run_board_sound_palettes_film } from '#scripts/run/board/sound/run-board-sound-palettes-film'
 import { run_board_sound_palettes_flux } from '#scripts/run/board/sound/run-board-sound-palettes-flux'
-import { run_board_sound_palettes_more } from '#scripts/run/board/sound/run-board-sound-palettes-more'
 import { run_board_sound_palettes_rk800 } from '#scripts/run/board/sound/run-board-sound-palettes-rk800'
 import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-board-sound-palettes-skynet'
 import { run_board_sound_score, type Palette } from '#scripts/run/board/sound/run-board-sound-score'
@@ -67,7 +65,6 @@ function no_sound(): undefined {
 	// A theme with no typed-end sound writes no WAV.
 }
 
-const { NIXIE } = run_board_sound_palettes_more
 const { CODEC, CODEC_VARIANTS } = run_board_sound_palettes_codec
 const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
@@ -138,7 +135,6 @@ const BUILT_IN_DEFS = {
 		typed_end: no_sound,
 		score: score_of(CODEC, CODEC_VARIANTS),
 	},
-	nixie: voiced(run_board_sound_nixie, NIXIE),
 	skynet: voiced(SKYNET_VOICES, SKYNET),
 	// rk800 types its own opening, its date card, from the first tick, two letters a tick, so its sound
 	// counts those letters.

@@ -47,7 +47,6 @@ describe('run_board_theme.choose an alias', () => {
 		{ argv: [], env: { [run_board_theme.THEME_ENV]: 'bttf' }, theme: 'flux' },
 		{ argv: ['--theme', 'backtothefuture'], env: {}, theme: 'flux' },
 		{ argv: ['--theme', 'mgs'], env: ENV, theme: 'codec' },
-		{ argv: ['--theme', 'steinsgate'], env: {}, theme: 'nixie' },
 		{ argv: ['--theme', 'terminator'], env: {}, theme: 'skynet' },
 	])('reads the alias in $argv or $env as $theme', ({ argv, env, theme }) => {
 		expect(run_board_theme.choose(argv, env)).toStrictEqual({ theme, argv: [] })
@@ -70,7 +69,7 @@ describe('run_board_theme.choose a variable naming no installed theme', () => {
 		})
 		expect(write.mock.calls).toStrictEqual([
 			[
-				'JOSH_BOARD_THEME=ghost names no theme (wopr, trace, flux, codec, nixie, skynet, rk800); drawing none — install it: pnpm add -D @joshuafolkken/josh-theme-ghost\n',
+				'JOSH_BOARD_THEME=ghost names no theme (wopr, trace, flux, codec, skynet, rk800); drawing none — install it: pnpm add -D @joshuafolkken/josh-theme-ghost\n',
 			],
 		])
 	})
