@@ -26,7 +26,7 @@ const SIZE = { rows: HOST.layout.h, columns: HOST.layout.w }
 // The style ids every theme's frames use together stay under this share of the id space.
 const STYLE_SHARE = 4
 const AVERAGE_LIMIT = 60 * 1024
-// Every frame of all six themes is built, a few thousand frames each.
+// Every frame of all five themes is built, a few thousand frames each.
 const ALL_THEMES_MS = 180_000
 const ONE_THEME_MS = 60_000
 

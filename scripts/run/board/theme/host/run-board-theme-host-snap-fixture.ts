@@ -11,7 +11,7 @@ import type { ThemeFactory } from './run-board-theme-host-types'
 
 // The confirmed theme demo's frames as a theme port's test checks them (joshuafolkken/kit#8917).
 // `__snapshots__/run-board-theme-host-snaps.jsonl.gz` holds, one JSON line `{ key, text }` a frame,
-// the demo's DEMO_SNAP text (60 rows) for each theme key 1-5 (magi and nixie took their snaps to their add-ons, skynet's renumbered from 6 to 5): events i, p, r, n at a spread of ticks
+// the demo's DEMO_SNAP text (60 rows) for each theme key 1-5 (magi and nixie keep their snaps in their add-ons): events i, p, r, n at a spread of ticks
 // and eight ticks spread over the opening (o) and the ending (x). They were recorded from
 // `.josh/tmp/scratch/fixed-v21-theme-demo.mjs` with `DEMO_SNAP="<key>,…" DEMO_SNAP_ROWS=60` and no
 // terminal (199 columns, 60 rows); the recording script was
