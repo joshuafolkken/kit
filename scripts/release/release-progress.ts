@@ -4,7 +4,7 @@ import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { poll } from '#scripts/lib/poll'
 import { file_reader } from '#scripts/lib/read-file'
 import { wait_line } from '#scripts/lib/wait-line'
-import { npm_registry } from '#scripts/version/npm-registry'
+import { npm_registry, type PublicListing } from '#scripts/version/npm-registry'
 import { release_publish_run, type FailedRun, type PublishState } from './release-publish-run'
 import { release_tag } from './release-tag'
 
@@ -27,7 +27,8 @@ const HTML_URL_FILTER = '.html_url'
 const PUBLISH_WORKFLOW_PATH = '.github/workflows/publish.yml'
 const RELEASE_WORKFLOW_PATH = '.github/workflows/github-release.yml'
 
-type NpmState = PublishState | { kind: 'published' }
+// `unlisted`: publish-npm succeeded, yet the registry wait ended without the version listed.
+type NpmState = PublishState | { kind: 'published' } | { kind: 'unlisted'; listing: PublicListing }
 
 const PUBLISHED: NpmState = { kind: 'published' }
 
@@ -62,6 +63,18 @@ function missed_npm_line(package_name: string, version: string): string {
 		`❌ Not published to npm: ${package_name}@${version} never appeared on the registry.`,
 		`  Check the Publish run for ${release_tag.tag_name(version)}: its publish-npm job did not finish.`,
 	].join('\n')
+}
+
+// publish-npm succeeded, so the run is not what failed: the line says whether the registry still
+// answered the version absent, or could not be read at all — with the last read's cause.
+function unlisted_npm_line(package_name: string, version: string, listing: PublicListing): string {
+	const spec = `${package_name}@${version}`
+	const headline =
+		listing.kind === 'unreadable'
+			? `❌ npm listing unconfirmed: publish-npm succeeded, but reading ${spec} from the registry failed (last error: ${listing.reason}).`
+			: `❌ Not listed on npm yet: publish-npm succeeded, but the registry still answers ${spec} as absent.`
+
+	return [headline, `  Check ${npm_package_url(package_name, version)}`].join('\n')
 }
 
 function failed_run_headline(tag: string, run: FailedRun): string {
@@ -133,12 +146,13 @@ async function read_release_url(version: string): Promise<string | undefined> {
 function npm_outcome_line(package_name: string, version: string, state: NpmState): string {
 	if (state.kind === 'published') return npm_line(package_name, version)
 	if (state.kind === 'failed') return failed_publish_line(package_name, version, state.run)
+	if (state.kind === 'unlisted') return unlisted_npm_line(package_name, version, state.listing)
 
 	return missed_npm_line(package_name, version)
 }
 
 async function npm_state(package_name: string, version: string): Promise<NpmState> {
-	if (npm_registry.has_public_version(package_name, version)) return PUBLISHED
+	if (npm_registry.read_public_listing(package_name, version).kind === 'listed') return PUBLISHED
 
 	return await release_publish_run.publish_state(version)
 }
@@ -163,31 +177,39 @@ async function wait_for_publish(package_name: string, version: string): Promise<
 
 // Whether public npm lists `<name>@<version>` within the npm limit, `note` closing the wait line. The
 // one listing wait `josh release` and `josh theme:launch`'s publish step share.
+// It answers the last read, so a wait that ends unlisted can say whether npm answered "absent" or
+// could not be read at all.
 async function wait_for_listing(
 	package_name: string,
 	version: string,
 	note: string,
-): Promise<boolean> {
-	return await wait_line.during(
+): Promise<PublicListing> {
+	// `poll_until` answers only whether it stopped, so the listing the last read found is kept here.
+	const seen: { listing: PublicListing } = { listing: { kind: 'absent' } }
+
+	await wait_line.during(
 		`Waiting for the npm registry to list ${package_name}@${version}${note}`,
 		async () =>
-			await poll.poll_until(
-				() => npm_registry.has_public_version(package_name, version),
-				release_tag.poll_options_for(NPM_TIMEOUT_ENV),
-			),
+			await poll.poll_until(() => {
+				seen.listing = npm_registry.read_public_listing(package_name, version)
+
+				return seen.listing.kind === 'listed'
+			}, release_tag.poll_options_for(NPM_TIMEOUT_ENV)),
 	)
+
+	return seen.listing
 }
 
 // npm takes the upload minutes before it lists it, a lag of npm's own once publish-npm has
 // succeeded, so that wait shows its own line rather than the Publish run's. It keeps the npm limit.
 async function wait_for_registry(package_name: string, version: string): Promise<NpmState> {
-	const is_listed = await wait_for_listing(
+	const listing = await wait_for_listing(
 		package_name,
 		version,
 		' (publish-npm succeeded; npm usually takes several minutes)',
 	)
 
-	return is_listed ? PUBLISHED : { kind: 'pending' }
+	return listing.kind === 'listed' ? PUBLISHED : { kind: 'unlisted', listing }
 }
 
 // `josh release` is distributed to consumers whose packages are not on npm, so a repository that does

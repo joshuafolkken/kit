@@ -44,7 +44,7 @@ interface ViewAnswer {
 const NOT_FOUND_EXIT_CODE = 2
 const FETCH_SCRIPT = [
 	'const [url, accept] = process.argv.slice(1)',
-	'const response = await fetch(url, { headers: { accept } })',
+	'const response = await fetch(url, { headers: { accept } }).catch((error) => { console.error(String(error.cause ?? error)); process.exit(1) })',
 	`if (!response.ok) { console.error(\`HTTP \${response.status}\`); process.exit(response.status === 404 ? ${String(NOT_FOUND_EXIT_CODE)} : 1) }`,
 	'process.stdout.write(await response.text())',
 ].join('\n')
@@ -53,6 +53,14 @@ const FETCH_SCRIPT = [
 // offline), as an error (`throw`), or as an error unless the registry answered 404
 // (`throw_unless_absent`, a launch that must not take a failure for "not published").
 type FailureMode = 'tolerate' | 'throw' | 'throw_unless_absent'
+
+// Public npm's answer for one version: listed, absent (a 404 or no matching document), or a read that
+// failed — another status, a network error or the timeout — with its cause.
+type PublicListing =
+	{ kind: 'listed' } | { kind: 'absent' } | { kind: 'unreadable'; reason: string }
+
+const LISTED: PublicListing = { kind: 'listed' }
+const ABSENT: PublicListing = { kind: 'absent' }
 
 // A registry-supplied version is used only when it is exactly a semver version — it ends up inside an
 // install command, so `1.0.0;curl…|sh` or any other text is refused at the source, not downstream.
@@ -167,14 +175,20 @@ function read_release_times(
 	return parsed.success ? parsed.data.time : undefined
 }
 
-// Whether public npm already carries `<name>@<version>`. **Asked of public npm regardless of how this
-// checkout routes the scope**, unlike the two readers above: `josh release` waits for `publish.yml`'s
-// `publish-npm` job and links the npmjs.com page, so GitHub Packages answering would not be the
-// question it asks.
-function has_public_version(package_name: string, version: string): boolean {
-	const parsed = times_schema.safeParse(read_packument(package_name, FULL_ACCEPT))
+// The version's own document on public npm, when it is exactly `<name>@<version>`.
+function read_version_document(
+	package_name: string,
+	version: string,
+	failure: FailureMode,
+): z.infer<typeof public_version_schema> | undefined {
+	if (!version_schema.safeParse(version).success) return undefined
+	const selected = public_version_schema.safeParse(
+		read_packument(package_name, FULL_ACCEPT, failure, version),
+	)
+	if (!selected.success) return undefined
+	const entry = selected.data
 
-	return parsed.success && parsed.data.time[version] !== undefined
+	return entry.name === package_name && entry.version === version ? entry : undefined
 }
 
 // The destination artifact, regardless of the checkout's old scope registry mapping.
@@ -182,14 +196,24 @@ function read_public_version(
 	package_name: string,
 	version: string,
 ): z.infer<typeof public_version_schema> | undefined {
-	if (!version_schema.safeParse(version).success) return undefined
-	const selected = public_version_schema.safeParse(
-		read_packument(package_name, FULL_ACCEPT, 'throw', version),
-	)
-	if (!selected.success) return undefined
-	const entry = selected.data
+	return read_version_document(package_name, version, 'throw')
+}
 
-	return entry.name === package_name && entry.version === version ? entry : undefined
+// Whether public npm already carries `<name>@<version>`, a failed read kept apart from "not there".
+// **Asked of public npm regardless of how this checkout routes the scope**, unlike `read_latest`:
+// `josh release` waits for `publish.yml`'s `publish-npm` job and links the npmjs.com page. It reads the
+// version's own document, not the full packument — that one runs to megabytes past a thousand versions
+// and can outlast the request timeout on every read (v1.4143.0, 2026-12-18).
+function read_public_listing(package_name: string, version: string): PublicListing {
+	try {
+		return read_version_document(package_name, version, 'throw_unless_absent') === undefined
+			? ABSENT
+			: LISTED
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error)
+
+		return { kind: 'unreadable', reason: message.trim() }
+	}
 }
 
 // **The one answer to "does this repository publish to npm"**: its package name when public npm
@@ -228,10 +252,10 @@ function valid_version(value: string): string | undefined {
 }
 
 const npm_registry = {
-	has_public_version,
 	packument_url,
 	published_package_name,
 	read_latest,
+	read_public_listing,
 	read_public_version,
 	read_release_times,
 	valid_version,
@@ -239,4 +263,4 @@ const npm_registry = {
 }
 
 export { npm_registry }
-export type { ViewAnswer }
+export type { PublicListing, ViewAnswer }

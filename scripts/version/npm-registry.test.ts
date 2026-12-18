@@ -29,8 +29,8 @@ const ABBREVIATED_ACCEPT = 'application/vnd.npm.install-v1+json'
 const FULL_ACCEPT = 'application/json'
 const LATEST_BODY = JSON.stringify({ 'dist-tags': { latest: LATEST } })
 
-function fake_result(stdout: string, exit_code = 0): ExecaSyncResult {
-	return { stdout, exitCode: exit_code } as unknown as ExecaSyncResult
+function fake_result(stdout: string, exit_code = 0, stderr = ''): ExecaSyncResult {
+	return { stdout, stderr, exitCode: exit_code } as unknown as ExecaSyncResult
 }
 
 // `pnpm config get <scope>:registry` answers the scope's registry; every other spawn is the
@@ -177,29 +177,49 @@ describe('npm_registry.read_release_times', () => {
 	})
 })
 
-describe('npm_registry.has_public_version', () => {
-	const PUBLISHED_TIMES = JSON.stringify({ time: { [LATEST]: PUBLISHED_AT } })
+const TARBALL_URL = `${KIT_URL}/kit.tgz`
+const NOT_FOUND_EXIT_CODE = 2
 
-	it('answers whether public npm carries the version', () => {
-		respond_with(fake_result(PUBLISHED_TIMES))
+function version_document(name: string): string {
+	return JSON.stringify({
+		name,
+		version: LATEST,
+		dist: { tarball: TARBALL_URL, integrity: 'sha512-listing' },
+	})
+}
 
-		expect(npm_registry.has_public_version(KIT_PACKAGE, LATEST)).toBe(true)
-		expect(npm_registry.has_public_version(KIT_PACKAGE, '9.9.9')).toBe(false)
+describe('npm_registry.read_public_listing', () => {
+	// The full packument runs to megabytes and outlasted the request timeout (v1.4143.0), so the
+	// version's own document is what is read.
+	it('reads the listing from the version endpoint, not the full packument', () => {
+		respond_with(fake_result(version_document(KIT_PACKAGE)))
+
+		expect(npm_registry.read_public_listing(KIT_PACKAGE, LATEST)).toEqual({ kind: 'listed' })
+		expect(packument_requests().at(-1)?.at(-2)).toBe(`${KIT_URL}/${LATEST}`)
 	})
 
 	// `josh release` links npmjs.com, so a scope this checkout installs from GitHub Packages is
 	// still asked of public npm.
 	it('asks public npm even for a scope routed to GitHub Packages', () => {
-		respond_with(fake_result(PUBLISHED_TIMES))
+		respond_with(fake_result(version_document(GITHUB_PACKAGE)))
 
-		expect(npm_registry.has_public_version(GITHUB_PACKAGE, LATEST)).toBe(true)
+		expect(npm_registry.read_public_listing(GITHUB_PACKAGE, LATEST)).toEqual({ kind: 'listed' })
 		expect(packument_requests()).toHaveLength(1)
 	})
 
-	it('answers no when the registry cannot be reached', () => {
-		respond_with(fake_result('', 1))
+	it('answers absent when the registry answers 404', () => {
+		respond_with(fake_result('', NOT_FOUND_EXIT_CODE))
 
-		expect(npm_registry.has_public_version(KIT_PACKAGE, LATEST)).toBe(false)
+		expect(npm_registry.read_public_listing(KIT_PACKAGE, LATEST)).toEqual({ kind: 'absent' })
+	})
+
+	it('answers unreadable with the cause, not absent, when the request fails', () => {
+		respond_with(fake_result('', 1, 'HTTP 503'))
+
+		expect(npm_registry.read_public_listing(KIT_PACKAGE, LATEST)).toEqual({
+			kind: 'unreadable',
+			reason: `Public npm request failed: ${KIT_PACKAGE}: exit 1: HTTP 503`,
+		})
 	})
 })
 

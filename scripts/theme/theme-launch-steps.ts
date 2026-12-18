@@ -10,7 +10,7 @@ import { release_progress } from '#scripts/release/release-progress'
 import { auto_merge_setting_logic } from '#scripts/repo/auto-merge-setting-logic'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { security_updates_logic } from '#scripts/security/security-updates-logic'
-import { npm_registry } from '#scripts/version/npm-registry'
+import { npm_registry, type PublicListing } from '#scripts/version/npm-registry'
 import { peer_floor_raise } from '#scripts/version/peer-floor-raise'
 import { execaSync } from 'execa'
 import { z } from 'zod'
@@ -115,6 +115,17 @@ function package_version(root: string): string {
 	return version
 }
 
+// A failed registry read is not npm's answer: taken for absence, it would misname the cause.
+function unlisted_message(package_name: string, version: string, listing: PublicListing): string {
+	const spec = `${package_name}@${version}`
+	const cause =
+		listing.kind === 'unreadable'
+			? `the npm registry read for ${spec} kept failing (${listing.reason})`
+			: `npm never listed ${spec}`
+
+	return `pnpm publish exited 0, yet ${cause} within the wait (${release_progress.NPM_TIMEOUT_ENV}). Once ${release_progress.npm_package_url(package_name, version)} opens, run josh theme:launch again.`
+}
+
 // The first version by hand: npm's trusted publishing needs the package to exist. pnpm asks for the
 // browser 2FA step on this terminal. Its exit code is not the registry listing the version (the
 // nixie add-on's answered `pnpm view` 404 for many minutes after, seen 2026-12-18), so the step ends
@@ -123,10 +134,10 @@ async function publish({ root, state }: LaunchContext): Promise<void> {
 	pnpm_web_auth(['publish', '--access', 'public'], root)
 	const version = package_version(root)
 
-	if (await release_progress.wait_for_listing(state.package_name, version, '')) return
-	throw new Error(
-		`pnpm publish exited 0, yet npm never listed ${state.package_name}@${version} within the wait (${release_progress.NPM_TIMEOUT_ENV}). Once ${release_progress.npm_package_url(state.package_name, version)} opens, run josh theme:launch again.`,
-	)
+	const listing = await release_progress.wait_for_listing(state.package_name, version, '')
+
+	if (listing.kind === 'listed') return
+	throw new Error(unlisted_message(state.package_name, version, listing))
 }
 
 // `josh sync` hands `publish.yml` only to a package the registry's `latest` tag lists
