@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import type { PriorityLevel } from './issue-priority'
 import { issue_priority_instructed, type InstructedResult } from './issue-priority-instructed'
@@ -142,6 +142,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_priority_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_priority_cli }

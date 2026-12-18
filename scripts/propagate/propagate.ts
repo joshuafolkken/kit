@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { status_icons } from '#scripts/lib/status-icons'
 import { derive_versions_endpoint } from '#scripts/version/version-command-config'
@@ -295,7 +295,7 @@ const propagate = {
 	resolve_run_version,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export type { RunOptions }
 export { propagate }

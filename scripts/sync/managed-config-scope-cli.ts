@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { path_decision } from '#scripts/josh/path-decision'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { managed_config_scope } from './managed-config-scope'
 
 // `josh sync:scope` — say whether this change touches a file `josh sync` distributes.
@@ -55,7 +55,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const managed_config_scope_cli = { decide, format_reason, run, USAGE }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 // The two answers are named exports rather than members of the object above: read off a plain object
 // literal they widen to `string`, and a caller comparing against them then type-checks against any

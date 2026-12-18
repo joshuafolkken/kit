@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { epic_close } from '#scripts/epic/epic-close'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_pr_read } from '#scripts/gh/git-gh-pr-read'
@@ -12,6 +11,7 @@ import { session_cite } from '#scripts/issue/session-cite'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { lane_registered_branch } from '#scripts/lane/lane-registered-branch'
 import { lane_registry } from '#scripts/lane/lane-registry'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 
 // `josh issue:premise-unmet <N> --evidence-file <path>` — the exit for an Issue whose body declares
@@ -119,6 +119,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_premise_unmet_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_premise_unmet_cli }

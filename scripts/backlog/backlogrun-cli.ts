@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { AgentEnvironment } from '#scripts/agent/agent-provider'
 import type { AgentProvider } from '#scripts/agent/agent-role-profile'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
 import { lane_limit_history } from '#scripts/lane/lane-limit-history'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_board_cli } from '#scripts/run/board/run-board-cli'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import type { LaunchResult } from '#scripts/run/detached-launch'
@@ -266,7 +266,7 @@ const backlogrun_cli = { LIVE_PORTS, run }
 
 // `.env` is read inside the guard, as `run:board` reads it, so the board draws in the person's
 // `JOSH_SESSION_LANG` while the unit tests see no developer's `.env`.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	josh_environment_file.load_environment_file()
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET), {
 		ports: LIVE_PORTS,

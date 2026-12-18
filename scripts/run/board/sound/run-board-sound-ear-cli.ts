@@ -2,8 +2,8 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_board_sound_ear_bands } from './run-board-sound-ear-bands'
 import { run_board_sound_ear_check } from './run-board-sound-ear-check'
 import { run_board_sound_ear_fft } from './run-board-sound-ear-fft'
@@ -316,6 +316,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const run_board_sound_ear_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { run_board_sound_ear_cli }

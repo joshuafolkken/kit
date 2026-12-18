@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { changed_file_scope } from '#scripts/git/changed-file-scope'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { check_reuse } from './check-reuse'
 import { gate_command } from './gate-command'
 import { gate_owner_watch } from './gate-owner-watch'
@@ -15,7 +15,7 @@ import { gate_worktree_lock } from './gate-worktree-lock'
 // written all at once, and `process.exit()` truncates a piped stdout at its buffer size — the
 // summary, written last, is the first thing lost. Setting the code lets the writes drain and the
 // process end on its own, which it can, since every child has already exited by here.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const extra_arguments = process.argv.slice(changed_file_scope.ARGV_START)
 
 	// A gate whose owner died ends with its checks rather than running on unread (`gate-owner-watch.ts`).

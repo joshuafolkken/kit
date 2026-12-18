@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { agent_headless } from '#scripts/agent/agent-headless'
 import { backlog_ready } from '#scripts/backlog/backlog-ready'
 import { backlog_stalled_detect } from '#scripts/backlog/backlog-stalled-detect'
@@ -10,6 +9,7 @@ import { hook_decision } from '#scripts/josh/hook-decision'
 import { session_language } from '#scripts/josh/session-language'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { stdout_on_stderr } from '#scripts/lib/stdout-on-stderr'
 import { answered_decision } from '#scripts/rules/answered-decision'
@@ -297,7 +297,7 @@ async function write_stop_decision(raw_payload: string): Promise<void> {
 
 const stop_guard = { outcome_of, stop_outcome_for_payload }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	await hook_decision.respond_from_stdin('stop:guard', write_stop_decision)
 }
 

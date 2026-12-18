@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { execFile } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_board_cli } from '#scripts/run/board/run-board-cli'
 import { run_board_replay, type Beat } from '#scripts/run/board/run-board-replay'
 import type { Mode } from './board-compare-diff'
@@ -183,7 +183,7 @@ function write(text: string): void {
 	process.stdout.write(text)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET), { demo_beats, board_beats, write })
 }
 

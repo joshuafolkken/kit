@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_stash } from '#scripts/git/stash/git-stash'
 import { stash_pop_cli } from '#scripts/git/stash/stash-pop-cli'
 import { stash_push_cli } from '#scripts/git/stash/stash-push-cli'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { resolve_spawn_exit } from '#scripts/lib/spawn-exit'
 import { overrides_diff_report } from '#scripts/overrides/overrides-diff-report'
 import { execaSync } from 'execa'
@@ -116,6 +116,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const latest_if_required_cli = { run, STASH_MESSAGE }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { latest_if_required_cli }

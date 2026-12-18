@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cases_interaction_scan, type Findings } from './cases-interaction-scan'
 import { cases, type Boundary } from './cases-logic'
 
@@ -55,6 +55,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const cases_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { cases_cli }

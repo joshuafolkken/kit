@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { find_local_bin_upwards } from '#scripts/build/local-bin'
 import { TOOLKIT_BINS, type_check_step } from '#scripts/gate/type-check-step'
 import { find_package_directory } from '#scripts/josh/package-directory'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { package_manifest } from '#scripts/lib/package-manifest'
 import { execa } from 'execa'
 import { z } from 'zod'
@@ -83,7 +83,7 @@ const ui_shot_cli = {
 	USAGE,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	await main(process.argv.slice(ARGV_OFFSET), process.cwd())
 }
 

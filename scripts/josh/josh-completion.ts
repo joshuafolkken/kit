@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { josh_completion_scripts } from './josh-completion-scripts'
 import { josh_logic, USAGE_ERROR_EXIT_CODE } from './josh-logic'
 
@@ -26,4 +26,4 @@ function main(): void {
 	console.info(output)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (cli_entry.is_main(import.meta.url)) main()

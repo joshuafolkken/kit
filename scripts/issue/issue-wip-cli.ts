@@ -4,11 +4,11 @@
 // the new sha in at its next entry, which reads the body live. A branch naming no commit is refused; a
 // rewritten history is written with a warning, since a lane that took the old commit in keeps it.
 
-import { fileURLToPath } from 'node:url'
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { run_handoff_args } from '#scripts/run/handoff/run-handoff-args'
@@ -85,6 +85,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_wip_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_wip_cli }

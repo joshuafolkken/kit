@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_command } from '#scripts/git/git-command'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 interface CheckResult {
 	success: boolean
@@ -32,7 +32,7 @@ async function main(): Promise<void> {
 	if (!result.success) process.exit(1)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 export { check_main_branch }
 export type { CheckResult }

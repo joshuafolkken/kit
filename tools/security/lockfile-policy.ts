@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { resolve_spawn_exit } from '#scripts/lib/spawn-exit'
 import { metrics_base } from '#tools/metrics/metrics-base'
 import { execaSync } from 'execa'
@@ -48,7 +48,7 @@ async function main(): Promise<number> {
 	return (await has_policy_change(base)) ? verify() : 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const exit_code = await main()
 
 	if (exit_code !== 0) process.exit(exit_code)

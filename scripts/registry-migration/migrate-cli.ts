@@ -1,5 +1,4 @@
-import { realpathSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { migrate } from './migrate'
 
@@ -40,11 +39,6 @@ async function run(
 	}
 }
 
-if (
-	process.argv[1] !== undefined &&
-	realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
-	await run()
-}
+if (cli_entry.is_main(import.meta.url)) await run()
 
 export { main, run }

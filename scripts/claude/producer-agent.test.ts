@@ -36,3 +36,16 @@ describe('producer agent definition', () => {
 		expect(frontmatter()).toMatch(new RegExp(`^effort: ${worker_profile().effort}$`, 'mu'))
 	})
 })
+
+// joshuafolkken/kit#9945: in a consumer worktree with no node_modules, `pnpm josh` reached a stale
+// global `josh`, so the install comes before the first `josh` command.
+describe('producer first steps', () => {
+	it('installs dependencies before the first josh command', () => {
+		const text = readFileSync(path.join(process.cwd(), AGENT_PATH), 'utf8')
+		const install_at = text.indexOf('`pnpm install --frozen-lockfile` first')
+		const seed_at = text.indexOf('`pnpm josh worktree:seed`')
+
+		expect(install_at).toBeGreaterThan(-1)
+		expect(install_at).toBeLessThan(seed_at)
+	})
+})

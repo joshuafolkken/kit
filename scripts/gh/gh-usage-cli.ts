@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { gh_usage_log } from './gh-usage-log'
 import { gh_usage_tally } from './gh-usage-tally'
@@ -65,7 +65,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const gh_usage_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export type { UsageContext }
 export { gh_usage_cli }

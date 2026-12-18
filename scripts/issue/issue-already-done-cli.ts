@@ -1,11 +1,11 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { already_done_citation } from '#scripts/issue/already-done-citation'
 import { issue_evidence_exit } from '#scripts/issue/issue-evidence-exit'
 import { ALREADY_DONE_LABEL } from '#scripts/issue/issue-labels'
 import { issue_sample_gate } from '#scripts/issue/issue-sample-gate'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 // `josh issue:already-done <N> --evidence-file <path>` — the exit for an Issue whose work is already
 // merged (`issue-comments.md` → "When the work turns out to be already merged"): the evidence
@@ -77,6 +77,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_already_done_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_already_done_cli }

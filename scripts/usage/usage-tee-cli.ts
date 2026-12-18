@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { usage_tee } from './usage-tee'
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await usage_tee.run()
+if (cli_entry.is_main(import.meta.url)) await usage_tee.run()

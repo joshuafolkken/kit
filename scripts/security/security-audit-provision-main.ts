@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { session_owner_pin } from '#scripts/discovery/session-owner-pin'
 import { session_model_record } from '#scripts/josh/session-model-record'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { session_start_rules } from '#scripts/rules/session-start-rules'
 import { security_audit_provision } from './security-audit-provision'
 
@@ -60,7 +60,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 	await security_audit_provision.run([...argv])
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const ARGV_OFFSET = 2
 
 	await main(process.argv.slice(ARGV_OFFSET))

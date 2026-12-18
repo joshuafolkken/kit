@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 import { createHash, type Hash } from 'node:crypto'
 import { loadavg } from 'node:os'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_board_theme, type Theme } from '#scripts/run/board/theme/run-board-theme'
 import {
 	run_board_theme_stress_fixture,
@@ -203,7 +203,7 @@ function printed(text: string): void {
 
 // `--smooth` times the frame loop's every frame (`board-bench-smooth-cli.ts`), in 24-bit color whatever
 // stdout is, as `board:smooth-check` replays; the tick bench keeps its own output.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const argv = process.argv.slice(ARGV_OFFSET)
 
 	if (argv.includes('--smooth')) {

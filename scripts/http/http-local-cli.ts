@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { local_route } from '#scripts/http/local-route'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { timed_fetch } from '#scripts/lib/timed-fetch'
 
 // `josh http:local <url>` — one GET to a server on this machine, in kit's own process
@@ -59,6 +59,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const http_local_cli = { run, main }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { http_local_cli }

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { no_theme_root } from '#tools/test/no-theme-root'
 
 // The catalog-only entry `main:merge` runs on a conflicted catalog, kept apart from
@@ -16,7 +16,7 @@ async function main(): Promise<void> {
 	writeFileSync(CATALOG_FILE, generate_catalog())
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 const generate_catalog_main = { main }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { lane_stats_request } from '#scripts/lane/lane-stats-request'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { hook_demoted } from './hook-demoted'
 import { hook_ledger } from './hook-ledger'
@@ -193,7 +193,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const hook_ledger_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { hook_ledger_cli }
 export type { LedgerContext }

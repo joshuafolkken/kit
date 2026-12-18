@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 // `josh pin:verify <owner/repo> <tag> <sha>` — check that a tag resolves to the commit a SHA pin
 // names, before a reviewer's "not matching the tag" finding is bypassed (joshuafolkken/kit#5849).
@@ -110,6 +110,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const pin_verify_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { pin_verify_cli }

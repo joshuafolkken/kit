@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { PACKAGE_DIR } from '#scripts/init/init-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { dogfood_commit } from './dogfood-commit'
 
 // `josh dogfood:commit <dir>` — the I/O around `dogfood-commit.ts`: one refusal line or the commit.
@@ -37,6 +37,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const dogfood_commit_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { dogfood_commit_cli }

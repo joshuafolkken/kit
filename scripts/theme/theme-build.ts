@@ -1,7 +1,7 @@
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { esm_bundle } from '#scripts/build/esm-bundle'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 // `theme:build [--watch]`: a theme add-on repository's `src/index.ts` and everything it imports
 // bundled into the one `dist/index.js` its package exports — the file `run:board` loads. Kit's
@@ -64,6 +64,6 @@ async function run(): Promise<void> {
 
 const theme_build = { main }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await run()
+if (cli_entry.is_main(import.meta.url)) await run()
 
 export { theme_build }

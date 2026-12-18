@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { existsSync, statSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { test_symbol_read } from './test-symbol-read'
 
 // `josh test:reach <file...>` — how many test files a change to each whole file selects by the users
@@ -84,6 +84,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const test_reach_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { test_reach_cli }

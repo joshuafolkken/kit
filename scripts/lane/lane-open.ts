@@ -13,6 +13,7 @@ import { lane_install, type InstallResult } from './lane-install'
 import { lane_leftover } from './lane-leftover'
 import { lane_paths } from './lane-paths'
 import { lane_pr_branch, type LaneBranch } from './lane-pr-branch'
+import { lane_primary_branch } from './lane-primary-branch'
 import { lane_registry, type LaneInfo } from './lane-registry'
 import { lane_seat, type SeatReservation } from './lane-seat'
 import { lane_setup } from './lane-setup'
@@ -227,6 +228,7 @@ async function open_lane(issue: string): Promise<OpenOutcome> {
 	const root = lane_paths.lane_root(repository_root)
 
 	await clear_the_way(root, issue, lanes)
+	await lane_primary_branch.free_branch(repository_root, branch.branch)
 
 	const plan = await build_plan(repository_root, root, issue, branch)
 

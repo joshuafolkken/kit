@@ -7,8 +7,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { adopt_toolkits } from '#scripts/adopt/adopt-toolkits'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { npm_registry } from './npm-registry'
 import { peer_floor } from './peer-floor'
@@ -94,7 +94,7 @@ function main(): void {
 	process.exit(Math.max(range_exit_code, peer_exit_code))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (cli_entry.is_main(import.meta.url)) main()
 
 const publishable_range_check = { check, check_peer_floors, read_installed_toolkit_manifests }
 
