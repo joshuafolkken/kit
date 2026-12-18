@@ -22,24 +22,29 @@ const NO_VERIFICATION = 'ls -la'
 const PIPED_GREP = 'josh cspell:dot | grep -i error'
 // joshuafolkken/kit#4940: the related checks together are a check like any of their parts.
 const PIPED_CHECK_RELATED = 'pnpm josh check:related 2>&1 | tail -30'
+// A handoff's exit code is its filing verdict (`run-handoff-cli.ts` → `waited_exit`).
+const PIPED_HANDOFF = 'pnpm josh run:handoff kickoff new --brief-file b.md --wip kept | tail -n 20'
+
+const MASKED: ReadonlyArray<string> = [
+	PIPED_GATE_COMMAND,
+	'pnpm josh lint:related a.ts | head -20',
+	'cd /tmp/lane && pnpm josh test:unit | tail -5',
+	PIPED_GREP,
+	// The alias is the same command, and it is derived from the command map rather than restated.
+	'pnpm josh ga | tail',
+	'pnpm josh gate | tail -40 | grep failed',
+	// joshuafolkken/kit#4940: the related checks together are a check like any of their parts.
+	PIPED_CHECK_RELATED,
+	// joshuafolkken/kit#8708: the collect of a bounded check replays that check's exit code.
+	'pnpm josh wait --result /tmp/bounded-check/x | tail -5',
+	// The chained runs: their exit code is the verdict of the checks they ran.
+	'pnpm josh wip:finish finish-speed --no-confirm 2>&1 | tail -60',
+	'pnpm josh run:chain 42 | tail -20',
+	PIPED_HANDOFF,
+]
 
 describe('is_masked_verification', () => {
-	it.each([
-		PIPED_GATE_COMMAND,
-		'pnpm josh lint:related a.ts | head -20',
-		'cd /tmp/lane && pnpm josh test:unit | tail -5',
-		PIPED_GREP,
-		// The alias is the same command, and it is derived from the command map rather than restated.
-		'pnpm josh ga | tail',
-		'pnpm josh gate | tail -40 | grep failed',
-		// joshuafolkken/kit#4940: the related checks together are a check like any of their parts.
-		PIPED_CHECK_RELATED,
-		// joshuafolkken/kit#8708: the collect of a bounded check replays that check's exit code.
-		'pnpm josh wait --result /tmp/bounded-check/x | tail -5',
-		// The chained runs: their exit code is the verdict of the checks they ran.
-		'pnpm josh wip:finish finish-speed --no-confirm 2>&1 | tail -60',
-		'pnpm josh run:chain 42 | tail -20',
-	])('reads %j as a masked verification', (command) => {
+	it.each(MASKED)('reads %j as a masked verification', (command) => {
 		expect(piped_verification.is_masked_verification(command)).toBe(true)
 	})
 
@@ -187,6 +192,8 @@ const REWRITES: Array<[string, string]> = [
 		`${WRAP}pnpm josh gate | sed -n '/✗/,$p' | tail -20)`,
 	],
 	[PIPED_CHECK_RELATED, `${WRAP}${PIPED_CHECK_RELATED})`],
+	// A failed handoff must not read as a filed branch, so its exit code has to survive the pipe.
+	[PIPED_HANDOFF, `${WRAP}${PIPED_HANDOFF})`],
 ]
 
 const REFUSALS: Array<string> = [
