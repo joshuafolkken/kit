@@ -363,6 +363,35 @@ describe('issue_plan_cli.run — a plan from another checkout is held as estimat
 	})
 })
 
+// joshuafolkken/kit#9921: the lane re-plans without `--planned` (fullrun step 3); left on, the label
+// would have every resume read the issue as unplanned and plan it again.
+describe('issue_plan_cli.run — a plan without --planned settles plan:unverified', () => {
+	it('clears plan:unverified for a plan from the target checkout', async () => {
+		foreign_of.mockReturnValue(undefined)
+
+		expect(await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAN_FILE])).toBe(0)
+
+		expect(clear_unverified).toHaveBeenCalledWith('7', undefined)
+		expect(issue_add_label).not.toHaveBeenCalled()
+	})
+
+	it('leaves plan:unverified for a plan from another checkout', async () => {
+		foreign_of.mockReturnValue(OTHER_REPO)
+
+		expect(await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAN_FILE, '--repo', OTHER_REPO])).toBe(0)
+
+		expect(clear_unverified).not.toHaveBeenCalled()
+		expect(mark_unverified).not.toHaveBeenCalled()
+	})
+
+	it('fails when the label cannot be removed', async () => {
+		foreign_of.mockReturnValue(undefined)
+		clear_unverified.mockResolvedValueOnce(false)
+
+		expect(await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAN_FILE])).toBe(1)
+	})
+})
+
 describe('issue_plan_cli.run — refuses a call it cannot record', () => {
 	it.each([
 		{ name: 'no issue number', argv: [BODY_FILE_FLAG, PLAN_FILE] },

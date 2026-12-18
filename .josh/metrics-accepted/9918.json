@@ -1,0 +1,7 @@
+{
+	"reason": "テスト追加と upgrade 失敗時の復旧表示・stdin 閉じで +10 行",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 10
+	}
+}

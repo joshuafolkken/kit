@@ -161,6 +161,17 @@ async function mark_planned(request: PlanRequest): Promise<boolean> {
 	return await issue_plan_target.mark_unverified(request.issue_number, foreign_target)
 }
 
+// A plan without `--planned` from the target's checkout — the lane's own re-plan (fullrun step 3) —
+// still drops `plan:unverified`, or every resume would read the issue as unplanned again
+// (joshuafolkken/kit#9921). One from another checkout leaves the label as it is.
+async function settle_unplanned(request: PlanRequest): Promise<boolean> {
+	const { issue_number, repo } = request
+
+	if (issue_plan_target.foreign_of(repo) !== undefined) return true
+
+	return await issue_plan_target.clear_unverified(issue_number, repo)
+}
+
 // `--repo` addresses every write — the title, the plan and the label — so `kickoff kit#<N>` run from
 // another checkout records the plan on the named repository's issue, never on this one's. A plan
 // naming more files than its estimate writes nothing (joshuafolkken/kit#7726).
@@ -177,7 +188,7 @@ async function record_plan(request: PlanRequest): Promise<boolean> {
 
 	console.info(`${posted.destination}: ${posted.url}`)
 
-	return request.is_planned ? await mark_planned(request) : true
+	return request.is_planned ? await mark_planned(request) : await settle_unplanned(request)
 }
 
 // A refused write prints as one line, like a file-read failure, rather than escaping as a stack trace.
