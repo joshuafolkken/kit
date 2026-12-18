@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { package_path } from '#scripts/init/init-paths'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -32,6 +32,7 @@ const PUBLISH_JOBS = ['pack']
 const CREDENTIALED_JOBS = ['publish-npm', 'create-release']
 const INSTALL_COMMAND = 'pnpm install --frozen-lockfile --ignore-scripts'
 const SAFE_CHAIN_STEP = 'Setup safe-chain'
+const INSTALL_STEP = 'Install dependencies'
 const WHEN_INSTALLING = "inputs.install == 'true'"
 const WHEN_CACHING = `${WHEN_INSTALLING} && inputs.cache == 'true'`
 const COREPACK_SYMPTOM_HEADING = 'pnpm does not start — `bin/pnpm.cjs` not found'
@@ -114,6 +115,81 @@ function action_step(name: string): WorkflowStep | undefined {
 	return ACTION_STEPS.find((step) => step.name === name)
 }
 
+const AGE_EXEMPT_STEP = 'Exempt listed fresh packages'
+const AGE_EXEMPT_ENV = 'SAFE_CHAIN_NPM_MINIMUM_PACKAGE_AGE_EXCLUSIONS'
+const KIT = '@joshuafolkken/kit'
+
+function lock_entry(name: string, version: string): string {
+	return `  '${name}@${version}':\n    resolution: {}\n`
+}
+
+function run_age_exempt(exclude: ReadonlyArray<string>, lock: string): string {
+	const directory = make_directory('kit-age-exempt-')
+	const bin = path.join(directory, 'bin')
+	const output_path = path.join(directory, 'output')
+	const script = action_step(AGE_EXEMPT_STEP)?.run ?? ''
+
+	mkdirSync(bin)
+	writeFileSync(path.join(bin, 'pnpm'), `#!/bin/sh\necho '${JSON.stringify(exclude)}'\n`, {
+		mode: 0o755,
+	})
+	writeFileSync(path.join(directory, 'pnpm-lock.yaml'), `packages:\n${lock}`)
+	const result = spawnSync('bash', ['-e', '-c', script], {
+		cwd: directory,
+		encoding: 'utf8',
+		env: {
+			...process.env,
+			PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+			GITHUB_OUTPUT: output_path,
+		},
+	})
+
+	expect(result.status, result.stderr).toBe(0)
+
+	return readFileSync(output_path, 'utf8').trim()
+}
+
+describe('the age exemption handed to safe-chain', () => {
+	it('runs after safe-chain is set up and before the install, which alone receives it', () => {
+		const install = INSTALL_STEP
+		const names = ACTION_STEPS.map((step) => step.name)
+		const exempt = names.indexOf(AGE_EXEMPT_STEP)
+
+		expect(exempt).toBeGreaterThan(names.indexOf(SAFE_CHAIN_STEP))
+		expect(exempt).toBeLessThan(names.indexOf(install))
+		expect(action_step(install)?.env?.[AGE_EXEMPT_ENV]).toBe(
+			'${{ steps.age-exempt.outputs.names }}',
+		)
+		expect(JSON.stringify(ACTION_STEPS.filter((step) => step.name !== install))).not.toContain(
+			AGE_EXEMPT_ENV,
+		)
+	})
+
+	it('passes the name of a package whose every lockfile version is listed', () => {
+		const output = run_age_exempt([`${KIT}@1.4099.0`], lock_entry(KIT, '1.4099.0'))
+
+		expect(output).toBe(`names=${KIT}`)
+	})
+
+	it('passes nothing when the lockfile also holds an unlisted version', () => {
+		const lock = lock_entry(KIT, '1.4099.0') + lock_entry(KIT, '1.4100.0')
+
+		expect(run_age_exempt([`${KIT}@1.4099.0`], lock)).toBe('names=')
+	})
+
+	it('passes nothing for a bare name, a range or an empty list', () => {
+		const lock = lock_entry(KIT, '1.4099.0')
+
+		expect(run_age_exempt([KIT], lock)).toBe('names=')
+		expect(run_age_exempt([`${KIT}@^1.4099.0`], lock)).toBe('names=')
+		expect(run_age_exempt([], lock)).toBe('names=')
+	})
+
+	it('passes nothing for a listed package the lockfile does not hold', () => {
+		expect(run_age_exempt([`${KIT}@1.4099.0`], lock_entry('left-pad', '1.0.0'))).toBe('names=')
+	})
+})
+
 describe('the setup-pnpm composite action', () => {
 	it('resolves the version, sets pnpm up, then installs behind safe-chain', () => {
 		const safe_chain = ACTION_STEPS.findIndex((step) => step.name === SAFE_CHAIN_STEP)
@@ -126,7 +202,7 @@ describe('the setup-pnpm composite action', () => {
 
 	it('scans whenever it installs, and skips both only together', () => {
 		expect(action_step(SAFE_CHAIN_STEP)?.if).toBe(WHEN_INSTALLING)
-		expect(action_step('Install dependencies')?.if).toBe(WHEN_INSTALLING)
+		expect(action_step(INSTALL_STEP)?.if).toBe(WHEN_INSTALLING)
 	})
 
 	it('restores the pnpm store only when asked to', () => {
