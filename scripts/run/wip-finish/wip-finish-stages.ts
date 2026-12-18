@@ -3,7 +3,9 @@ import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { buffered_process } from '#scripts/lib/buffered-process'
 import { shell_quote } from '#scripts/lib/shell-quote'
+import { review_round } from '#scripts/review/review-round'
 import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
+import { wip_verdict_interaction } from '#scripts/run/wip-verdict/wip-verdict-interaction'
 
 // The stages of `josh wip:finish <name>` (`docs/how-to/land-a-wip-branch.md` → "Hand the branch to a
 // run"), run by `run:chain`'s runner so a finish is one call, not one round trip per step. The owner's
@@ -17,7 +19,6 @@ const AFTER_GO = '--after-go'
 const NO_CONFIRM = '--no-confirm'
 const ROUND = '--round'
 const ACCEPT_METRICS = '--accept-metrics'
-const SECOND_ROUND = '2'
 const CHECK_RELATED = 'check:related'
 const CHECKPOINT = 'git:checkpoint'
 const LANE_LIMIT = 'lane:limit'
@@ -29,7 +30,8 @@ type Print = (text: string) => void
 interface FinishMode {
 	name: string
 	is_after_go: boolean
-	is_second_round: boolean
+	// The review round `--round` named, 1 by default.
+	round: number
 	// The owner said no confirmation is needed: both halves in one run.
 	is_unconfirmed: boolean
 	// `--accept-metrics <why>`: a grown total is recorded under this reason instead of stopping.
@@ -37,7 +39,7 @@ interface FinishMode {
 }
 
 function round_flags(mode: FinishMode): ReadonlyArray<string> {
-	return mode.is_second_round ? [ROUND, SECOND_ROUND] : []
+	return mode.round > 1 ? [ROUND, String(mode.round)] : []
 }
 
 // Single-quoted, so a backtick or `$` in the reason stays literal when the printed rerun is pasted.
@@ -216,24 +218,39 @@ function stages_of(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 const REVIEW_HANDOFF =
 	'report this brief to the main line, which runs the review and sends its findings back'
 
-// A review fix needs no second go: round 2 runs both halves at once and the fix is reported after.
-// Round 2 is the last: a fix after it leaves no record to make.
+// A review fix needs no second go: the next round runs both halves at once and the fix is reported
+// after. The cap's round is the last: the verdict refuses a tree no attested review read, so its
+// findings are not fixed.
 function after_fix(mode: FinishMode): string {
-	if (mode.is_second_round) return 'this is the last round: commit and report a fix made after it'
+	if (review_round.is_last(mode.round)) {
+		return `this is the last round (${String(review_round.REVIEW_ROUND_CAP)}): fix none of its findings — record each in the verdict as \`"<disposition> <category>:<severity>:<file>"\`, a Low \`dropped\` or \`filed:#<N>\`, a factually wrong one \`false-positive\`; fixing a Medium or High needs the owner's call for a further review`
+	}
 
-	return `after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${SECOND_ROUND}\`, reporting the fix after`
+	return `after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${String(mode.round + 1)}\`, reporting the fix after`
+}
+
+// The code brief's selfcheck lists the interaction questions, so a due pass is named as its own brief.
+function interaction_note(is_due: boolean): string {
+	if (!is_due) return ''
+
+	return `; the change also needs the interaction review, a separate brief this one does not cover: ${wip_verdict_interaction.ROUTE}, before the verdict`
+}
+
+// Whether the run reaches the review brief: a bare first half ends at the report instead.
+function reaches_brief(mode: FinishMode): boolean {
+	return mode.is_unconfirmed || mode.is_after_go
 }
 
 // The step after a run that stopped nowhere.
-function done_next(mode: FinishMode): string {
-	if (!mode.is_unconfirmed && !mode.is_after_go) {
+function done_next(mode: FinishMode, is_interaction_due: boolean): string {
+	if (!reaches_brief(mode)) {
 		return `report the build and wait for the owner's go, then run \`${invocation(mode, true)}\``
 	}
 
-	return `${REVIEW_HANDOFF}; ${after_fix(mode)}`
+	return `${REVIEW_HANDOFF}${interaction_note(is_interaction_due)}; ${after_fix(mode)}`
 }
 
-const wip_finish_stages = { done_next, stages_of }
+const wip_finish_stages = { done_next, reaches_brief, stages_of }
 
 export { wip_finish_stages }
 export type { FinishMode }

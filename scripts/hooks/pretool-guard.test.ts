@@ -109,7 +109,38 @@ const batch_refused = outcome('batch refused', undefined, undefined)
 const later_refused = outcome('later refused', undefined, undefined)
 const batch_notice = outcome(undefined, 'whole-file notice', undefined)
 const later_notice = outcome(undefined, 'lane-child notice', undefined)
-const later_fault = outcome(undefined, undefined, 'stamp unwritable')
+const FAULT = 'stamp unwritable'
+const later_fault = outcome(undefined, undefined, FAULT)
+const BATCH_WARNING = 'single-call turn 2 of 3'
+const INVESTIGATION_WARNING = 'file 2 of 3'
+
+// The batching guard runs before the investigation guard, so taking the first notice alone hid the
+// investigation warning on a call where both warned.
+describe('combine_outcomes — warnings on the same call', () => {
+	it('joins the batching and the investigation warning', () => {
+		const batch_warning = outcome(undefined, BATCH_WARNING, undefined)
+		const investigation_warning = outcome(undefined, INVESTIGATION_WARNING, undefined)
+
+		expect(combine_outcomes([batch_warning, investigation_warning], undefined)).toEqual(
+			outcome(undefined, `${BATCH_WARNING}\n\n${INVESTIGATION_WARNING}`, undefined),
+		)
+	})
+
+	// The envelope prints `notice ?? fault`, so a fault left in its own field would vanish beside a warning.
+	it("shows an earlier guard's fault beside a later guard's warning", () => {
+		const warning = outcome(undefined, INVESTIGATION_WARNING, undefined)
+
+		expect(combine_outcomes([later_fault, warning], undefined)).toEqual(
+			outcome(undefined, `${FAULT}\n\n${INVESTIGATION_WARNING}`, FAULT),
+		)
+	})
+
+	it('keeps the first refusal alone when another guard only warned', () => {
+		expect(combine_outcomes([later_notice, batch_refused, later_refused], undefined)).toEqual(
+			batch_refused,
+		)
+	})
+})
 
 describe('combine_outcomes', () => {
 	it('shows the batch reason first, over any other refusal', () => {
@@ -139,8 +170,10 @@ describe('combine_outcomes', () => {
 		expect(combine_outcomes([CLEAR, later_fault], undefined)).toEqual(later_fault)
 	})
 
-	it("keeps an earlier guard's notice over a later one", () => {
-		expect(combine_outcomes([batch_notice, later_notice], undefined)).toEqual(batch_notice)
+	it("puts an earlier guard's notice before a later one's", () => {
+		expect(combine_outcomes([batch_notice, later_notice], undefined)).toEqual(
+			outcome(undefined, 'whole-file notice\n\nlane-child notice', undefined),
+		)
 	})
 })
 
@@ -393,7 +426,9 @@ describe('pretool_guard.respond — the issue-comments rewrite', () => {
 	})
 
 	it('still refuses a `gh issue view` body read', async () => {
-		const envelope = await written(payload_with_transcript('gh issue view 7 --json title,body'))
+		const envelope = await written(
+			payload_with_transcript('gh issue view 7 --json title,body --jq .body'),
+		)
 
 		expect(envelope).toContain(DENY_DECISION)
 	})

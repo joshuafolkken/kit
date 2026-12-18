@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { time_transcript_line, type TranscriptLine } from './time-transcript-line'
 
 const { BRANCH } = time_transcript_fixture
+const TIMESTAMP = '2026-10-09T00:00:00.000Z'
 
 function token_lines_of(line: string): ReadonlyArray<string> | undefined {
 	return time_transcript_line.parse_line(line)?.blocks[0]?.token_lines
@@ -54,7 +55,7 @@ describe('time_transcript_line.guard_from_refusal', () => {
 function user_turn(content: string): TranscriptLine | undefined {
 	const line = JSON.stringify({
 		type: 'user',
-		timestamp: '2026-10-09T00:00:00.000Z',
+		timestamp: TIMESTAMP,
 		message: { role: 'user', content },
 	})
 
@@ -84,6 +85,41 @@ describe('time_transcript_line stop guard', () => {
 		const turn = user_turn('Stop hook feedback:\n⛔ lane agent stop: wait\n')
 
 		expect(turn?.stop_feedback).toBe('⛔ lane agent stop: wait')
+	})
+})
+
+function outside_of(record: Record<string, unknown>): boolean | undefined {
+	const line = JSON.stringify({ timestamp: TIMESTAMP, ...record })
+
+	return time_transcript_line.parse_line(line)?.is_outside_input
+}
+
+// A line from outside the run: what makes a refusal's loss a wait rather than a retry.
+describe('time_transcript_line outside input', () => {
+	it('reads a person prompt as outside input', () => {
+		expect(user_turn('carry on')?.is_outside_input).toBe(true)
+	})
+
+	it('reads a background task notice as outside input', () => {
+		const content = '<task-notification>\n<task-id>b1</task-id>\n</task-notification>'
+
+		expect(outside_of({ type: 'queue-operation', content })).toBe(true)
+	})
+
+	it.each([
+		[
+			'a Stop-hook feedback',
+			{ type: 'user', message: { content: 'Stop hook feedback:\n⛔ x: y' } },
+		],
+		['a harness reminder', { type: 'user', isMeta: true, message: { content: 'reminder' } }],
+		["a subagent's brief", { type: 'user', isSidechain: true, message: { content: 'brief' } }],
+		[
+			'a tool result',
+			{ type: 'user', message: { content: [{ type: 'tool_result', content: 'ok' }] } },
+		],
+		['an assistant line', { type: 'assistant', message: { content: 'text' } }],
+	])('reads %s as the run’s own', (_label, record) => {
+		expect(outside_of(record)).toBe(false)
 	})
 })
 

@@ -142,7 +142,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 	'rule:value': {
 		script: 'scripts/rules/rule-value-cli.ts',
 		description:
-			"Print each delivered rule's unaided compliance — runs reached, kept rate, refusals",
+			"Print each delivered rule's unaided compliance — runs reached, kept rate, refusals — and its verdict: retire, demote, condense, automate or keep",
 		category: 'AI tools',
 		reference: [
 			'[--fresh | --refresh | --period <days> | --weekly <rule-id>... | --prose]',

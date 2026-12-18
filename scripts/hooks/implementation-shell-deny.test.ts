@@ -16,7 +16,7 @@ const EXPANSION = 'an expansion that may spell a write'
 const CONFIG_REWRITE = 'rewrites its configuration'
 const JOSH_LATEST = 'pnpm josh latest'
 const JOSH_LATEST_IF_REQUIRED = 'pnpm josh latest:if-required'
-const HAND_OFF = 'Leave it to the lane parent.'
+const HAND_OFF = 'Leave it to the lane parent, or to the person who runs it.'
 
 const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['git push --force', GIT_PUSH],
@@ -56,6 +56,9 @@ const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['pnpm josh stash:push "backlogrun: x"', '`josh stash:push`'],
 	[JOSH_LATEST, HAND_OFF],
 	[JOSH_LATEST_IF_REQUIRED, HAND_OFF],
+	// A person runs the release (docs/maintainers/release.md); only `--dry-run` reads.
+	['pnpm josh release', HAND_OFF],
+	['pnpm josh release --dry-run=x', '`josh release`, a shared-state write'],
 	// joshuafolkken/kit#9217: only `--diff` alone reads.
 	['pnpm josh overrides', JOSH_OVERRIDES],
 	['pnpm josh overrides --save', JOSH_OVERRIDES],
@@ -133,6 +136,7 @@ const RUNS: ReadonlyArray<string> = [
 	'npm --prefix web test',
 	'pnpm josh tree:status',
 	'pnpm josh ship --log 1',
+	'pnpm josh release --dry-run',
 	'pnpm josh overrides --diff HEAD',
 	'pnpm josh check',
 	'pnpm josh run:handoff',

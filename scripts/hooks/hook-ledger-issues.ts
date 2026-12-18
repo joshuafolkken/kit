@@ -1,6 +1,8 @@
 import { git_gh_issue_list, MAX_SCANNED } from '#scripts/gh/git-gh-issue-list'
 import { INTERRUPT_ROUTE_LABEL } from '#scripts/issue/issue-labels'
 import { json_value } from '#scripts/lib/json-value'
+import { delivered_rules } from '#scripts/rules/delivered-rules'
+import { rule_value_candidates } from '#scripts/rules/rule-value-candidates'
 import { z } from 'zod'
 
 // The `interrupts` column of `josh hook:ledger` (joshuafolkken/kit#6664): the `route:interrupt` Issues,
@@ -47,12 +49,22 @@ function names_rule(body: string, rule: string): boolean {
 	return body.includes(`⛔ ${rule}:`) || body.includes(`\`${rule}\``)
 }
 
+// The names an Issue may quote a ledger rule by: a line named by a row id (joshuafolkken/kit#9893) is
+// quoted by that row's prose too, which is what a refusal shows.
+function quoted_names(rule: string): ReadonlyArray<string> {
+	const row = delivered_rules.MEASURED_RULES.find((candidate) => candidate.id === rule)
+
+	return row === undefined ? [rule] : rule_value_candidates.ledger_names(row)
+}
+
 // How many of `issues` name `rule` in their body; `undefined` for an unread or capped listing.
 function count(
 	rule: string,
 	issues: ReadonlyArray<InterruptIssue> | undefined,
 ): number | undefined {
-	return issues?.filter((issue) => names_rule(issue.body ?? '', rule)).length
+	const names = quoted_names(rule)
+
+	return issues?.filter((issue) => names.some((name) => names_rule(issue.body ?? '', name))).length
 }
 
 const hook_ledger_issues = { count, read }

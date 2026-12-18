@@ -187,8 +187,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `--adopt`'s park loop (joshuafolkken/kit#7820) crossed the 86016 block;
 	// `backlog:plan --pending-publication` (joshuafolkken/kit#8087) crossed the 90112 block;
 	// `issue:rework-candidates` and `issue:file`'s rework check (joshuafolkken/kit#8799) crossed the 94208 block;
-	// `backlog:triage --adopt-all` (joshuafolkken/kit#9485) crossed the 98304 block.
-	{ path: 'docs/josh-commands-backlog.md', bytes: 102_400 },
+	// `backlog:triage --adopt-all` (joshuafolkken/kit#9485) crossed the 98304 block;
+	// `stash:drop` crossed the 102400 block.
+	{ path: 'docs/josh-commands-backlog.md', bytes: 106_496 },
 	// `run:merge` withdrawing a lane closed without a merge (joshuafolkken/kit#4916) crossed the 53248 block;
 	// `gate --static-group` (joshuafolkken/kit#5215) crossed the 57344 block; `lint:rule`'s usage span
 	// (joshuafolkken/kit#5664) crossed the 61440 block; `test:related`'s own-change hub
@@ -197,8 +198,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// crossed the 73728 block; `board:smooth-check` (the smooth board's on/off boundary check) crossed
 	// the 77824 block.
 	{ path: 'docs/josh-commands.md', bytes: 81_920 },
-	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block.
-	{ path: 'docs/labels-and-run-states.md', bytes: 12_288 },
+	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block; the
+	// single source of what to type to start an Issue crossed the 12288 block.
+	{ path: 'docs/labels-and-run-states.md', bytes: 16_384 },
 	// Crossed the 4096 block with the scripts/tools distribution boundary and its per-pair sources
 	// (joshuafolkken/kit#9555).
 	{ path: 'prompts/coding-standards.md', bytes: 8192 },
@@ -240,7 +242,10 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// raised one block (residency.md → "at-ceiling").
 	// concise-reply's pending-decision table (shown above the close each reply) met main's
 	// design-consultant table line in one merge; the document sat at its ceiling, so raised one block.
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 32_768 },
+	// concise-reply took the reply-URL line (the Stop rule `reply-url`); the document sat at its
+	// ceiling, so raised one block (residency.md → "at-ceiling").
+	// #9867: concise-reply's close shrank to the next-step line alone; the section halved, so lowered.
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 28_672 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
@@ -257,7 +262,7 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/performance.md', bytes: 4096 },
 	{ path: 'prompts/refactoring.md', bytes: 8192 },
 	{ path: 'prompts/review-rubric.md', bytes: 12_288 },
-	{ path: 'prompts/review.md', bytes: 12_288 },
+	{ path: 'prompts/review.md', bytes: 16_384 },
 	{ path: 'prompts/sonar-hotspot-handling.md', bytes: 8192 },
 	{ path: 'prompts/testing-guide.md', bytes: 12_288 },
 ]

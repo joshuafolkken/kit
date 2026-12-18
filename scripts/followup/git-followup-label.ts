@@ -1,7 +1,11 @@
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { issue_label_schema } from '#scripts/git/git-schemas'
 import { parse_json_object_or_undefined } from '#scripts/git/parse-json-array'
-import { IN_PROGRESS_LABEL, label_name_of } from '#scripts/issue/issue-labels'
+import {
+	IN_PROGRESS_LABEL,
+	label_name_of,
+	NEEDS_HUMAN_MERGE_LABEL,
+} from '#scripts/issue/issue-labels'
 import { session_cite } from '#scripts/issue/session-cite'
 import { z } from 'zod'
 
@@ -54,17 +58,30 @@ async function read_label_names(issue_number: string): Promise<ReadonlyArray<str
 // A run whose pull request named no issue has nothing to strip, so it returns rather than throwing:
 // the number is recovered from the `closes #N` keyword, and its absence is already reported where
 // the completion report is.
-async function strip_in_progress(issue_number: string | undefined): Promise<void> {
+async function strip_label(issue_number: string | undefined, label: string): Promise<void> {
 	if (issue_number === undefined) return
 
-	const stored = label_name_of(await read_label_names(issue_number), IN_PROGRESS_LABEL)
+	const stored = label_name_of(await read_label_names(issue_number), label)
 	if (stored === undefined) return
 
 	await git_gh_command.issue_remove_label(issue_number, stored)
 }
 
+async function strip_in_progress(issue_number: string | undefined): Promise<void> {
+	await strip_label(issue_number, IN_PROGRESS_LABEL)
+}
+
+// **`needs-human-merge` means "waiting on a person to merge", and a merged pull request waits on
+// nobody.** `followup` puts it on when it stops at the human merge (`followup-human-merge.ts`); the
+// person merges and re-runs `followup`, which closed the issue and left the label on it — the same
+// stale mark as `in-progress`, taken off by the same merged-only tail.
+async function strip_needs_human_merge(issue_number: string | undefined): Promise<void> {
+	await strip_label(issue_number, NEEDS_HUMAN_MERGE_LABEL)
+}
+
 const git_followup_label = {
 	strip_in_progress,
+	strip_needs_human_merge,
 }
 
 export { git_followup_label }

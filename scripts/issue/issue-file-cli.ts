@@ -8,6 +8,7 @@ import { github_issue_url } from '#scripts/gh/github-issue-url'
 import { cli_body } from '#scripts/josh/cli-body'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { error_text } from '#scripts/lib/error-message'
+import { status_icons } from '#scripts/lib/status-icons'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { run_event_filed } from '#scripts/run/event/run-event-filed'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
@@ -56,10 +57,8 @@ const USAGE =
 const CHECK_CLEAR_MESSAGE = 'check: every filing step passed — nothing filed (`--check`).'
 const UNKNOWN_REPO_MESSAGE =
 	'Could not read this repository from `git remote`, so the filing has no repository to compare against — check `gh auth status`.'
-const THIRD_PARTY_MESSAGE =
-	'✖ third-party target: a tracker we do not own is Tier C — draft the Issue for a person to post instead (`CLAUDE.md` → "Third-party repositories are Tier C").'
-const UNKNOWN_PARTY_MESSAGE =
-	'✖ unknown party: the owner of this session or of the target could not be read (`git remote` / `--repo`), so the target is not known to be ours — check `pnpm josh repo:party`.'
+const THIRD_PARTY_MESSAGE = `${status_icons.HOLD_ICON} third-party target: a tracker we do not own is Tier C — draft the Issue for a person to post instead (\`CLAUDE.md\` → "Third-party repositories are Tier C").`
+const UNKNOWN_PARTY_MESSAGE = `${status_icons.HOLD_ICON} unknown party: the owner of this session or of the target could not be read (\`git remote\` / \`--repo\`), so the target is not known to be ours — check \`pnpm josh repo:party\`.`
 const { GH_REPO_VARIABLE } = issue_file_pass
 
 // An owner that cannot be read is refused like a third party — stricter than the `third-party-write`
@@ -104,7 +103,7 @@ async function create(filing: Filing, labels: ReadonlyArray<string>): Promise<st
 	} catch (error) {
 		const reason = error_text.message_of(error)
 
-		console.error(`✖ the create call failed: ${reason}`)
+		console.error(`${status_icons.HOLD_ICON} the create call failed: ${reason}`)
 
 		return undefined
 	}
@@ -137,7 +136,7 @@ function unplaced_message(url: string, mode: BundleMode): string {
 		return `⚠ epic:bundle did not place ${url} — run \`pnpm josh epic:bundle <N>\`.`
 	}
 
-	return `✖ ${url} is filed but in no epic — do not file it again: run \`pnpm josh epic:bundle <N> --apply\`.`
+	return `${status_icons.HOLD_ICON} ${url} is filed but in no epic — do not file it again: run \`pnpm josh epic:bundle <N> --apply\`.`
 }
 
 // The Issue exists once `create` returns, so a failed placement is reported rather than failed: a

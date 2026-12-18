@@ -59,7 +59,10 @@ const SUMMARIES = new Map<string, RunSummary>([
 ])
 
 // Run `rule:value` over the listed files at `NOW_MS`, returning what it printed and its exit code.
-function weekly(argv: ReadonlyArray<string>, files: ReadonlyArray<SessionFile>): [string, number] {
+async function weekly(
+	argv: ReadonlyArray<string>,
+	files: ReadonlyArray<SessionFile>,
+): Promise<[string, number]> {
 	const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
 	vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
@@ -70,7 +73,7 @@ function weekly(argv: ReadonlyArray<string>, files: ReadonlyArray<SessionFile>):
 		[...runs.keys()].map((owner) => SUMMARIES.get(owner) ?? rule_value_runs.summarize([])),
 	)
 
-	const code = rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))
+	const code = await rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))
 
 	return [stdout.mock.calls.map(([text]) => String(text)).join(''), code]
 }
@@ -116,8 +119,8 @@ describe('rule_value_cli.run_rule_value — --weekly prints each named rule week
 		fake_file('reached', NOW_MS - 1),
 	]
 
-	it('lines up reached / refused / rephrased per week for every named rule', () => {
-		expect(weekly(['--weekly', FIRST_ID, SECOND_ID], files)).toStrictEqual([
+	it('lines up reached / refused / rephrased per week for every named rule', async () => {
+		expect(await weekly(['--weekly', FIRST_ID, SECOND_ID], files)).toStrictEqual([
 			[
 				FIRST_ID,
 				'  2026-11-02  reached 1  refused 1  rephrased 0',
@@ -132,24 +135,27 @@ describe('rule_value_cli.run_rule_value — --weekly prints each named rule week
 		])
 	})
 
-	it('leaves out the weeks before --period', () => {
-		const [text] = weekly(['--weekly', FIRST_ID, '--period', '1'], files)
+	it('leaves out the weeks before --period', async () => {
+		const [text] = await weekly(['--weekly', FIRST_ID, '--period', '1'], files)
 
 		expect(text).toBe(`${FIRST_ID}\n  2026-11-09  reached 1  refused 0  rephrased 0\n`)
 	})
 
-	it('prints no measurement targets when no run was read', () => {
-		expect(weekly(['--weekly', FIRST_ID], [])).toStrictEqual([`${rule_value_cli.NO_TARGETS}\n`, 0])
+	it('prints no measurement targets when no run was read', async () => {
+		expect(await weekly(['--weekly', FIRST_ID], [])).toStrictEqual([
+			`${rule_value_cli.NO_TARGETS}\n`,
+			0,
+		])
 	})
 })
 
 describe('rule_value_cli.run_rule_value — --weekly refuses what it cannot read', () => {
 	it.each([[['--weekly']], [['--weekly', '--fresh']], [['--weekly', 'no-such-rule']]])(
 		'refuses %j with the weekly usage line',
-		(argv: Array<string>) => {
+		async (argv: Array<string>) => {
 			const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
 
-			expect(rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))).toBe(1)
+			expect(await rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))).toBe(1)
 			expect(stderr).toHaveBeenCalledExactlyOnceWith(`${rule_value_trend.WEEKLY_USAGE}\n`)
 		},
 	)
@@ -160,11 +166,11 @@ describe('rule_value_cli.run_rule_value — --weekly refuses what it cannot read
 		)
 	})
 
-	it('refuses a --period that is not a positive number with the period usage line', () => {
+	it('refuses a --period that is not a positive number with the period usage line', async () => {
 		const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
 		const argv = ['--weekly', FIRST_ID, '--period', '0']
 
-		expect(rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))).toBe(1)
+		expect(await rule_value_cli.run_rule_value(argv, make_directory(TEMPORARY_PREFIX))).toBe(1)
 		expect(stderr).toHaveBeenCalledExactlyOnceWith(`${rule_value_cli.PERIOD_USAGE}\n`)
 	})
 })

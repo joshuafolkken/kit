@@ -32,6 +32,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh refactor:scan` | — | automation | processes | List refactoring candidates in the changed scope by category and answer clear/candidates |
 | `josh refactor:single-importer` | — | automation | processes | List non-test files exactly one other non-test file imports — candidates to keep as one file |
 | `josh rename` | `<old-identifier> <new-identifier> [--import <old-specifier> <new-specifier>] <file...>` | automation | files, processes | Rename an identifier, and the import specifier it moved with, across files through the TypeScript parse tree |
+| `josh role:rules` | — | automation | files | Print each role's first refusals and same-agent repeats since the last run and whether the ranked rule files under docs/maintainers/role-rules are stale; --write rewrites them from the hook ledger (kit only) |
 | `josh session:lang` | — | automation | files | Claude Code hook: print a non-default JOSH_SESSION_LANG for the session context, the run:board reply rule while a backlogrun is live, and the run:handoff line for a workflow keyword on a consultation model (otherwise nothing) |
 | `josh session:resume` | — | automation | files | Claude Code SessionStart hook (resume): end the session’s no-filing declaration (reads the SessionStart payload on stdin; prints nothing) |
 | `josh stop:guard` | — | automation | none | Claude Code Stop hook: send the hold notify and release the hold itself; block on the rules that need the model (reads the Stop payload on stdin) |
@@ -85,6 +86,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh observation:record` | `<key> <depth> <where> <what> [--checkout <path>]` | automation | files | Record an observation sighting and answer whether it is now filed |
 | `josh observations:flush` | — | automation | git, network | Commit the observation ledger as a pull request of its own, and merge it |
 | `josh pr` · `josh gp` | `<message>` | developer | network | Create PR only (skip commit and push) |
+| `josh pr:human-merge` | `<N> --prompted-at <time>` | automation | network | Merge a kit lane PR waiting on needs-human-merge, at the head it had when the person asked |
 | `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words>] [--owns <files> --others <files>] [--request-quote <words>]…` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
 | `josh review:findings` · `josh rvf` | `[--period <days>]` | developer | files | Count review findings by category from the observation ledger |
 | `josh review:record` | `--issue <N> [--interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files | Record a review round’s findings, or check a round was recorded |
@@ -142,7 +144,7 @@ Run `pnpm josh command:derive` to regenerate.
 
 | Command | Arguments | Audience | Side effects | Description |
 | --- | --- | --- | --- | --- |
-| `josh acceptance:check` | — | automation | none | Check the ship body draft's acceptance map before the review: a criterion with no row stops it, a pending row passes |
+| `josh acceptance:check` | — | automation | network, files | Settle, then check, the ship body draft's acceptance map before the review: adds a pending row to the draft for each criterion with none and ticks on the Issue each open criterion a met row claims |
 | `josh auto-ok:judge` | `[--apply <n> (--lane \| --solo --defect yes --verification yes --every-run yes) \| --decline <n> --reason <text>]` | automation | network | List the open issues backlogrun owes an auto-ok judgement, or record one (--apply / --decline) |
 | `josh auto-ok:next` | `[--exclude <n>[,<n>...]] [--label <name>]` | automation | network | Print the next opted-in issue an unattended run may pick up outside an epic |
 | `josh backlog:budget` | `[options]` | automation | none | Say whether a backlogrun may start more work, keep watching, or finish |
@@ -196,7 +198,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh issue:plan` | `<issue> --body-file <path> [--title <title>] [--planned] [--no-notify] [--repo <owner/name>]` | automation | network | Record a plan: normalize the title, fill a blank body or comment, apply run:planned |
 | `josh issue:premise-unmet` | `<issue> --evidence-file <path>` | automation | network, files | Exit an issue whose declared close condition holds: post the verdict, close it as not planned, release the hold |
 | `josh issue:priority` | `<issue> [--critical\|--high\|--normal --reason <text>]` | automation | network | Raise an issue to the priority its body declares or reaches, or set the one a person instructs |
-| `josh issue:read` | `<issue...> [--repo <owner/repo>] [--json <fields>]` | automation | network | Print each issue's title, body and every comment on it, in one call |
+| `josh issue:read` | `<issue...> [--repo <owner/repo>] [--json <fields> [--jq <expr>]]` | automation | network | Print each issue's title, body and every comment on it, in one call |
 | `josh issue:release` | `<issue> [--wait]` | automation | network | Link an Issue to the repository's open release Issue as its blocker (or, with --wait, as waiting on it), filing one when none is open |
 | `josh issue:release-class` | `<issue> <enhancement\|other-change>` | automation | network | Write the issue body's one release classification line, replacing any earlier one |
 | `josh issue:rework-candidates` | `--since <days>` | automation | network | List closed enhancements that rework delivered work, each with the merged pull request or closed Issue it cites — read-only |
@@ -234,7 +236,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh pkg:scout` | `<keywords> [--size <n>] [--issue <n>]` | automation | network | Rank package candidates by measured metrics so the Package-First tier decision is read, not judged |
 | `josh plan:consumers` | `<identifier...>` | automation | none | List every existing reference to each identifier a plan adds or changes, by kind, and draft the plan's existing-consumers section |
 | `josh plan:scaffold` | `<issue> [<path>...] [--estimate <json-file>]` | automation | network | Print a work summary's inputs in one call: the run:prep skeleton, planned files near the line limit, the test:declared verdict, the owed cases and the plan:consumers draft |
-| `josh preflight:check` | — | automation | none | Ask ship's preflight judgments that need no PR — classification, live-evidence, removed-tests, unplanned — before the review |
+| `josh preflight:check` | — | automation | none | Ask ship's preflight judgments that need no PR — classification, removed-tests, unplanned — before the review |
 | `josh prose:stale` | — | automation | none | List each removed declared or exported name, josh command, UPPER_CASE constant or .md heading that docs, prompts or comments still name |
 | `josh read:files` | `<path> [<path> ...]` | automation | none | Read several files in one call so edit targets fold into one turn |
 | `josh read:set` | `[<entry>] [--json \| --bytes]` | automation | none | Print what an entry point reads before it starts, and what that read costs |
@@ -243,13 +245,13 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh report:template` | `summary\|done\|child [<path>...]` | automation | files | Print the work summary, completion report or lane child's summary skeleton in the session language: summary \| done \| child |
 | `josh retrospective` · `josh rtr` · **kit only** | — | maintainer | none | Aggregate a finished run's cost, review findings, observation ledger and events into one digest |
 | `josh review:attest` | `<nonce> \| --check` | automation | files | Record, or verify, which checkout a /code-review actually read |
-| `josh review:brief` | `[--round <1\|2> \| --full-change] \| --interaction \| --level-only [--staged] [--json]` | automation | files | Print the whole /code-review invocation: level, what the gate already proved, target (--level-only for the level alone) |
+| `josh review:brief` | `[--round <1\|2\|3\|4\|5> \| --full-change] \| --interaction \| --level-only [--staged] [--json]` | automation | files | Print the whole /code-review invocation: level, what the gate already proved, target (--level-only for the level alone) |
 | `josh review:pair` | `--issue <N> --opus-agent <id> --sonnet-agent <id> \| --stats` | automation | files | Record a paired comparison under JOSH_REVIEWER_PAIRED=1: the Opus and Sonnet round-1 findings with severity and each agent cost; never gates |
 | `josh review:round2` | `[--record <N>] [--json]` | automation | network | Say whether the second /code-review round is due, or may be skipped entirely |
 | `josh review:selfcheck` | `[--interaction-answered]` | automation | files, processes | Answer the pre-commit self-check questions 2, 4 and 10 — stale prose, untouched readers, new command examples run — in one command |
-| `josh review:submit` | `[--interaction] [--review <absolute-path> [--round <1\|2>]] < findings \| … --none` | automation | files | Write a reviewer's findings, read from stdin, where the ship or review:record --from-slot reads them; --review lints the review in the same call |
+| `josh review:submit` | `[--interaction] [--review <absolute-path> [--round <1\|2\|3\|4\|5>]] < findings \| … --none` | automation | files | Write a reviewer's findings, read from stdin, where the ship or review:record --from-slot reads them; --review lints the review in the same call |
 | `josh rule:list` | — | automation | none | Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows |
-| `josh rule:value` · `josh ruv` | `[--fresh \| --refresh \| --period <days> \| --weekly <rule-id>... \| --prose]` | developer | files | Print each delivered rule's unaided compliance — runs reached, kept rate, refusals |
+| `josh rule:value` · `josh ruv` | `[--fresh \| --refresh \| --period <days> \| --weekly <rule-id>... \| --prose]` | developer | files | Print each delivered rule's unaided compliance — runs reached, kept rate, refusals — and its verdict: retire, demote, condense, automate or keep |
 | `josh run:add` | `<issue...> [--no-priority] [--retry] [--withdrawn]` | automation | network, files | Add issues to a live backlogrun in rank order, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew |
 | `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>] \| --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|rk800] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |
 | `josh run:board:build` | — | automation | files | Rebuild the web board with the theme add-ons this project installs, for `run:board --serve` |
@@ -290,6 +292,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh ship:wait` | `<N>` | automation | files, processes | Wait on a detached ship through its gate and review round 1, so a stop there returns to this session (returned \| passed \| ended \| pending) |
 | `josh split:assess` | `[--json]` | automation | none | Measure the branch change size (tests included) and answer the split assessment size question: split \| single |
 | `josh split:recover` | `<origin> <child-issue-url>` | automation | network, files | Recover split-child evidence after verifying an existing child URL, split route and parent |
+| `josh stash:drop` | `<message>` | automation | git | Drop the stash matching this message, not whichever a shared stack has on top, printing the line that restores it |
 | `josh stash:pop` | `<message>` | automation | git | Pop the stash matching this message, not whichever a shared stack has on top |
 | `josh stash:push` | `<message>` | automation | git | Stash the working tree, untracked files included, leaving the observation ledger |
 | `josh theme:build` | — | automation | files | Bundle a theme add-on repository’s `src/index.ts` into the one `dist/index.js` it exports |
@@ -301,6 +304,6 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh tree:sweep` | — | automation | git, files | List the producer work trees under .claude/worktrees/agent-* that can go; --apply removes them |
 | `josh upstream:interrupt` | `<finder> <title> --repo <owner/repo> --body-file <path> [--blocks-finder]` | automation | git, network, notifications | Stop for a defect in another package in one call: stash, file the upstream issue, backlink it on the finder, send the confirmation |
 | `josh wait` | `[--pid <pid> \| --process <pattern> \| --file <path> \| --result <dir>]` | automation | processes, files | Wait until a pid or process ends or a file exists, or one ship:wait chunk (done \| pending) |
-| `josh wip:finish` | `<name> [--after-go \| --no-confirm] [--round <1\|2>] [--accept-metrics <why>]` | automation | processes, files, git, network | Run a wip branch's finish steps in one call — main:merge, metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action |
-| `josh wip:verdict` | `--record <name> --rounds <1\|2> [--interaction <n>=<disposition>...] [<finding>...]` | automation | files | Record a finished wip branch's gate and review verdicts for the run taking it in |
+| `josh wip:finish` | `<name> [--after-go \| --no-confirm] [--round <1\|2\|3\|4\|5>] [--accept-metrics <why>]` | automation | processes, files, git, network | Run a wip branch's finish steps in one call — main:merge, metrics totals, check:related, checkpoint; --after-go: lane:limit, gate --whole-tree, review:selfcheck, review:brief. Stops at the first refusal with its next action |
+| `josh wip:verdict` | `--record <name> --rounds <1\|2\|3\|4\|5> [--interaction <n>=<disposition>...] [<finding>...]` | automation | files | Record a finished wip branch's gate and review verdicts for the run taking it in |
 | `josh ws:local` | `<url> [--seconds <n>] [--keys <key,key…>]` | automation | network | Join a served board's socket on this machine, send draw, and print each message's arrival, size and kind; other hosts are refused |

@@ -5,9 +5,10 @@ import { core_admission, type LedgerEntry } from './core-admission'
 import { core_weights } from './core-weights'
 import type { MachineBudget } from './machine-capacity'
 
-// Waiting claims record their reason on a marker and print it once, so budget pressure is
-// distinguishable from a stuck lane. `run:board` draws the waiting markers. All decisions here are
-// pure functions of the supplied ledger and budget (joshuafolkken/kit#3943).
+// Waiting claims record their reason on a marker and print it, again every report interval while the
+// wait runs on (core-budget-poll.ts, joshuafolkken/kit#9854), so budget pressure is distinguishable
+// from a stuck lane. `run:board` draws the waiting markers. All decisions here are pure functions of
+// the supplied ledger and budget (joshuafolkken/kit#3943).
 
 const WAIT_REASONS = ['cores', 'cpu', 'memory', 'pressure'] as const
 

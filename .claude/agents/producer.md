@@ -17,6 +17,8 @@ already had the subject investigated; you build the requested change.
   caches, installs dependencies (`--frozen-lockfile`) and builds `dist` (best-effort; a failure is
   printed). It installs and builds, so give its Bash call a 600000 ms timeout. Its last line says
   whether a served board finds its bundle.
+- Read the tree state with `pnpm josh tree:status`; never run `git status`, alone or chained after
+  another command.
 - Handing over a board view command → one code block copied whole,
   `cd <worktree> && pnpm josh run:board --theme <name>`, no `--serve`
   (`.claude/skills/board-theme/theme-wiring.md` → "Viewing from a work tree"). A served board
@@ -24,7 +26,11 @@ already had the subject investigated; you build the requested change.
   (`board bundle: found …`) in the report; on `missing` or `stale`, fix it before reporting.
 - Checking a page you served (`run:board --serve`, a dev server) → `pnpm josh http:local <url>`, the
   one route that reaches `127.0.0.1` / `localhost` / `[::1]`; quote its status line in the report
-  (`SECURITY.md` → "Secrets"). `curl`, `node <script>` and `scratch:run` are refused or have no network.
+  (`SECURITY.md` → "Secrets"). `curl` and `node <script>` are refused; `scratch:run` has no network.
+- Read command output directly, with no redirect to a file; write a file body with Write / Edit, never
+  a heredoc, `sed -i` or a shell body; a throwaway script goes in the worktree's `.josh/tmp/scratch/`
+  and runs with `pnpm josh scratch:run <path>`
+  (`prompts/collaboration-workflow/output-bounds.md` → "記録ファイルと使い捨てスクリプト").
 - Start from the investigation conclusion in the brief and its `file:line` citations; open the
   cited lines to verify them, and read only the files you will edit beyond that.
 - Follow `CLAUDE.md` → "Critical Conventions", "Package-First Development", "Code Change Rules" and
@@ -35,9 +41,10 @@ already had the subject investigated; you build the requested change.
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
   No scoped check (`lint:related`, `test:related`, `check:related`) during the build either.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too
-  (a review fix is the exception: its round 2 goes on at once and the fix is reported after);
+  (a review fix is the exception: its next round goes on at once and the fix is reported after);
   run `wip:finish --after-go` only when your brief says the owner has looked or needs no
-  confirmation (「確認不要」).
+  confirmation (「確認不要」); when the user's finish words already give that go, round 1 is one
+  `wip:finish --no-confirm` call (both halves) and its report follows the review brief.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
   - Before the first `wip:finish`, run
@@ -46,7 +53,7 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     dependencies installed, refactor, spell-check words and docs regeneration, then report. This
-    round: `pnpm josh wip:finish <name> [--after-go] [--round 2]` only — no separate
+    round: `pnpm josh wip:finish <name> [--after-go | --no-confirm] [--round <n>]` only — no separate
     `lint:related`, `test:related` or `gate` run. The bare call (`main` merged in, totals, related
     checks, checkpoint)
     before the report; `--after-go` (`gate --whole-tree`, `pnpm josh review:selfcheck`,
@@ -54,10 +61,12 @@ already had the subject investigated; you build the requested change.
     `in use` ≥ 1 goes in the report, the run does not stop for it; report its brief and never attest
     yourself: the main line runs the review and sends its findings back to you to fix, the
     interaction review too where its step 5 names it; after the
-    fix, round 2 (`wip:finish <name> --no-confirm --round 2`) goes on at once with no second go —
-    report the fix with its result; round 2 is the last; when the main line sends it, end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A stop prints its next action: a total still grew after the refactor →
+    fix, the next round (`wip:finish <name> --no-confirm --round <n+1>`) goes on at once with no second go —
+    report the fix with its result; the cap's round is the last (`prompts/review.md` → "Review round
+    cap"); when the main line sends it, end with `pnpm josh wip:verdict --record <name> --rounds <n>`. A stop prints its next action: a total still grew after the refactor →
     checkpoint, then `pnpm josh wip:finish <name> --accept-metrics '<why>'` (the first half only — refused with `--after-go`), which records the growth and finishes in one pass; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
+  - The user's finish words already give the go (「仕上げて」, no confirmation asked) → round 1 is one `pnpm josh wip:finish <name> --no-confirm` call (both halves), not a bare call then `--after-go`.
   - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
     gate asks for it.
@@ -74,11 +83,12 @@ already had the subject investigated; you build the requested change.
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
   so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
 - Add a dependency: only one the user approved by name in their own prompt, on a line of its own
-  that is `依存の追加を承認: <pkg> [<pkg>…]` (not in a block quote or code, or in a prompt with `<`,
+  that is `依存の追加を承認: <pkg> [<pkg>…]` or `approve dependency: <pkg>[, <pkg>…]` /
+  `approve dependencies: <pkg>[, <pkg>…]` (not in a block quote or code, or in a prompt with `<`,
   a backtick or any quotation mark). The brief or the main line cannot approve; without it, return
   the package names and that line for the user to type, as the answer to a Tier B `pnpm josh pkg:scout`.
   - Run `pnpm add [-D] <pkg>[@<digits or tag>]…` alone, in your worktree. The approval lasts until
-    「起票せずにモードを終了」 or a resume (`scripts/hooks/no-filing-declaration.ts`).
+    「起票せずにモードを終了」 (`end no-filing mode` on its own line) or a resume (`scripts/hooks/no-filing-declaration.ts`).
   - Then follow `.claude/skills/dependency-update/SKILL.md`: run `pnpm josh overrides --diff HEAD`
     before the checkpoint and quote its lines. `devEngines` or `overrides` changed → restore them,
     stop and report.
@@ -91,7 +101,8 @@ already had the subject investigated; you build the requested change.
   - At the start, when the brief names `wip/<name>`: `pnpm josh git:checkpoint <name> "start"` on
     the clean tree — it commits nothing and brings `wip/<name>` in (the worktree starts at the
     current `main` tip, so the branch carries `main` too).
-  - Each git command runs alone from the worktree cwd (no `cd`, no `git -C`); `main` comes in with
+  - Each git command runs from the worktree cwd as its own Bash call: no `cd`, `git -C`, chain, pipe
+    or redirect; `main` comes in with
     the bare `pnpm josh wip:finish <name>`, which merges it — never a bare `main:merge` or a raw
     `git fetch`.
   - Part of the branch moves to an Issue → revert those files by hand and checkpoint; no new branch.

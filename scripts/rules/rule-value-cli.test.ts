@@ -92,7 +92,7 @@ describe('rule_value_cli.render_parts — the candidates beside the table', () =
 		const parts = rule_value_cli.render_parts([[rule_value_fixture.session(COMMENTS_READ)]])
 
 		expect(parts.table.split('\n')).toHaveLength(delivered_rules.MEASURED_RULES.length)
-		expect(parts.candidates).toMatch(/^candidates:\n {2}retire .*\n {2}condense /u)
+		expect(parts.candidates).toMatch(/^verdicts \(1 runs, retire threshold 20; demote unmeasured/u)
 	})
 
 	// joshuafolkken/kit#5266: the refusals of `piped-verification`, named by the filter that drew them.
@@ -107,7 +107,7 @@ describe('rule_value_cli.render_parts — the candidates beside the table', () =
 		const candidates = piped_refusal_candidates()
 
 		expect(candidates.split('\n').slice(-2)).toStrictEqual([
-			'refusal loss (refusal → next successful call), largest first:',
+			'refusal loss (refusal → next successful call; wait = spans a prompt or a notice), largest first:',
 			expect.stringMatching(/^piped-verification +refused 1 {2}recovered 0 {2}per refusal - /u),
 		])
 	})
@@ -220,14 +220,14 @@ describe('rule_value_cli.render_summaries — the table of the grouped files', (
 })
 
 describe('rule_value_cli.run_rule_value — --prose audits the documents', () => {
-	it('prints each prose rule with its class and source line, and writes no cache', () => {
+	it('prints each prose rule with its class and source line, and writes no cache', async () => {
 		const cwd = make_directory(TEMPORARY_PREFIX)
 		const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
 		try {
 			writeFileSync(path.join(cwd, 'CLAUDE.md'), '- **Uncited rule.** Nothing cites it.\n')
 
-			expect(rule_value_cli.run_rule_value(['--prose'], cwd)).toBe(0)
+			expect(await rule_value_cli.run_rule_value(['--prose'], cwd)).toBe(0)
 			expect(stdout).toHaveBeenCalledExactlyOnceWith(
 				'文章だけ  CLAUDE.md:1  Uncited rule.\n\n強制あり 0 · 計測のみ 0 · 文章だけ 1\n',
 			)
@@ -239,13 +239,13 @@ describe('rule_value_cli.run_rule_value — --prose audits the documents', () =>
 })
 
 describe('rule_value_cli.run_rule_value — --refresh fills the loop-head cache', () => {
-	it('writes the reading to the cache instead of stdout', () => {
+	it('writes the reading to the cache instead of stdout', async () => {
 		const cwd = make_directory(TEMPORARY_PREFIX)
 		// A fresh directory has no transcript directory, so the reading is the no-targets answer.
 		const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
 		try {
-			expect(rule_value_cli.run_rule_value(['--refresh'], cwd)).toBe(0)
+			expect(await rule_value_cli.run_rule_value(['--refresh'], cwd)).toBe(0)
 			expect(stdout).not.toHaveBeenCalled()
 			expect(
 				readFileSync(rule_value_cache.cache_path(cwd, rule_value_cache.CACHE_FILE), 'utf8'),
@@ -255,10 +255,10 @@ describe('rule_value_cli.run_rule_value — --refresh fills the loop-head cache'
 		}
 	})
 
-	it('keeps the per-run counts for the next refresh, versioned by the counting code', () => {
+	it('keeps the per-run counts for the next refresh, versioned by the counting code', async () => {
 		const cwd = make_directory(TEMPORARY_PREFIX)
 
-		rule_value_cli.run_rule_value(['--refresh'], cwd)
+		await rule_value_cli.run_rule_value(['--refresh'], cwd)
 
 		const stored = readFileSync(rule_value_cache.cache_path(cwd, 'rule-value-runs.json'), 'utf8')
 		const version = rule_value_runs.version_of(rule_value_runs.counting_sources())
@@ -266,12 +266,12 @@ describe('rule_value_cli.run_rule_value — --refresh fills the loop-head cache'
 		expect(JSON.parse(stored)).toStrictEqual(expect.objectContaining({ version }))
 	})
 
-	it('prints the reading to stdout and leaves the cache alone without --refresh', () => {
+	it('prints the reading to stdout and leaves the cache alone without --refresh', async () => {
 		const cwd = make_directory(TEMPORARY_PREFIX)
 		const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
 		try {
-			expect(rule_value_cli.run_rule_value([], cwd)).toBe(0)
+			expect(await rule_value_cli.run_rule_value([], cwd)).toBe(0)
 			expect(stdout).toHaveBeenCalledExactlyOnceWith(`${rule_value_cli.NO_TARGETS}\n`)
 			expect(existsSync(rule_value_cache.cache_path(cwd, rule_value_cache.CACHE_FILE))).toBe(false)
 		} finally {
@@ -299,7 +299,7 @@ function directory_with_cache(age_ms: number): string {
 }
 
 // Run against that cache with the transcript listing spied, so a test reads whether it measured.
-function run_with_cache(argv: ReadonlyArray<string>, age_ms: number): CachedRun {
+async function run_with_cache(argv: ReadonlyArray<string>, age_ms: number): Promise<CachedRun> {
 	const cwd = directory_with_cache(age_ms)
 	const out = new Array<string>()
 	const listing = vi.spyOn(cost_transcript, 'list_sessions_across').mockReturnValue([])
@@ -311,7 +311,7 @@ function run_with_cache(argv: ReadonlyArray<string>, age_ms: number): CachedRun 
 	})
 
 	try {
-		rule_value_cli.run_rule_value(argv, cwd)
+		await rule_value_cli.run_rule_value(argv, cwd)
 
 		return { is_measured: listing.mock.calls.length > 0, out: out.join('') }
 	} finally {
@@ -320,33 +320,34 @@ function run_with_cache(argv: ReadonlyArray<string>, age_ms: number): CachedRun 
 }
 
 describe('rule_value_cli.run_rule_value — a fresh cached reading is printed without measuring', () => {
-	it('prints the cached table and when it was taken, without listing a transcript', () => {
-		const { is_measured, out } = run_with_cache([], 0)
+	it('prints the cached table and when it was taken, without listing a transcript', async () => {
+		const { is_measured, out } = await run_with_cache([], 0)
 
 		expect(is_measured).toBe(false)
 		expect(out).toContain(CACHED_TABLE)
 		expect(out).toMatch(
 			new RegExp(String.raw`${rule_value_cli.CACHED_NOTE} \d{4}-\d{2}-\d{2}T`, 'u'),
 		)
+		expect(out).toContain('to measure now, with verdicts')
 	})
 
-	it('measures when the cached reading is older than the refresh interval', () => {
-		const { is_measured, out } = run_with_cache([], rule_value_cache.REFRESH_MS)
+	it('measures when the cached reading is older than the refresh interval', async () => {
+		const { is_measured, out } = await run_with_cache([], rule_value_cache.REFRESH_MS)
 
 		expect(is_measured).toBe(true)
 		expect(out).toBe(`${rule_value_cli.NO_TARGETS}\n`)
 	})
 
-	it('measures regardless of a fresh cache under --fresh', () => {
-		const { is_measured, out } = run_with_cache(['--fresh'], 0)
+	it('measures regardless of a fresh cache under --fresh', async () => {
+		const { is_measured, out } = await run_with_cache(['--fresh'], 0)
 
 		expect(is_measured).toBe(true)
 		expect(out).not.toContain(rule_value_cli.CACHED_NOTE)
 	})
 })
 
-describe('rule_value_cli.run_rule_value — the candidates stay out of the cache', () => {
-	it('stores the table alone when a run was measured', () => {
+describe('rule_value_cli.run_rule_value — the verdicts stay out of the cache', () => {
+	it('stores the table alone when a run was measured', async () => {
 		const cwd = make_directory(TEMPORARY_PREFIX)
 
 		spy_readers()
@@ -355,14 +356,14 @@ describe('rule_value_cli.run_rule_value — the candidates stay out of the cache
 		])
 
 		try {
-			rule_value_cli.run_rule_value(['--refresh'], cwd)
+			await rule_value_cli.run_rule_value(['--refresh'], cwd)
 
 			const cached = readFileSync(
 				rule_value_cache.cache_path(cwd, rule_value_cache.CACHE_FILE),
 				'utf8',
 			)
 
-			expect(cached).not.toContain('candidates:')
+			expect(cached).not.toContain('verdicts (')
 			expect(cached.trimEnd().split('\n')).toHaveLength(delivered_rules.MEASURED_RULES.length)
 		} finally {
 			vi.restoreAllMocks()

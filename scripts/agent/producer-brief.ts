@@ -1,5 +1,6 @@
 import { git_checkpoint } from '#scripts/git/git-checkpoint'
 import { USAGE_ERROR_EXIT_CODE } from '#scripts/josh/josh-composite-arguments'
+import { review_round } from '#scripts/review/review-round'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 
 // `josh producer:brief <name>` — the standing part of a no-filing producer's brief. The main line
@@ -135,7 +136,7 @@ function tests_now(quote: string): ReadonlyArray<string> {
 // The finish steps come back to this producer, since the gate and review stamps are kept per worktree.
 function finish_carry(quote: string): ReadonlyArray<string> {
 	return [
-		`- This is the finish — the user: "${words_of(quote)}". Run the finish (carry) as \`${PRODUCER_FILE}\` states, through \`pnpm josh wip:verdict --record <name> --rounds <1|2>\`; end your turn with each report — the main line sends you each later finish step by SendMessage, the review's findings included.`,
+		`- This is the finish — the user: "${words_of(quote)}". Run the finish (carry) as \`${PRODUCER_FILE}\` states, through \`pnpm josh wip:verdict --record <name> --rounds <${review_round.ROUND_CHOICES}>\`; end your turn with each report — the main line sends you each later finish step by SendMessage, the review's findings included.`,
 	]
 }
 
@@ -268,6 +269,7 @@ function brief(request: BriefRequest): string {
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
+		`- Dispatched with \`isolation: "worktree"\`: a producer in the main checkout returns without working (\`${PRODUCER_FILE}\`).`,
 		...request_lines(request.requests),
 		`- Build on this branch only; merge another in only when the main line names it (\`${NO_FILING_FILE}\` → "work-branches").`,
 		`- After each finished request: checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`), then report it, as \`${PRODUCER_FILE}\` states; delete a file with \`pnpm josh git:remove <path>\`.`,

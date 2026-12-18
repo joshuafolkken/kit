@@ -81,9 +81,9 @@ describe('question about running work', () => {
 // 2026-12-05: re-shown tables dropped columns, and unanswered proposals fell out of progress reports.
 describe('decisions and re-shown tables', () => {
 	it.each([
-		'前の表の列を全部残して新しい列を足す',
-		'ユーザーが選ぶ・指す・確かめる一覧（選択肢・提案・判断待ち・残作業・指摘・確認用の表）',
-		'表は行ごとに一番左の列に番号を置き、番号の付いた項目の下の表は枝番にする（`A11` の下は `A11-1`・`A11-2`）',
+		'列も前の表を全部残して足す',
+		'ユーザーが選ぶ・指す・確かめる一覧 → 1 件ごとに番号を振る',
+		'表は左端の列、下の表は枝番 `A11-1`',
 		'ユーザーは番号で答えられる（1 行だけの確認・質問も）',
 		'続く列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告・自動通知のターンでも）',
 	])('states it in principles.md: %s', (requirement) => {
@@ -106,7 +106,7 @@ describe('decisions written down as they happen', () => {
 	it.each([
 		'決まったその場で前項のとおり書きに回す。ユーザーに求められるまで溜めない',
 		'書くべきか本当に判断がつかない件だけをユーザーに問う → 毎回の締めに推奨を添えて挙げる',
-		'書くか決まっていない規則・決定（"durable-rules"）',
+		'未決の規則（"durable-rules"）',
 	])('has principles.md write it down at once: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
@@ -212,14 +212,16 @@ describe('no-filing finish before the hand-off', () => {
 		'「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる',
 		'`producer:brief <name> --finish-quote "<言葉>"`',
 		'`wip:finish <name> --after-go` で `gate` と `review:selfcheck` が緑（手順 4）',
-		'コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す（直したら了承を待たずに `--round 2` で 2 周目へ進み、修正は後で報告する',
+		'コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す（直したら了承を待たずに次の周へ進み（`--round 2`、以降 1 周ごとに `--round <n+1>`。上限の周が最後、`prompts/review.md` → "Review round cap"）、修正は後で報告する',
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',
 		// 2026-12-15: a decision left open past the finish go added work and a second finish.
 		'同じ `wip/<name>` に作業を足しうる未決の判断を残らず洗い出し、仕上げの了承と一緒に聞く（仕上げは 1 回）',
 		// 2026-12-15: a root cause found in a declared session was proposed as a separate filing.
-		'宣言中に相談で根本原因が見つかった → 別の起票でなく、このセッションの作業として提案する',
+		// 2026-12-17: generalized to any found or proposed item; filing is recommended only where it fits better.
+		'宣言中に見つけた・提案する改善・修正・候補（相談で見つかった根本原因も） → 別の起票でなく、このセッションの作業として提案する',
+		'起票を勧める → このセッションで行わず起票した方がよいものだけ',
 	])('defines the finish in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
@@ -250,7 +252,7 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	const RETIRED: ReadonlyArray<string> = ['検証せず渡', 'unverified', '--carry', 'split:assess']
 
 	it.each([
-		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: `pnpm josh wip:finish <name>`（install の後に。`main` の取り込み・増加の確認・関連チェック・チェックポイントを 1 回で。`main` の取り込みは規則なので確認しない。増加は理由付きで記録し報告に載せる）',
+		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: `pnpm josh wip:finish <name>`（install の後に。`main` の取り込み・増加の確認・関連チェック・チェックポイントを 1 回で。`main` の取り込みは規則なので確認しない。増加は理由付きで記録し報告に載せる。増加の了承は人に求めない）',
 		'記録の直後に run へ渡す',
 		'記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える',
 		'依頼・同じブランチの続き → 1 件ごとに新しい `producer`',

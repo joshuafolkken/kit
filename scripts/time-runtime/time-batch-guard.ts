@@ -310,6 +310,7 @@ const time_batch_guard = {
 	NOTICE_STAMP_PREFIX,
 	REASON,
 	REFIRE_EVERY,
+	RULE_POINTER,
 	SEQUENCE_BEFORE_LIMIT,
 	STAMP_PREFIX,
 	is_guarded_call,
@@ -318,9 +319,11 @@ const time_batch_guard = {
 	is_search_chain_call,
 	pairing_candidates,
 	recent_candidates,
+	sequence_started_ms,
 	should_block,
 	should_block_search_chain,
 	should_notify,
+	turns_since,
 }
 
 export type { GuardedCall }

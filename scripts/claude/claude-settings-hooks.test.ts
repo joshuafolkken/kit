@@ -276,6 +276,14 @@ describe('.claude/settings.json — clear-start model record', () => {
 	})
 })
 
+// An Agent-tool subagent opens an empty context like a session start, so it gets the same first-use
+// rules; the empty matcher is every agent type.
+describe_stop_hook('.claude/settings.json — subagent-start first-use rules', {
+	event: 'SubagentStart',
+	command: hook_launch.hook_launch_command('audit-provision --subagent-start'),
+	minimum_timeout_seconds: STARTUP_ALLOWANCE_SECONDS,
+})
+
 // joshuafolkken/kit#9076: a resume ends the no-filing declaration through its own silent hook, so the
 // language hook stays on `UserPromptSubmit` alone.
 describe('.claude/settings.json — resume ends the no-filing declaration', () => {

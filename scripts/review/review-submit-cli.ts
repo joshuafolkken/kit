@@ -6,7 +6,9 @@ import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
+import { review_attest } from './review-attest'
 import { review_lint } from './review-lint'
+import { review_round } from './review-round'
 import { review_submit_args, type Submission } from './review-submit-args'
 
 // `josh review:submit` — the one write path for a ship reviewer's findings (joshuafolkken/kit#4799).
@@ -26,8 +28,7 @@ import { review_submit_args, type Submission } from './review-submit-args'
 
 const ARGV_OFFSET = 2
 const NONE_FLAG = '--none'
-const USAGE =
-	'Usage: josh review:submit [--interaction] [--review <absolute-path> [--round <1|2>]] < findings | josh review:submit [--interaction] [--review <absolute-path> [--round <1|2>]] --none'
+const USAGE = `Usage: josh review:submit [--interaction] [--review <absolute-path> [--round <${review_round.ROUND_CHOICES}>]] < findings | josh review:submit [--interaction] [--review <absolute-path> [--round <${review_round.ROUND_CHOICES}>]] --none`
 const EMPTY_NOTE = `nothing written — no findings on stdin; a review with none passes ${NONE_FLAG}`
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
@@ -68,9 +69,24 @@ function refusal_of(submission: Submission, findings: string): string | undefine
 	return findings.trim() === '' ? EMPTY_NOTE : grammar_refusal(findings)
 }
 
+// A code review linted against a round the last code brief did not stamp is refused here, at submit
+// time, rather than by `wip:verdict` later (joshuafolkken/kit#9892). The round is only read, never
+// recorded: the brief stays its one source (joshuafolkken/kit#6372).
+function round_refusal(submission: Submission): string | undefined {
+	const { review, slot } = submission
+	if (review === undefined || slot !== review_attest.REVIEW_SLOT.CODE) return undefined
+
+	const round = review_round.current(PROJECT_ROOT)
+
+	return String(review.round) === round
+		? undefined
+		: `nothing written — ${review_round.mismatch_note(round)}`
+}
+
 function refusals_of(submission: Submission, findings: string): ReadonlyArray<string> {
-	const findings_refusal = refusal_of(submission, findings)
-	const refusals = findings_refusal === undefined ? [] : [findings_refusal]
+	const refusals = [refusal_of(submission, findings), round_refusal(submission)].filter(
+		(refusal) => refusal !== undefined,
+	)
 
 	return [...refusals, ...lint_refusal(submission.review)]
 }

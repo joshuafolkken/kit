@@ -46,7 +46,17 @@ function calls_of(steps: ReadonlyArray<Step>): ReadonlyArray<ToolCall> {
 }
 
 function refusal(tool: string, command: string): LedgerLine {
-	return { at: LEDGER_AT, hook: 'pretool-guard', rule: 'rule', tool, session: 'session', command }
+	return {
+		at: LEDGER_AT,
+		hook: 'pretool-guard',
+		rule: 'rule',
+		tool,
+		session: 'session',
+		command,
+		role: '',
+		agent_id: '',
+		is_notice: false,
+	}
 }
 
 function refused(tool: string, input: Record<string, unknown>): Step {
@@ -91,19 +101,43 @@ describe('hook_ledger_passed.went_through', () => {
 })
 
 // The implementation-phase cut passes its reissued edit by design, so that pass is no wrong refusal.
+// A session whose refused Edit then went through unchanged; its path is returned.
+function reissued_session(): string {
+	const session = path.join(make_directory('hook-ledger-passed-test-'), 'session.jsonl')
+	const steps = [refused('Edit', EDIT_INPUT), passed('Edit', EDIT_INPUT)]
+	const raw = steps.flatMap((step, index) => transcript_lines(step, index)).join('\n')
+
+	writeFileSync(session, `${raw}\n`)
+
+	return session
+}
+
 describe('hook_ledger_passed.read_passed — a refusal reissued by design', () => {
 	it('counts another rule’s reissue but not the implementation-phase cut’s', async () => {
-		const session = path.join(make_directory('hook-ledger-passed-test-'), 'session.jsonl')
-		const steps = [refused('Edit', EDIT_INPUT), passed('Edit', EDIT_INPUT)]
-		const raw = steps.flatMap((step, index) => transcript_lines(step, index)).join('\n')
-		const other = { ...refusal('Edit', 'a.ts'), session }
+		const other = { ...refusal('Edit', 'a.ts'), session: reissued_session() }
 		const cut = {
 			...other,
 			rule: hook_ledger.rule_of(implementation_cut.IMPLEMENTATION_CUT_REASON),
 		}
 
-		writeFileSync(session, `${raw}\n`)
-
 		expect([...(await hook_ledger_passed.read_passed([other, cut]))]).toStrictEqual([other])
+	})
+
+	// joshuafolkken/kit#9893: the cut's lines are named by its row id now.
+	it('does not count the implementation-phase cut’s reissue under its row id', async () => {
+		const cut = {
+			...refusal('Edit', 'a.ts'),
+			session: reissued_session(),
+			rule: implementation_cut.ROW.id,
+		}
+
+		expect([...(await hook_ledger_passed.read_passed([cut]))]).toStrictEqual([])
+	})
+
+	// A demoted rule's notice let its call run, so the call going through is no wrong refusal.
+	it('never counts a notice row', async () => {
+		const notice = { ...refusal('Edit', 'a.ts'), session: reissued_session(), is_notice: true }
+
+		expect([...(await hook_ledger_passed.read_passed([notice]))]).toStrictEqual([])
 	})
 })

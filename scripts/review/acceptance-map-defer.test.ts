@@ -4,10 +4,11 @@ import { acceptance_map_defer } from './acceptance-map-defer'
 
 // joshuafolkken/kit#9146: which criteria the Issue leaves unaccounted for, and what the refusal says.
 
+const OPEN_MET_LINE = '- [ ] Open met'
 const BODY = [
 	'## 受け入れ条件',
 	'- [x] Ticked',
-	'- [ ] Open met',
+	OPEN_MET_LINE,
 	'- [ ] Open moved',
 	'- [ ] Marked → #9104',
 	'- [ ] Open pending',
@@ -39,6 +40,18 @@ describe('acceptance_map_defer.open_criteria', () => {
 			OPEN_MET,
 			OPEN_MOVED,
 		])
+	})
+})
+
+describe('acceptance_map_defer.met_open', () => {
+	it('names only the open criteria a met row claims, never a deferral or a pending one', () => {
+		expect(acceptance_map_defer.met_open(CRITERIA, DRAFT_ROWS)).toEqual([OPEN_MET?.id])
+	})
+
+	it('names nothing once the met criterion is ticked', () => {
+		const ticked = acceptance_map.criteria_of(BODY.replace(OPEN_MET_LINE, '- [x] Open met'))
+
+		expect(acceptance_map_defer.met_open(ticked, DRAFT_ROWS)).toEqual([])
 	})
 })
 

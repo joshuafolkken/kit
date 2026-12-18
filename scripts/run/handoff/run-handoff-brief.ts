@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, rmdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import type { AgentEnvironment } from '#scripts/agent/agent-provider'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
@@ -24,6 +24,8 @@ const DIGEST_ALGORITHM = 'sha256'
 // Under the ignored scratch root (`.gitignore` → `.josh/tmp/`), one fresh directory per call.
 const BRIEF_DIRECTORY_PREFIX = 'handoff-brief-'
 const BRIEF_NAME = 'brief.md'
+// An empty brief directory younger than this may belong to a session about to write its brief.
+const STALE_BRIEF_MS = 3_600_000
 
 interface LedgerPorts {
 	read_ledger: (target: string) => string | undefined
@@ -135,8 +137,36 @@ function append_ledger(target: string, text: string): void {
 	appendFileSync(target, text)
 }
 
+// `rmdirSync` removes only an empty directory, so one holding a file is kept; a directory another
+// session removed or wrote into meanwhile is that session's, and the sweep moves on.
+function remove_if_stale_empty(directory: string, now: number): void {
+	try {
+		if (statSync(directory).mtimeMs < now - STALE_BRIEF_MS) rmdirSync(directory)
+	} catch {
+		// Raced with another session (ENOENT) or not empty (ENOTEMPTY): leave it.
+	}
+}
+
+function brief_directories(root: string): Array<string> {
+	if (!existsSync(root)) return []
+
+	return readdirSync(root, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory() && entry.name.startsWith(BRIEF_DIRECTORY_PREFIX))
+		.map((entry) => path.join(root, entry.name))
+}
+
+// A hand-off that never settled (no brief written, failed start, detached) leaves an empty directory;
+// the next `brief-path` removes the old ones. A directory holding a file may be another session's draft.
+function sweep_empty_briefs(cwd: string, now: number): void {
+	const root = path.resolve(cwd, JOSH_TMP_DIRECTORY)
+
+	for (const directory of brief_directories(root)) remove_if_stale_empty(directory, now)
+}
+
 // A fresh brief path under `cwd`, relative to it — the one fresh-path maker `scratch:path` uses too.
-function brief_path(cwd: string): string {
+function brief_path(cwd: string, now = Date.now()): string {
+	sweep_empty_briefs(cwd, now)
+
 	return scratch_path.fresh(cwd, BRIEF_DIRECTORY_PREFIX, BRIEF_NAME)
 }
 

@@ -5,6 +5,8 @@ import path from 'node:path'
 import { file_reader } from '#scripts/lib/read-file'
 import { run_board_serve_icons } from '#scripts/run/board/serve/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/sound/run-board-sound-sources'
+import { run_board_theme_addon_fixture } from '#scripts/run/board/theme/addon/run-board-theme-addon-fixture'
+import { run_board_theme_addon_code } from '#scripts/run/board/theme/run-board-theme-addon-code'
 import { build, type OnResolveArgs } from 'esbuild'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { board_web_boundary, build_board_web } from './build-board-web'
@@ -231,6 +233,25 @@ describe('board_web_boundary.host_entry', () => {
 			expect(board_web_boundary.host_entry(specifier)).toBeUndefined()
 		},
 	)
+})
+
+// The browser reads no add-on file, so the installed list carries each add-on's code digest as data —
+// the one the terminal's loader attaches, so the two name the add-on's WAVs alike.
+describe('board_web_boundary.installed_source', () => {
+	it('carries each add-on’s code digest, the one the terminal’s loader attaches', async () => {
+		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-addon-'))
+		const file = path.join(directory, 'index.js')
+
+		made.push(directory)
+		await writeFile(file, 'export const ADDON = {}\n')
+		const { ADDON } = run_board_theme_addon_fixture
+		const { code_digest = '' } = run_board_theme_addon_code.with_code(ADDON, file)
+
+		expect(code_digest).not.toBe('')
+		expect(board_web_boundary.installed_source([file])).toContain(
+			`{ ...addon_0, code_digest: ${JSON.stringify(code_digest)} }`,
+		)
+	})
 })
 
 describe('board_web_boundary.node_boundary', () => {

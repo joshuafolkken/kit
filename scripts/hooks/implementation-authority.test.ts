@@ -79,6 +79,17 @@ describe('implementation_authority.reason — the unverified-input routes', () =
 	})
 })
 
+// An Issue body fix has its own josh route, so a refused session never hands the user a `gh` pipe.
+describe('implementation_authority.reason — the consultation-scope routes', () => {
+	it('names the Issue body route', () => {
+		vi.stubEnv(agent_session_role.KEY, undefined)
+
+		expect(implementation_authority.reason(payload([RUNTIME_FILE]))).toContain(
+			'`pnpm josh issue:body <N> --body-file <path>`',
+		)
+	})
+})
+
 function shell_payload(command: string): string {
 	return JSON.stringify({
 		tool_name: 'Bash',

@@ -63,12 +63,15 @@ describe('core_admission.ledger_load — the load already inside the machine rea
 	)
 })
 
+// The heavy waiter fits the whole budget and is held only by the running claim beside it: one larger
+// than the whole budget is memory-stalled and passed at any age (joshuafolkken/kit#9854).
 describe('memory admission with bounded light-claim bypass', () => {
 	it.each([1, core_admission.HEAVIER_BYPASS_WINDOW_MS])('bounds bypass at claim age %i', (age) => {
+		const running = admitted('running', 0)
 		const heavy = admitted('heavy', undefined)
 		const light = { key: 'light', reservation: { weight: 1, claimed_at: age, memory_mb: 1 } }
-		const entries = [heavy, light]
-		const budget = { cores: BUDGET_CORES, memory_mb: 1 }
+		const entries = [running, heavy, light]
+		const budget = { cores: BUDGET_CORES, memory_mb: TOOL_MEMORY_MB + 1 }
 
 		expect(core_admission.is_admitted('heavy', entries, budget)).toBe(false)
 		expect(core_admission.is_admitted('light', entries, budget)).toBe(age === 1)

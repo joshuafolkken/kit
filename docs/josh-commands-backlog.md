@@ -16,15 +16,17 @@ Print each issue's title, body and every comment on it, in one call.
 
 ```bash
 pnpm josh issue:read 1715
-pnpm josh issue:read 1715 1567 1605                    # several numbers, read concurrently
-pnpm josh issue:read 42 --repo joshuafolkken/app-kit   # an issue in another repo
-pnpm josh issue:read 1715 --json state,labels,body     # the named fields as JSON
+pnpm josh issue:read 1715 1567 1605                             # several numbers, read concurrently
+pnpm josh issue:read 42 --repo joshuafolkken/app-kit            # an issue in another repo
+pnpm josh issue:read 1715 --json state,labels,body              # the named fields as JSON
+pnpm josh issue:read 1715 --json labels --jq '.labels[].name'   # a jq filter on that JSON
 ```
 
 **Options:**
 
 - `--repo <owner/repo>` — read an issue in another repository; applies to every number.
 - `--json <fields>` — print one JSON object per issue holding the named fields the REST read carries, refusing one it does not by name; the body and the comments keep their trust marking.
+- `--jq <expr>` — apply a jq expression to each `--json` object, as `gh --jq` does; refused without `--json`.
 
 <!-- /usage -->
 
@@ -369,7 +371,7 @@ pnpm josh wip:verdict --record review-fix --rounds 1
 **Options:**
 
 - `--record <name>` — the `wip/<name>` branch (prefix optional), whose tip must be HEAD and contain the freshly fetched `origin/main`.
-- `--rounds <1|2>` — the round of the last review here.
+- `--rounds <1|2|3|4|5>` — the round of the last review here.
 - `--interaction <n>=<disposition>` — a disposition for the interaction review's submitted line `<n>`, as `review:record --from-slot` takes it. A change that needs that pass is refused without its attested review.
 - `<finding>` — each finding, as `review:record` takes it.
 
@@ -398,7 +400,7 @@ pnpm josh wip:finish finish-speed --no-confirm --round 2   # at once after a rev
 - `<name>` — the `wip/<name>` branch (prefix optional).
 - `--after-go` — the half after the owner’s go: `lane:limit`, the gate, the selfcheck and the brief.
 - `--no-confirm` — both halves in one run, where the owner said no confirmation is needed.
-- `--round <1|2>` — the review round; `2` passes `--round 2` to `review:brief`.
+- `--round <1|2|3|4|5>` — the review round; `2` to `5` passes the same `--round` to `review:brief`, and round 5 is the last.
 - `--accept-metrics <why>` — records a grown metrics total under this reason instead of stopping; the checkpoint stage commits the record. Not with `--after-go`, which has no metrics stage.
 
 <!-- /usage -->
@@ -794,6 +796,26 @@ pnpm josh stash:pop "backlogrun: josh latest before lanes" --dir "$dir"   # into
 `ambiguous` names each matching entry's commit hash; `pnpm josh stash:pop <hash>` pops that entry alone.
 
 Detail: `docs/maintainers/josh-commands-backlog-rationale.md` → "`josh stash:pop` in detail".
+
+### `josh stash:drop`
+
+<!-- usage: stash:drop -->
+
+Drop the stash matching this message, not whichever a shared stack has on top, printing the line that restores it.
+
+```bash
+pnpm josh stash:drop "9844: uncommitted work at withdraw"
+```
+
+**Options:**
+
+- `--dir <path>` — runs git in that work tree (`git -C <path>`); the stack is shared, so it drops the same entry either way.
+
+<!-- /usage -->
+
+The discard route once the user approved it; a raw `git stash drop` is refused (`worktree-guard.ts`).
+
+**Verdicts:** `dropped` (exit 0), `no-match` and `ambiguous` (exit 1). `dropped` prints the entry's hash and `git stash store -m '<message>' <hash>`, which restores it for `stash:pop`. `ambiguous` names each matching entry's hash.
 
 ### `josh tree:status`
 
@@ -1316,7 +1338,7 @@ pnpm josh review:brief --level-only --json   # level and reason, machine-readabl
 **Options:**
 
 - `--full-change` — final round 2 over the whole change (no `--round` or `--interaction`).
-- `--round 2` — target is round 1's fixes and nothing else (widened back to the whole change when the record's change base no longer matches).
+- `--round 2..5` — a verification round: target is the fixes since round 1 and nothing else (widened back to the whole change when the record's change base no longer matches).
 - `--level-only` — print the level alone (level to stdout, reason to stderr); bypasses the scoped-green refusal.
 - `--staged` / `--json` — the staged diff; machine-readable level and reason.
 
@@ -1384,23 +1406,23 @@ Prints `file:line kind word` per reference, or `ok`. Exits 1 on a reference, 2 w
 
 <!-- usage: acceptance:check -->
 
-Check the ship body draft's acceptance map before the review: a criterion with no row stops it, a pending row passes.
+Settle, then check, the ship body draft's acceptance map before the review: adds a pending row to the draft for each criterion with none and ticks on the Issue each open criterion a met row claims.
 
 ```bash
-pnpm josh acceptance:check   # → `acceptance:check: pass`, or ship's acceptance-map refusal naming each criterion with no row (exit 1)
+pnpm josh acceptance:check   # → a line per draft or Issue edit, then `acceptance:check: pass`, or ship's acceptance-map refusal for what is left (exit 1)
 ```
 
 <!-- /usage -->
 
-`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`, so a criterion with no row stops there, not at ship's preflight. No body yet passes: ship writes every row.
+`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`. No body yet passes: ship writes every row.
 
-A met row whose criterion the Issue has not ticked stops there too.
+It writes before it asks (`acceptance-settle.ts`): a criterion the draft has no row for gets a pending row in the draft, and an open criterion a met row claims is ticked in the Issue body, as `josh issue:tick` would. What is left — a stale row, a deferral row the Issue has not marked — stops it.
 
 ### `josh preflight:check`
 
 <!-- usage: preflight:check -->
 
-Ask ship's preflight judgments that need no PR — classification, live-evidence, removed-tests, unplanned — before the review.
+Ask ship's preflight judgments that need no PR — classification, removed-tests, unplanned — before the review.
 
 ```bash
 pnpm josh preflight:check   # → `preflight:check: pass`, or each unmet ship precondition named by its kind (exit 1)

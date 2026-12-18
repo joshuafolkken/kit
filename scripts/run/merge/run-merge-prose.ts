@@ -24,6 +24,7 @@ interface Prose {
 	waiting_next: string
 	park_head: string
 	park_read: string
+	park_blockers: (blockers: string) => string
 	streak_unrecorded: string
 	streak: (failures: string, limit: string) => string
 	park_next: (transcript: string, step: string) => string
@@ -48,6 +49,9 @@ const ENGLISH_PROSE: Prose = {
 	park_head: `Parked with \`${RUN_STALLED_LABEL}\` by \`pnpm josh run:merge\`, the \`backlogrun\` driver — a mechanical failure, with no decision to make.`,
 	park_read:
 		'the issue is OPEN, carries no park label, `needs-human-review` or `epic`, no merged pull request’s `closes #N` names it, and it declares no open blocker, start date still ahead or sample condition not yet met.',
+	park_blockers(blockers: string): string {
+		return ` Its declared blockers: ${blockers}.`
+	},
 	streak_unrecorded: 'not recorded (no carry record).',
 	streak(failures: string, limit: string): string {
 		return `${failures} of ${limit} (every ${limit} in a row checks \`main\`).`
@@ -78,6 +82,9 @@ const JAPANESE_PROSE: Prose = {
 	park_head: `\`pnpm josh run:merge\`（\`backlogrun\` の取りまとめ役）が \`${RUN_STALLED_LABEL}\` で park した — 機械的な失敗で、判断することはない。`,
 	park_read:
 		'Issue は OPEN で、park ラベル・`needs-human-review`・`epic` のどれも付いておらず、マージ済みのプルリクエストの `closes #N` にも挙がっておらず、未解決のブロッカー・まだ来ない開始日・満たしていないサンプル条件も宣言していない。',
+	park_blockers(blockers: string): string {
+		return `宣言されたブロッカー: ${blockers}。`
+	},
 	streak_unrecorded: '記録なし（carry 記録が無い）。',
 	streak(failures: string, limit: string): string {
 		return `${failures} / ${limit}（${limit} 回連続するごとに \`main\` を確かめる）。`
@@ -97,6 +104,8 @@ interface ParkReason {
 	cause: string
 	carry: RunCarry | undefined
 	output: string | undefined
+	// The blockers the issue declares, each with its state (`run_merge_waits.declared`).
+	blockers?: ReadonlyArray<string>
 }
 
 function is_japanese(): boolean {
@@ -167,6 +176,14 @@ function next_step_of(reason: ParkReason): string {
 	return `次の手順で再開する: ${step}.`
 }
 
+// What was read: the fixed checks, then the blockers the issue declares, so a park of an issue whose
+// blockers closed still names what it waited on (joshuafolkken/kit#9868).
+function read_line(prose: Prose, blockers: ReadonlyArray<string>): string {
+	const declared = blockers.length === 0 ? '' : prose.park_blockers(blockers.join(', '))
+
+	return `- Read: ${prose.park_read}${declared}`
+}
+
 function park_comment(reason: ParkReason): string {
 	const prose = prose_of()
 	const transcript = reason.output === undefined ? '' : `\`${reason.output}\``
@@ -174,7 +191,7 @@ function park_comment(reason: ParkReason): string {
 	const body = [
 		prose.park_head,
 		`- Why: ${reason.cause}`,
-		`- Read: ${prose.park_read}`,
+		read_line(prose, reason.blockers ?? []),
 		streak_line(prose, reason.carry),
 		`- Next: ${prose.park_next(transcript, next_step_of(reason))}`,
 	].join('\n')

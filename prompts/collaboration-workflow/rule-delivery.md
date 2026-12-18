@@ -4,11 +4,13 @@
 
 ## 機構 — 1 本だけ、新規に作らない
 
-入口は `PreToolUse` の `pnpm josh pretool:guard`（バッチング ／ 調査 ／ 規則の 3 ガード）と Stop フックの `pnpm josh stop:guard` の 2 つ。**2 本目の配送経路を作るのは `CLAUDE.md` →「No clones」が禁じるクローン**である。配送は呼び出しの書き換え（`updatedInput`）でもよい — 規則の結果そのものを機械的に作れる形に限る。書き換えは `pnpm josh rule:value` が `rewritten` として数える。どのガードが書き換えるかは `scripts/rules/guard-remedy.ts` の分類表が単一ソース。
+入口は `PreToolUse` の `pnpm josh pretool:guard`（バッチング ／ 調査 ／ 規則の 3 ガード）と Stop フックの `pnpm josh stop:guard` の 2 つ。**2 本目の配送経路を作るのは `CLAUDE.md` →「No clones」が禁じるクローン**である。開始時の配送（`SessionStart` / `SubagentStart` が同じ行の `about` を印字する、`scripts/rules/session-start-rules.ts`）はこの配送の一部である。配送は呼び出しの書き換え（`updatedInput`）でもよい — 規則の結果そのものを機械的に作れる形に限る。書き換えは `pnpm josh rule:value` が `rewritten` として数える。既存の拒否を書き換えに変えるのは [`residency.md`](./residency.md) →「差し戻しの改善案を出すとき」の 3 の最終手段に限る。どのガードが書き換えるかは `scripts/rules/guard-remedy.ts` の分類表が単一ソース。
 
 ## 配送されている規則
 
 一覧の単一ソースは `pnpm josh rule:list`（`scripts/rules/delivered-rules.ts`）。各規則の本文はその拒否文と参照先が持ち、`CLAUDE.md` は参照だけを持つ。フックが走らないエージェントはその出力を自己適用のチェックリストにする。下の項目は一覧に載らない配送だけを書く。
+
+差し戻しの改善案を出す → [`residency.md`](./residency.md) →「差し戻しの改善案を出すとき」。
 
 **引き金はシェルのコマンド文字列しか見えない**ので、node 内の REST のように引き金が掛からない経路を持つ規則は、常駐側にトリガ 1 行を残す。各項目の発火しない状態は「規則が守られている状態」と一致させ、一致が取れない規則は常駐に残す。
 

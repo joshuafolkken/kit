@@ -19,6 +19,7 @@ vi.mock('#scripts/josh/stamp-file', () => ({
 
 const { review_submit_cli } = await import('./review-submit-cli')
 const { run_ship_reviewer } = await import('#scripts/run/ship/run-ship-reviewer')
+const { review_round } = await import('./review-round')
 
 // joshuafolkken/kit#4799: the reviewer hands its findings to a command, which writes them where the
 // supervisor reads them, so no path is copied out of a prompt.
@@ -39,6 +40,7 @@ const REVIEW_DIRECTORY = make_directory('review-submit-')
 
 beforeEach(() => {
 	stamps.clear()
+	vi.spyOn(review_round, 'current').mockReturnValue('1')
 	vi.spyOn(console, 'info').mockReturnValue()
 	vi.spyOn(console, 'error').mockReturnValue()
 })
@@ -109,7 +111,7 @@ describe('review_submit_cli — a refusal writes nothing', () => {
 		[[NONE_FLAG, NONE_FLAG]],
 		[[ROUND_FLAG, '2']],
 		[[REVIEW_FLAG]],
-		[[REVIEW_FLAG, path.join(REVIEW_DIRECTORY, 'review.md'), ROUND_FLAG, '3']],
+		[[REVIEW_FLAG, path.join(REVIEW_DIRECTORY, 'review.md'), ROUND_FLAG, '6']],
 		[[REVIEW_FLAG, 'review.md']],
 	])('refuses the arguments %j', (argv) => {
 		expect(review_submit_cli.run(argv, MEDIUM)).toBe(FAILED)
@@ -187,6 +189,7 @@ describe('review_submit_cli — --review lints the review in the same call', () 
 	})
 
 	it('refuses valid findings while the review breaks the round-2 shape', () => {
+		vi.mocked(review_round.current).mockReturnValue('2')
 		const argv = [REVIEW_FLAG, review_file(SUMMARY_ONLY_REVIEW), ROUND_FLAG, '2']
 
 		expect(review_submit_cli.run(argv, MEDIUM)).toBe(FAILED)
@@ -202,5 +205,33 @@ describe('review_submit_cli — --review lints the review in the same call', () 
 
 		expect(stamps.size).toBe(0)
 		expect(error_output()).toContain('cannot read the review')
+	})
+})
+
+// joshuafolkken/kit#9892: the round comes from the last code brief, so a `--round` that disagrees with
+// it is refused at submit time, naming where the round is read from — and nothing is recorded.
+describe('review_submit_cli — --round must match the last code brief', () => {
+	it('refuses --round 2 on a round-1 brief, writing nothing', () => {
+		const argv = [REVIEW_FLAG, review_file(CONFORMING_REVIEW), ROUND_FLAG, '2']
+
+		expect(review_submit_cli.run(argv, MEDIUM)).toBe(FAILED)
+
+		expect(stamps.size).toBe(0)
+		expect(error_output()).toContain('the last review here is round 1')
+		expect(error_output()).toContain('read from the last code brief')
+		expect(error_output()).toContain('review:brief --full-change')
+	})
+
+	it('accepts --round 2 on a round-2 brief', () => {
+		vi.mocked(review_round.current).mockReturnValue('2')
+		const argv = [REVIEW_FLAG, review_file(CONFORMING_REVIEW), ROUND_FLAG, '2']
+
+		expect(review_submit_cli.run(argv, MEDIUM)).toBe(0)
+	})
+
+	it('does not check the round of an interaction review', () => {
+		const argv = [INTERACTION_FLAG, REVIEW_FLAG, review_file(CONFORMING_REVIEW), ROUND_FLAG, '2']
+
+		expect(review_submit_cli.run(argv, MEDIUM)).toBe(0)
 	})
 })

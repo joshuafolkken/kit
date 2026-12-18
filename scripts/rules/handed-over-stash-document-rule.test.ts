@@ -41,10 +41,6 @@ describe('the handed-over stash rule', () => {
 		expect(read_unwrapped(document_path)).toContain(statement)
 	})
 
-	it('plan-comment.md does not restate the refused forms the pointer leads to', () => {
-		expect(read_unwrapped(PLAN_COMMENT)).not.toContain('「drop しない」')
-	})
-
 	// The plan-comment pointer is only correct while the heading it names still exists.
 	it('points at a heading operating-rules.md still carries', () => {
 		expect(read_unwrapped(OPERATING_RULES)).toContain('### no-self-staging')

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { josh_read_only } from './josh-read-only'
 
+const NOT_READ_ONLY = 'is not read-only'
+
 describe('josh read-only invocations', () => {
 	it.each([
 		[[]],
@@ -54,7 +56,7 @@ describe('tree status declaration', () => {
 	it.each([[['run:pause', '1091', '--for', '1102']], [['run:split', '1091']], [['run:stale']]])(
 		'refuses the writing command %j beside it (ac-5f5c93b1)',
 		(args) => {
-			expect(josh_read_only.refusal(args)).toContain('is not read-only')
+			expect(josh_read_only.refusal(args)).toContain(NOT_READ_ONLY)
 		},
 	)
 })
@@ -69,6 +71,19 @@ describe('tree sweep declaration', () => {
 
 	it('refuses tree:sweep --apply', () => {
 		expect(josh_read_only.refusal([COMMAND, '--apply'])).toBeDefined()
+	})
+})
+
+// `release --dry-run` fetches, writes and publishes nothing; the release itself stays refused.
+describe('release dry-run declaration', () => {
+	const COMMAND = 'release'
+
+	it('passes release --dry-run', () => {
+		expect(josh_read_only.refusal([COMMAND, '--dry-run'])).toBeUndefined()
+	})
+
+	it.each([[[]], [['--dry-run=x']]])('refuses release %j', (rest) => {
+		expect(josh_read_only.refusal([COMMAND, ...rest])).toContain(NOT_READ_ONLY)
 	})
 })
 

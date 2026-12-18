@@ -4,6 +4,7 @@ import { error_text } from '#scripts/lib/error-message'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hook_demoted } from './hook-demoted'
+import { refusal_rule_id } from './refusal-rule-id'
 
 // joshuafolkken/kit#6591: the demoted-rules file and the notice a demoted refusal turns into.
 
@@ -18,6 +19,7 @@ function file_in(directory: string): string {
 
 afterEach(() => {
 	vi.restoreAllMocks()
+	refusal_rule_id.clear()
 })
 
 describe('hook_demoted.read_rules / write_rules', () => {
@@ -73,6 +75,19 @@ describe('hook_demoted.verdict / refusal_of', () => {
 
 		expect(notice).toContain('this call ran; do not reissue it')
 		expect(hook_demoted.refusal_of(notice, DEMOTED)).toBe(BATCH)
+	})
+
+	it('keeps a rule demoted under its old prose name, and demotes one named by its noted id', () => {
+		const reason = '⛔ direct git status: use the tree status'
+		const id = 'direct-git-status'
+		const old_format = new Set(['direct git status'])
+		const by_id = new Set([id])
+
+		refusal_rule_id.note(reason, id)
+
+		expect(hook_demoted.verdict([reason], old_format)?.notice).toBeDefined()
+		expect(hook_demoted.verdict([reason], by_id)?.notice).toBeDefined()
+		expect(hook_demoted.refusal_of(`${hook_demoted.NOTICE_HEADER}${reason}`, by_id)).toBe(reason)
 	})
 
 	it.each([

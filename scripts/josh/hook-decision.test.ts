@@ -34,6 +34,7 @@ const NOTICE_TEXT = 'so this write makes three in a row'
 const NOTIFY_STAMP_PREFIX = 'josh-hook-decision-notify-'
 const NOTIFY_BLOCK_PREFIX = 'josh-hook-decision-notify-block-'
 const NOTIFY_TRANSCRIPT = path.join(WORK_DIRECTORY, 'notify.jsonl')
+const WARN_STAMP_PREFIX = 'josh-hook-decision-warn-'
 
 const STAMP = hook_decision.create_refusal_stamp(STAMP_PREFIX)
 
@@ -56,7 +57,7 @@ afterAll(() => {
 		recursive: true,
 	})
 
-	for (const prefix of [NOTIFY_STAMP_PREFIX, NOTIFY_BLOCK_PREFIX]) {
+	for (const prefix of [NOTIFY_STAMP_PREFIX, NOTIFY_BLOCK_PREFIX, WARN_STAMP_PREFIX]) {
 		rmSync(hook_decision.create_refusal_stamp(prefix).path(NOTIFY_TRANSCRIPT), { force: true })
 	}
 })
@@ -299,7 +300,7 @@ function clear_notify_records(): void {
 	process.env[OTHER_SWITCH_KEY] = UNSET
 	writeFileSync(NOTIFY_TRANSCRIPT, '')
 
-	for (const prefix of [NOTIFY_STAMP_PREFIX, NOTIFY_BLOCK_PREFIX]) {
+	for (const prefix of [NOTIFY_STAMP_PREFIX, NOTIFY_BLOCK_PREFIX, WARN_STAMP_PREFIX]) {
 		rmSync(hook_decision.create_refusal_stamp(prefix).path(NOTIFY_TRANSCRIPT), { force: true })
 	}
 }
@@ -354,6 +355,36 @@ describe('hook_decision — the notice does not disturb the refusal', () => {
 			guard_over(STAMP_PREFIX, false).outcome(payload_text(NOTIFY_TRANSCRIPT), { now_ms: NOW_MS })
 				.notice,
 		).toBeUndefined()
+	})
+})
+
+// A warning that throws must leave the outcome a guard with no warning gives: the call proceeds with
+// no reason, no notice and no fault.
+function throwing_warn_guard(): TranscriptGuard {
+	return hook_decision.create_transcript_guard({
+		prefix: NOTIFY_BLOCK_PREFIX,
+		switch_key: OTHER_SWITCH_KEY,
+		is_candidate: () => true,
+		should_block: () => false,
+		reason: REASON,
+		warn: {
+			prefix: WARN_STAMP_PREFIX,
+			text: () => {
+				throw new Error('the warning broke')
+			},
+		},
+	})
+}
+
+describe('hook_decision — the pre-refusal warning fails open', () => {
+	beforeEach(clear_notify_records)
+
+	it('answers the clear outcome where the warning text throws', () => {
+		const outcome = throwing_warn_guard().outcome(payload_text(NOTIFY_TRANSCRIPT), {
+			now_ms: NOW_MS,
+		})
+
+		expect(outcome).toStrictEqual({ reason: undefined, notice: undefined, fault: undefined })
 	})
 })
 

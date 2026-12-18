@@ -51,30 +51,37 @@ function refusal(reason: string): GuardOutcome {
 	return { reason, notice: undefined, fault: undefined }
 }
 
-// The envelope the hook writes and the reasons it hands the ledger for `gh issue view 7 --json body,comments`,
-// a read `direct-issue-read` refuses rather than rewrites.
-async function responded(demoted: ReadonlyArray<string>): Promise<[string, Array<unknown>]> {
+// The envelope the hook writes and the reasons it hands the ledger for a `gh issue view 7` body read
+// filtered by `--jq`, a read `direct-issue-read` refuses rather than rewrites.
+async function responded(
+	demoted: ReadonlyArray<string>,
+): Promise<[string, Array<unknown>, Array<unknown>]> {
 	vi.spyOn(hook_demoted, 'rules').mockReturnValue(new Set(demoted))
 	const record = vi.spyOn(hook_ledger, 'record_reason').mockResolvedValue(undefined)
 	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
 	const payload = {
 		tool_name: 'Bash',
-		tool_input: { command: 'gh issue view 7 --json body,comments' },
+		tool_input: { command: 'gh issue view 7 --json body,comments --jq .body' },
 	}
 
 	await pretool_guard.respond(JSON.stringify({ ...payload, transcript_path: TRANSCRIPT }))
 
-	return [String(write.mock.calls[0]?.[0]), record.mock.calls.map((call) => call[1])]
+	return [
+		String(write.mock.calls[0]?.[0]),
+		record.mock.calls.map((call) => call[1]),
+		record.mock.calls.map((call) => call[3]?.is_notice),
+	]
 }
 
 describe('pretool_guard.respond — a demoted rule', () => {
 	it('returns its refusal as a notice and lets the call run, still recording the refusal', async () => {
-		const [envelope, recorded] = await responded([ISSUE_READ])
+		const [envelope, recorded, notices] = await responded([ISSUE_READ])
 
 		expect(envelope).not.toContain('"deny"')
 		expect(envelope).toContain('this call ran; do not reissue it')
 		expect(envelope).toContain(`⛔ ${ISSUE_READ}`)
 		expect(recorded).toEqual([expect.stringContaining(`⛔ ${ISSUE_READ}`)])
+		expect(notices).toStrictEqual([true])
 	})
 
 	it('still asks the asynchronous guards, whose refusal blocks the call', async () => {
@@ -87,11 +94,12 @@ describe('pretool_guard.respond — a demoted rule', () => {
 	})
 
 	it('still blocks a rule that is not demoted', async () => {
-		const [envelope, recorded] = await responded(['batch'])
+		const [envelope, recorded, notices] = await responded(['batch'])
 
 		expect(envelope).toContain('"deny"')
 		expect(envelope).toContain(`⛔ ${ISSUE_READ}`)
 		expect(recorded).toEqual([expect.stringContaining(`⛔ ${ISSUE_READ}`)])
+		expect(notices).toStrictEqual([false])
 	})
 })
 

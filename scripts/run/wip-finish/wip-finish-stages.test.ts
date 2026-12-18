@@ -1,5 +1,6 @@
 import { metrics_totals } from '#scripts/gate/metrics-totals'
 import { buffered_process } from '#scripts/lib/buffered-process'
+import { wip_verdict_interaction } from '#scripts/run/wip-verdict/wip-verdict-interaction'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { wip_finish_stages, type FinishMode } from './wip-finish-stages'
 
@@ -7,6 +8,7 @@ const NAME = 'finish-speed'
 const CHECKPOINT = 'git:checkpoint'
 const GATE = 'gate'
 const BRIEF = 'review:brief'
+const ROUND_FLAG = '--round'
 const CHECK_RELATED = 'check:related'
 const MAIN_MERGE = 'main:merge'
 const METRICS = 'metrics-totals'
@@ -20,7 +22,7 @@ function mode_of(overrides: Partial<FinishMode> = {}): FinishMode {
 	return {
 		name: NAME,
 		is_after_go: false,
-		is_second_round: false,
+		round: 1,
 		is_unconfirmed: false,
 		...overrides,
 	}
@@ -64,7 +66,7 @@ describe('wip_finish_stages.stages_of', () => {
 	})
 
 	it('opens round 2 on the merge as well', () => {
-		expect(names(mode_of({ is_unconfirmed: true, is_second_round: true }))[0]).toBe(MAIN_MERGE)
+		expect(names(mode_of({ is_unconfirmed: true, round: 2 }))[0]).toBe(MAIN_MERGE)
 	})
 
 	it('takes main in with the main:merge command itself, every first half', () => {
@@ -84,17 +86,17 @@ describe('wip_finish_stages.stages_of', () => {
 		expect(stage_of(mode_of(), CHECKPOINT).argv.slice(0, 2)).toStrictEqual([CHECKPOINT, NAME])
 	})
 
-	it('passes round 2 to the brief alone', () => {
-		const mode = mode_of({ is_second_round: true })
+	it.each([2, 3, 4, 5])('passes round %i to the brief, round 1 none', (round) => {
+		const argv = [BRIEF, ROUND_FLAG, String(round)]
 
-		expect(stage_of(mode, BRIEF).argv).toStrictEqual([BRIEF, '--round', '2'])
+		expect(stage_of(mode_of({ round }), BRIEF).argv).toStrictEqual(argv)
 		expect(stage_of(mode_of(), BRIEF).argv).toStrictEqual([BRIEF])
 	})
 })
 
 describe('wip_finish_stages — the next actions', () => {
 	it('reruns the half it stopped in, with its round', () => {
-		const mode = mode_of({ is_after_go: true, is_second_round: true })
+		const mode = mode_of({ is_after_go: true, round: 2 })
 
 		expect(stage_of(mode, BRIEF).next(NAME)).toContain(`${COMMAND} --after-go --round 2`)
 	})
@@ -127,37 +129,90 @@ describe('wip_finish_stages — the next actions', () => {
 	})
 })
 
+describe('wip_finish_stages.reaches_brief', () => {
+	it.each([
+		[{}, false],
+		[{ is_after_go: true }, true],
+		[{ is_unconfirmed: true }, true],
+	])('reads %o as reaching the brief: %s', (overrides, expected) => {
+		expect(wip_finish_stages.reaches_brief(mode_of(overrides))).toBe(expected)
+	})
+})
+
 describe('wip_finish_stages.done_next', () => {
 	it('names the report and the go after the first half', () => {
-		expect(wip_finish_stages.done_next(mode_of())).toBe(
+		expect(wip_finish_stages.done_next(mode_of(), false)).toBe(
 			`report the build and wait for the owner's go, then run \`${COMMAND} --after-go\``,
 		)
 	})
 
 	// The review, its attest and the verdict are the main line's, never the producer's next step.
-	it.each([{ is_second_round: false }, { is_second_round: true }])(
+	it.each([{ round: 1 }, { round: 3 }, { round: 5 }])(
 		'hands the brief to the main line and names no attest or verdict (%o)',
 		(round) => {
-			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }))
+			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }), true)
 
 			expect(next).toContain('report this brief to the main line, which runs the review')
 			expect(next).not.toContain('review:attest')
 			expect(next).not.toContain('wip:verdict')
 		},
 	)
+})
 
-	it('offers no further round after round 2', () => {
-		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, is_second_round: true }))
+describe('wip_finish_stages.done_next — the round cap', () => {
+	it('offers the next round after a fix up to round 4', () => {
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, round: 4 }), false)
 
-		expect(next).toContain('this is the last round')
-		expect(next).not.toContain('--round 2')
+		expect(next).toContain('--round 5`, reporting the fix after')
+		expect(next).not.toContain('fix none of its findings')
 	})
 
-	it('sends a review fix straight into round 2 without a second go', () => {
-		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true }))
+	// wip:verdict refuses a tree no attested review read, so a fix after the cap would leave no verdict.
+	it('offers no further round after round 5 and fixes none of its findings', () => {
+		const mode = mode_of({ is_after_go: true, round: 5 })
+		const next = wip_finish_stages.done_next(mode, false)
 
-		expect(next).toContain(`at once run \`${COMMAND} --no-confirm --round 2\``)
+		expect(next).toContain('this is the last round (5): fix none of its findings')
+		expect(next).toContain('`"<disposition> <category>:<severity>:<file>"`')
+		expect(next).toContain(
+			'a Low `dropped` or `filed:#<N>`, a factually wrong one `false-positive`',
+		)
+		expect(next).toContain("fixing a Medium or High needs the owner's call for a further review")
+		expect(next).not.toContain('--round 6')
+		expect(next).not.toContain('commit and report')
+	})
+
+	it.each([
+		[1, 2],
+		[2, 3],
+	])('sends a round-%i review fix straight into round %i without a second go', (round, after) => {
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, round }), false)
+
+		expect(next).toContain(`at once run \`${COMMAND} --no-confirm --round ${String(after)}\``)
+		expect(next).not.toContain('this is the last round')
 		expect(next).not.toContain("owner's go")
+	})
+})
+
+// The selfcheck lists the interaction questions inside the code brief, so a due pass is named apart.
+describe('wip_finish_stages.done_next — the interaction review', () => {
+	const SEPARATE = 'the change also needs the interaction review, a separate brief'
+
+	it.each([{ round: 1 }, { round: 2 }])(
+		'names its own brief, submit and attest before the verdict where it is due (%o)',
+		(round) => {
+			const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, ...round }), true)
+
+			expect(next).toContain(SEPARATE)
+			expect(next).toContain(`${wip_verdict_interaction.ROUTE}, before the verdict`)
+		},
+	)
+
+	it('names it nowhere it is not due, nor before the go', () => {
+		expect(wip_finish_stages.done_next(mode_of({ is_after_go: true }), false)).not.toContain(
+			SEPARATE,
+		)
+		expect(wip_finish_stages.done_next(mode_of(), true)).not.toContain(SEPARATE)
 	})
 })
 
@@ -170,7 +225,7 @@ describe('wip_finish_stages — the metrics stage', () => {
 			elapsed_ms: 0,
 		})
 		const print = vi.fn()
-		const stage = stage_of(mode_of({ is_second_round: true }), METRICS, print)
+		const stage = stage_of(mode_of({ round: 2 }), METRICS, print)
 		const stop = await stage.hold?.(NAME)
 
 		expect(print).toHaveBeenCalledWith(GROWN_OUTPUT)
@@ -200,7 +255,7 @@ describe('wip_finish_stages — the metrics stage of a confirmed round 2', () =>
 			exit_code: 1,
 			elapsed_ms: 0,
 		})
-		const stages = wip_finish_stages.stages_of(mode_of({ is_second_round: true }), vi.fn())
+		const stages = wip_finish_stages.stages_of(mode_of({ round: 2 }), vi.fn())
 		const stop = await stages.find((each) => each.name === METRICS)?.hold?.(NAME)
 
 		expect(stop?.next(NAME)).toContain(`\`${COMMAND} --accept-metrics '<why>' --round 2\``)

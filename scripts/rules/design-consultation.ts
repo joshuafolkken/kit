@@ -353,7 +353,14 @@ function prompt_hint(raw_payload: string, environment: NodeJS.ProcessEnv = proce
 	return `Design request: dispatch the \`${UNIT_TYPE}\` agent with \`model: "${design}"\` and \`run_in_background: false\`, then decide from its recommendation (\`${DELEGATION}\`).`
 }
 
-const design_stop = { has_signal, is_consulted, is_decision_repeated, prompt_hint, reason }
+const design_stop = {
+	assistant_text,
+	has_signal,
+	is_consulted,
+	is_decision_repeated,
+	prompt_hint,
+	reason,
+}
 
 export type { TurnFacts }
 export { design_stop }

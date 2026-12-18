@@ -78,7 +78,7 @@ describe('run_board_cells_ansi.paint — controls', () => {
 	})
 
 	it('styles cells with an OSC 8 hyperlink', () => {
-		const cells = painted(`${ESC}]8;;https://example.com${ESC}\\x${ESC}]8;;${ESC}\\y`)
+		const cells = painted(String.raw`${ESC}]8;;https://example.com${ESC}\x${ESC}]8;;${ESC}\y`)
 
 		expect(cells.styles[0]).toBe(style_id('', 'https://example.com'))
 		expect(cells.styles[1]).toBe(DEFAULT_STYLE)

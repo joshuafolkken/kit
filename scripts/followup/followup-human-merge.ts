@@ -10,6 +10,7 @@ import { main_merge } from '#scripts/git/main-merge'
 import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { REPOSITORY_LABELS } from '#scripts/issue/issue-label-definitions'
 import { NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
+import { lane_paths } from '#scripts/lane/lane-paths'
 import { json_value } from '#scripts/lib/json-value'
 import { run_ship_behind_default } from '#scripts/run/ship/run-ship-behind-default'
 import { z } from 'zod'
@@ -18,10 +19,18 @@ const WORKFLOW_PREFIX = '.github/workflows/'
 const HEAD_CHANGED = 'The pull request head changed; rerun followup'
 const CAUGHT_UP =
 	'The default branch moved since the last CI; merged it once and pushed — rerun followup once the new head is green'
-const MERGE_GUIDE = [
-	'Read the diff on GitHub and merge the pull request there.',
-	'If the default branch moves before you merge, rerun `pnpm josh followup` first.',
+// The person merges on GitHub. A kit lane pull request may also be named in a merge line of their
+// own prompt, which lets their main session run `josh pr:human-merge` — it refuses any other head
+// (`pr-human-merge.ts`).
+const GITHUB_MERGE = 'Read the diff on GitHub and merge the pull request there.'
+const RERUN_FIRST =
+	'If the default branch moves before you merge, rerun `pnpm josh followup` first.'
+const LANE_MERGE_GUIDE = [
+	'Read the diff on GitHub and merge the pull request there, or type `<N> マージして` (or `merge <N>`) with its number as a line of your prompt for the session to merge it.',
+	RERUN_FIRST,
+	'Session: when the person’s own line in this turn already says `<N> マージして` (or `merge <N>`), run `pnpm josh pr:human-merge <N>` — do not ask for the line again.',
 ].join('\n')
+const GITHUB_MERGE_GUIDE = [GITHUB_MERGE, RERUN_FIRST].join('\n')
 // `--no-relative` keeps every path root-relative whatever the `diff.relative` setting or cwd.
 const DIFF_NAMES = ['diff', '--name-only', '--no-renames', '--no-relative', '-z']
 const PULL_SCHEMA = z.object({
@@ -91,7 +100,8 @@ async function assert_adopted(issue: string | undefined, head: string): Promise<
 	)
 }
 
-async function mark_waiting(branch: string, issue: string | undefined): Promise<void> {
+// Returns the Issue it labeled: the one passed, else the one the pull request closes.
+async function mark_waiting(branch: string, issue: string | undefined): Promise<string> {
 	const number =
 		issue ?? git_closes_keyword.parse_closes_issue_number(await git_gh_command.pr_get_body(branch))
 	if (number === undefined) throw new Error('The workflow pull request must identify its Issue')
@@ -103,6 +113,8 @@ async function mark_waiting(branch: string, issue: string | undefined): Promise<
 	if (!(await git_gh_command.issue_add_label(number, NEEDS_HUMAN_MERGE_LABEL))) {
 		throw new Error('Could not label the Issue waiting for a human merge')
 	}
+
+	return number
 }
 
 async function assert_head(branch: string, expected_head: string | undefined): Promise<void> {
@@ -142,6 +154,11 @@ async function catch_up(head: string): Promise<boolean> {
 	return true
 }
 
+// Only a kit lane head (`<N>-lane` for the Issue it closes) can be merged by the person's line.
+function merge_guide(branch: string, issue: string): string {
+	return branch === lane_paths.lane_branch(issue) ? LANE_MERGE_GUIDE : GITHUB_MERGE_GUIDE
+}
+
 // Compare immutable commits so a head moving away and back cannot substitute another diff.
 async function assert_allowed(
 	branch: string,
@@ -157,8 +174,10 @@ async function assert_allowed(
 	const url = await git_gh_command.pr_get_url(branch)
 
 	if (url === undefined) throw new Error('Could not read the workflow pull request URL')
-	await mark_waiting(branch, issue)
-	throw new HumanMergeRequiredError(`Human merge required: ${url}\n${MERGE_GUIDE}`)
+	const waiting = await mark_waiting(branch, issue)
+	throw new HumanMergeRequiredError(
+		`Human merge required: ${url} (head ${head})\n${merge_guide(branch, waiting)}`,
+	)
 }
 
 const followup_human_merge = { assert_allowed }

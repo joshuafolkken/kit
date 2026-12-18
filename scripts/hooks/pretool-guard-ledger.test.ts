@@ -59,7 +59,7 @@ async function recorded_reasons(command: string): Promise<Array<unknown>> {
 
 describe('pretool_guard.respond — the hook ledger', () => {
 	it('hands the ledger the reason it denied the call with', async () => {
-		expect(await recorded_reasons('gh issue view 7 --json body,comments')).toEqual([
+		expect(await recorded_reasons('gh issue view 7 --json body,comments --jq .body')).toEqual([
 			[HOOK, expect.stringContaining('⛔ direct issue read')],
 		])
 	})
@@ -128,7 +128,7 @@ describe('pretool_guard.record_refusal — the call context', () => {
 		)
 
 		expect(rules).toHaveBeenCalledWith(environment)
-		expect(ledger).toHaveBeenCalledWith(HOOK, undefined, payload, context)
+		expect(ledger).toHaveBeenCalledWith(HOOK, undefined, payload, { context, is_notice: true })
 		expect(usage).toHaveBeenCalledWith(payload, context)
 	})
 
@@ -147,6 +147,6 @@ describe('pretool_guard.record_refusal — the call context', () => {
 		)
 
 		expect(rules).not.toHaveBeenCalled()
-		expect(ledger).toHaveBeenCalledWith(HOOK, 'refused', payload, context)
+		expect(ledger).toHaveBeenCalledWith(HOOK, 'refused', payload, { context, is_notice: false })
 	})
 })

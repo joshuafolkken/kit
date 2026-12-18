@@ -88,24 +88,6 @@ function person_text(line: string): string | undefined {
 	return time_reported_failure.result_text(person.message.content)
 }
 
-// The prompt line that opened this turn, whoever wrote it.
-function turn_opener(tail: string): string | undefined {
-	return tail
-		.split('\n')
-		.map((line) => codex_prompt.normalize(line))
-		.findLast((line) => turn_filings.is_prompt_line(line))
-}
-
-// **The prompt that opened this turn, when a person typed it** — '' when the harness opened it (a task
-// notification, a subagent's hand-back), so a question asked turns ago does not answer for a stop the
-// run reached on its own since (`stop-decision.ts` → `is_question`).
-function turn_prompt(tail: string): string {
-	const opener = turn_opener(tail)
-	if (opener === undefined) return NO_PROMPT
-
-	return person_text(opener) ?? NO_PROMPT
-}
-
 // A prompt line an automated notice wrote — a task notification or a subagent's hand-back, read off
 // its `origin`.
 function is_notice_line(line: string): boolean {
@@ -113,13 +95,6 @@ function is_notice_line(line: string): boolean {
 	const kind = parsed.data?.origin?.kind
 
 	return typeof kind === 'string' && NOTICE_ORIGINS.has(kind)
-}
-
-// **This turn was opened by an automated notice, not the person**. False when no opener is on the tail.
-function is_notice_turn(tail: string): boolean {
-	const opener = turn_opener(tail)
-
-	return opener !== undefined && is_notice_line(opener)
 }
 
 // A `user` prompt line the person typed or a notice wrote — what opens a turn. A skill body, a
@@ -135,6 +110,93 @@ function is_turn_start(line: string): boolean {
 	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(normalized))
 
 	return parsed.success && (is_person(parsed.data) || is_notice_line(normalized))
+}
+
+// A prompt line the harness writes inside a turn: a skill body (`isMeta`) or a compaction summary.
+// Every other prompt line, of whatever origin, is a turn boundary.
+function is_inside_turn(line: string): boolean {
+	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
+
+	return parsed.data?.isMeta === true || parsed.data?.isCompactSummary === true
+}
+
+// A normalized prompt line that can open a turn — any but one the harness writes inside a turn.
+function is_turn_boundary(line: string): boolean {
+	return turn_filings.is_prompt_line(line) && !is_inside_turn(line)
+}
+
+// The line that opened this turn, past what the harness wrote inside it. An opener of an unknown
+// origin is kept, so it reads as no person's prompt rather than letting an earlier one stand in.
+function turn_opener(tail: string): string | undefined {
+	return tail
+		.split('\n')
+		.map((line) => codex_prompt.normalize(line))
+		.findLast((line) => is_turn_boundary(line))
+}
+
+// The person's line that opened this turn, or `undefined`. A send-back opener is read as no person's:
+// its label is plain text a person can type, so it ends the earlier turn and grants nothing.
+function opener_person(tail: string): PromptLine | undefined {
+	const opener = turn_opener(tail)
+	if (opener === undefined || is_send_back(opener)) return undefined
+
+	return person_line(opener)
+}
+
+// **The prompt that opened this turn, when a person typed it** — '' when the harness opened it (a task
+// notification, a subagent's hand-back, a send-back), so a question asked turns ago does not answer
+// for a stop the run reached on its own since (`stop-decision.ts` → `is_question`).
+function turn_prompt(tail: string): string {
+	const person = opener_person(tail)
+	if (person === undefined) return NO_PROMPT
+
+	return time_reported_failure.result_text(person.message.content)
+}
+
+// A line the person typed in this turn, and when; `time` is `undefined` when the line carries none.
+interface TurnLine {
+	readonly text: string
+	readonly time: string | undefined
+}
+
+// A line of this turn read as the person's: the opener unless a send-back wrote it; after it, only a
+// queued mid-turn message of `human` origin (`queued_prompt`), never one that reads as a send-back.
+function is_turn_person(line: string, offset: number): boolean {
+	if (offset === 0) return !is_send_back(line)
+	const queued = queued_prompt(line)
+
+	return queued !== undefined && !is_send_back(queued)
+}
+
+function turn_line(line: string): TurnLine | undefined {
+	const person = person_line(line)
+	if (person === undefined) return undefined
+	const text = time_reported_failure.result_text(person.message.content)
+
+	return { text, time: person.timestamp ?? undefined }
+}
+
+// **The current turn's person lines, a message sent mid-turn included**, oldest first, each with its own
+// time: the opener when the person typed it, then each queued message of theirs after it. A notice
+// or a send-back opener is skipped, the queued lines after it still read; none when no opener is on
+// the tail, so a queued line of an earlier turn never stands in.
+function turn_person_lines(tail: string): ReadonlyArray<TurnLine> {
+	const lines = tail.split('\n').map((line) => codex_prompt.normalize(line))
+	const opener = lines.findLastIndex((line) => is_turn_boundary(line))
+	if (opener === -1) return []
+
+	return lines
+		.slice(opener)
+		.filter((line, offset) => is_turn_person(line, offset))
+		.map((line) => turn_line(line))
+		.filter((entry) => entry !== undefined)
+}
+
+// **This turn was opened by an automated notice, not the person**. False when no opener is on the tail.
+function is_notice_turn(tail: string): boolean {
+	const opener = turn_opener(tail)
+
+	return opener !== undefined && is_notice_line(opener)
 }
 
 // **The tail from the line that opened this turn** — the person's last prompt, or a notice since —
@@ -164,6 +226,22 @@ function person_prompt(tail: string): string | undefined {
 		.split('\n')
 		.map((line) => person_text(line))
 		.findLast((text) => text !== undefined)
+}
+
+// **Every prompt of the person's on the text**, oldest first — what a rule tracing a claim to the
+// person's own words reads (`from-user-quote.ts`, `answered-decision.ts`).
+function person_prompts(text: string): ReadonlyArray<string> {
+	return text
+		.split('\n')
+		.map((line) => person_text(line))
+		.filter((prompt) => prompt !== undefined)
+}
+
+// **The session's transcript as far back as `PROMPT_REACH_BYTES`** — the tail when the file is missing.
+function session_reach(tail: string, transcript_path: string): string {
+	if (!existsSync(transcript_path)) return tail
+
+	return transcript_tail.read_tail(transcript_path, PROMPT_REACH_BYTES)
 }
 
 // **The transcript text the person's last prompt is read from** — the tail when it carries one, else a
@@ -261,12 +339,16 @@ const last_prompt = {
 	call_prompt_at,
 	is_beyond_reach,
 	is_notice_turn,
+	is_send_back,
 	pause_start,
 	person_prompt,
+	person_prompts,
 	person_turn,
 	prompt_reach,
 	prompt_reach_bytes: PROMPT_REACH_BYTES,
+	session_reach,
 	since_person,
+	turn_person_lines,
 	turn_prompt,
 }
 

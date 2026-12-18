@@ -508,9 +508,9 @@ Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `ret
 
 A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1 before launch, naming what lifts the park.
 
-A brief a child already got exits 1 naming when and its log; `--again` repeats it. A waited hand-off that settles (exit 0) removes its `brief-path` directory; a failed, refused or detached one keeps it, and the 14-day `.josh/tmp` prune removes what is left.
+A brief a child already got exits 1 naming when and its log; `--again` repeats it. A waited hand-off that settles (exit 0) removes its `brief-path` directory; a failed, refused or detached one keeps it, and the 14-day `.josh/tmp` prune removes what is left. The next `brief-path` also removes empty `handoff-brief-*` directories older than an hour (one holding a file is kept).
 
-`brief-path` prints the path, then the `kickoff` brief template. A `kickoff` brief with `- 調査済み: はい` (`- Investigated: yes`) starts its child with `JOSH_HANDOFF_INVESTIGATED`, on which the `investigation` row stands down; the child copies the template's lines into the body (`kickoff.md`). The filing checks are unchanged.
+`brief-path` prints the path, one line saying the directory is for that hand-off only, then the `kickoff` brief template. A `kickoff` brief with `- 調査済み: はい` (`- Investigated: yes`) starts its child with `JOSH_HANDOFF_INVESTIGATED`, on which the `investigation` row stands down; the child copies the template's lines into the body (`kickoff.md`). The filing checks are unchanged.
 
 `run:handoff retrospective` starts the end-of-run unit on a generated brief and waits; its close names the calling session as `--owner`, whose carry it is. It exits 0 only once the carry holds the unit's `run:carry --retrospective` mark, and exits 1 without starting when the mark is already there.
 
@@ -545,7 +545,7 @@ pnpm josh run:chain <N>                                                         
 pnpm josh run:chain <N>                                                                        # the same, re-run after `pending`: each half (the opening, the `--join`) runs in the background past the `ship:wait` chunk, and the re-run waits on that run (a `--join` first waits on an unread opening)
 pnpm josh run:chain <N> --from check:related                                                   # resume at the stage a stop named, once the run settled it
 pnpm josh run:chain <N> --unpinned-ok "only logs"                                              # forwarded to run:review as given
-pnpm josh run:chain <N> --accept-metrics "<why>" --from metrics-totals                         # after a metrics-totals stop (a total grew, asked right after check:related): run:review records the growth as `metrics --accept` does
+pnpm josh run:chain <N> --accept-metrics "<why>" --from metrics-totals                         # after a metrics-totals stop (a total grew, stopped once the check:related group ends; no person is asked): run:review records the growth as `metrics --accept` does
 pnpm josh run:chain <N> --from run:review                                                      # refused before run:review when the scoped checks are not green, naming `--from check:related`
 pnpm josh run:chain <N> --join                                                                 # join, attest, record, recheck metrics and unpinned; every finding holds for disposition
 pnpm josh run:chain <N> --join --fixing                                                        # the same, when round 1 has fixes to make

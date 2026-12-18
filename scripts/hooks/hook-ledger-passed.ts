@@ -19,8 +19,9 @@ import type { LedgerLine } from './hook-ledger-read'
 const SESSION_READS = 8
 // A rule whose refused call is meant to go through unchanged: the implementation-phase cut passes the
 // reissued edit inside its window by design (`implementation-cut.ts` → `REISSUE_WINDOW_MS`), so that
-// pass is no wrong refusal.
+// pass is no wrong refusal. Under its row id (joshuafolkken/kit#9893) and the prose older lines carry.
 const REISSUED_BY_DESIGN: ReadonlySet<string> = new Set([
+	implementation_cut.ROW.id,
 	hook_ledger.rule_of(implementation_cut.IMPLEMENTATION_CUT_REASON),
 ])
 
@@ -71,13 +72,15 @@ async function passed_in(
 }
 
 // Transcripts are read a few at a time, so a long period neither holds every session's calls at once
-// nor runs out of file descriptors (a failed read would count as no calls).
+// nor runs out of file descriptors (a failed read would count as no calls). A demoted rule's notice
+// is no refusal — its call ran without failing — so it is never matched.
 async function read_passed(lines: ReadonlyArray<LedgerLine>): Promise<ReadonlySet<LedgerLine>> {
-	const sessions = [...new Set(lines.map((line) => line.session))].filter(Boolean)
+	const refusals = lines.filter((line) => !line.is_notice)
+	const sessions = [...new Set(refusals.map((line) => line.session))].filter(Boolean)
 	const passed = await bounded_pool.bounded_map(
 		sessions,
 		SESSION_READS,
-		async (session) => await passed_in(session, lines),
+		async (session) => await passed_in(session, refusals),
 	)
 
 	return new Set(passed.flat())

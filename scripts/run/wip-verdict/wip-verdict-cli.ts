@@ -24,11 +24,11 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { run_handoff_args } from '#scripts/run/handoff/run-handoff-args'
 import { run_handoff_wip } from '#scripts/run/handoff/run-handoff-wip'
 import { wip_verdict_here } from './wip-verdict-here'
+import { wip_verdict_interaction } from './wip-verdict-interaction'
 import { wip_verdict_moved } from './wip-verdict-moved'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
 
-const USAGE =
-	'Usage: josh wip:verdict --record <name> --rounds <1|2> [--interaction <n>=<disposition>...] ["[<disposition> ]<category>:<severity>:<file>"...]'
+const USAGE = `Usage: josh wip:verdict --record <name> --rounds <${review_round.ROUND_CHOICES}> [--interaction <n>=<disposition>...] ["[<disposition> ]<category>:<severity>:<file>"...]`
 const OPTIONS = {
 	record: { type: 'string' },
 	rounds: { type: 'string' },
@@ -38,12 +38,13 @@ const GATE_DUE = `run \`pnpm josh gate ${whole_tree_reuse.WHOLE_TREE_FLAG}\` on 
 const REVIEW_DUE =
 	'no attested review of this branch read this exact tree: brief, review and attest it'
 // Only a branch edit after the attested review reaches the cap's route; a `main` merge made no fix.
-const EDITED_AFTER_REVIEW = `${REVIEW_DUE} — past the 2-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low`
-const INTERACTION_DUE =
-	'this change needs the interaction review and none was attested after the last code brief: run `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
-const INTERACTION_AGAIN =
-	'run the interaction review again: `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
+const EDITED_AFTER_REVIEW = `${REVIEW_DUE} — past the ${String(review_round.REVIEW_ROUND_CAP)}-round cap that review is the owner's call; without it, revert the post-review fix and record its finding \`dropped\` if Low`
+const INTERACTION_DUE = `this change needs the interaction review and none was attested after the last code brief: run ${wip_verdict_interaction.ROUTE}`
+const INTERACTION_AGAIN = `run the interaction review again: ${wip_verdict_interaction.ROUTE}`
 const INTERACTION_FLAG = '--interaction'
+// The undisposed-Low refusal is worded for `review:record`; here a positional is a code finding spec, so
+// a bare `1=dropped` fails as "not a finding spec" (2026-12-17).
+const OVERRIDE_ROUTE = ` — in wip:verdict pass each override as \`${INTERACTION_FLAG} <n>=<disposition>\``
 const SUCCESS = 0
 const FAILURE = 1
 
@@ -135,7 +136,7 @@ async function reviewed_moves(
 function assert_round(request: VerdictRequest, checkout: ReviewCheckout): void {
 	const round = review_round.current(checkout.root)
 
-	if (request.rounds !== round) throw new Error(`the last review here is round ${round}`)
+	if (request.rounds !== round) throw new Error(review_round.mismatch_note(round))
 }
 
 // Level `low` ran no review, so no round here is checked: its record is the zero-finding round.
@@ -173,6 +174,13 @@ async function assert_interaction_read_merge(
 	throw new Error(`main moved ${due.join(', ')} — ${INTERACTION_AGAIN}`)
 }
 
+// Only the undisposed-Low refusal is answered by an override, so only it names the override route.
+function slot_refusal(refusal: string): string {
+	if (!refusal.includes(review_record_slot.UNDISPOSED_MARK)) return refusal
+
+	return `${refusal}${OVERRIDE_ROUTE}`
+}
+
 // A code brief drops the interaction pointer, so an attested one read at least the code review's tree.
 function attested_findings(request: VerdictRequest, checkout: ReviewCheckout): Array<string> {
 	const { INTERACTION } = review_attest.REVIEW_SLOT
@@ -187,7 +195,7 @@ function attested_findings(request: VerdictRequest, checkout: ReviewCheckout): A
 		...request.interaction,
 	])
 
-	if (expansion.refusal !== undefined) throw new Error(expansion.refusal)
+	if (expansion.refusal !== undefined) throw new Error(slot_refusal(expansion.refusal))
 
 	return expansion.argv.filter((argument) => argument !== INTERACTION_FLAG)
 }
@@ -199,7 +207,7 @@ async function interaction_verdict(
 	moved: ReadonlyArray<string>,
 	base: string | undefined,
 ): Promise<VerdictRecord['interaction']> {
-	if ((await review_interaction.pending()) !== 'missing') return undefined
+	if (!(await wip_verdict_interaction.is_due())) return undefined
 
 	await assert_interaction_read_merge(checkout, moved, base)
 

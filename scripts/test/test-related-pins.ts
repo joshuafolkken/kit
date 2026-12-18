@@ -31,7 +31,9 @@ const REGISTRY_TESTS: ReadonlyArray<string> = [
 
 const PIN_ROWS: ReadonlyArray<PinRow> = [
 	{ sources: [REGISTRY_SOURCE], tests: REGISTRY_TESTS },
-	// The catalog, usage blocks and lint prose `command:derive` writes, so a stale page fails here.
+	// The catalog, usage blocks and lint prose `command:derive` writes, so a stale page fails here. Both
+	// runs of it end on `report_bytes`, which fails a command page over its byte ceiling; the usage test
+	// reads each page's spans against `COMMAND_MAP`.
 	{
 		sources: [
 			REGISTRY_SOURCE,
@@ -39,7 +41,26 @@ const PIN_ROWS: ReadonlyArray<PinRow> = [
 			/^eslint\/rules\/(?:code-quality|english-only-prose|sonarjs)\.js$/u,
 			/^(?:CLAUDE|prompts\/coding-standards|prompts\/refactoring|docs\/josh-command[\w-]*)\.md$/u,
 		],
-		tests: ['tools/document/command-derive.test.ts'],
+		tests: [
+			'tools/document/command-derive.test.ts',
+			'tools/document/command-derive-main.test.ts',
+			'tools/document/generate-command-usage.test.ts',
+		],
+	},
+	// `THIRD-PARTY-NOTICES`, derived from the installed packages.
+	{ sources: [/^pnpm-lock\.yaml$/u], tests: ['tools/license/notices.test.ts'] },
+	// The byte ceilings of the command pages, read by size off `DOCUMENT_BYTE_BUDGET`.
+	{
+		sources: [/^docs\/josh-command[\w-]*\.md$/u],
+		tests: [
+			'scripts/document/document-byte-budget.test.ts',
+			'scripts/document/document-byte-check.test.ts',
+		],
+	},
+	// The `Next:` lines of the stop commands' skill pages, read by an assembled path.
+	{
+		sources: [/^\.claude\/skills\/workflow-commands\/(?:kickoff|halfrun|prrun)\.md$/u],
+		tests: ['scripts/run/stage/run-stage-document.test.ts'],
 	},
 	// Every script `COMMAND_MAP` names, and the pages that list the commands loading `.env` themselves.
 	{
@@ -52,8 +73,14 @@ const PIN_ROWS: ReadonlyArray<PinRow> = [
 	},
 	// The import graph of all of `scripts/`, walked from each command's script to the Telegram notifier.
 	{ sources: [SCRIPTS_SOURCE], tests: ['scripts/josh/josh-command-telegram-environment.test.ts'] },
-	// The scan of `scripts/` and `tools/` for a source with no colocated test.
-	{ sources: [TREE_SOURCE], tests: ['tools/test/untested-sources.test.ts'] },
+	// `pnpm pack`'s file list, which must carry no `scripts/` module a consumer entry does not reach.
+	{ sources: [SCRIPTS_SOURCE], tests: ['scripts/build/pack-boundary.test.ts'] },
+	// The scans of `scripts/` and `tools/`: a source with no colocated test, and an imported module with
+	// a main guard of its own.
+	{
+		sources: [TREE_SOURCE],
+		tests: ['tools/test/untested-sources.test.ts', 'scripts/build/main-guard-boundary.test.ts'],
+	},
 	// The hook bundles (`HOOK_BUNDLES` in `build-hooks.ts`): a real esbuild, so only the hook sources reach it.
 	{
 		sources: [
@@ -82,11 +109,7 @@ function pinned_tests(changed: Iterable<string>): Array<string> {
 	return [...new Set(PIN_ROWS.filter((row) => reaches(row, files)).flatMap((row) => row.tests))]
 }
 
-function with_pins(file: string, tests: ReadonlyArray<string>): Array<string> {
-	return [...new Set([...tests, ...pinned_tests([file])])]
-}
-
-const test_related_pins = { PIN_ROWS, REGISTRY_TESTS, is_registry_source, pinned_tests, with_pins }
+const test_related_pins = { PIN_ROWS, REGISTRY_TESTS, is_registry_source, pinned_tests }
 
 export type { PinRow }
 export { test_related_pins }

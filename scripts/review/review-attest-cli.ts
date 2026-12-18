@@ -27,8 +27,11 @@ const NOT_REQUIRED_LINE =
 
 // A nonce's record is never expired, only replaced or cleared: each `review:brief` drops the previous
 // nonce of its slot (a code brief the interaction slot too), and a finish step clears them all.
-const UNKNOWN_NONCE_LINE =
-	'No review target is recorded under that nonce: it was replaced or cleared by a later brief or finish step in the checkout that printed it, or it belongs to another machine. Compose one `pnpm josh review:brief` and attest its nonce before composing another — ask the run for a fresh brief.'
+const UNKNOWN_NONCE_LINE = [
+	'No review target is recorded under that nonce: it was replaced or cleared by a later brief or finish step in the checkout that printed it, or it belongs to another machine.',
+	'An interaction nonce is most often lost this way: the interaction slot was closed by a later code brief — brief and attest the code review first, then the interaction review.',
+	'Compose one `pnpm josh review:brief` and attest its nonce before composing another — ask the run for a fresh brief.',
+].join('\n')
 
 function attested_line(verdict: AttestVerdict): string {
 	return `Attested: the review read the checkout it was briefed on.\n${verdict.expected === undefined ? '' : review_checkout.describe_checkout(verdict.expected)}`

@@ -14,6 +14,10 @@ import { shell_segments } from './shell-segments'
 //
 // **It fires on every occurrence**: a run refused once and free after would leave the record unwritten
 // on every later run.
+//
+// **A line that is one run `test:related` carries is rewritten rather than refused**, on
+// `lane-direct-tool`'s reading (`test_related_command`): files and flags only, nothing chained, piped,
+// timed or env-prefixed. `delivered-rules.ts` joins the rewrite to this row.
 
 const VITEST_PROGRAM = 'vitest'
 // The subcommands other than `run`; a first word not named here is `run`'s file filter.
@@ -78,6 +82,10 @@ const DIRECT_VITEST_RUN_REASON =
 	'the record the gate reuses (`docs/josh-commands.md` → "`josh test:related`"). `--project` / ' +
 	'`--config` and `vitest bench` / `list` pass. **This rule fires on every occurrence.**'
 
+const TEST_RELATED_NOTE =
+	'↻ direct vitest run: this `vitest run` ran as `pnpm josh test:related`, which leaves the record ' +
+	'the gate reuses.'
+
 const ROW = {
 	id: 'direct-vitest-run',
 	is_trigger: bash_triggers.on_bash_command(is_direct_vitest_run),
@@ -89,7 +97,7 @@ const ROW = {
 		title: 'Direct vitest run',
 		topic: '`docs/josh-commands.md` → "`josh test:related`"',
 		fires:
-			'`vitest run` or bare `vitest` (directly, through `pnpm` / `npx` / `pnpm exec`, or inside `sh -c`); it points at `pnpm josh test:related`. Every occurrence',
+			'`vitest run` or bare `vitest` (directly, through `pnpm` / `npx` / `pnpm exec`, or inside `sh -c`); it points at `pnpm josh test:related`. A line that is that one run, with only files and flags `test:related` carries, is rewritten to `pnpm josh test:related <file>…`; every other form is refused, every occurrence',
 		quiet:
 			'`pnpm josh test:related`, `--project` / `--config` / `-c`, another subcommand (`bench`, `list`, …), `--help` / `--version`, or a run inside `pnpm josh reserved-run`',
 	},
@@ -98,6 +106,7 @@ const ROW = {
 const direct_vitest_run = {
 	DIRECT_VITEST_RUN_REASON,
 	ROW,
+	TEST_RELATED_NOTE,
 	is_carried_arguments,
 	is_direct_vitest_run,
 }

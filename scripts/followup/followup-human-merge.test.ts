@@ -21,6 +21,7 @@ vi.mock('#scripts/run/ship/run-ship-behind-default')
 
 const BRANCH = 'feature'
 const ISSUE = '6221'
+const LANE_BRANCH = '6221-lane'
 const PR = 42
 const URL = 'https://github.com/owner/repo/pull/42'
 const WORKFLOW = '.github/workflows/ci.yml'
@@ -84,9 +85,31 @@ it.each([[[WORKFLOW]], [[SOURCE, WORKFLOW]], [[...many_sources(PAST_COMPARISON_L
 it('prints the PR URL and manual next action through the successful stop', async () => {
 	mock_paths([WORKFLOW])
 
-	await expect(followup_human_merge.assert_allowed(BRANCH, ISSUE)).rejects.toThrow(
-		`${URL}\nRead the diff on GitHub and merge the pull request there.`,
+	await expect(followup_human_merge.assert_allowed(LANE_BRANCH, ISSUE)).rejects.toThrow(
+		`${URL} (head ${HEAD})\nRead the diff on GitHub and merge the pull request there, or type \`<N> マージして\` (or \`merge <N>\`)`,
 	)
+})
+
+it('names the human-merge route for a merge line the person already typed', async () => {
+	mock_paths([WORKFLOW])
+
+	await expect(followup_human_merge.assert_allowed(LANE_BRANCH, ISSUE)).rejects.toThrow(
+		'run `pnpm josh pr:human-merge <N>` — do not ask for the line again.',
+	)
+})
+
+// `josh pr:human-merge` refuses a head that is not the kit lane branch of the Issue it closes.
+it.each([
+	['an add-on or prrun branch', BRANCH, ISSUE],
+	['another Issue’s lane branch', LANE_BRANCH, '6222'],
+])('offers only the GitHub merge for %s', async (_name, branch, issue) => {
+	mock_paths([WORKFLOW])
+	const stop = followup_human_merge.assert_allowed(branch, issue)
+
+	await expect(stop).rejects.toThrow(
+		`${URL} (head ${HEAD})\nRead the diff on GitHub and merge the pull request there.\nIf the default branch moves`,
+	)
+	await expect(stop).rejects.not.toThrow('マージして')
 })
 
 it.each([
@@ -127,6 +150,15 @@ it('uses the PR closing Issue when none was passed', async () => {
 		HumanMergeRequiredError,
 	)
 	expect(git_gh_command.issue_add_label).toHaveBeenCalledWith(ISSUE, NEEDS_HUMAN_MERGE_LABEL)
+})
+
+it('offers the merge line for a lane branch of the Issue the PR closes when none was passed', async () => {
+	mock_paths([WORKFLOW])
+	vi.mocked(git_gh_command.pr_get_body).mockResolvedValue(`closes #${ISSUE}`)
+
+	await expect(followup_human_merge.assert_allowed(LANE_BRANCH, undefined)).rejects.toThrow(
+		'run `pnpm josh pr:human-merge <N>`',
+	)
 })
 
 it('does not silently lose a failed label application', async () => {

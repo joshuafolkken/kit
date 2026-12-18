@@ -62,6 +62,13 @@ describe('hook_ledger_issues.count', () => {
 		expect(hook_ledger_issues.count('investigation', issues)).toBe(2)
 	})
 
+	// joshuafolkken/kit#9893: a ledger line names a row id, while an Issue quotes the refusal's prose.
+	it('counts a rule named by its row id from an Issue quoting its prose', () => {
+		const issues = [{ body: '⛔ direct git status: use the tree status', createdAt: '' }]
+
+		expect(hook_ledger_issues.count('direct-git-status', issues)).toBe(1)
+	})
+
 	it('does not count a rule from another rule it opens', () => {
 		const issues = [{ body: '⛔ batching: 1.19 calls per round trip', createdAt: '' }]
 

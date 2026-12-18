@@ -20,6 +20,7 @@ const SCOPED_REFUSAL = '⛔ scoped checks not green on this tree — test:relate
 const REASON = 'a new command'
 const ACCEPT = ['--accept-metrics', REASON]
 const ACCEPTANCE_CHECK = 'acceptance:check'
+const EXPORTS_UNUSED = 'exports:unused'
 const FROM = '--from'
 const FROM_REVIEW = [ISSUE, FROM, RUN_REVIEW]
 const METRICS_TOTALS = 'metrics-totals'
@@ -72,16 +73,17 @@ afterEach(() => {
 	vi.restoreAllMocks()
 })
 
-// joshuafolkken/kit#7926: a metrics growth asks its reason right after check:related.
+// joshuafolkken/kit#7926: a metrics growth asks its reason once the check:related group ends.
 describe('run_chain_gates — the metrics growth', () => {
-	it('stops after check:related, before run:review, asking for the reason (ac-64bc9e6f)', async () => {
+	it('stops after the check:related group, before run:review, asking for the reason (ac-64bc9e6f)', async () => {
 		totals_answer(GROWTH)
 
 		await expect(run_chain_cli.run([ISSUE])).resolves.toBe(STOPPED)
 
 		expect(ran()).toContain(CHECK_RELATED)
+		expect(ran()).toContain(ACCEPTANCE_CHECK)
+		expect(ran()).not.toContain(EXPORTS_UNUSED)
 		expect(ran()).not.toContain(RUN_REVIEW)
-		expect(ran()).not.toContain(ACCEPTANCE_CHECK)
 		expect(output()).toContain(GROWTH)
 		expect(output()).toContain('stopped at metrics-totals (a metrics total grew past its approval)')
 		expect(output()).toContain(

@@ -31,6 +31,7 @@ PR の効果を測る後続 Issue の起票:
 
 - 規則（hook・ガード）を変える PR の効果 → 計測 Issue を起票せず、ラベル `measure:weekly` の常設 Issue に `pnpm josh issue:comment <N>` で ``- 見込み: `<hook:ledger の規則>` <減る|0> <説明> (#<PR>)`` を 1 行（`scripts/measure/measure-weekly.ts`）。
 - 週次の実施 → `pnpm josh measure:weekly <N>`。前週比較と「見込みどおり減らなかった規則」を 1 コメントし、閉じずに `- 実施可能日:` を 7 日後へ移す（`scripts/measure/measure-weekly-cli.ts`）。
+- 役割別の差し戻し（kit のみ）→ `pnpm josh role:rules`（週次の実施が続けて回す。相談セッションでユーザーが指示したときも同じ）。規則ファイルが古いと出たら、`pnpm josh role:rules --write` を回す Issue を 1 件起票（`scripts/rules/role-rules-cli.ts`）。
 
 ## 期待効果に届かなかったとき
 
@@ -45,3 +46,15 @@ PR の効果を測る後続 Issue の起票:
 - 1 回だけ実行する。lane 子は `pnpm josh reserved-run <weight> -- <command>` で包み、コア予算に数えさせる。ESLint は `--concurrency off` で走らせ、並列度の計測はレーン外で行う（`lane-direct-tool`）。
 - 1 ルールをリポジトリ全体に当てる → `pnpm josh lint:rule <rule>`（コアを自ら予約するので `reserved-run` で包まない）、違反は出力ファイルを読み直す（`docs/josh-commands.md` → "`josh lint:rule`"）。ルールや設定を直しながらの確認は `--paths <path>...` で数ファイルに絞り、全体実行は最後に 1 回。
 - 結果を Issue のコメントに残し、以後はそれを使い回す。
+
+## loop-cost — ワークフローの改善は kit の製品作業。ループの損失は手戻り・過大なテスト・AI に回した手順
+
+- kit の成果物は Issue 駆動ワークフローそのもの（レーン・`backlogrun`・`run:chain`・レビュー・gate・フック・ルール）。kit は自分にまず適用し、そこでの性能が利用者の受け取る性能になる → ワークフローの改善をオーバーヘッドや「メタ作業」として数えない・削る案に出さない
+- ループの費用は実装時間ではない。損失は次の 3 つ。速度の提案はこの 3 つを狙い、手戻り・不具合の率を上げない
+  1. **手戻り** — マージ後の不具合修正・再実行・拒否後のやり直し
+  2. **過大なテストと長いテスト時間** — 毎回全範囲を走らせなくてよい
+  3. **決定的なスクリプトにできる手順や AI 呼び出し**（`principles.md` → "automate-first"）
+- エージェント自身の振る舞いの無駄も損失に数える
+  - **指示を越えて動く** — 「記録して」で起票しない。起票は「起票」等の明示語か確認への「はい」だけ（`unasked-filing` が `issue:file` と `run:handoff <keyword> new` を止める）。`issue:comment --from-user` の本文は利用者の言葉を「」か `> ` 行でそのまま引用する（`from-user-quote`）
+  - **決まった判断を聞き直さない** — 利用者がこのセッションで答えた項目（「D1 起票」）を判断表や `次の一手:` に再掲せず、その答えで進める（Stop フックの `answered-decision`）
+  - **人に渡すコマンドを減らす** — エージェントが実行できる手順は自分で実行する。利用者に渡すのは人にしかできない操作だけ

@@ -9,8 +9,18 @@ const watch_refusal_mock = vi.hoisted(() =>
 	vi.fn(async (): Promise<string | undefined> => undefined),
 )
 
+const attest_mock = vi.hoisted(() => vi.fn())
+
 vi.mock('./review-attest', () => ({
-	review_attest: { check_here: check_mock, refusal_message: () => 'attestation refused' },
+	review_attest: {
+		attest: attest_mock,
+		check_here: check_mock,
+		refusal_message: () => 'attestation refused',
+	},
+}))
+
+vi.mock('./review-checkout', () => ({
+	review_checkout: { read_checkout: async () => ({}), describe_checkout: () => '' },
 }))
 
 // Which refusal applies is `review-spec-refusal.test.ts`'s subject.
@@ -72,5 +82,20 @@ describe('review_attest_cli.run --check — the issue watch', () => {
 
 		await expect(review_attest_cli.run([CHECK_FLAG])).resolves.toBe(OK_EXIT)
 		expect(watch_refusal_mock).not.toHaveBeenCalled()
+	})
+})
+
+// joshuafolkken/kit#9892: a nonce whose record is gone names the slot a later code brief closes and
+// the order that keeps it, not only that the record was cleared.
+describe('review_attest_cli.run <nonce> — a cleared nonce', () => {
+	it('names the interaction slot, the later code brief and the order', async () => {
+		attest_mock.mockReturnValueOnce({ status: 'mismatch', expected: undefined })
+
+		await expect(review_attest_cli.run(['0123abcd'])).resolves.toBe(FAILURE_EXIT)
+
+		const message = String(vi.mocked(console.error).mock.calls[0]?.[0])
+
+		expect(message).toContain('the interaction slot was closed by a later code brief')
+		expect(message).toContain('brief and attest the code review first, then the interaction review')
 	})
 })

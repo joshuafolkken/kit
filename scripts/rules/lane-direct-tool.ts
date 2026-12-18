@@ -9,6 +9,7 @@ import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { bash_triggers } from './bash-triggers'
 import { direct_vitest_run } from './direct-vitest-run'
+import { standalone_gh_call } from './standalone-gh-call'
 import { timed_rerun } from './timed-rerun'
 
 // A dispatched lane child is stopped from running a heavy tool directly. The core budget
@@ -163,6 +164,20 @@ function reserved_command(
 	return test_related_line(calls) ?? `${RESERVED_RUN} ${String(weight)} -- ${line}`
 }
 
+// The `test:related` line for a line that is one vitest run it can carry and nothing else, in any
+// session; `undefined` otherwise. `direct-vitest-run`'s rewrite, on this row's reading.
+function test_related_command(command: string): string | undefined {
+	const line = command.trim()
+
+	if (!can_wrap(line, os.availableParallelism())) return undefined
+
+	return test_related_line(direct_calls(line))
+}
+
+function test_related_input(call: GuardedCall): Record<string, unknown> | undefined {
+	return standalone_gh_call.input_of(call, test_related_command)
+}
+
 function is_lane_bash(call: GuardedCall, context: HookContext): boolean {
 	if (call.name !== cost_blocks.BASH_TOOL) return false
 
@@ -195,8 +210,8 @@ function is_lane_direct_tool_in(command: string, context: HookContext): boolean 
 }
 
 const LANE_DIRECT_TOOL_REASON =
-	'⛔ lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, or multi-worker eslint: ' +
-	'it overlaps the other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates too), ' +
+	'⛔ lane direct tool: a lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, ' +
+	'or multi-worker eslint, overlaps other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates too), ' +
 	'`pnpm josh lint:related`, `pnpm josh cspell:dot` or `pnpm josh reserved-run <weight> -- <command>`, ' +
 	'eslint `--concurrency off`. One-command lines are rewritten for you. Refused on every occurrence.'
 
@@ -205,6 +220,10 @@ const ROW = {
 	id: 'lane-direct-tool',
 	is_trigger: bash_triggers.on_bash_command(is_lane_direct_tool_in),
 	reason: LANE_DIRECT_TOOL_REASON,
+	// The opening before the rule's name led it, through its colon, so old refusals keep their label.
+	former_reasons: [
+		'⛔ lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, or multi-worker eslint:',
+	],
 	decide: (): boolean => true,
 	rewrite: reserved_input,
 	rewrite_note: RESERVED_NOTE,
@@ -225,6 +244,8 @@ const lane_direct_tool = {
 	reserved_command,
 	reserved_input,
 	runs_heavy_tool,
+	test_related_command,
+	test_related_input,
 }
 
 export { lane_direct_tool }

@@ -1,5 +1,6 @@
 import { core_weights } from '#scripts/gate/core-weights'
-import { LINT_RULE_WORKERS, type CommandEntry } from './josh-command-types'
+import { lint_rule_arguments } from '#scripts/lint/lint-rule-arguments'
+import type { CommandEntry } from './josh-command-types'
 
 // The linters for the fixed-shape artifacts a run writes by hand, plus `lint:rule`. They are
 // `AI tools` by category, like every other automation command. Spread into `COMMAND_MAP` in
@@ -16,8 +17,11 @@ const LINT_COMMANDS: Record<string, CommandEntry> = {
 			'developer',
 			['files', 'processes'],
 		],
-		core_weight: LINT_RULE_WORKERS * core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: LINT_RULE_WORKERS * core_weights.MEMORY_MB.eslint_scan,
+		core_weight: (command_arguments) =>
+			lint_rule_arguments.argument_workers(command_arguments) *
+			core_weights.CORE_WEIGHTS.eslint_scan,
+		memory_mb: (command_arguments) =>
+			lint_rule_arguments.argument_workers(command_arguments) * core_weights.MEMORY_MB.eslint_scan,
 		usage: {
 			examples: [
 				{ arguments: 'kit/no-measurement-comment' },

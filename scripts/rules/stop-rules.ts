@@ -1,6 +1,7 @@
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
+import { answered_decision, type AnsweredDecision } from './answered-decision'
 import { command_block } from './command-block'
 import { concise_reply } from './concise-reply'
 import { deferral_owner } from './deferral-owner'
@@ -10,6 +11,7 @@ import { lane_background } from './lane-background'
 import { lane_park } from './lane-park'
 import { reply_close, type CloseFacts } from './reply-close'
 import { reply_language } from './reply-language'
+import { reply_url } from './reply-url'
 import { stop_decision, type StopDecision } from './stop-decision'
 
 // The stop-time rules, delivered on the `Stop` hook.
@@ -88,6 +90,9 @@ interface StopContext {
 	design_consulted: boolean
 	// The reply's decision table repeats one an earlier turn showed — `design_stop.is_decision_repeated`.
 	decision_repeated: boolean
+	// The decisions the reply lists that the person already answered this session —
+	// `answered_decision.repeated_asks`.
+	repeated_asks: ReadonlyArray<AnsweredDecision>
 	// The owner of the repository the session runs in, or `undefined` when it cannot be read.
 	session_owner: string | undefined
 	// This session is a headless `backlogrun` parent with lanes still in flight and no cut handed its
@@ -263,6 +268,16 @@ function command_reason(context: StopContext): string | undefined {
 	return command_block.has_inline_command(context.message) ? command_block.REASON : undefined
 }
 
+// **A bare URL run into a non-ASCII character is sent back once** — `reply-url.ts`.
+function url_reason(context: StopContext): string | undefined {
+	return reply_url.has_run_on_url(context.message) ? reply_url.REASON : undefined
+}
+
+// The rules on how the reply is marked up: its inline commands, then its URLs.
+function markup_reason(context: StopContext): string | undefined {
+	return command_reason(context) ?? url_reason(context)
+}
+
 // The sessions no person answers: one kit launched under `claude -p` (a lane child, a woken session), a
 // dispatched lane child, or the `backlogrun` parent the user handed the backlog to.
 function is_unattended(context: StopContext): boolean {
@@ -324,16 +339,9 @@ function is_work_pending(context: StopContext): boolean {
 	)
 }
 
-// What the close checks read: pending work makes a nothing-left close false, and while a subagent
-// delegated since the person's last prompt is out the agent line is written only when something
-// changed. Not every pending task: a background command may never end, and the reply once every
-// delegated report is back must carry the agent line.
+// What the close checks read: pending work makes a nothing-left close false.
 function close_facts(context: StopContext): CloseFacts {
-	return {
-		is_pending: is_work_pending(context),
-		requires_agent: !context.delegated_out,
-		is_notice_turn: context.notice_turn,
-	}
+	return { is_pending: is_work_pending(context), is_notice_turn: context.notice_turn }
 }
 
 // **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply
@@ -380,14 +388,14 @@ function with_close_note(context: StopContext, reason: string): string {
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
-// length, its inline commands, then its close. The loop-breaker lets the follow-up stop unchecked, so a
+// length, its inline commands and URLs, then its close. The loop-breaker lets the follow-up stop unchecked, so a
 // wait, language or length refusal asks for the close too — only the next-step line while work is pending.
 function prose_reason(context: StopContext): string | undefined {
 	const reason =
 		waiting_reason(context) ??
 		language_reason(context) ??
 		concise_reason(context) ??
-		command_reason(context)
+		markup_reason(context)
 	if (reason === undefined) return close_reason(context)
 
 	return with_close_note(context, reason)
@@ -431,6 +439,14 @@ function design_reason(context: StopContext): string | undefined {
 	}
 
 	return design_stop.has_signal(message, prompt, turn) ? design_stop.reason() : undefined
+}
+
+// A reply re-asking a decision the person already answered (joshuafolkken/kit#9845) —
+// `answered-decision.ts`. An unattended session has no person who answered.
+function answered_reason(context: StopContext): string | undefined {
+	if (is_unattended(context) || context.repeated_asks.length === 0) return undefined
+
+	return answered_decision.build_reason(context.repeated_asks)
 }
 
 // Sent back once; past the loop-breaker the run has said nothing is awaited, and nothing is sent.
@@ -496,6 +512,7 @@ function model_reason(context: StopContext): string | undefined {
 	const reasons = [
 		park_reason(context),
 		reply_reason(context),
+		answered_reason(context),
 		design_reason(context),
 		decision_reason(context),
 	].filter((reason) => reason !== undefined)

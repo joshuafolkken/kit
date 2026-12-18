@@ -83,6 +83,12 @@ interface PreflightResult extends JoshResult {
 	preconditions?: ReadonlyArray<string>
 }
 
+// `unmet` stops `run:chain`; `notices` are printed beside its pass.
+interface ChainReport {
+	unmet: Array<Unmet>
+	notices: Array<string>
+}
+
 // The body the next ship delivers: `--body-file`, else the run's ship body draft, else the open PR's.
 async function body_text(body_path: string | undefined): Promise<string | undefined> {
 	if (body_path !== undefined) return cli_body.read_file_or_stdin(body_path)
@@ -212,11 +218,20 @@ async function asked_problems(request: PreflightRequest): Promise<Array<Unmet>> 
 }
 
 // The tree judgments `run:chain` asks before the review, of the body the ship will read when
-// `--body-file` is omitted; before a PR exists the evidence is asked for as that draft, as `ahead` does.
-async function chain_problems(): Promise<Array<Unmet>> {
-	const parts = await tree_parts(undefined, undefined, EVIDENCE_PENDING)
+// `--body-file` is omitted. Missing live evidence is a notice, not unmet: it is written after the
+// review, so the ship and `followup` refuse it; before a PR exists it is asked for as that draft, as
+// `ahead` does.
+async function chain_problems(): Promise<ChainReport> {
+	const [preflight, evidence, removed, planned] = await tree_parts(
+		undefined,
+		undefined,
+		EVIDENCE_PENDING,
+	)
 
-	return parts.flat()
+	return {
+		unmet: [...preflight, ...removed, ...planned],
+		notices: evidence.map(({ problem }) => problem),
+	}
 }
 
 // Every evaluation, passed or stopped, writes the kinds it asked beside the ones it found unmet, so
@@ -365,5 +380,5 @@ const run_ship_preflight = {
 	stage,
 }
 
-export type { PreflightRequest, PreflightResult }
+export type { ChainReport, PreflightRequest, PreflightResult }
 export { run_ship_preflight }

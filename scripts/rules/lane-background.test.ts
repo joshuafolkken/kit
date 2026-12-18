@@ -88,6 +88,18 @@ function stopped_line(id: string): string {
 	return launch_line(id, JSON.stringify(body))
 }
 
+// The hand-back a subagent delivers as its last word, which can precede its notice (joshuafolkken/kit#9862).
+function hand_back_line(id: string): string {
+	const content = `<agent-message from="${id}">\n[Subagent hand-back] done`
+
+	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message: { content } })
+}
+
+// The `SendMessage` result that resumes a subagent (joshuafolkken/kit#4347).
+function resumed_line(id: string): string {
+	return launch_line(id, JSON.stringify({ success: true, resumedAgentId: id }))
+}
+
 describe('lane_background.is_background_long_run', () => {
 	it.each([
 		GATE_AND_PUSH,
@@ -357,6 +369,18 @@ describe('lane_background.pending_agent_ids', () => {
 		const tail = [agent_launch_line(AGENT_ID), finish_line(AGENT_ID)].join('\n')
 
 		expect(lane_background.pending_agent_ids(tail)).toStrictEqual([])
+	})
+
+	it('Agent launch, then a hand-back from that agent, with no task-notification yet', () => {
+		const tail = [agent_launch_line(AGENT_ID), hand_back_line(AGENT_ID)].join('\n')
+
+		expect(lane_background.pending_agent_ids(tail)).toStrictEqual([])
+	})
+
+	it('reopens a handed-back subagent that SendMessage resumes', () => {
+		const lines = [agent_launch_line(AGENT_ID), hand_back_line(AGENT_ID), resumed_line(AGENT_ID)]
+
+		expect(lane_background.pending_agent_ids(lines.join('\n'))).toStrictEqual([AGENT_ID])
 	})
 
 	// joshuafolkken/kit#9790: a subagent that ends with no notice stays out until the person's next prompt.

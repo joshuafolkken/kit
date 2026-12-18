@@ -13,6 +13,11 @@ import { rule_value, type DatedLine } from './rule-value'
 // to the call it replaces, and the run does nothing else until the refused act is done in some form,
 // so the first call that gets through is the run moving on.
 //
+// **A loss that spans input from outside the run is a wait, not a retry**: a person's prompt, another
+// session's message or a background task's notice between the refusal and the retry means the run
+// stood idle for something else, so the time is not what the refusal cost. `waited_ms` is that part
+// of `lost_ms`; the rest is retry time.
+//
 // **A refusal no call recovered from** — the run ended first — counts in `refusals` and not in
 // `recovered`, and adds no loss: its end is not in the record.
 
@@ -20,16 +25,19 @@ interface RefusalLoss {
 	refusals: number
 	recovered: number
 	lost_ms: number
+	waited_ms: number
 	lost_trips: number
 }
 
 // One rule's refusals not yet recovered from: when the first landed, how many have since, the turns
-// issued after it, and the issue time of the latest call — the retry, if its result comes back clean.
+// issued after it, the issue time of the latest call — the retry, if its result comes back clean —
+// and whether input from outside the run has arrived since.
 interface OpenLoss {
 	from_ms: number
 	refusals: number
 	turns: Set<string>
 	retry_ms: number | undefined
+	is_waited: boolean
 }
 
 interface Walk {
@@ -38,7 +46,7 @@ interface Walk {
 }
 
 function blank_loss(): RefusalLoss {
-	return { refusals: 0, recovered: 0, lost_ms: 0, lost_trips: 0 }
+	return { refusals: 0, recovered: 0, lost_ms: 0, waited_ms: 0, lost_trips: 0 }
 }
 
 function loss_of(losses: Map<string, RefusalLoss>, id: string): RefusalLoss {
@@ -58,14 +66,23 @@ function note_calls(walk: Walk, entry: DatedLine, key: string): void {
 	}
 }
 
+function note_outside_input(walk: Walk, entry: DatedLine): void {
+	if (!entry.is_outside_input) return
+
+	for (const open of walk.open.values()) open.is_waited = true
+}
+
+function opened(at_ms: number): OpenLoss {
+	return { from_ms: at_ms, refusals: 1, turns: new Set(), retry_ms: undefined, is_waited: false }
+}
+
 function note_refusal(walk: Walk, id: string, at_ms: number): void {
 	loss_of(walk.losses, id).refusals += 1
 
 	const open = walk.open.get(id)
 
-	if (open === undefined) {
-		walk.open.set(id, { from_ms: at_ms, refusals: 1, turns: new Set(), retry_ms: undefined })
-	} else open.refusals += 1
+	if (open === undefined) walk.open.set(id, opened(at_ms))
+	else open.refusals += 1
 }
 
 // A failed result is a retry that did not get through, so no open loss closes on the call before it.
@@ -83,9 +100,11 @@ function note_errors(walk: Walk, entry: DatedLine): void {
 
 function close(walk: Walk, id: string, open: OpenLoss, retry_ms: number): void {
 	const loss = loss_of(walk.losses, id)
+	const lost_ms = retry_ms - open.from_ms
 
 	loss.recovered += open.refusals
-	loss.lost_ms += retry_ms - open.from_ms
+	loss.lost_ms += lost_ms
+	if (open.is_waited) loss.waited_ms += lost_ms
 	loss.lost_trips += open.turns.size
 	walk.open.delete(id)
 }
@@ -104,6 +123,7 @@ function read_entries(entries: ReadonlyArray<DatedLine>): Map<string, RefusalLos
 	const walk: Walk = { open: new Map(), losses: new Map() }
 
 	for (const [index, entry] of entries.entries()) {
+		note_outside_input(walk, entry)
 		note_calls(walk, entry, rule_value.turn_key(entry, index))
 		note_errors(walk, entry)
 		note_successes(walk, entry)
@@ -116,6 +136,7 @@ function add_loss(total: RefusalLoss, loss: RefusalLoss): void {
 	total.refusals += loss.refusals
 	total.recovered += loss.recovered
 	total.lost_ms += loss.lost_ms
+	total.waited_ms += loss.waited_ms
 	total.lost_trips += loss.lost_trips
 }
 
@@ -145,6 +166,16 @@ const MS_PER_SECOND = 1000
 const SECONDS_PER_MINUTE = 60
 const ID_GAP = '  '
 
+function minutes_of(ms: number): string {
+	return String(Math.round(ms / MS_PER_SECOND / SECONDS_PER_MINUTE))
+}
+
+function lost_text(loss: RefusalLoss): string {
+	const retry = minutes_of(loss.lost_ms - loss.waited_ms)
+
+	return `lost ${minutes_of(loss.lost_ms)} min (retry ${retry} / wait ${minutes_of(loss.waited_ms)})`
+}
+
 function per_refusal_text(loss: RefusalLoss): string {
 	if (loss.recovered === 0) return 'per refusal -'
 
@@ -155,14 +186,12 @@ function per_refusal_text(loss: RefusalLoss): string {
 }
 
 function line_of(id: string, loss: RefusalLoss, width: number): string {
-	const minutes = Math.round(loss.lost_ms / MS_PER_SECOND / SECONDS_PER_MINUTE)
-
 	return [
 		id.padEnd(width),
 		`refused ${String(loss.refusals)}`,
 		`recovered ${String(loss.recovered)}`,
 		per_refusal_text(loss),
-		`lost ${String(minutes)} min`,
+		lost_text(loss),
 	].join(ID_GAP)
 }
 
@@ -176,7 +205,10 @@ function render(losses: ReadonlyMap<string, RefusalLoss>, width: number): string
 		.toSorted(([, left], [, right]) => right.lost_ms - left.lost_ms)
 		.map(([id, loss]) => line_of(id, loss, width))
 
-	return ['refusal loss (refusal → next successful call), largest first:', ...lines].join('\n')
+	return [
+		'refusal loss (refusal → next successful call; wait = spans a prompt or a notice), largest first:',
+		...lines,
+	].join('\n')
 }
 
 const rule_refusal_loss = { lost_ms_of, read_entries, render, sum }

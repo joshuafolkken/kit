@@ -347,6 +347,21 @@ pnpm josh measure:weekly 9600   # post the weekly comment and re-arm the issue f
 
 The prospect lines, the comparison and the re-arm: `prompts/collaboration-workflow/measurement.md` → "常設の週次計測 Issue".
 
+### `josh role:rules`
+
+<!-- usage: role:rules -->
+
+Print each role's first refusals and same-agent repeats since the last run and whether the ranked rule files under docs/maintainers/role-rules are stale; --write rewrites them from the hook ledger (kit only).
+
+```bash
+pnpm josh role:rules           # count since the last run and report stale role rule files
+pnpm josh role:rules --write   # rewrite the role rule files (a regeneration Issue's lane)
+```
+
+<!-- /usage -->
+
+`measure:weekly` runs it after its comment, and an on-demand run shares the same baseline: `prompts/collaboration-workflow/measurement.md` → "常設の週次計測 Issue".
+
 ### `josh session:lang`
 
 <!-- usage: session:lang -->
@@ -712,6 +727,18 @@ pnpm josh pr:classification   # run by CI on a pull request; fails without one l
 
 The label is one from the PR template; bots may omit it. Label changes rerun only the `Release classification` workflow (`.github/workflows/pr-classification.yml`), never CI.
 
+### `josh pr:human-merge`
+
+<!-- usage: pr:human-merge -->
+
+Merge a kit lane PR waiting on needs-human-merge, at the head it had when the person asked.
+
+```bash
+pnpm josh pr:human-merge <N> --prompted-at <ISO time>   # refused unless the Issue it closes carries needs-human-merge, its head is that Issue’s <N>-lane branch and GitHub recorded its last push before <time>
+```
+
+<!-- /usage -->
+
 ### `josh followup`
 
 <!-- usage: followup -->
@@ -1031,7 +1058,7 @@ All three workflows ship with kit v1.1093.0 or later (see [What gets synced](syn
 
 After printing the plan, a live run and `--dry-run` alike check `origin/<default>` for a GitHub Release workflow: `github-release.yml` or `publish.yml` that runs `josh release:github` or `josh release:bundle`. They print the one found. With none, they exit non-zero before any branch, pull request or tag. Fix: kit v1.1093.0 or later, then `pnpm josh sync`.
 
-Watch budgets (default 30 minutes each): `JOSH_RELEASE_TAG_TIMEOUT_SECONDS` (tag), `JOSH_RELEASE_NPM_TIMEOUT_SECONDS` (npm publish), `JOSH_RELEASE_GITHUB_RELEASE_TIMEOUT_SECONDS` (GitHub Release).
+Watch budgets (default 30 minutes each): `JOSH_RELEASE_TAG_TIMEOUT_SECONDS` (tag), `JOSH_RELEASE_NPM_TIMEOUT_SECONDS` (npm publish), `JOSH_RELEASE_GITHUB_RELEASE_TIMEOUT_SECONDS` (GitHub Release). The npm watch runs in two waits, each with the npm budget: until `publish-npm` succeeds, then until the npm registry lists the version.
 
 **Output / exit codes:** exits 0 and writes nothing when the pending count is zero; exits non-zero if `origin/<default>` cannot be read, no version base is found, no GitHub Release workflow is found (above), `release/v<version>` already exists (locally or on origin), or a watched stage never appears (printed with ❌).
 

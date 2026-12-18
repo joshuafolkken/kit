@@ -31,7 +31,6 @@ interface LaunchState {
 	is_published: boolean
 	has_origin: boolean
 	has_publish_workflow: boolean
-	has_trusted_publisher: boolean
 	release_count: number
 	has_main_merge: boolean
 }
@@ -74,6 +73,14 @@ function needs_release(state: LaunchState): boolean {
 	return state.release_count < RELEASED_VERSION_COUNT && state.has_main_merge
 }
 
+// npm shows a package's trusted publishers only past browser 2FA (`npm trust list` included, seen
+// 2026-12-16), so no read during planning sees them. A release through `publish.yml`, which publishes
+// by OIDC alone, proves the trust is set; before it the trust step runs, and npm's 409 for a
+// configuration already there counts as done (`theme-launch-steps.ts` → `trust`).
+function needs_trust(state: LaunchState): boolean {
+	return state.release_count < RELEASED_VERSION_COUNT
+}
+
 // `push`, `labels` and `settings` are idempotent writes whose state costs the same request to read, so
 // they run on every pass.
 const NEEDS: Readonly<Record<LaunchStep, (state: LaunchState) => boolean>> = {
@@ -86,7 +93,7 @@ const NEEDS: Readonly<Record<LaunchStep, (state: LaunchState) => boolean>> = {
 	publish: (state) => !state.is_published,
 	sync: (state) => !state.has_publish_workflow,
 	settings: () => true,
-	trust: (state) => !state.has_trusted_publisher,
+	trust: needs_trust,
 	release: needs_release,
 }
 

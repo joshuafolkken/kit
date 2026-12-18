@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { run_board_sound_name } from '#scripts/run/board/sound/run-board-sound-name'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ThemeAddon } from './addon/run-board-theme-addon-api'
@@ -25,9 +26,11 @@ const create_directory = temporary_directory('suite')
 const FIXTURE = 'josh_theme_fixture'
 const MANIFEST = 'package.json'
 // Each fake package by name: the body of its `index.js`, or none for one declared but never installed.
+const FAKE = 'josh-theme-fake'
+const SCOPED = '@scope/josh-theme-scoped'
 const PACKAGES: ReadonlyArray<readonly [string, string | undefined]> = [
-	['josh-theme-fake', `export const ADDON = globalThis.${FIXTURE}('fake')`],
-	['@scope/josh-theme-scoped', `export const ADDON = globalThis.${FIXTURE}('scoped', 'shown')`],
+	[FAKE, `export const ADDON = globalThis.${FIXTURE}('fake')`],
+	[SCOPED, `export const ADDON = globalThis.${FIXTURE}('scoped', 'shown')`],
 	['josh-theme-clash', `export const ADDON = globalThis.${FIXTURE}('clash', 'snake')`],
 	['josh-theme-broken', 'export const NOT_AN_ADDON = 1'],
 	['josh-theme-future', `export const ADDON = { ...globalThis.${FIXTURE}('future'), api: 2 }`],
@@ -69,6 +72,13 @@ function project(): string {
 
 Reflect.set(globalThis, FIXTURE, fixture)
 const ROOT = project()
+
+// The digest of the code text `package_name` is installed with in the fake project.
+function code_digest_in_project(package_name: string): string {
+	const file = path.join(ROOT, 'node_modules', package_name, 'index.js')
+
+	return run_board_sound_name.digest(readFileSync(file, 'utf8'))
+}
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -124,6 +134,16 @@ describe('run_board_theme_addon_load.load from a project', () => {
 		const { values } = await loaded_from_project()
 
 		expect(values).toStrictEqual(['fake', 'scoped'])
+	})
+
+	it('carries the digest of the code text each add-on was imported from', async () => {
+		vi.spyOn(console, 'warn').mockReturnValue()
+		const addons = await load(find_addons(KIT_NAMES, ROOT))
+
+		expect(addons.map(({ code_digest }) => code_digest)).toStrictEqual([
+			code_digest_in_project(FAKE),
+			code_digest_in_project(SCOPED),
+		])
 	})
 
 	it('warns of and skips each package it cannot draw, naming why', async () => {

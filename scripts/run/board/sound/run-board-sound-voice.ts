@@ -7,13 +7,15 @@ import { run_board_sound_shape, type Samples, type Tone } from './run-board-soun
 // samples a theme already renders, layered where several sound at once; a bed is a pulse train (and an
 // optional drone) whose pitch and pace move across its length. Every voice is computed, none recorded.
 
-const { length_of, noise, silence, silence_of, tone, SAMPLE_RATE } = run_board_sound_shape
+const { length_of, mixed, noise, silence, silence_of, tone, SAMPLE_RATE } = run_board_sound_shape
 
 type Segment =
 	| { tone: Tone }
 	// A noise burst, held to `band` where given (`run-board-sound-filter.ts`), else white.
 	| { noise: { ms: number; decay_ms: number; seed: number; band?: Band } }
 	| { rest: number }
+	// Two segments sounding together, `weight` the share of the second (`run-board-sound-shape.ts`).
+	| { mixed: { first: Segment; second: Segment; weight: number } }
 	| { samples: () => Samples }
 
 // A one-shot: its layers sound together, each a run of segments; `peak` is its loudest sample.
@@ -80,8 +82,10 @@ function segment_samples(segment: Segment): Samples {
 	if ('tone' in segment) return tone(segment.tone)
 	if ('noise' in segment) return noise_samples(segment.noise)
 	if ('samples' in segment) return segment.samples()
+	if ('rest' in segment) return silence(segment.rest)
+	const { first, second, weight } = segment.mixed
 
-	return silence(segment.rest)
+	return mixed(segment_samples(first), segment_samples(second), weight)
 }
 
 // `part` added into `out` from sample `start` at its `level`, cut at `out`'s end.
@@ -247,6 +251,11 @@ function rest(ms: number): Segment {
 	return { rest: ms }
 }
 
+// Two segments sounding together: `weight` of the second, the rest of the first.
+function mix(first: Segment, second: Segment, weight: number): Segment {
+	return { mixed: { first, second, weight } }
+}
+
 // A sound of one layer: `segments` one after another, scaled to `peak`.
 function one(peak: number, ...segments: Sound['layers'][number]): Sound {
 	return { peak, layers: [segments] }
@@ -261,9 +270,11 @@ const run_board_sound_voice = {
 	hiss,
 	is_kept,
 	kept,
+	mix,
 	one,
 	rest,
 	sample_at,
+	segment_samples,
 	sinking,
 	sound_samples,
 }

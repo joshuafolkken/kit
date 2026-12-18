@@ -46,7 +46,7 @@ The agent writes fast, so the diffs pile up faster than you can read them. You e
 
 #### What kit does
 
-**The agent reviews its own diff before every commit**, with a fresh reviewer that has not seen the implementation. High and medium findings must be fixed before the commit; the review runs at most two rounds, the second only verifying the fixes. A merge is refused when no review record exists for the tree being merged.
+**The agent reviews its own diff before every commit**, with a fresh reviewer that has not seen the implementation. High and medium findings must be fixed before the commit; the review runs at most five rounds on a work branch (two, plus one under `backlog:drive`, in an Issue run's ship), the later ones only verifying the fixes. A merge is refused when no review record exists for the tree being merged.
 
 What reaches you is the result — and the places where kit decided [a human eye is needed](#some-changes-need-a-human-eye).
 

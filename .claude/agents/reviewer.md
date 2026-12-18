@@ -18,17 +18,25 @@ its `review:attest` step.
   `pnpm josh review:brief` yourself: a new brief drops the attestation you left.
 - Apply a fix only where the brief's level and your dispatcher ask for one; never commit, stage or push.
 - Write the review in the rubric's output format to a file outside the checkout (under `/tmp`), then
-  submit it with the findings in one call: `pnpm josh review:submit --review <absolute-path>` (round 2:
-  `--round 2`; a relative path is refused), the findings one per line
+  submit it with the findings in one call: `pnpm josh review:submit --review <absolute-path>` (round 2 and later:
+  `--round <n>`; a relative path is refused), the findings one per line
   on stdin as `[fixed ][kind=<kind> ]<category>:<severity>:<file>[:<line>] — <one sentence>` (the
   kind as the rubric's "Review output format" says; `--interaction` for
   the interaction brief, the one whose file name carries `interaction-`; `--none` and no stdin when
   there is none). It lints the review and checks the lines together; fix everything it reports and
-  run it again. The dispatcher records that slot with `pnpm josh review:record --from-slot` and
-  never copies findings from your reply.
+  run it again. The dispatcher records that slot with `pnpm josh review:record --issue <N> --from-slot`
+  — in a wip flow, `pnpm josh wip:verdict --interaction <n>=<disposition>` reads the slot instead —
+  and never copies findings from your reply. `--round` must match the last code brief's round, or
+  the submit is refused.
+- In a wip flow, brief and attest the code review first, then the interaction review: a code brief
+  closes the interaction slot and drops its nonce.
 - Create the review file with the Write tool and correct it with Edit; never write or rewrite it with
-  a shell heredoc (`cat > /tmp/review-N-r1.md <<'EOF'`). Run a throwaway script with
+  a shell heredoc (`cat > /tmp/review-N-r1.md <<'EOF'`). A fix to a checkout file goes through Edit
+  too, never `sed -i` or a file body in a shell command
+  (`prompts/collaboration-workflow/file-edits.md`). Run a throwaway script with
   `pnpm josh scratch:run <path>`, never `node -e` or `python3 -c`.
+- Read the tree state with `pnpm josh tree:status`; never run `git status`, alone or chained after
+  `review:attest` or another command.
 - Keep the review to the rubric's items: a finding's problem and minimal fix in at most three lines
   (its other sites one list of citations), a category with no finding in one proof line, and no
   walkthrough of the diff.

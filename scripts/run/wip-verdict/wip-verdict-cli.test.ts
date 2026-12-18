@@ -25,6 +25,8 @@ const STAMP = { taken_at: TAKEN_AT, ...GATE_TREE }
 const FINDING = 'fixed bug-risks:high:a.ts:1'
 const IDENTITY = { tree: 'a'.repeat(40), inputs: 'inputs', branch: 'wip/x' }
 const ARGV = ['--record', 'x', '--rounds', '2', FINDING]
+const ROUND_ONE_REFUSAL =
+	"the last review here is round 1: the round is read from the last code brief, not from this command's arguments — for round 2, compose the code brief with `pnpm josh review:brief --full-change` (or `--round 2`), for a later round up to 5 with `--round <n>`"
 const NO_REVIEW = 'no attested review'
 const OPEN_FINDING = 'neither fixed nor a false positive'
 const OPEN_HIGH = 'bug-risks:high:a.ts:1'
@@ -90,6 +92,15 @@ describe('wip_verdict_cli.run — every verdict stands', () => {
 			files: GATE_TREE.files,
 		})
 		expect(run_handoff_wip.resolve_commit).toHaveBeenCalledWith('refs/heads/wip/x')
+	})
+
+	it('records a third round, the cap', async () => {
+		vi.mocked(review_round.current).mockReturnValue('3')
+
+		await expect(wip_verdict_cli.run(['--record', 'x', '--rounds', '3', FINDING])).resolves.toBe(0)
+		expect(wip_verdict_record.write).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ review: { rounds: 3, findings: [FINDING] } }),
+		)
 	})
 
 	it('records a branch that contains the freshly fetched main', async () => {
@@ -162,7 +173,7 @@ describe('wip_verdict_cli.run — the review', () => {
 		})
 
 		await expect_refused(
-			"past the 2-round cap that review is the owner's call; without it, revert the post-review fix",
+			"past the 5-round cap that review is the owner's call; without it, revert the post-review fix",
 		)
 	})
 
@@ -178,10 +189,11 @@ describe('wip_verdict_cli.run — the review', () => {
 		await expect_refused(NO_REVIEW)
 	})
 
+	// joshuafolkken/kit#9892: the refusal says where the round is read from and how to get round 2.
 	it('refuses a round count the review does not have', async () => {
 		vi.mocked(review_round.current).mockReturnValue('1')
 
-		await expect_refused('the last review here is round 1')
+		await expect_refused(ROUND_ONE_REFUSAL)
 	})
 
 	it('refuses an open High', async () => {
@@ -273,6 +285,33 @@ describe('wip_verdict_cli.run — the interaction slot refused', () => {
 		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal: 'no slot' })
 
 		await expect_refused('no slot')
+	})
+
+	it.each([
+		{ name: 'an invalid slot', refusal: 'the findings slot is not a review report' },
+		{
+			name: 'an unreadable override',
+			refusal: 'unreadable override: x\nUsage: josh review:record',
+		},
+		{ name: 'an override past the slot', refusal: 'no finding 3 in the slot' },
+	])('names no override route for $name', async ({ refusal }) => {
+		stub_interaction_slot(true, [])
+		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal })
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(1)
+		expect(console.error).toHaveBeenCalledExactlyOnceWith(`wip verdict: not recorded — ${refusal}`)
+	})
+
+	it('names the --interaction route for an override, not a bare positional', async () => {
+		stub_interaction_slot(true, [])
+		vi.mocked(review_record_slot.expand).mockReturnValue({
+			argv: [],
+			refusal: 'finding 1 is Low and has no disposition: give 1=fixed, 1=dropped',
+		})
+
+		await expect_refused(
+			'has no disposition: give 1=fixed, 1=dropped — in wip:verdict pass each override as `--interaction <n>=<disposition>`',
+		)
 	})
 })
 

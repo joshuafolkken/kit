@@ -9,8 +9,9 @@ import { observation_ledger_home } from '#scripts/observations/observation-ledge
 import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { z } from 'zod'
 import { hook_context, type HookContext } from './hook-context'
+import { refusal_rule_id } from './refusal-rule-id'
 
-// Every refusal a hook makes, one JSON line each, so a rule can be judged by how often it spoke.
+// Every refusal a hook makes, and every demoted rule's notice (`is_notice`), one JSON line each, so a rule can be judged by how often it spoke.
 //
 // **The stamps in `scripts/josh/hook-decision.ts` answer "has this fired yet", never "how often"**,
 // and they are overwritten on the next refusal. This ledger keeps what they drop: which hook, which
@@ -34,6 +35,14 @@ const COMMAND_FIELDS: ReadonlyArray<string> = ['command', 'file_path', 'pattern'
 // The sub-rule a session-scope refusal names (joshuafolkken/kit#5793), so its count can be broken down.
 const MATCHED_OPENING = ' Matched rule: '
 const MATCHED_PATTERN = new RegExp(String.raw`${MATCHED_OPENING}(.+?)\.(?:\s|$)`, 'u')
+// A reason naming no `Matched rule:` is told apart by its first sentence after the rule's colon, so
+// each opening of one rule (`reply-close.ts`) is its own variant.
+const SENTENCE_END = /[.;](?:\s|$)/u
+// A word carrying a path, and a count, vary per call; each becomes one token so one variant is one label.
+const WORD_GAP = /\s+/u
+const NUMBER_RUN = /\d+/gu
+const PATH_TOKEN = '<path>'
+const NUMBER_TOKEN = 'N'
 
 const input_schema = z.record(z.string(), z.unknown())
 
@@ -43,6 +52,9 @@ const payload_schema = z.object({
 	tool_name: z.string().catch(''),
 	tool_input: z.unknown().optional(),
 	transcript_path: z.string().catch(''),
+	// Stamped by the harness on a call made inside a subagent; absent on the main thread and on `Stop`.
+	agent_type: z.string().catch(''),
+	agent_id: z.string().catch(''),
 })
 
 const EMPTY_PAYLOAD = payload_schema.parse({})
@@ -54,7 +66,8 @@ interface HookLedgerEntry {
 	at: string
 	hook: string
 	rule: string
-	// The `Matched rule:` a refusal names, '' where it names none.
+	// The `Matched rule:` a refusal names; else the variant its first sentence reads (`variant_of`),
+	// '' where its opening names no rule.
 	matched: string
 	tool: string
 	role: string
@@ -62,12 +75,23 @@ interface HookLedgerEntry {
 	issue: number | undefined
 	session: string
 	command: string
+	// The subagent that made the call, '' on the main thread (joshuafolkken/kit#9871).
+	agent_type: string
+	agent_id: string
+	// A demoted rule's notice: its call ran, so it is no refusal (`hook-demoted.ts`).
+	is_notice: boolean
 }
 
 interface Refusal {
 	hook: string
 	reason: string
 	raw_payload: string
+	is_notice?: boolean | undefined
+}
+
+interface RecordOptions {
+	context?: HookContext | undefined
+	is_notice?: boolean | undefined
 }
 
 // Idempotent, so a reader can re-name a line an older ledger wrote.
@@ -78,11 +102,50 @@ function rule_of(reason: string): string {
 
 	const guard = time_transcript_line.guard_from_refusal(reason)
 
-	return guard === '' ? opening.slice(0, RULE_HEAD) : guard
+	// Capped on both branches, so a key written here and the one re-named on read (and matched by
+	// `hook-demoted.ts`) agree.
+	return (guard === '' ? opening : guard).slice(0, RULE_HEAD)
+}
+
+// A line is named by the refusing rule's id where one was noted (joshuafolkken/kit#9893), so the
+// catalog matches it however the refusal's prose reads; a guard with no catalog row keeps its prose name.
+function name_of(reason: string): string {
+	return refusal_rule_id.of(reason) ?? rule_of(reason)
+}
+
+function names_rule(body: string): boolean {
+	return (
+		time_transcript_line.guard_from_refusal(body) !== '' ||
+		body.startsWith(agent_session_role.SCOPE_OPENING)
+	)
+}
+
+function token_of(word: string): string {
+	return word.includes('/') ? PATH_TOKEN : word.split(NUMBER_RUN).join(NUMBER_TOKEN)
+}
+
+// The first sentence after the opening's colon, each path and count one token; '' with no colon.
+function variant_of(reason: string): string {
+	const body = time_transcript_line.refusal_body(reason)
+	if (!names_rule(body)) return ''
+
+	const headline = body.split('\n', 1)[0] ?? ''
+	const colon = headline.indexOf(':')
+	if (colon === -1) return ''
+
+	const sentence = headline.slice(colon + 1).split(SENTENCE_END, 1)[0] ?? ''
+
+	const tokens = sentence.trim().split(WORD_GAP)
+
+	return tokens
+		.map((word) => token_of(word))
+		.join(' ')
+		.slice(0, RULE_HEAD)
+		.trimEnd()
 }
 
 function matched_of(reason: string): string {
-	return MATCHED_PATTERN.exec(reason)?.[1] ?? ''
+	return MATCHED_PATTERN.exec(reason)?.[1] ?? variant_of(reason)
 }
 
 // The call's opening: the shell line, the file or the pattern — whichever field the tool carries.
@@ -120,13 +183,16 @@ function entry_of(
 	return {
 		at: now.toISOString(),
 		hook: refusal.hook,
-		rule: rule_of(refusal.reason),
+		rule: name_of(refusal.reason),
 		matched: matched_of(refusal.reason),
 		tool: payload.tool_name === '' ? STOP_TOOL : payload.tool_name,
 		role: environment[agent_session_role.KEY] ?? '',
 		issue: git_branch.issue_from_branch(branch),
 		session: payload.transcript_path,
 		command: command_of(payload.tool_input),
+		agent_type: payload.agent_type,
+		agent_id: payload.agent_id,
+		is_notice: refusal.is_notice === true,
 	}
 }
 
@@ -179,15 +245,18 @@ async function record(
 }
 
 // The hooks' one call: nothing is written for an outcome that refused nothing, or for an empty
-// payload (`record`).
+// payload (`record`). `is_notice` marks a demoted rule's notice, written so its count stays readable.
 async function record_reason(
 	hook: string,
 	reason: string | undefined,
 	raw_payload: string,
-	context: HookContext = hook_context.from_process(),
+	{ context = hook_context.from_process(), is_notice = false }: RecordOptions = {},
 ): Promise<void> {
 	if (reason !== undefined) {
-		await record({ hook, reason, raw_payload }, { directory: ledger_directory(context), context })
+		await record(
+			{ hook, reason, raw_payload, is_notice },
+			{ directory: ledger_directory(context), context },
+		)
 	}
 }
 
@@ -208,6 +277,7 @@ const hook_ledger = {
 	matched_of,
 	record,
 	record_reason,
+	RULE_HEAD,
 	rule_of,
 }
 

@@ -196,6 +196,26 @@ interface NotifySpec {
 	text: (call: GuardedCall, tail: string) => string
 }
 
+// The two instants a pre-refusal warning reads: the refusal's own record, read and never written, so
+// the warning counts in the same frame the refusal will; and the warning's own last firing, which a
+// guard may read to speak once per accumulation (the batching warning does; the investigation warning
+// does not, so it repeats on each search call of the boundary turn).
+interface WarnRecord {
+	refused_at_ms: number
+	warned_at_ms: number
+}
+
+// **The pre-refusal warning**: a counting guard refuses on a count the model cannot see,
+// so one step before the refusal the guard names the count and its threshold. It never refuses and
+// never touches the refusal's record — the judgment, its text and its stamp stay the guard's own.
+interface WarnSpec {
+	// The warning's own record prefix, apart from the refusal's and the notice's.
+	prefix: string
+	// The one-line warning where the call in hand brings the count one short of the refusal, else
+	// `undefined`.
+	text: (tail: string, call: GuardedCall, run: GuardRun, record: WarnRecord) => string | undefined
+}
+
 interface TranscriptGuardSpec {
 	// Keeps one hook's refusal record out of the other's.
 	prefix: string
@@ -216,6 +236,8 @@ interface TranscriptGuardSpec {
 	// **The optional notice disposition**. Supplied, it lets a guard emit a
 	// non-blocking notice for a call it does not refuse. Its record lives under a prefix of its own.
 	notify?: NotifySpec
+	// The optional pre-refusal warning, asked only where the refusal and the notice both stayed clear.
+	warn?: WarnSpec
 }
 
 // What one hook invocation decided. **`fault` is the half that did not exist**:
@@ -258,6 +280,7 @@ interface GuardParts {
 	spec: TranscriptGuardSpec
 	stamp: RefusalStamp
 	notify_stamp: RefusalStamp | undefined
+	warn_stamp: RefusalStamp | undefined
 }
 
 // `GuardParts` plus what this one call is: the tail read for it, the call itself, and the run it sits
@@ -319,8 +342,56 @@ function notify_outcome(context: GuardContext): GuardOutcome {
 	return { reason: undefined, notice: undefined, fault: result.fault }
 }
 
+// A warning cannot wedge a run (the call proceeds), so an unwritten record only lets it speak again.
+// The warning is best-effort: `combine_outcomes` (pretool-guard.ts) shows it only when no other guard
+// refuses the call and no demoted notice takes it, yet its stamp is recorded either way. A refusal
+// and its RULE_POINTER are unchanged.
+function warning_disposition(context: GuardContext): GuardOutcome {
+	const { spec, stamp, warn_stamp, tail, call, run } = context
+
+	if (warn_stamp === undefined || spec.warn === undefined) return NO_OUTCOME
+
+	const target = warn_stamp.path(run.transcript)
+	const record = {
+		refused_at_ms: stamp.last_ms(stamp.path(run.transcript)),
+		warned_at_ms: warn_stamp.last_ms(target),
+	}
+	const notice = spec.warn.text(tail, call, run, record)
+
+	if (notice === undefined) return NO_OUTCOME
+
+	warn_stamp.record(target, run.now_ms)
+
+	return { reason: undefined, notice, fault: undefined }
+}
+
+// **The warning fails open on its own.** It is asked only after the refusal and the notice stayed
+// clear, so the call was already checked; a warning that throws leaves the outcome a guard without one
+// gives, rather than the outer fault that would claim the call went unchecked.
+function warn_outcome(context: GuardContext): GuardOutcome {
+	try {
+		return warning_disposition(context)
+	} catch {
+		return NO_OUTCOME
+	}
+}
+
 function is_clear(outcome: GuardOutcome): boolean {
 	return outcome.reason === undefined && outcome.notice === undefined && outcome.fault === undefined
+}
+
+// The block path decides first, and the notice is asked only where it stayed clear. The two never
+// both fire — a refusable call never notifies and a whole-file write never blocks — so this ordering
+// only keeps a block fault from arming the notice record over a fault the run already has to see. The
+// pre-refusal warning is last: it speaks only on a call nothing else spoke on.
+function disposition_outcome(context: GuardContext): GuardOutcome {
+	const blocked = block_outcome(context)
+
+	if (!is_clear(blocked)) return blocked
+
+	const notified = notify_outcome(context)
+
+	return is_clear(notified) ? warn_outcome(context) : notified
 }
 
 function guard_reason_for_payload(
@@ -339,16 +410,8 @@ function guard_reason_for_payload(
 	const tail = transcript_tail.read_tail(transcript)
 	const is_unit = typeof payload.agent_id === 'string' && payload.agent_id.length > 0
 	const run = { transcript, now_ms, model: payload.model ?? undefined, is_unit, context: hook }
-	const context = { ...parts, tail, call, run }
 
-	// The block path decides first, and the notice is asked only where it stayed clear. The two never
-	// both fire — a refusable call never notifies and a whole-file write never blocks — so this ordering
-	// only keeps a block fault from arming the notice record over a fault the run already has to see.
-	const blocked = block_outcome(context)
-
-	if (!is_clear(blocked)) return blocked
-
-	return notify_outcome(context)
+	return disposition_outcome({ ...parts, tail, call, run })
 }
 
 function guard_outcome(
@@ -371,7 +434,8 @@ function create_transcript_guard(spec: TranscriptGuardSpec): TranscriptGuard {
 	// A record of its own for the notice, only where a notify spec is supplied. Keyed on its own prefix
 	// so a notice never spends the refusal's stamp.
 	const notify_stamp = spec.notify ? create_refusal_stamp(spec.notify.prefix) : undefined
-	const parts = { spec, stamp, notify_stamp }
+	const warn_stamp = spec.warn ? create_refusal_stamp(spec.warn.prefix) : undefined
+	const parts = { spec, stamp, notify_stamp, warn_stamp }
 
 	function is_enabled(environment: HookContext['env'] = process.env): boolean {
 		return is_switch_enabled(spec.switch_key, environment)
@@ -461,5 +525,5 @@ const hook_decision = {
 	stamp_fault,
 }
 
-export type { GuardOutcome, GuardRun, TranscriptGuard, TranscriptGuardSpec }
+export type { GuardOutcome, GuardRun, TranscriptGuard, TranscriptGuardSpec, WarnRecord }
 export { hook_decision }

@@ -199,3 +199,31 @@ describe('lane instruction escalation guide', () => {
 		expect(text.slice(today.length)).toContain(ESCALATE_COMMAND)
 	})
 })
+
+// joshuafolkken/kit#9871: the worker's ranked rule file rides on a worker's set only, when present.
+const WORKER_RULES = '**Rules most often refused on first use (worker)**\n\n- `batching` 3\n'
+
+function checkout_with_worker_rules(): string {
+	const directory = checkout_with_worker()
+	const file = path.join(directory, 'docs/maintainers/role-rules/worker.md')
+
+	mkdirSync(path.dirname(file), { recursive: true })
+	writeFileSync(file, WORKER_RULES)
+
+	return directory
+}
+
+describe('lane instruction worker rules', () => {
+	it('appends the worker rule file to a worker set', () => {
+		const today = lane_instructions.compose(LANE_MARKDOWN, KIT_RULES) ?? ''
+		const text = prompt_text_of(checkout_with_worker_rules(), true)
+
+		expect(text).toBe(`${today}\n\n${WORKER_RULES.trimEnd()}`)
+	})
+
+	it('leaves a review session set unchanged', () => {
+		const text = prompt_text_of(checkout_with_worker_rules(), false)
+
+		expect(text).toBe(lane_instructions.compose(LANE_MARKDOWN, KIT_RULES))
+	})
+})

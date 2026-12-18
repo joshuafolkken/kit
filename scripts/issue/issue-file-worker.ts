@@ -3,6 +3,7 @@ import {
 	type SettingsResult,
 	type WorkerSettings,
 } from '#scripts/agent/agent-worker-profile'
+import { status_icons } from '#scripts/lib/status-icons'
 import { issue_file } from './issue-file'
 import type { LabelDefinition } from './issue-label-definitions'
 
@@ -55,7 +56,7 @@ function is_unchecked_clear(note: string, labels: ReadonlyArray<string>): boolea
 		return true
 	}
 
-	console.error(`✖ ${note}`)
+	console.error(`${status_icons.HOLD_ICON} ${note}`)
 
 	return false
 }
@@ -80,7 +81,7 @@ function is_choice_clear(settings: WorkerSettings, labels: ReadonlyArray<string>
 	const refusal = refusal_of(settings, labels)
 
 	if (refusal === undefined) return true
-	console.error(`✖ ${refusal}`)
+	console.error(`${status_icons.HOLD_ICON} ${refusal}`)
 
 	return false
 }

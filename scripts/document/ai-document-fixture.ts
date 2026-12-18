@@ -28,6 +28,10 @@ const README_DOC = 'README.md'
 // corpus-wide scans read it too.
 const CONTRIBUTING_DOC = 'CONTRIBUTING.md'
 
+// The security policy. The egress guard's refusal and the role rule files it feeds cite its sections
+// (`SECURITY.md` → "Secrets"), so the corpus-wide scans have to read it.
+const SECURITY_DOC = 'SECURITY.md'
+
 // A verbatim quote of a Japanese prompt heading or literal sits in a code span, a fence or double
 // quotes (`docs/maintainers/README.md` → "Language"); everything else is English. A link target
 // counts as a quote too: an anchor into a Japanese heading spells that heading, while the link's
@@ -164,7 +168,7 @@ function read_index(): string {
 // per-phrase marker suites. The pointers are included because a broken link
 // or a stale command name in `AGENTS.md` / `GEMINI.md` is as wrong as one in the rules.
 function all_documents(): ReadonlyArray<string> {
-	return [...routing_documents(), ...POINTER_DOCS, README_DOC, CONTRIBUTING_DOC]
+	return [...routing_documents(), ...POINTER_DOCS, README_DOC, CONTRIBUTING_DOC, SECURITY_DOC]
 }
 
 // Whether a document written in English carries Japanese outside its quotes.

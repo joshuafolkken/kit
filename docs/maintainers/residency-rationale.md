@@ -72,12 +72,13 @@ source's pointer is trimmed to its trigger under "trimming is moving" without wa
 license it. A rule shown as `-` declares no compliance test: it is **unmeasured**, not zero, and that
 alone does not make it a candidate.
 
-**Its `candidates:` section is evidence, not a permit** (joshuafolkken/kit#4959). Retirement was
+**Its `verdicts` table is evidence, not a permit** (joshuafolkken/kit#4959). Retirement was
 otherwise argued only from copies, so a rule no run ever reached, or one whose hook already refuses
-every occurrence, stayed in the documents with nothing to point at. `retire` lists measurable rows only,
-because an unmeasured row's trigger is the violation and its `reached 0` means the guard was never
-crossed — the failure-not-recurring case above. Each candidate still goes through an Issue of its own
-that retires, condenses or records why it stays.
+every occurrence, stayed in the documents with nothing to point at. `retire` holds of measurable rows
+only, because an unmeasured row's trigger is the violation and its `reached 0` means the guard was never
+crossed — the failure-not-recurring case above. The table folds in the hook ledger's demotion reading
+under `--period`, so one row per rule answers whether it earns its place. Each verdict but `keep` still
+goes through an Issue of its own that retires, demotes, condenses, automates or records why it stays.
 
 ## The resident-rule list
 

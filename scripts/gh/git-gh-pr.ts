@@ -312,12 +312,20 @@ async function merge_with_confirmation(
 	}
 }
 
-async function pr_merge(branch_name: string, head_sha: string): Promise<void> {
-	const pr_number = await require_pr_number(branch_name)
-
+// The merge of a pull request already resolved to its number (`pr-human-merge.ts`); `branch_name` is
+// its head, which the read-back after a failed request resolves through.
+async function pr_merge_number(
+	branch_name: string,
+	pr_number: number,
+	head_sha: string,
+): Promise<void> {
 	await gh_retry.with_retry(async () => {
 		await merge_with_confirmation(branch_name, pr_number, head_sha)
 	})
+}
+
+async function pr_merge(branch_name: string, head_sha: string): Promise<void> {
+	await pr_merge_number(branch_name, await require_pr_number(branch_name), head_sha)
 }
 
 const git_gh_pr = {
@@ -328,6 +336,7 @@ const git_gh_pr = {
 	pr_ensure_classification,
 	pr_comment,
 	pr_merge,
+	pr_merge_number,
 	pr_update_body,
 	is_head_moved,
 }

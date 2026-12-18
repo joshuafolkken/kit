@@ -2,8 +2,8 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { error_text } from '#scripts/lib/error-message'
-import type { ThemeAddon } from './addon/run-board-theme-addon-api'
 import { run_board_theme_addon_check } from './run-board-theme-addon-check'
+import { run_board_theme_addon_code, type InstalledAddon } from './run-board-theme-addon-code'
 import {
 	run_board_theme_addon_find,
 	type FoundAddon,
@@ -24,11 +24,11 @@ import { run_board_theme_names } from './run-board-theme-names'
 const { skipped_text } = run_board_theme_addon_find
 
 // An installed add-on package that loaded: its name, the file it was imported from — the one the
-// browser's bundle imports it by — and the add-on it exports.
+// browser's bundle imports it by — and the add-on it exports, with the digest of that file's code.
 interface LoadedAddon {
 	package_name: string
 	file: string
-	addon: ThemeAddon
+	addon: InstalledAddon
 }
 
 function warn(package_name: string, reason: string): void {
@@ -69,7 +69,10 @@ async function imported(
 			taken,
 		)
 
-		if ('addon' in result) return { package_name, file, addon: result.addon }
+		if ('addon' in result) {
+			return { package_name, file, addon: run_board_theme_addon_code.with_code(result.addon, file) }
+		}
+
 		warn(package_name, result.reason)
 	} catch (error) {
 		warn(package_name, `it cannot be loaded (${error_text.message_of(error)})`)
@@ -93,14 +96,14 @@ async function installed(
 }
 
 // The add-ons of the installed packages that loaded.
-function addons_of(loaded: ReadonlyArray<LoadedAddon>): ReadonlyArray<ThemeAddon> {
+function addons_of(loaded: ReadonlyArray<LoadedAddon>): ReadonlyArray<InstalledAddon> {
 	return loaded.map(({ addon }) => addon)
 }
 
 // Each of `found`'s packages that loaded.
 async function load(
 	found: FoundAddons = run_board_theme_names.FOUND,
-): Promise<ReadonlyArray<ThemeAddon>> {
+): Promise<ReadonlyArray<InstalledAddon>> {
 	return addons_of(await installed(found))
 }
 

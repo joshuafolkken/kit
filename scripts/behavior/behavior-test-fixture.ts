@@ -49,6 +49,7 @@ function bash_block(command: string): Block {
 		input: { command },
 		is_error: undefined,
 		has_failure_line: false,
+		has_hold_line: false,
 		followup_stages: [],
 		error_text: '',
 		refusal_guard: '',

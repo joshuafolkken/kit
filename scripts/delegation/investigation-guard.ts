@@ -1,10 +1,11 @@
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import type { HookContext } from '#scripts/hooks/hook-context'
-import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
+import { hook_decision, type GuardRun, type WarnRecord } from '#scripts/josh/hook-decision'
 import { lane_guard_policy } from '#scripts/lane/lane-guard-policy'
 import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { investigation_reads } from './investigation-reads'
+import { investigation_warning } from './investigation-warning'
 
 // The disk half of the investigation-delegation threshold: find the
 // transcript, read enough of its end, count the files read and not edited since the last delegated
@@ -40,19 +41,31 @@ function is_stood_down(environment: HookContext['env']): boolean {
 	)
 }
 
+function is_refusing_here({ cwd, env }: HookContext): boolean {
+	return !is_stood_down(env) && lane_guard_policy.mode_here('investigation', cwd, env) === 'refuse'
+}
+
 function should_block(
 	tail: string,
 	call: GuardedCall,
 	refused_at_ms: number,
 	run: GuardRun,
 ): boolean {
-	const { cwd, env } = run.context
-
-	if (is_stood_down(env) || lane_guard_policy.mode_here('investigation', cwd, env) !== 'refuse') {
-		return false
-	}
+	if (!is_refusing_here(run.context)) return false
 
 	return investigation_reads.should_block(tail, call, refused_at_ms, run)
+}
+
+// The pre-refusal warning speaks only where the refusal could follow, the same session test.
+function warning_here(
+	tail: string,
+	call: GuardedCall,
+	run: GuardRun,
+	record: WarnRecord,
+): string | undefined {
+	if (!is_refusing_here(run.context)) return undefined
+
+	return investigation_warning.text(tail, call, run, record)
 }
 
 // The call's paths resolve against its own checkout, never the process's.
@@ -66,6 +79,7 @@ const GUARD = hook_decision.create_transcript_guard({
 	is_candidate,
 	should_block,
 	reason: investigation_reads.REASON,
+	warn: { prefix: investigation_warning.STAMP_PREFIX, text: warning_here },
 })
 
 const investigation_refusal = GUARD.refusal
@@ -73,6 +87,8 @@ const investigation_outcome = GUARD.outcome
 const { is_enabled, refusal_path } = GUARD
 const { deny_envelope, load_environment_file, DISABLED_VALUES } = hook_decision
 const STAMP = hook_decision.create_refusal_stamp(STAMP_PREFIX)
+// The pre-refusal warning's stamp path, exposed so a test can clean it apart from the refusal's.
+const warning_path = hook_decision.create_refusal_stamp(investigation_warning.STAMP_PREFIX).path
 
 // Whether this guard refuses the call in hand, asked with its real record — so the batching guard's
 // lane-child search refusal can stand aside for it: only one reason surfaces per call, and delegating
@@ -90,6 +106,7 @@ export {
 	is_enabled,
 	load_environment_file,
 	refusal_path,
+	warning_path,
 	will_refuse,
 	DISABLED_VALUES,
 	SWITCH_ENV_KEY,

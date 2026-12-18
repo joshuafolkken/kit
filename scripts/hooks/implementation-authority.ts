@@ -13,12 +13,13 @@ import { hook_context, type HookContext } from './hook-context'
 import { hook_ledger } from './hook-ledger'
 import { implementation_shell } from './implementation-shell'
 import { no_filing_declaration } from './no-filing-declaration'
+import { person_instruction } from './person-instruction'
 import { producer_checkpoint } from './producer-checkpoint'
 import { role_command } from './role-command'
 import { step_zero_notice } from './step-zero-notice'
 
 const HANDOFF =
-	' Implementation refused before execution. Record the plan with issue:plan or issue:comment and hand it to lane:dispatch; repeating the request does not grant authority.'
+	' Implementation refused before execution. Record the plan with issue:plan or issue:comment and hand it to lane:dispatch; an Issue body fix is `pnpm josh issue:body <N> --body-file <path>`; repeating the request does not grant authority.'
 const UNKNOWN =
 	' Cannot verify the write targets of this shell or patch input. Use explicit Edit/Write paths for operational records, or hand implementation to a worker lane; a producer deletes one file in its own worktree with `pnpm josh git:remove <path>`.'
 
@@ -206,7 +207,7 @@ function is_producer_work(raw_payload: string, cwd: string): boolean {
 // producer for the main session. The text names what is read (`is_no_filing_production`): never the
 // brief, so a producer does not take its wording for the grant.
 const GRANT_MISSING =
-	' Grant missing: the person’s own prompt before this producer’s dispatch has no 「起票せずに」 and no 「このセッションは起票せずに」 declaration is recorded; the hook reads neither the brief nor the dispatch prompt, so their wording grants nothing. After the person says either, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
+	' Grant missing: the person’s own prompt before this producer’s dispatch has no 「起票せずに」 / "do not file", and no 「このセッションは起票せずに」 / "no filing in this session" declaration is recorded; the hook reads neither the brief nor the dispatch prompt. Once the person says one, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
 
 function grant_hint(raw_payload: string, cwd: string): string {
 	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
@@ -238,7 +239,7 @@ function install_hint(raw_payload: string, cwd: string): string {
 // through josh, which fetches.
 const GIT = /\bgit\b/u
 const GIT_ROUTE =
-	' A producer runs each command alone from its worktree cwd, with no `cd` or `git -C`: a commit, which takes its `wip/<name>` in, is `pnpm josh git:checkpoint <name> "<what>"`, with `--merge <other>` for another `wip/<other>`; main comes in with `pnpm josh wip:finish <name>`, which merges it (never a raw `git fetch` or a bare `main:merge`).'
+	' A producer runs each command as its own Bash call from its worktree cwd: no `cd`, `git -C`, chain, pipe or redirect. A commit, which takes its `wip/<name>` in, is `pnpm josh git:checkpoint <name> "<what>"`, with `--merge <other>` for another `wip/<other>`; main comes in with `pnpm josh wip:finish <name>`, which merges it (never a raw `git fetch` or a bare `main:merge`).'
 
 function git_hint(raw_payload: string, cwd: string): string {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
@@ -246,12 +247,34 @@ function git_hint(raw_payload: string, cwd: string): string {
 	return GIT.test(command) && is_producer_worktree_shell(raw_payload, cwd) ? GIT_ROUTE : ''
 }
 
-function refusal_hints(raw_payload: string, cwd: string): string {
-	return [install_hint, git_hint, grant_hint].map((hint) => hint(raw_payload, cwd)).join('')
+// **A refused checkpoint names what kept the refusal**: a producer that chained `cd /tmp` after the
+// checkpoint read the chain as the cause and split a command that passed.
+function checkpoint_hint(raw_payload: string, cwd: string): string {
+	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+	const blocking = producer_checkpoint.blocking_segments(command)
+	if (blocking.length === 0 || !is_producer_worktree_shell(raw_payload, cwd)) return ''
+	const named = blocking.map((segment) => `\`${segment}\``).join(', ')
+
+	return ` The checkpoint itself passes; ${named} beside it keeps the refusal.`
 }
 
-function unverified_rule(raw_payload: string, cwd: string): string | undefined {
-	return is_producer_work(raw_payload, cwd) ? undefined : unverified_write(raw_payload)
+function refusal_hints(raw_payload: string, cwd: string): string {
+	const hints = [install_hint, checkpoint_hint, git_hint, grant_hint]
+
+	return hints.map((hint) => hint(raw_payload, cwd)).join('')
+}
+
+// A granted producer's work, or a command the person instructed on their main line
+// (`person-instruction.ts`), runs; any other call keeps its rule.
+function is_granted_call(raw_payload: string, context: HookContext): boolean {
+	return (
+		is_producer_work(raw_payload, context.cwd) ||
+		person_instruction.grants(raw_payload, context.env)
+	)
+}
+
+function unverified_rule(raw_payload: string, context: HookContext): string | undefined {
+	return is_granted_call(raw_payload, context) ? undefined : unverified_write(raw_payload)
 }
 
 function edit_refusal_tail(raw_payload: string, cwd: string): string | undefined {
@@ -284,10 +307,13 @@ function reason(
 
 	if (tail !== undefined) return scope + tail
 
-	const rule = unverified_rule(raw_payload, context.cwd)
+	const rule = unverified_rule(raw_payload, context)
 	if (rule === undefined) return undefined
 
-	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${refusal_hints(raw_payload, context.cwd)}`
+	const hints = refusal_hints(raw_payload, context.cwd)
+	const person_hint = person_instruction.hint(raw_payload, context.env)
+
+	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${hints}${person_hint}`
 }
 
 function is_producer(agent_type: string): boolean {
