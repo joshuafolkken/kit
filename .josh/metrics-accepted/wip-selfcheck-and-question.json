@@ -1,7 +1,7 @@
 {
-	"reason": "Round-1 fix for 58: the is_recent fact (24 h bound from the tree .git file) read per tree and its keep verdict in classify, so a live producer on main tip is never swept; plus the pin row (57) and lane-state value (51)",
+	"reason": "round-3 interaction fix: tree_sweep is_recent resolves the tree own gitdir and dates it by its index (last git write), adding the gitdir lookup and its undefined fallback (+3 code lines over the +21 approved)",
 	"date": "2026-12-18",
 	"growth": {
-		"scripts.code_lines": 21
+		"scripts.code_lines": 24
 	}
 }
