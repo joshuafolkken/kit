@@ -22,6 +22,33 @@ describe('no_filing_declared.is_declared', () => {
 	)
 })
 
+// Each English whole-line form, so dropping one from `DECLARED` fails here.
+const ENGLISH_DECLARATIONS = [
+	'this session: no filing',
+	'no filing in this session',
+	'no filing for this session.',
+	'do not file in this session',
+	"don't file in this session",
+	'Don’t file in this session!',
+]
+
+describe('no_filing_declared — the English whole-line declaration', () => {
+	it.each(ENGLISH_DECLARATIONS)('reads the English declaration %s', (words) => {
+		expect(no_filing_declared.is_declared(words)).toBe(true)
+	})
+
+	it.each(ENGLISH_DECLARATIONS)('removes the declaring line %s', (words) => {
+		expect(no_filing_declared.without_declared(words)).toBe(' ')
+	})
+
+	it.each(['please do not file in this session yet', 'no filing in this session?'])(
+		'reads none in the sentence %s',
+		(words) => {
+			expect(no_filing_declared.is_declared(words)).toBe(false)
+		},
+	)
+})
+
 describe('no_filing_declared.without_declared', () => {
 	it('removes the declaring phrase', () => {
 		expect(no_filing_declared.without_declared(DECLARING)).toBe(' 進めて')

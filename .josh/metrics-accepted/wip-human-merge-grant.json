@@ -1,0 +1,10 @@
+{
+	"reason": "round-2 review fixes (one normalized reading of own words for declare and revoke, English declaration tests) and the review round cap raised to 5 for the wip flow with its docs, all in scope of the change",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 347,
+		"ai_cost.on_demand_bytes": 1628,
+		"rules.lines": 6,
+		"prose.long_paragraphs": 3
+	}
+}

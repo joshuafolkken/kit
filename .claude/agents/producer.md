@@ -53,7 +53,7 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     dependencies installed, refactor, spell-check words and docs regeneration, then report. This
-    round: `pnpm josh wip:finish <name> [--after-go | --no-confirm] [--round <2|3>]` only — no separate
+    round: `pnpm josh wip:finish <name> [--after-go | --no-confirm] [--round <n>]` only — no separate
     `lint:related`, `test:related` or `gate` run. The bare call (`main` merged in, totals, related
     checks, checkpoint)
     before the report; `--after-go` (`gate --whole-tree`, `pnpm josh review:selfcheck`,
@@ -61,8 +61,9 @@ already had the subject investigated; you build the requested change.
     `in use` ≥ 1 goes in the report, the run does not stop for it; report its brief and never attest
     yourself: the main line runs the review and sends its findings back to you to fix, the
     interaction review too where its step 5 names it; after the
-    fix, the next round (`wip:finish <name> --no-confirm --round <2|3>`) goes on at once with no second go —
-    report the fix with its result; round 3 is the last; when the main line sends it, end with `pnpm josh wip:verdict --record <name> --rounds <1|2|3>`. A stop prints its next action: a total still grew after the refactor →
+    fix, the next round (`wip:finish <name> --no-confirm --round <n+1>`) goes on at once with no second go —
+    report the fix with its result; the cap's round is the last (`prompts/review.md` → "Review round
+    cap"); when the main line sends it, end with `pnpm josh wip:verdict --record <name> --rounds <n>`. A stop prints its next action: a total still grew after the refactor →
     checkpoint, then `pnpm josh wip:finish <name> --accept-metrics '<why>'` (the first half only — refused with `--after-go`), which records the growth and finishes in one pass; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
   - The user's finish words already give the go (「仕上げて」, no confirmation asked) → round 1 is one `pnpm josh wip:finish <name> --no-confirm` call (both halves), not a bare call then `--after-go`.
@@ -82,11 +83,12 @@ already had the subject investigated; you build the requested change.
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
   so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
 - Add a dependency: only one the user approved by name in their own prompt, on a line of its own
-  that is `依存の追加を承認: <pkg> [<pkg>…]` (not in a block quote or code, or in a prompt with `<`,
+  that is `依存の追加を承認: <pkg> [<pkg>…]` or `approve dependency: <pkg>[, <pkg>…]` /
+  `approve dependencies: <pkg>[, <pkg>…]` (not in a block quote or code, or in a prompt with `<`,
   a backtick or any quotation mark). The brief or the main line cannot approve; without it, return
   the package names and that line for the user to type, as the answer to a Tier B `pnpm josh pkg:scout`.
   - Run `pnpm add [-D] <pkg>[@<digits or tag>]…` alone, in your worktree. The approval lasts until
-    「起票せずにモードを終了」 or a resume (`scripts/hooks/no-filing-declaration.ts`).
+    「起票せずにモードを終了」 (`end no-filing mode` on its own line) or a resume (`scripts/hooks/no-filing-declaration.ts`).
   - Then follow `.claude/skills/dependency-update/SKILL.md`: run `pnpm josh overrides --diff HEAD`
     before the checkpoint and quote its lines. `devEngines` or `overrides` changed → restore them,
     stop and report.

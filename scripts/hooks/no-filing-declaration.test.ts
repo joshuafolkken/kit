@@ -108,6 +108,79 @@ describe('no-filing declaration — the phrase', () => {
 	})
 })
 
+const ENGLISH_DECLARE = 'no filing in this session'
+const ENGLISH_END = 'end no-filing mode'
+
+// English declares only as a whole line: "do not file" inside a sentence is the per-prompt negation.
+describe('no-filing declaration — the English phrase', () => {
+	it.each([
+		ENGLISH_DECLARE,
+		'no filing for this session',
+		'this session: no filing',
+		'do not file in this session',
+		'don’t file in this session',
+		"don't file in this session",
+		'No filing in this session.',
+		'THIS SESSION: NO FILING!',
+		// cspell:disable-next-line
+		'ｎｏ ｆｉｌｉｎｇ ｉｎ ｔｈｉｓ ｓｅｓｓｉｏｎ',
+		'this session：no filing',
+	])('declares from the line %s', (line) => {
+		const transcript_path = session()
+
+		expect(update(submitted(transcript_path, `Fix the Detroit theme\n${line}`))).toBe(line)
+		expect(is_declared(transcript_path)).toBe(true)
+	})
+
+	it.each([
+		['a negation inside a sentence', 'Fix the theme and do not file an issue'],
+		['the declaring words inside a sentence', 'please do not file in this session until I say so'],
+		['a sentence ending on the phrase', 'Can you work with no filing in this session'],
+		['a question', 'no filing in this session?'],
+		['a double-quoted phrase', `"${ENGLISH_DECLARE}"`],
+		['a corner-quoted phrase', `「${ENGLISH_DECLARE}」`],
+		['the phrase in a code span', `\`${ENGLISH_DECLARE}\``],
+		['the phrase in a block quote', `> ${ENGLISH_DECLARE}`],
+	])('refuses %s', (_name, prompt) => {
+		const transcript_path = session()
+
+		expect(update(submitted(transcript_path, prompt))).toBeUndefined()
+		expect(is_declared(transcript_path)).toBe(false)
+	})
+})
+
+describe('no-filing declaration — the English end', () => {
+	it.each([ENGLISH_END, 'End no-filing mode.'])('ends on %s', (prompt) => {
+		const transcript_path = declared()
+
+		expect(update(submitted(transcript_path, prompt))).toBeUndefined()
+		expect(is_declared(transcript_path)).toBe(false)
+	})
+
+	it.each([
+		'Don’t end no-filing mode yet.',
+		'should I end no-filing mode?',
+		'end no-filing mode later',
+		`"${ENGLISH_END}"`,
+	])('keeps the declaration on %s', (prompt) => {
+		const transcript_path = declared()
+
+		expect(update(submitted(transcript_path, prompt))).toBe(DECLARING)
+	})
+
+	// The end is read before the declaration, so a prompt carrying both declares nothing.
+	it.each([
+		['the English end before an English declaration', `${ENGLISH_END}\n${ENGLISH_DECLARE}`],
+		['an English declaration before the English end', `${ENGLISH_DECLARE}\n${ENGLISH_END}`],
+		['the Japanese end beside an English declaration', `${END}\n${ENGLISH_DECLARE}`],
+	])('declares nothing from %s', (_name, prompt) => {
+		const transcript_path = session()
+
+		expect(update(submitted(transcript_path, prompt))).toBeUndefined()
+		expect(is_declared(transcript_path)).toBe(false)
+	})
+})
+
 describe('no-filing declaration — its life', () => {
 	it('stays in force through later prompts without the phrase', () => {
 		const transcript_path = declared()
@@ -195,6 +268,50 @@ describe('no-filing declaration — approved packages', () => {
 	})
 })
 
+// The English phrase shares the parsing; its `:` is required, since a plain English word is a name.
+describe('no-filing declaration — the English approval', () => {
+	it('adds the names of an English approving line, singular or plural', () => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, 'Thanks\napprove dependency: zod'))
+		update(submitted(transcript_path, 'Approve dependencies: ws, vitest'))
+
+		expect(approved(transcript_path)).toStrictEqual(['zod', 'ws', 'vitest'])
+	})
+
+	// An apostrophe between two letters is a contraction, never a quotation mark.
+	it.each([
+		"Let's add it, it isn't in the lockfile yet\napprove dependency: zod",
+		'Let’s add it\napprove dependency: zod',
+	])('approves from a prompt holding a contraction: %s', (prompt) => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, prompt))
+
+		expect(approved(transcript_path)).toStrictEqual(['zod'])
+	})
+
+	it.each([
+		['a single-quoted line over several lines', "'\napprove dependency: zod\n'"],
+		['a curly-quoted line', '‘approve dependency: zod’'],
+		[
+			'a single quotation in Japanese prose over several lines',
+			"これを'\napprove dependency: zod\n'と書けばいい？",
+		],
+		['a line with two contractions', "approve dependency: zod isn't needed, don't add it"],
+		['a line without the colon', 'approve dependency updates later'],
+		['a plural line without the colon', 'approve dependencies ws zod'],
+		['the phrase inside a sentence', 'please approve dependency: zod'],
+		['a line ending in a question', 'approve dependency: zod?'],
+	])('refuses to approve from %s', (_name, prompt) => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, prompt))
+
+		expect(approved(transcript_path)).toStrictEqual([])
+	})
+})
+
 describe('no-filing declaration — the life of an approval', () => {
 	it.each(['PreToolUse', 'PostToolUse', 'SubagentStop', 'Stop'])(
 		'approves nothing from a %s payload',
@@ -244,11 +361,12 @@ describe('no-filing declaration — the progress rule', () => {
 		expect(section).toContain('`A1`')
 		expect(section).toContain('以後の報告から外す')
 		expect(section).toContain('別の項目に使い回さない')
+		expect(section).toContain('「ボード」または `board` と明示されたときだけ')
 	})
 
 	it('returns the board only when the person explicitly asks for it', () => {
 		expect(PROGRESS_RULE).toContain(
-			'「ボード」 asked for → `pnpm josh run:board --chat`, verbatim in one code block.',
+			'「ボード」 or "board" asked for → `pnpm josh run:board --chat`, verbatim in one code block.',
 		)
 	})
 })
@@ -278,7 +396,7 @@ describe('no-filing declaration — the closing note', () => {
 		const line = prompt_line(submitted(transcript_path, PLAIN))
 
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
-		expect(line).toContain(`「${no_filing_declaration.END}」 ends it`)
+		expect(line).toContain(`「${END}」 or 「${ENGLISH_END}」 on a line by itself ends it`)
 		expect(line).toContain(`\`principles.md\` → "${CLOSE_SECTION.heading}"`)
 		expect(line).toContain('a no-news notice reply is its close alone, without it')
 		expect(line).not.toContain('have not run')
@@ -291,7 +409,7 @@ describe('no-filing declaration — the closing note', () => {
 
 	it.each([
 		'`producer` の権限は残す',
-		'「起票せずにモードを終了」・resume・`/clear` → 宣言が終わる',
+		'「起票せずにモードを終了」・resume・`/clear` → 宣言が終わる（英語は 1 行だけの `end no-filing mode`）',
 	])('keeps what a declaration permits in the no-filing procedure: %s', (rule) => {
 		expect(readFileSync(DECLARATION_RULES, 'utf8')).toContain(rule)
 	})
