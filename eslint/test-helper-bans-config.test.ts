@@ -41,6 +41,10 @@ describe('eslint.config.js wires the test-helper bans', () => {
 			MKDTEMP_SYNC_EXEMPT_FILES.map((file: string) => restricted_entries(file)),
 		)
 
+		expect(MKDTEMP_SYNC_EXEMPT_FILES).toContain(
+			'scripts/gate/change-scope-action.integration.test.ts',
+		)
+
 		for (const entries of results) {
 			expect(entries).toEqual([...shared_entries(), CLEAR_ALL_MOCKS_IN_BEFORE_EACH_ENTRY])
 		}
