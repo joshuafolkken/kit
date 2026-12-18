@@ -1,7 +1,0 @@
-{
-	"reason": "Shared cli_entry.is_main now resolves symlinks (realpath helper, tests, two self-contained special cases); 219 guards moved to it",
-	"date": "2026-12-18",
-	"growth": {
-		"scripts.code_lines": 23
-	}
-}
