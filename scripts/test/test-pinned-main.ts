@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { test_pinned } from './test-pinned'
 import { test_pinned_ledger, type PinnedOrigin } from './test-pinned-ledger'
 import { test_pinned_logic } from './test-pinned-logic'
@@ -124,7 +124,7 @@ async function main(argv: ReadonlyArray<string>): Promise<number> {
 	return summary.unpinned.length === 0 ? CLEAN_EXIT : FAILED_EXIT
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await main(process.argv.slice(ARGV_OFFSET))
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { delegation_policy } from './delegation-policy'
 
 // `josh delegate <step>` — may this step run in a cheaper execution tier?
@@ -86,6 +86,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const delegation_cli = { print_list, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { delegation_cli }

@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { auto_ok_cli } from '#scripts/auto-ok/auto-ok-cli'
 import { epic_report, type EpicNextResult } from '#scripts/epic/epic-report'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_invocation } from '#scripts/run/carry/run-invocation'
 import { backlog_next } from './backlog-next'
 import { backlog_pending_publication } from './backlog-pending-publication'
@@ -223,6 +223,6 @@ const backlog_plan_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { backlog_plan_cli }

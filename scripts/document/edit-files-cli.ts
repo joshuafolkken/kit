@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { stdin_text } from '#scripts/lib/stdin-text'
 import { document_section } from './document-section'
 
@@ -269,6 +269,6 @@ const edit_files_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { edit_files_cli }

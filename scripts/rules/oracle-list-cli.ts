@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { decision_oracle } from './decision-oracle'
 import { oracle_firing } from './oracle-firing'
 
@@ -80,6 +80,6 @@ const oracle_list_cli = {
 	print_list,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { oracle_list_cli }

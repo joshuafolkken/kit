@@ -40,7 +40,7 @@
  * Usage: tsx scripts/version/latest-corepack.ts
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { json_value } from '#scripts/lib/json-value'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { execaSync } from 'execa'
@@ -398,7 +398,7 @@ function main(): number {
 	return status
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main()
+if (cli_entry.is_main(import.meta.url)) process.exitCode = main()
 
 const latest_corepack = {
 	extract_pnpm_major,

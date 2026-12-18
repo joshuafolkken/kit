@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { gh_spawn } from '#scripts/gh/gh-spawn'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { pnpm_reach } from '#scripts/lib/pnpm-reach'
 import { auto_merge_setting } from '#scripts/repo/auto-merge-setting'
 import { ruleset_check } from '#scripts/repo/ruleset-check'
@@ -246,7 +247,7 @@ function main(): void {
 	run_reports(ctx, git, options)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (cli_entry.is_main(import.meta.url)) main()
 
 const doctor = {
 	parse_options,

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { observation_ledger_home } from './observation-ledger-home'
 import {
@@ -78,6 +78,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const observation_record_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { observation_record_cli }

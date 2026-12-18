@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { capped_output } from '#scripts/document/capped-print'
 import { document_section } from '#scripts/document/document-section'
 import { working_tree } from '#scripts/init/working-tree'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { code_symbol, type Declaration, type TypeScriptApi } from './code-symbol'
 
 // `josh code:symbol` — the code counterpart of `doc:section`: one declaration read by name, so a run
@@ -116,6 +116,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const code_symbol_cli = { FAILURE_EXIT_CODE, main, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { code_symbol_cli }

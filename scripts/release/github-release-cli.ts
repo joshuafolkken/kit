@@ -1,5 +1,5 @@
-import { fileURLToPath } from 'node:url'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { github_release } from './github-release'
 import { github_release_environment } from './github-release-environment'
@@ -40,7 +40,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 	process.exitCode = await run_argv(argv)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv)
+if (cli_entry.is_main(import.meta.url)) await main(process.argv)
 
 const github_release_cli = { local_tags, run_argv }
 export { github_release_cli }

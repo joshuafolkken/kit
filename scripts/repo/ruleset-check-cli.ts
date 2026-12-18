@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { gh_spawn } from '#scripts/gh/gh-spawn'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { repo_setting } from './repo-setting'
 import { required_checks_report, type RequiredChecksReport } from './required-checks-report'
 import { ruleset_check } from './ruleset-check'
@@ -48,6 +48,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const ruleset_check_cli = { APPLY_FLAG, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { ruleset_check_cli }

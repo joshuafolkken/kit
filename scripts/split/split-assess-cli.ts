@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { path_decision } from '#scripts/josh/path-decision'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { split_assess } from './split-assess'
 import { split_measure } from './split-measure'
 
@@ -47,6 +47,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const split_assess_cli = { parse_is_json }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { split_assess_cli }

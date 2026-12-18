@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { change_base } from '#scripts/git/change-base'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { diff_summary } from './diff-summary'
 
@@ -74,7 +74,7 @@ async function guarded(argv: ReadonlyArray<string>): Promise<number> {
 	}
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await guarded(process.argv.slice(FIRST_ARGUMENT))
 }
 

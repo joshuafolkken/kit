@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 import { readFileSync } from 'node:fs'
 import { text } from 'node:stream/consumers'
-import { fileURLToPath } from 'node:url'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { review_attest } from './review-attest'
 import { review_lint } from './review-lint'
@@ -136,7 +136,7 @@ async function main(): Promise<number> {
 	return run(argv, await findings_of(argv, process.stdin))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = await main()
+if (cli_entry.is_main(import.meta.url)) process.exitCode = await main()
 
 const review_submit_cli = { EMPTY_NOTE, USAGE, findings_of, run }
 

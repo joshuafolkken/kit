@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { scratch_path } from './scratch-path'
 
 // `josh scratch:path <name>` — prints a fresh path ending in `<name>` for a working file a session
@@ -47,7 +47,7 @@ function main(argv: ReadonlyArray<string>): void {
 
 const scratch_path_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export type { PathPorts }
 export { scratch_path_cli }

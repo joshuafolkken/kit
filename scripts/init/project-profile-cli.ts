@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { project_profile } from './project-profile'
 
 const ARGUMENT_START_INDEX = 2
@@ -22,7 +22,7 @@ function main(): void {
 	console.info(describe(result))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (cli_entry.is_main(import.meta.url)) main()
 
 const project_profile_cli = { describe }
 export { project_profile_cli }

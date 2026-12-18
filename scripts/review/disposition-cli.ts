@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cli_body } from '#scripts/josh/cli-body'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { disposition_batch } from './disposition-batch'
 import { disposition_batch_filing } from './disposition-batch-filing'
 import { disposition } from './disposition-logic'
@@ -73,6 +73,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const disposition_cli = { USAGE, reason_line, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { disposition_cli }

@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_evidence_exit } from '#scripts/issue/issue-evidence-exit'
 import { issue_measured_close } from '#scripts/issue/issue-measured-close'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 // `josh issue:measured <N> --evidence-file <path>` — the completion of a measurement-only Issue
 // (`issue-comments.md` → "A measurement-only Issue"): the result comment, the
@@ -29,6 +29,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_measured_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_measured_cli }

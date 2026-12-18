@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { codex_hooks } from '#scripts/agent/codex-hooks'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CLAUDE_SETTINGS = path.join(REPO_ROOT, codex_hooks.CLAUDE_SETTINGS_FILE)
@@ -23,6 +24,6 @@ function main(): void {
 	console.info(`  ✔ ${build_codex_hooks()} built`)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (cli_entry.is_main(import.meta.url)) main()
 
 export { build_codex_hooks, CLAUDE_SETTINGS, CODEX_HOOKS }

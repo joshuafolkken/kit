@@ -11,7 +11,7 @@
  * intentionally diverge: a source edit trips --check until the paired template
  * is reviewed and reconciled. Only the review is enforced for tripwire pairs.
  */
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { template_source_logic } from './template-source-logic'
 
@@ -57,6 +57,6 @@ function main(argv: ReadonlyArray<string>): void {
 	reconcile()
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { check_drift, reconcile, main }

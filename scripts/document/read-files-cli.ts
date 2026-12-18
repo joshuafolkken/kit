@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { bash_output_cap_reader } from './bash-output-cap'
 import { document_section } from './document-section'
 
@@ -125,6 +125,6 @@ const read_files_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { read_files_cli }

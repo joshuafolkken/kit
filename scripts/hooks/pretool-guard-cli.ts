@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { hook_decision } from '#scripts/josh/hook-decision'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { pretool_guard } from './pretool-guard'
 
 // The `PreToolUse` hook's entry, kept apart from the composition in `pretool-guard.ts`.
@@ -9,6 +9,6 @@ import { pretool_guard } from './pretool-guard'
 // Its self-invoke went into that chunk, whose `import.meta.url` never equals the launched
 // `dist/hooks/pretool-guard.js`, so the bundled hook ran no guard at all and every refusal failed open.
 // An entry nothing imports keeps the self-invoke in the file that is actually launched.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	await hook_decision.respond_from_stdin('pretool:guard', pretool_guard.respond)
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { repo_party, type Party } from './repo-party'
 
 // `josh repo:party [<owner/repo>]` — say whether a repository is first-party or third-party.
@@ -64,6 +64,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const repo_party_cli = { USAGE, decide, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { repo_party_cli }

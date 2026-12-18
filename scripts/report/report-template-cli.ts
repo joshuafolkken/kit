@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cases_interaction_scan } from '#scripts/cases/cases-interaction-scan'
 import { cases } from '#scripts/cases/cases-logic'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
 import { session_language } from '#scripts/josh/session-language'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { report_labels } from './report-labels'
 import { report_template, type ChangeInput } from './report-template'
 
@@ -54,6 +54,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const report_template_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { report_template_cli }

@@ -1,6 +1,5 @@
 #!/usr/bin/env tsx
 import { execFile } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
@@ -10,6 +9,7 @@ import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_not_before_label } from '#scripts/issue/issue-not-before-label'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_read_cli } from '#scripts/issue/issue-read-cli'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { role_rules_cli } from '#scripts/rules/role-rules-cli'
 import { measure_weekly, type DatedBody, type WeeklyReport } from './measure-weekly'
 
@@ -150,7 +150,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const measure_weekly_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { measure_weekly_cli }
 export type { WeeklyContext }

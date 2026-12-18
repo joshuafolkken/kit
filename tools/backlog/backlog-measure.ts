@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { git_utilities } from '#scripts/git/constants'
 import { git_location_environment } from '#scripts/git/git-location-environment'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { json_value } from '#scripts/lib/json-value'
 import { execa } from 'execa'
 import { z } from 'zod'
@@ -134,7 +135,7 @@ function set_exit(is_succeeded: boolean): void {
 }
 
 async function main(): Promise<void> {
-	if (process.argv[1] !== fileURLToPath(import.meta.url)) return
+	if (!cli_entry.is_main(import.meta.url)) return
 	const input: unknown = JSON.parse(readFileSync(process.argv[POSITIONALS_START] ?? '', 'utf8'))
 	const result = await run(input)
 

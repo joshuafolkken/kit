@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { no_theme_root } from '#tools/test/no-theme-root'
 
 // The `josh command:derive` entry. The run-board usage lists every theme value the names table finds as
@@ -18,7 +18,7 @@ async function main(
 	return command_derive.main(argv)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = await main()
+if (cli_entry.is_main(import.meta.url)) process.exitCode = await main()
 
 const command_derive_main = { main }
 

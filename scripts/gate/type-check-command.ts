@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { execa } from 'execa'
 import { project_checks } from './project-checks'
 import { TSC_ARGS } from './tsc-arguments'
@@ -31,7 +31,7 @@ async function run_type_check(
 	return result.exitCode ?? FAIL_EXIT_CODE
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_type_check(process.argv.slice(ARGV_OFFSET), process.cwd())
 }
 

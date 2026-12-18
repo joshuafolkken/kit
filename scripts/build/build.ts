@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { OUTFILE as BIN_OUTFILE, build_bin } from './build-bin'
 import { build_claude_md } from './build-claude-md'
@@ -66,7 +66,7 @@ async function main(): Promise<void> {
 	}
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 export type { BuildStep }
 export { build_all, build_steps }

@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { backlog_ready, type LaneUse } from '#scripts/backlog/backlog-ready'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { lane_capacity, type LaneAnswer, type LimitChoice } from './lane-capacity'
 import { lane_limit_history } from './lane-limit-history'
@@ -190,7 +190,7 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const lane_limit_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export type { LimitPorts }
 export { lane_limit_cli }

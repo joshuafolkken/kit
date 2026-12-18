@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { publish_tag } from './publish-tag'
 
 const ARGUMENT_START = 2
@@ -11,7 +11,7 @@ function main(argv: ReadonlyArray<string>): void {
 	console.info(publish_tag(version, latest))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv)
+if (cli_entry.is_main(import.meta.url)) main(process.argv)
 
 const publish_tag_cli = { main }
 

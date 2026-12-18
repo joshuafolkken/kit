@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { auto_ok_cli } from './auto-ok-cli'
 
 // The `josh auto-ok:next` entry, kept apart from `auto-ok-cli.ts` because other modules import that
@@ -10,7 +10,7 @@ import { auto_ok_cli } from './auto-ok-cli'
 // macOS a write to a pipe is asynchronous — `process.exit()` can tear the process down before it has
 // drained, and this command's whole contract is `answer=$(pnpm josh auto-ok:next)`. The same shape
 // is already in `scripts/cost-runtime/cost-main.ts`, which met the truncation first.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const ARGV_OFFSET = 2
 
 	process.exitCode = await auto_ok_cli.run(process.argv.slice(ARGV_OFFSET))

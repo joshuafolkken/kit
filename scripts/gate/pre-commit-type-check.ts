@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { resolve_spawn_exit } from '#scripts/lib/spawn-exit'
 import { execa } from 'execa'
 import { core_budget } from './core-budget'
@@ -180,7 +180,7 @@ async function run_pre_commit_type_check(
 
 // `process.exitCode` rather than `process.exit()`: a non-zero code has to block the commit, and exiting
 // outright truncates a piped stdout — which for a failing type check is the output that says why.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_pre_commit_type_check(process.argv.slice(FIRST_ARGUMENT_INDEX))
 }
 

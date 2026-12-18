@@ -8,12 +8,12 @@ import {
 	writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { json_format } from '#scripts/config-merge/json-format'
 import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { claude_plugin_config } from '#scripts/init/claude-plugin-config'
 import { PACKAGE_DIR, package_path } from '#scripts/init/init-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { package_manifest } from '#scripts/lib/package-manifest'
 import { package_with_version_schema } from '#scripts/lib/schemas'
 import { theme_kit_range } from './theme-kit-range'
@@ -232,6 +232,6 @@ const theme_new = {
 	values_for,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) run()
+if (cli_entry.is_main(import.meta.url)) run()
 
 export { theme_new }
