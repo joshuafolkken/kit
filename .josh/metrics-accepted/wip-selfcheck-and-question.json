@@ -1,7 +1,0 @@
-{
-	"reason": "round-3 interaction fix: tree_sweep is_recent resolves the tree own gitdir and dates it by its index (last git write), adding the gitdir lookup and its undefined fallback (+3 code lines over the +21 approved)",
-	"date": "2026-12-18",
-	"growth": {
-		"scripts.code_lines": 24
-	}
-}
