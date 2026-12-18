@@ -245,6 +245,13 @@ describe('unasked_filing — a negated filing phrase', () => {
 		},
 	)
 
+	// Full-width, as the declaration hook reads it (NFKC).
+	// cspell:disable-next-line
+	it('reads the full-width ｎｏ ｆｉｌｉｎｇ as a no-filing request', () => {
+		// cspell:disable-next-line
+		expect(unasked_filing.is_no_filing('ｎｏ ｆｉｌｉｎｇ， ｊｕｓｔ ｆｉｘ ｉｔ')).toBe(true)
+	})
+
 	it('ignores a quoted negated phrase', () => {
 		expect(unasked_filing.is_no_filing('利用者の発言: 「起票せずに直して」')).toBe(false)
 	})
@@ -326,6 +333,13 @@ const HANDOFF_NEW = 'pnpm josh run:handoff kickoff new --brief-file /tmp/standin
 function is_after(...contents: ReadonlyArray<string>): boolean {
 	return is_tail_satisfied(contents.map((content) => prompt_line(content)).join('\n'))
 }
+
+describe('unasked_filing.ROW.already_satisfied — a half-width sentence end', () => {
+	// NFKC reads the half-width `｡` as `。`, so the filing word stands in a sentence of its own.
+	it('does not carry a filing word a half-width full stop parts from the finish', () => {
+		expect(is_after('仕上げの話は後で｡起票して', ADDED_REQUEST)).toBe(false)
+	})
+})
 
 describe('unasked_filing.ROW.already_satisfied — no standing instruction', () => {
 	it.each(['fullrun #12', 'これ起票して', '差し戻しを直して'])(

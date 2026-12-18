@@ -18,7 +18,7 @@ its `review:attest` step.
   `pnpm josh review:brief` yourself: a new brief drops the attestation you left.
 - Apply a fix only where the brief's level and your dispatcher ask for one; never commit, stage or push.
 - Write the review in the rubric's output format to a file outside the checkout (under `/tmp`), then
-  submit it with the findings in one call: `pnpm josh review:submit --review <absolute-path>` (round 2 or 3:
+  submit it with the findings in one call: `pnpm josh review:submit --review <absolute-path>` (round 2 and later:
   `--round <n>`; a relative path is refused), the findings one per line
   on stdin as `[fixed ][kind=<kind> ]<category>:<severity>:<file>[:<line>] — <one sentence>` (the
   kind as the rubric's "Review output format" says; `--interaction` for
