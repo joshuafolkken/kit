@@ -12,6 +12,7 @@ const RELEASE = 'pnpm josh release'
 const TIMESTAMP = '2026-12-17T00:00:00.000Z'
 const SHARED_WRITE = '`josh release`, a shared-state write'
 const SUBAGENT = { agent_id: 'a1', agent_type: 'general-purpose' }
+const RELEASE_GRANT = '`リリースして` or `release`'
 const HAND_BACK = JSON.stringify({
 	type: 'user',
 	timestamp: TIMESTAMP,
@@ -156,7 +157,7 @@ describe('person-instructed release in English', () => {
 	})
 
 	it('names one allowed form per language in the refusal', () => {
-		expect(verdict({ prompts: ['lgtm'] })).toContain('`リリースして` or `release`')
+		expect(verdict({ prompts: ['lgtm'] })).toContain(RELEASE_GRANT)
 	})
 })
 
@@ -422,5 +423,79 @@ describe('person-instructed release outside the main line', () => {
 		const call = payload({ prompts: [MERGE_LINE], command: MERGE })
 
 		expect(person_instruction.grants(call, context('worker').env)).toBe(false)
+	})
+})
+
+const EXACT_FORM = 'Run the command alone, exactly in that form'
+
+describe('person-instructed release in an appended form', () => {
+	it.each([`${RELEASE} 2>&1`, `cd /tmp/consumer && ${RELEASE}`, `${RELEASE} | tail -5`])(
+		'refuses %j and says to run it again exactly',
+		(command) => {
+			const refusal = verdict({ command })
+
+			expect(refusal).toContain(SHARED_WRITE)
+			expect(refusal).toContain(RELEASE_GRANT)
+			expect(refusal).toContain(EXACT_FORM)
+		},
+	)
+
+	it('gives another command that starts with the release command no release hint', () => {
+		const refusal = verdict({ command: `${RELEASE}:github` })
+
+		expect(refusal).toBeDefined()
+		expect(refusal).not.toContain(RELEASE_GRANT)
+	})
+
+	it('names no appended form for the exact command refused in a turn without the line', () => {
+		const refusal = verdict({ prompts: ['ありがとう'] })
+
+		expect(refusal).toContain(RELEASE_GRANT)
+		expect(refusal).not.toContain(EXACT_FORM)
+	})
+
+	it('names the merge form and the exact run for an appended merge', () => {
+		const refusal = merge_verdict({ command: `cd /tmp/consumer && ${MERGE} 2>&1` })
+
+		expect(refusal).toContain(`--prompted-at ${TIMESTAMP}`)
+		expect(refusal).toContain(EXACT_FORM)
+	})
+})
+
+function prompt_hint(prompt: string, role = ''): string {
+	return person_instruction.prompt_hint(JSON.stringify({ prompt }), context(role).env)
+}
+
+describe('person-instruction prompt hint', () => {
+	it.each(['リリースして', 'release', 'OK、リリースお願いします'])(
+		'names the exact release command for %j',
+		(prompt) => {
+			const hint = prompt_hint(prompt)
+
+			expect(hint).toContain(`\`${RELEASE}\``)
+			expect(hint).toContain(EXACT_FORM)
+		},
+	)
+
+	it.each([MERGE_LINE, 'merge #9901', 'マージして PR 9901'])(
+		'names the exact merge command for %j',
+		(prompt) => {
+			expect(prompt_hint(prompt)).toContain(`\`${MERGE_COMMAND} 9901 --prompted-at <time>\``)
+		},
+	)
+
+	it.each(['ありがとう', 'リリースした？', '`pnpm josh release` は何をする？', BOTH_ASKS, '{}'])(
+		'gives nothing for %j',
+		(prompt) => {
+			expect(prompt_hint(prompt)).toBe('')
+		},
+	)
+
+	it('gives nothing to a launched session', () => {
+		expect(prompt_hint('リリースして', 'scheduler')).toBe('')
+	})
+
+	it('gives nothing for a payload with no prompt', () => {
+		expect(person_instruction.prompt_hint('{}', context('').env)).toBe('')
 	})
 })

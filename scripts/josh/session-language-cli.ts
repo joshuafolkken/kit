@@ -2,6 +2,7 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { backlogrun_launch } from '#scripts/backlog/backlogrun-launch'
 import { github_link } from '#scripts/discovery/github-link'
 import { no_filing_declaration } from '#scripts/hooks/no-filing-declaration'
+import { person_instruction } from '#scripts/hooks/person-instruction'
 import { confirmation_ledger } from '#scripts/notify/confirmation-ledger'
 import { design_stop } from '#scripts/rules/design-consultation'
 import { run_carry } from '#scripts/run/carry/run-carry'
@@ -94,12 +95,13 @@ interface PromptNotes {
 	declared?: string
 	is_no_filing?: boolean
 	design?: string
+	grant?: string
 }
 
 function prompt_lines(
 	resolution: Resolution,
 	is_live: boolean,
-	{ handoff, declared = '', is_no_filing = declared !== '', design }: PromptNotes = {},
+	{ handoff, declared = '', is_no_filing = declared !== '', design, grant }: PromptNotes = {},
 ): Array<string> {
 	return [
 		agent_session_role.scope_line(process.env, github_link.is_linked, is_no_filing),
@@ -108,6 +110,7 @@ function prompt_lines(
 		handoff,
 		declared,
 		design,
+		grant,
 	].filter(is_line)
 }
 
@@ -123,7 +126,8 @@ async function print_prompt_lines(
 	const declared = no_filing_declaration.prompt_line(payload)
 	const is_no_filing = declared !== '' || no_filing_declaration.is_requested(payload)
 	const design = design_stop.prompt_hint(payload)
-	const notes = { handoff, declared, is_no_filing, design }
+	const grant = person_instruction.prompt_hint(payload, process.env)
+	const notes = { handoff, declared, is_no_filing, design, grant }
 	const lines = prompt_lines(resolve_session_lang(), await is_run_live(), notes)
 
 	for (const line of lines) console.info(line)

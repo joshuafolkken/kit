@@ -221,16 +221,79 @@ function merge_hint(time: string | undefined): string {
 	return ` The person's own line must name the PR as its only number: \`<N> マージして\` or \`merge <N>\`; when it names none, ask them to type the PR number. Then run \`${HUMAN_MERGE_PREFIX}<N> --prompted-at ${time}\` (the time of the person's line that names it).`
 }
 
+const EXACT_FORM =
+	' Run the command alone, exactly in that form: no `2>&1`, no `cd … &&`, no pipe — only the exact form is granted.'
+
+// A grantable command the session wrapped or appended to (`2>&1`, `cd … &&`, a pipe) is refused like
+// any write; the refusal says to run it again exactly.
+function appended_note(command: string): string {
+	return grant_for(command) === undefined ? EXACT_FORM : ''
+}
+
+const RELEASE_FORM = ` The command it grants is \`${RELEASE}\`.`
+
+// The command as a whole word of the shell line, so `josh release:github` is not `josh release`.
+function command_call(command: string): RegExp {
+	return new RegExp(String.raw`(?:^|[\s;&|(])${command}(?=$|[\s;&|)])`, 'u')
+}
+
+const RELEASE_CALL = command_call(RELEASE)
+const HUMAN_MERGE_CALL = command_call(HUMAN_MERGE_COMMAND)
+
 // **A refused grantable command on the main line names the form that passes**: the session cannot
 // see the prompt's time, and the person must name the pull request themselves.
 function hint(raw_payload: string, environment: HookContext['env']): string {
 	const call = main_line_call(raw_payload, environment)
-	if (call?.command === RELEASE) return RELEASE_HINT
-	if (call?.command.startsWith(HUMAN_MERGE_COMMAND) !== true) return ''
+	if (call === undefined) return ''
 
-	return merge_hint(hint_time(read_turn(call.transcript_path)))
+	if (RELEASE_CALL.test(call.command)) {
+		return `${RELEASE_HINT}${RELEASE_FORM}${appended_note(call.command)}`
+	}
+
+	if (!HUMAN_MERGE_CALL.test(call.command)) return ''
+
+	return `${merge_hint(hint_time(read_turn(call.transcript_path)))}${appended_note(call.command)}`
 }
 
-const person_instruction = { grants, hint }
+const PROMPT_SCHEMA = z.object({ prompt: z.string() })
+const MERGE_TIME =
+	" `<time>` is the transcript time of the person's line: a run without it is refused, and the refusal names it."
+
+// The commands one of the person's lines asks for, in the form that passes.
+function asked_commands(line: string): ReadonlyArray<string> {
+	const pr_number = asked_number(line)
+	const merge =
+		pr_number === undefined
+			? []
+			: [`${HUMAN_MERGE_PREFIX}${String(pr_number)} --prompted-at <time>`]
+
+	return is_release_line(line) ? [RELEASE, ...merge] : merge
+}
+
+function prompt_commands(prompt: string): ReadonlyArray<string> {
+	const lines = own_words.whole_lines(prompt).map((line) => prompt_line(line))
+
+	return [...new Set(lines.flatMap((line) => asked_commands(line)))]
+}
+
+function commands_note(commands: ReadonlyArray<string>): string {
+	const listed = commands.map((command) => `\`${command}\``).join(' and ')
+	const time = commands.some((command) => command.startsWith(HUMAN_MERGE_PREFIX)) ? MERGE_TIME : ''
+
+	return `The person's line asks for ${listed}.${EXACT_FORM}${time}`
+}
+
+// **A grant line tells the session the exact command at prompt time** (joshuafolkken/kit#9937): a
+// session left to spell it appends `2>&1` or `cd … &&`, and the exact-match grant refuses it. Only
+// the person's own sessions are told; a launched run is never granted.
+function prompt_hint(raw_payload: string, environment: HookContext['env']): string {
+	const payload = PROMPT_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
+	if (!payload.success || agent_session_role.is_launched(environment)) return ''
+	const commands = prompt_commands(payload.data.prompt)
+
+	return commands.length === 0 ? '' : commands_note(commands)
+}
+
+const person_instruction = { grants, hint, prompt_hint }
 
 export { person_instruction }
