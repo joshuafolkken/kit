@@ -99,7 +99,15 @@ function main(): void {
 }
 
 // Self-contained: consumers copy this file without `cli-entry.ts`, so it resolves a symlinked
-// `argv[1]` itself (joshuafolkken/kit#9941).
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) main()
+// `argv[1]` itself (joshuafolkken/kit#9941); a path that does not exist stays as given.
+function real_path(file: string): string {
+	try {
+		return realpathSync(file)
+	} catch {
+		return file
+	}
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(real_path(process.argv[1])).href) main()
 
 export { classify }

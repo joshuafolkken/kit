@@ -71,7 +71,7 @@ function resolve_real_path(script_path: string): string {
 }
 
 // Every josh script decides whether to run its own main from
-// `process.argv[1] === fileURLToPath(import.meta.url)`, so the dispatcher's argv is replaced with
+// `cli_entry.is_main(import.meta.url)` (`process.argv[1]` against the module's path), so the dispatcher's argv is replaced with
 // the one the spawned process would have had before the module is evaluated. It is deliberately not
 // restored afterwards: the script is the program from here on, and anything it deferred past module
 // evaluation would otherwise read the dispatcher's argv instead of its own.
