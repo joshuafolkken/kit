@@ -21,7 +21,6 @@ const EXCLUDED_LABELS = [
 	'deferred',
 	'needs-human-review',
 	'epic',
-	'plan:unverified',
 	'handoff:implementing',
 	'run:manual',
 ]
@@ -131,6 +130,12 @@ describe('issue_auto_ok.decide — an excluded label', () => {
 describe('issue_auto_ok.exclusion_of', () => {
 	it('answers undefined when no label keeps a person in the loop', () => {
 		expect(issue_auto_ok.exclusion_of(['enhancement', 'run:lane'])).toBeUndefined()
+	})
+
+	// joshuafolkken/kit#9921: a person's `auto-ok` on an unverified plan hands it to the lane, which
+	// re-plans it in the target's tree; the filing's cross-repository hold still withholds it at filing.
+	it('answers undefined for an unverified plan', () => {
+		expect(issue_auto_ok.exclusion_of(['plan:unverified', 'auto-ok'])).toBeUndefined()
 	})
 
 	it('answers the first exclusion in its order', () => {

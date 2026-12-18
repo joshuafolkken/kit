@@ -214,6 +214,14 @@ describe('git_next_issues.prioritize - exclusions', () => {
 
 		expect(git_next_issues.prioritize(issues)).toHaveLength(1)
 	})
+
+	// joshuafolkken/kit#9921: an unverified plan is re-planned by its lane in the target's tree, so a
+	// person's `auto-ok` on it makes it a candidate like any other.
+	it('keeps an opted-in issue whose plan is unverified', () => {
+		const issues = [issue(1, CREATED_EARLIER, ['plan:unverified', 'auto-ok'])]
+
+		expect(prioritized_numbers(issues)).toEqual([1])
+	})
 })
 
 describe('git_next_issues.format_lines', () => {

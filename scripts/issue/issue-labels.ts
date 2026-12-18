@@ -133,19 +133,21 @@ const PARKED_LABELS: ReadonlySet<string> = new Set([
 
 // The labels that mean an open issue must not be handed to a run as it stands: an `epic`
 // tracks a batch and is never run directly (its children are), `in-progress` is already claimed by
-// a running workflow, `plan:unverified` waits on a re-plan from the target's checkout, and a parked
-// issue (`PARKED_LABELS`) waits on a person. Held here rather than in either
-// caller because both the next-issues display and the `auto-ok` pickup ask the same question, and
-// two copies would answer it differently the first time one of them gained another label.
+// a running workflow, and a parked issue (`PARKED_LABELS`) waits on a person. Held here rather than
+// in either caller because both the next-issues display and the `auto-ok` pickup ask the same
+// question, and two copies would answer it differently the first time one of them gained another label.
 //
 // **`needs-human-review` is deliberately not among them.** It withholds the end of a run, not its
 // start: an issue carrying it is implemented and verified like any other and only stops before the
 // commit. Excluded here it would never be offered, so the work it asks a person to look at would
 // never be produced — the label would silently become a second `needs-decision`.
+//
+// **Nor is `plan:unverified`** (joshuafolkken/kit#9921). The lane reads such an issue as unplanned
+// and re-plans it in the target's own tree (`run-stage-read.ts`); excluded here, its only way out
+// would be a person re-running the plan from the target's checkout.
 const NOT_DIRECTLY_RUNNABLE_LABELS: ReadonlySet<string> = new Set([
 	EPIC_LABEL,
 	IN_PROGRESS_LABEL,
-	PLAN_UNVERIFIED_LABEL,
 	...PARKED_LABELS,
 ])
 
