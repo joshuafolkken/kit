@@ -1,7 +1,6 @@
 #!/usr/bin/env tsx
 import { existsSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { cases_interaction_scan } from '#scripts/cases/cases-interaction-scan'
 import { cases } from '#scripts/cases/cases-logic'
 import { project_checks } from '#scripts/gate/project-checks'
@@ -9,6 +8,7 @@ import { plan_consumers } from '#scripts/issue/plan-consumers'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
 import { session_language } from '#scripts/josh/session-language'
 import { lane_plan_estimate } from '#scripts/lane/lane-plan-estimate'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { line_budget } from '#scripts/lines/line-budget'
 import { run_prep_cli } from '#scripts/run/prep/run-prep-cli'
 import { run_prep_locate } from '#scripts/run/prep/run-prep-locate'
@@ -131,6 +131,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const plan_scaffold_cli = { case_lines, is_file, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { plan_scaffold_cli }

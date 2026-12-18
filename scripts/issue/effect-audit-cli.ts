@@ -2,9 +2,9 @@
 import { writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { bounded_pool } from '#scripts/lib/bounded-pool'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { defect_rate } from './defect-rate'
 import { effect_audit, type AuditRow, type FollowUp } from './effect-audit'
@@ -173,6 +173,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const effect_audit_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { effect_audit_cli }

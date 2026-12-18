@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { issue_file_batch } from './issue-file-batch'
 import { issue_file_cli } from './issue-file-cli'
 import { issue_publication } from './issue-publication'
@@ -8,7 +8,7 @@ import { issue_publication } from './issue-publication'
 // that one: a bundle is one file, so a main guard there would fire for every command that carries it
 // (joshuafolkken/kit#4186). `process.exitCode` rather than `process.exit()`, so the report on standard
 // output drains first.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const ARGV_OFFSET = 2
 
 	const argv = process.argv.slice(ARGV_OFFSET)

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { propagate_run, type TargetResult } from '#scripts/propagate/propagate-run'
 import { propagate_steps, type Release, type ReleasePlan } from '#scripts/propagate/propagate-steps'
@@ -166,7 +166,7 @@ const adopt = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export type { RunOptions }
 export { adopt }

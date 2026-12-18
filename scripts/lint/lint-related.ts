@@ -1,7 +1,6 @@
 #!/usr/bin/env tsx
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { document_checks } from '#scripts/document/document-checks'
 import { gate_labels } from '#scripts/gate/gate-labels'
 import { gate_tree, type GateTree } from '#scripts/gate/gate-tree'
@@ -11,6 +10,7 @@ import { since_green } from '#scripts/gate/since-green'
 import { tree_verdict } from '#scripts/gate/tree-verdict'
 import { verification_tail } from '#scripts/gate/verification-tail'
 import { changed_file_scope, type ChangedFileScope } from '#scripts/git/changed-file-scope'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { review_stamps } from '#scripts/review/review-stamps'
 import { eslint_daemon_calls } from './eslint-daemon-calls'
 import { lint_parallel, type LintRunTiming } from './lint-parallel'
@@ -342,7 +342,7 @@ async function run_related_lint(command_arguments: ReadonlyArray<string>): Promi
 	return exit_code
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_related_lint(process.argv.slice(changed_file_scope.ARGV_START))
 }
 

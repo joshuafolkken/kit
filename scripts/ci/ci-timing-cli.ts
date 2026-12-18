@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { ci_timing, type RunTiming, type TimingAnswer } from './ci-timing'
 import { ci_timing_table } from './ci-timing-table'
@@ -68,6 +68,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const ci_timing_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { ci_timing_cli }

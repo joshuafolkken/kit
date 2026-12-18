@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { lane_dispatch } from './lane-dispatch'
 import { lane_restart, type RestartOutcome } from './lane-restart'
 
@@ -46,6 +46,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const lane_restart_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { lane_restart_cli }

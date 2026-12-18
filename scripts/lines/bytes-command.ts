@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { document_byte_budget } from '#scripts/document/document-byte-budget'
 import { entry_read_budget } from '#scripts/document/entry-read-budget'
 import { resident_budget } from '#scripts/document/resident-budget'
+import { cli_entry } from '#scripts/lib/cli-entry'
 
 // The package root, resolved from this file rather than the caller's working directory.
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -183,7 +184,7 @@ function run_bytes(command_arguments: ReadonlyArray<string>): number {
 	return command_arguments.length === 0 ? run_scan() : run_arguments(command_arguments)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = run_bytes(process.argv.slice(ARGV_START))
 }
 

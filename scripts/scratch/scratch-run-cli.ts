@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { JOSH_SCRATCH_DIRECTORY } from '#scripts/lib/josh-temporary-directory'
 
 // `josh scratch:run <path> [args…]` — runs a consultation script under Node's permission model.
@@ -120,6 +120,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const scratch_run_cli = { permission_arguments, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { scratch_run_cli }

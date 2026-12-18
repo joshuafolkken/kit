@@ -1,5 +1,5 @@
-import { fileURLToPath } from 'node:url'
 import { cli_body } from '#scripts/josh/cli-body'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { issue_consolidate, type ConsolidateRequest } from './issue-consolidate'
@@ -76,6 +76,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_consolidate_cli = { main, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_consolidate_cli }

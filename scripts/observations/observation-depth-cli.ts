@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { observation_depth, type DepthAnswer } from './observation-depth'
 
 // `josh observation:depth <path>` — the depth test's depth for a subject path. Exactly one token on
@@ -65,7 +65,7 @@ function run(argv: ReadonlyArray<string>, places: DepthPlaces): number {
 
 const observation_depth_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const root = process.cwd()
 
 	process.exitCode = observation_depth_cli.run(process.argv.slice(ARGV_OFFSET), {

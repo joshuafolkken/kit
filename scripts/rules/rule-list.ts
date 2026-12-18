@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { delivered_rules } from './delivered-rules'
 import { guard_remedy } from './guard-remedy'
 import { guard_rule_rows } from './guard-rule-rows'
@@ -27,7 +27,7 @@ function render(): string {
 	return [HEADER, '', ...guard_rule_rows.rows().map((rule) => item(rule))].join('\n')
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.stdout.write(`${render()}\n`)
+if (cli_entry.is_main(import.meta.url)) process.stdout.write(`${render()}\n`)
 
 const rule_list = { MISSING_WHY, render }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { resolve_local_bin } from '#scripts/build/local-bin'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { resolve_spawn_exit } from '#scripts/lib/spawn-exit'
 import { execaSync } from 'execa'
 
@@ -101,7 +101,7 @@ function main(
 	return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	const is_required = process.env[REQUIRE_ENV] === '1'
 	const exit_code = main(process.argv.slice(ARGV_OFFSET), process.cwd(), is_required)
 

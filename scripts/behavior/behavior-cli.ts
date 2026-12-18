@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cost_transcript, type SessionFile } from '#scripts/cost-runtime/cost-transcript'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { status_icons } from '#scripts/lib/status-icons'
 import { NOTHING_TO_CHECK_MARKER } from '#scripts/test/skip-marker'
 import { behavior_assertion, type Violation } from './behavior-assertion'
@@ -88,6 +88,6 @@ function run(cwd: string = process.cwd()): number {
 
 const behavior_cli = { check_session, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = run()
+if (cli_entry.is_main(import.meta.url)) process.exitCode = run()
 
 export { behavior_cli }

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { fanout, type FanoutUnit } from './fanout'
 
 // `josh fanout <unit-files> <unit-files> …` — may the Step 0 change list be cut into file-disjoint
@@ -56,6 +56,6 @@ function main(argv: ReadonlyArray<string>): void {
 
 const fanout_cli = { parse_unit, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export { fanout_cli }

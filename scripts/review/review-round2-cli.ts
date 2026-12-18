@@ -1,11 +1,11 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { change_base } from '#scripts/git/change-base'
 import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { path_decision } from '#scripts/josh/path-decision'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { review_code_tree } from './review-code-tree'
 import { review_level } from './review-level'
 import { review_reviewed_tree } from './review-reviewed-tree'
@@ -193,6 +193,6 @@ const review_round2_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { review_round2_cli }

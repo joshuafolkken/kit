@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { design_consultation } from '#scripts/agent/design-consultation'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { issue_body_or_comment } from '#scripts/issue/issue-body-or-comment'
@@ -12,6 +11,7 @@ import { plan_size_check } from '#scripts/issue/plan-size-check'
 import { cli_body } from '#scripts/josh/cli-body'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_plan_auto } from '#scripts/lane/lane-plan-auto'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 
@@ -233,6 +233,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_plan_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_plan_cli }

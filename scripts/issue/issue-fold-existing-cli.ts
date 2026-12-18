@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { epic_blocked_by } from '#scripts/epic/epic-blocked-by'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { shell_quote } from '#scripts/lib/shell-quote'
 import { split_resolution } from '#scripts/split/split-resolution'
@@ -283,6 +283,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_fold_existing_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_fold_existing_cli }

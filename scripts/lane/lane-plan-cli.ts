@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { derived_paths } from '#scripts/split/derived-paths'
 import type { LanePlan } from './lane-plan'
 import { lane_plan_approval } from './lane-plan-approval'
@@ -105,6 +105,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const lane_plan_cli = { USAGE, YIELD_EXIT_CODE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { lane_plan_cli }

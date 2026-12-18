@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_stats } from '#scripts/lane/lane-stats'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { review_stop_log, type StopLine } from './review-stop-log'
 
@@ -77,6 +77,6 @@ function main(): void {
 
 const review_stops_cli = { format_report, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (cli_entry.is_main(import.meta.url)) main()
 
 export { review_stops_cli }

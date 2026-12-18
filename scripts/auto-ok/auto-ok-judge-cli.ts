@@ -1,7 +1,7 @@
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_run_verdict } from '#scripts/issue/issue-run-verdict'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { auto_ok_judge_read } from './auto-ok-judge-read'
 import { auto_ok_judge_write } from './auto-ok-judge-write'
@@ -116,6 +116,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const auto_ok_judge_cli = { NONE_TOKEN, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { auto_ok_judge_cli }

@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { init_dry_run } from './init-dry-run'
 import { project_profile, type ProjectProfile, type ProjectShape } from './project-profile'
@@ -161,7 +161,7 @@ async function run(args: ReadonlyArray<string>, is_tty: boolean): Promise<number
 	}
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGUMENT_START_INDEX), process.stdin.isTTY)
 }
 

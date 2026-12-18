@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
 import { transcript_cwd } from '#scripts/cost-runtime/transcript-cwd'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { time_bundles, type BundleToolRow } from '#scripts/time-runtime/time-bundles'
 import { time_round_trips } from '#scripts/time-runtime/time-round-trips'
@@ -277,7 +277,7 @@ const time_density_cli = {
 	format,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 
 export type { DensitySummary, TranscriptStats }
 export { time_density_cli }

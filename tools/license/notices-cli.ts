@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { file_reader } from '#scripts/lib/read-file'
 import { notices, type Listing } from './notices'
 import { notices_browser } from './notices-browser'
@@ -66,7 +67,7 @@ async function main(
 	return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = await main()
+if (cli_entry.is_main(import.meta.url)) process.exitCode = await main()
 
 const notices_cli = { CHECK_FLAG, main }
 

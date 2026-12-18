@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
 import { npm_publish_files } from '#scripts/init/npm-publish-files'
 import { start_exec } from '#scripts/init/start-exec'
 import { working_tree } from '#scripts/init/working-tree'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { package_manifest } from '#scripts/lib/package-manifest'
 import { package_with_version_schema } from '#scripts/lib/schemas'
 import { npm_registry } from '#scripts/version/npm-registry'
@@ -171,6 +171,6 @@ async function run(): Promise<void> {
 
 const theme_launch = { main }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await run()
+if (cli_entry.is_main(import.meta.url)) await run()
 
 export { theme_launch }

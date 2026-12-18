@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { text } from 'node:stream/consumers'
-import { fileURLToPath } from 'node:url'
 import { project_checks } from '#scripts/gate/project-checks'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { report_format_reference } from '#scripts/report/report-format-reference'
 import { test_declared_changed } from './test-declared-changed'
@@ -199,7 +199,7 @@ async function main(argv: ReadonlyArray<string>): Promise<number> {
 	return run_match(summary, test_declared_changed.read_changed_paths_sync())
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await main(process.argv.slice(ARGV_OFFSET))
 }
 

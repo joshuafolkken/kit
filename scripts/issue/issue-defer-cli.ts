@@ -1,9 +1,9 @@
-import { fileURLToPath } from 'node:url'
 import { gh_spawn } from '#scripts/gh/gh-spawn'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { issue_cite, type CiteTarget } from '#scripts/issue/issue-cite'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { acceptance_map } from '#scripts/review/acceptance-map'
@@ -144,6 +144,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_defer_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_defer_cli }

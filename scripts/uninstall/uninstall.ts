@@ -3,13 +3,13 @@ import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:
 import path from 'node:path'
 import { stdin as input, stdout as output } from 'node:process'
 import { createInterface } from 'node:readline/promises'
-import { fileURLToPath } from 'node:url'
 import { resolve_local_bin } from '#scripts/build/local-bin'
 import { ask_yes_no_simple } from '#scripts/git/git-prompt'
 import { LEFTHOOK_PATH } from '#scripts/init/init-actions'
 import { init_logic_sonar } from '#scripts/init/init-logic-sonar'
 import { PACKAGE_DIR, PROJECT_ROOT } from '#scripts/init/init-paths'
 import { project_profile, type ProjectProfile } from '#scripts/init/project-profile'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { file_reader } from '#scripts/lib/read-file'
@@ -199,7 +199,7 @@ async function run_cli(args: ReadonlyArray<string>): Promise<void> {
 	}
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	await run_cli(process.argv.slice(ARGUMENT_START_INDEX))
 }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_command } from '#scripts/git/git-command'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { issue_watch, type Acknowledged } from './issue-watch'
 
 // `josh issue:ack <N>` — record that the run has read a person's update to its issue, so the hook,
@@ -79,6 +79,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const issue_ack_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { issue_ack_cli }

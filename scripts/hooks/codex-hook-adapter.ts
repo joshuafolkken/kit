@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 import { text } from 'node:stream/consumers'
-import { fileURLToPath } from 'node:url'
 import { agent_provider } from '#scripts/agent/agent-provider'
 import { hook_decision, type GuardOutcome } from '#scripts/josh/hook-decision'
 import { hook_payload_capture } from '#scripts/josh/hook-payload-capture'
 import { bounded_pool } from '#scripts/lib/bounded-pool'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { json_value } from '#scripts/lib/json-value'
 import { time_density_hook } from '#scripts/time-runtime/time-density-hook'
 import { z } from 'zod'
@@ -208,7 +208,7 @@ async function run(raw_payload: string, mode: string): Promise<void> {
 	process.exitCode = 1
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	await run(await text(process.stdin), process.argv[MODE_ARGUMENT_INDEX] ?? '')
 }
 

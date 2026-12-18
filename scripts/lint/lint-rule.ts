@@ -1,7 +1,6 @@
 #!/usr/bin/env tsx
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
 	LINT_RULE_CACHE_FILE,
 	LINT_RULE_CACHE_FLAGS,
@@ -10,6 +9,7 @@ import {
 	LINT_RULE_PATHS_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
 import { FAIL_EXIT_CODE, type BufferedProcessResult } from '#scripts/lib/buffered-process'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { lint_parallel } from './lint-parallel'
 import { lint_rule_arguments, type LintRuleOptions } from './lint-rule-arguments'
 
@@ -215,7 +215,7 @@ async function run_lint_rule(
 	return FAIL_EXIT_CODE
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_lint_rule(process.argv.slice(ARGV_START))
 }
 

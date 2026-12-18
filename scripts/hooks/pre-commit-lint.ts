@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { core_budget } from '#scripts/gate/core-budget'
 import { pre_commit_lint_switch } from '#scripts/hooks/pre-commit-lint-switch'
 import { hook_decision } from '#scripts/josh/hook-decision'
@@ -10,6 +9,7 @@ import {
 	PRETTIER_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
 import { FAIL_EXIT_CODE } from '#scripts/lib/buffered-process'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { resolve_spawn_exit } from '#scripts/lib/spawn-exit'
 import { eslint_cache_dependencies } from '#scripts/lint/eslint-cache-dependencies'
 import { eslint_daemon } from '#scripts/lint/eslint-daemon'
@@ -127,7 +127,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
 }
 

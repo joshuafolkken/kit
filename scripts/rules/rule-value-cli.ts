@@ -1,6 +1,5 @@
 #!/usr/bin/env tsx
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { cost_transcript, type SessionFile } from '#scripts/cost-runtime/cost-transcript'
 import { hook_context } from '#scripts/hooks/hook-context'
 import { hook_demoted } from '#scripts/hooks/hook-demoted'
@@ -8,6 +7,7 @@ import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import { hook_ledger_demote } from '#scripts/hooks/hook-ledger-demote'
 import { hook_ledger_read } from '#scripts/hooks/hook-ledger-read'
 import { lane_stats_request } from '#scripts/lane/lane-stats-request'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
 import { delivered_rules } from './delivered-rules'
 import { piped_verification_shapes } from './piped-verification-shapes'
@@ -295,7 +295,7 @@ async function run_rule_value(
 	return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_rule_value(process.argv.slice(ARGV_OFFSET))
 }
 

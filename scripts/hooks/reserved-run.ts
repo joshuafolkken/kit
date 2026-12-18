@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { command_memory } from '#scripts/gate/command-memory'
 import { core_budget } from '#scripts/gate/core-budget'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { unit_worker_share } from '#scripts/test/unit-worker-share'
 import { execa } from 'execa'
 
@@ -159,7 +159,7 @@ async function run_reserved(argv: ReadonlyArray<string>): Promise<number> {
 	)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run_reserved(process.argv.slice(FIRST_ARGUMENT_INDEX))
 }
 

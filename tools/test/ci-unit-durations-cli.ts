@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { unit_durations } from '#scripts/test/unit-durations'
@@ -72,7 +72,7 @@ async function run(argv: ReadonlyArray<string>, root: string = process.cwd()): P
 
 const ci_unit_durations_cli = { USAGE, options_of, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
 }
 

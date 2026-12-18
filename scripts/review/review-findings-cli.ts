@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { review_finding_kind, type KindCount, type KindReport } from './review-finding-kind'
@@ -146,6 +146,6 @@ async function main(): Promise<void> {
 
 const review_findings_cli = { NO_FINDINGS, USAGE, format_report, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 export { review_findings_cli }

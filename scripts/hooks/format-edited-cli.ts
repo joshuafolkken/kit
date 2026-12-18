@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { text } from 'node:stream/consumers'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { bash_revert } from './bash-revert'
 import { report_no_payload, run_hook } from './format-edited-file'
 
@@ -13,7 +13,7 @@ async function respond(payload: string): Promise<void> {
 	else await run_hook(payload)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	if (process.stdin.isTTY) {
 		report_no_payload()
 	} else {

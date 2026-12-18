@@ -5,7 +5,7 @@
  * Usage: tsx scripts/version/latest-update.ts
  */
 import { readFileSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { file_reader } from '#scripts/lib/read-file'
 import { lockfile_overrides } from '#scripts/overrides/lockfile-overrides'
@@ -223,7 +223,7 @@ function main(): void {
 	install_browsers(playwright_version)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+if (cli_entry.is_main(import.meta.url)) main()
 
 const latest_update = {
 	run,

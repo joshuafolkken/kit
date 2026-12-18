@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { project_checks } from '#scripts/gate/project-checks'
 import {
 	ESLINT_CACHE_FILE,
@@ -7,6 +6,7 @@ import {
 	PRETTIER_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
 import { composite_arguments, USAGE_ERROR_EXIT_CODE } from '#scripts/josh/josh-composite-arguments'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { format_steps } from './format-steps'
 import { lint_shard } from './lint-shard'
 
@@ -49,7 +49,7 @@ async function run(argv: ReadonlyArray<string>, directory: string): Promise<numb
 	return await run_format(directory)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET), process.cwd())
 }
 

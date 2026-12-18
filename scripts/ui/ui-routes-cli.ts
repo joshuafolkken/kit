@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { changed_paths } from '#scripts/git/changed-paths'
 import { git_command } from '#scripts/git/git-command'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { file_reader } from '#scripts/lib/read-file'
 import { ui_routes } from './ui-routes'
 
@@ -108,6 +108,6 @@ const ui_routes_cli = {
 	USAGE,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
 
 export { ui_routes_cli }

@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_board_frame_pace } from '#scripts/run/board/run-board-frame-pace'
 import type { Scene } from '#scripts/run/board/run-board-motion-fixture'
 import { run_board_theme } from '#scripts/run/board/theme/run-board-theme'
@@ -181,7 +181,7 @@ async function run(argv: ReadonlyArray<string>, write: (text: string) => void): 
 
 // The board colors and lays out its themes by what stdout draws (`run-board-paint.ts`): the command's
 // process draws in 24-bit color whatever its stdout is, so a pipe and a terminal replay alike.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	process.env['FORCE_COLOR'] = RGB_COLOR_LEVEL
 	Reflect.deleteProperty(process.env, 'NO_COLOR')
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET), (text) => {

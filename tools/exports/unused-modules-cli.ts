@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { import_graph } from '#scripts/lint/import-graph'
 import { test_pinned_reach } from '#scripts/test/test-pinned-reach'
 import { unused_modules, type ModuleScan } from './unused-modules'
@@ -45,4 +45,4 @@ async function main(): Promise<void> {
 	process.stdout.write(`${String(unused.length)} unused module(s)\n${listed}`)
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
