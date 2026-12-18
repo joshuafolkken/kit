@@ -1,8 +1,0 @@
-{
-	"reason": "English forms of the no-filing declaration, end and approval phrases, with the review fixes: whole-line English end, contraction-aware quote check, approval read from whole prose lines",
-	"date": "2026-12-17",
-	"growth": {
-		"scripts.code_lines": 16,
-		"ai_cost.on_demand_bytes": 116
-	}
-}
