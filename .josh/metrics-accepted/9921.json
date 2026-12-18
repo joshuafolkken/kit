@@ -1,0 +1,8 @@
+{
+	"reason": "plan:unverified re-plan path: settle_unplanned in issue-plan-cli and the issue:plan doc lines for the lane re-plan (#9921)",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 2,
+		"ai_cost.on_demand_bytes": 26
+	}
+}

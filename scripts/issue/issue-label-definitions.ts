@@ -102,7 +102,7 @@ const WORKFLOW_LABELS: ReadonlyArray<LabelDefinition> = [
 	{
 		name: PLAN_UNVERIFIED_LABEL,
 		color: 'e4e669',
-		description: "Planned from another repository's checkout — re-plan in the target to run it",
+		description: "Planned from another repository's checkout — the target's lane re-plans it",
 	},
 	{
 		name: HANDOFF_IMPLEMENTING_LABEL,
