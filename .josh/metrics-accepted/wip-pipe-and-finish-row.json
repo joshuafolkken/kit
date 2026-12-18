@@ -1,0 +1,9 @@
+{
+	"reason": "run:handoff entry in VERIFICATION_COMMANDS (+1 code line) and the finish-consent bullet in principles.md (+1 rule line, +268 on-demand bytes) are the requested change itself",
+	"date": "2026-12-18",
+	"growth": {
+		"scripts.code_lines": 1,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 268
+	}
+}

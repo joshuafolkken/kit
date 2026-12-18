@@ -22,7 +22,7 @@ An export minimizes the user's operations: a step a command can do goes into one
   ([authoring](../../../docs/board-theme-authoring.md) → "What you may import from kit"); a demo
   theme's comparators are exported already (→ "Demo comparison").
 - Do not finish or release the branch yet.
-- Landing it → ask the user for 「仕上げ」 (`producer:brief --finish-quote` takes no other wording),
+- Landing it → ask the user for 「仕上げ」 ([principles](../../../prompts/collaboration-workflow/principles.md) → 「仕上げの了承を求める行」),
   then, after the verdict record, for `fullrun new` (CLAUDE.md → "Explicit invocation required").
 
 ## B. Rehearse against the unreleased kit
