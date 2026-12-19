@@ -419,7 +419,7 @@ describe('repo_write_logic — refusal reasons', () => {
 			'Not allowed',
 		)
 		expect(repo_write_logic.refusal_message('<html>')).toBeUndefined()
-		expect(repo_write_logic.refusal_message(undefined)).toBeUndefined()
+		expect(repo_write_logic.refusal_message()).toBeUndefined()
 	})
 })
 
