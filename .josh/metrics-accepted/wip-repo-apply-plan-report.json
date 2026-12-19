@@ -1,0 +1,7 @@
+{
+	"reason": "repo:apply now reports GitHub refusal message for each plan-dependent write (refusal_message / reason_of) and tries unreadable plan items; +26 code lines",
+	"date": "2026-12-19",
+	"growth": {
+		"scripts.code_lines": 26
+	}
+}

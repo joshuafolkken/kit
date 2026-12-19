@@ -364,8 +364,8 @@ function said_in(refusal: Refusal): string | undefined {
 	return refusal.message ?? refusal.errors?.[0]?.message
 }
 
-function refusal_message(body: string | undefined): string | undefined {
-	const parsed = refusal_schema.safeParse(json_value.parse_or_undefined(body ?? ''))
+function refusal_message(body = ''): string | undefined {
+	const parsed = refusal_schema.safeParse(json_value.parse_or_undefined(body))
 
 	return parsed.success ? said_in(parsed.data) : undefined
 }
