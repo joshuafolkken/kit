@@ -141,8 +141,8 @@ function is_repo_admin_write(command: string): boolean {
 }
 
 const REPO_ADMIN_REASON =
-	'⛔ repository administration (rulesets, protection, collaborators, secrets, hooks, keys, ' +
-	'security toggles, settings) is Tier C. Ask the user to run it in their own terminal — for ' +
+	'⛔ repository administration: a write to the rulesets, protection, collaborators, secrets, ' +
+	'hooks, keys, security toggles or settings is Tier C. Ask the user to run it in their own terminal — for ' +
 	"kit's settings `pnpm josh repo:apply --apply` (`docs/repo-settings.md`); without `--apply` it " +
 	'only shows the diff. Fires on every occurrence (`prompts/collaboration-workflow/operating-rules.md`).'
 
