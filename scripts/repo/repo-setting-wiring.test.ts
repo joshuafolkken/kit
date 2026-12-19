@@ -3,8 +3,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// Two distributed artifacts each depend on a GitHub repository setting kit cannot write, and each
-// report must run from every entry point below — which are not interchangeable.
+// Distributed artifacts depend on GitHub repository settings, and the one report that diffs them
+// against the declared definition must run from every entry point below — which are not
+// interchangeable.
 //
 // `josh init` and `josh sync` are the moments those artifacts reach the consumer, so they are where
 // a missing prerequisite is discoverable at all; `josh doctor` is where a user goes afterwards to
@@ -12,9 +13,8 @@ import { describe, expect, it } from 'vitest'
 // request is not merging (joshuafolkken/kit#834). Dropping any one of them restores the silent
 // failure the Issues exist to remove — hence a guard rather than a convention.
 //
-// This asserts the wiring only. What each report decides is verified by running the code in
-// `security-updates-logic.test.ts` / `security-updates.test.ts` and
-// `auto-merge-setting-logic.test.ts` / `auto-merge-setting.test.ts`.
+// This asserts the wiring only. What the report decides is verified by running the code in
+// `repo-diff-logic.test.ts` and `repo-apply-report.test.ts`.
 const SCRIPTS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 // Every entry point that writes one of the artifacts, plus the diagnostic a user reaches for
@@ -30,14 +30,9 @@ const CALLERS: ReadonlyArray<{ label: string; file: string }> = [
 // ordering contract stay in one place rather than being re-implemented per entry point.
 const REPORTS: ReadonlyArray<{ label: string; module_import: string; report_call: string }> = [
 	{
-		label: 'security-updates',
-		module_import: "from '#scripts/security/security-updates'",
-		report_call: 'security_updates.report_security_updates_section(',
-	},
-	{
-		label: 'auto-merge-setting',
-		module_import: "from '#scripts/repo/auto-merge-setting'",
-		report_call: 'auto_merge_setting.report_auto_merge_section(',
+		label: 'repository settings',
+		module_import: "from '#scripts/repo/repo-apply'",
+		report_call: 'repo_apply.report_repo_settings_section(',
 	},
 ]
 

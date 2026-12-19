@@ -1,12 +1,15 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
+import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
 import { npm_publish_files } from '#scripts/init/npm-publish-files'
 import { start_exec } from '#scripts/init/start-exec'
 import { working_tree } from '#scripts/init/working-tree'
 import { cli_entry } from '#scripts/lib/cli-entry'
+import { json_value } from '#scripts/lib/json-value'
 import { package_manifest } from '#scripts/lib/package-manifest'
 import { package_with_version_schema } from '#scripts/lib/schemas'
+import { repo_setting } from '#scripts/repo/repo-setting'
 import { npm_registry } from '#scripts/version/npm-registry'
 import { execaSync } from 'execa'
 import { z } from 'zod'
@@ -21,6 +24,8 @@ const COMMAND = 'josh theme:launch'
 const ARGV_OFFSET = 2
 const DRY_RUN = '--dry-run'
 const MAIN = 'main'
+// `gh` resolves the placeholders from the repository it runs in, the add-on root.
+const MAIN_RULES_PATH = 'repos/{owner}/{repo}/rules/branches/main'
 
 const manifest_schema = z.looseObject({
 	name: z.string(),
@@ -63,6 +68,20 @@ function has_unmerged_wip(theme: string, root: string): boolean {
 	return !start_exec.git_succeeds(['merge-base', '--is-ancestor', branch, MAIN], root)
 }
 
+// Whether a ruleset now asks main for a pull request — the one `settings` creates. The rules that
+// apply to the branch answer it whatever ruleset carries them; an unreadable answer reads as not
+// protected, and the push then reports the refusal itself.
+function is_main_protected(root: string, has_origin: boolean): boolean {
+	if (!has_origin) return false
+	const stdout = git_gh_exec.read_gh_api_sync({
+		path: MAIN_RULES_PATH,
+		cwd: root,
+		timeout_ms: repo_setting.GH_TIMEOUT_MS,
+	})
+
+	return theme_launch_plan.has_pull_request_rule(json_value.parse_or_undefined(stdout ?? ''))
+}
+
 function kit_installed(root: string): string | undefined {
 	const directory = path.join(root, 'node_modules', theme_launch_steps.KIT_PACKAGE)
 
@@ -93,6 +112,8 @@ function publish_state(name: string): Pick<LaunchState, 'is_published' | 'releas
 }
 
 function read_state(manifest: Manifest, theme: string, root: string): LaunchState {
+	const has_origin = git_spawn_sync.origin_url(root) !== undefined
+
 	return {
 		theme,
 		package_name: manifest.name,
@@ -101,9 +122,10 @@ function read_state(manifest: Manifest, theme: string, root: string): LaunchStat
 		...kit_state(manifest, root),
 		has_unmerged_wip: has_unmerged_wip(theme, root),
 		is_logged_in: is_pnpm_logged_in(root),
-		has_origin: git_spawn_sync.origin_url(root) !== undefined,
+		has_origin,
 		has_publish_workflow: existsSync(path.join(root, npm_publish_files.PUBLISH_WORKFLOW)),
 		has_main_merge: has_main_merge(root),
+		is_main_protected: is_main_protected(root, has_origin),
 		...publish_state(manifest.name),
 	}
 }

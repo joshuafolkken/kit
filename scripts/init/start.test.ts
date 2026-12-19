@@ -62,8 +62,21 @@ describe('josh start', () => {
 		expect(await start.run(['--yes', '--github', '--profile', 'full'], false)).toBe(0)
 		expect(start_prompt.confirm_choices).not.toHaveBeenCalled()
 		expect(start_steps.run_steps).toHaveBeenCalledWith(
-			['git_init', 'initialize', 'commit', 'repository', 'labels'],
-			expect.objectContaining({ profile: 'full', visibility: 'private' }),
+			['git_init', 'initialize', 'commit', 'repository', 'labels', 'settings'],
+			expect.objectContaining({
+				profile: 'full',
+				interaction: 'unattended',
+				visibility: 'private',
+			}),
+		)
+	})
+
+	// The settings step writes only on an interactive run (`start-steps.test.ts`).
+	it('tells the steps a run at a terminal is interactive', async () => {
+		expect(await start.run(['--github'], true)).toBe(0)
+		expect(start_steps.run_steps).toHaveBeenCalledWith(
+			expect.arrayContaining(['settings']),
+			expect.objectContaining({ interaction: 'interactive' }),
 		)
 	})
 
@@ -131,7 +144,10 @@ describe('josh start stops and protects existing state', () => {
 		})
 
 		expect(await start.run(['--yes'], false)).toBe(0)
-		expect(start_steps.run_steps).toHaveBeenCalledWith(['initialize', 'labels'], expect.anything())
+		expect(start_steps.run_steps).toHaveBeenCalledWith(
+			['initialize', 'labels', 'settings'],
+			expect.anything(),
+		)
 	})
 })
 
@@ -150,7 +166,7 @@ describe('josh start and the setup pull request', () => {
 		expect(start_steps.run_steps).not.toHaveBeenCalled()
 		expect(await start.run(['--yes', '--github'], false)).toBe(0)
 		expect(start_steps.run_steps).toHaveBeenCalledWith(
-			['initialize', 'labels', 'setup_pr'],
+			['initialize', 'labels', 'setup_pr', 'settings'],
 			expect.anything(),
 		)
 	})
@@ -220,7 +236,7 @@ describe('the josh start initialize command option (#2872)', () => {
 
 		expect(await start.run(['--yes', INIT_COMMAND_FLAG, INIT_COMMAND], false)).toBe(0)
 		expect(start_steps.run_steps).toHaveBeenCalledWith(
-			['initialize', 'labels'],
+			['initialize', 'labels', 'settings'],
 			expect.objectContaining({ init_command: INIT_COMMAND }),
 		)
 		expect(console.info).toHaveBeenCalledWith(

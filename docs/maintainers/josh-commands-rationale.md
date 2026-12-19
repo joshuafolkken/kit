@@ -175,7 +175,7 @@ Output / exit codes: fails closed — a range resolves only when the output cont
 
 ## `josh doctor` in detail
 
-`doctor` reports the running binary, the `josh` first on `PATH` (`which josh`), and the pnpm-global install (`pnpm bin -g`), warning when the two differ and printing the recovery command. In a kit consumer it also prints a **Consumer setup** section — one-line `✓` / `⚠` verdicts for the kit plugin, git `core.hooksPath`, `CLAUDE.md`, and secretlint — plus the repository's Dependabot security updates and Allow auto-merge settings (`enabled` / `disabled` / `could not be read`; auto-merge also `paused`) and, where a distributed workflow is present, the Required status checks report of [`josh ruleset:check`](../josh-commands-automation.md#josh-rulesetcheck). None of these ever fail the command, and `doctor` never changes a repository setting.
+`doctor` reports the running binary, the `josh` first on `PATH` (`which josh`), and the pnpm-global install (`pnpm bin -g`), warning when the two differ and printing the recovery command. In a kit consumer it also prints a **Consumer setup** section — one-line `✓` / `⚠` verdicts for the kit plugin, git `core.hooksPath`, `CLAUDE.md`, and secretlint — plus, where a distributed Dependabot config, auto-merge workflow or check workflow is present, the repository settings report of [`josh repo:apply`](../josh-commands-automation.md#josh-repoapply) — one diff against `scripts/repo/repo-definition.ts` that replaced the separate Dependabot security updates, Allow auto-merge and Required status checks sections. None of these ever fail the command, and `doctor` never changes a repository setting.
 
 ## The discovered repository map in detail
 

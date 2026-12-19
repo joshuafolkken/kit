@@ -1,14 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { resolve_local_bin } from '#scripts/build/local-bin'
-import { doctor_io } from '#scripts/doctor/doctor-io'
 import { error_text } from '#scripts/lib/error-message'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { package_version_schema, with_package_manager_schema } from '#scripts/lib/schemas'
 import { npm_acquisition } from '#scripts/registry-migration/npm-acquisition'
-import { auto_merge_setting } from '#scripts/repo/auto-merge-setting'
+import { repo_apply } from '#scripts/repo/repo-apply'
 import { pack_hook } from '#scripts/safe-chain/pack-hook'
-import { security_updates } from '#scripts/security/security-updates'
 import { did_refuse_self_run } from '#scripts/self-sync-guard/self-sync-refusal'
 import { file_content } from '#scripts/sync/file-content'
 import { sync } from '#scripts/sync/sync'
@@ -195,19 +193,12 @@ function run_config_file_actions(shape: ProjectShape): void {
 	}
 }
 
-// Gated, unlike `sync`: `init` skips a file the consumer already has, so neither the npm-disable
-// nor the auto-merge workflow may have landed, and a
-// report's claim would then be false. `sync` overwrites both unconditionally, which is why it needs
-// no gate. The gates are the artifacts themselves, so a consumer's own pre-existing auto-merge
-// workflow still gets its prerequisite reported — it needs the same repository setting kit's does.
+// Report only, never write: the same diff `josh repo:apply` prints. Items tied to an artifact `init`
+// may have skipped (the auto-merge workflow, the production workflow) are gated inside the diff on
+// the artifact itself, so a consumer's own pre-existing auto-merge workflow still gets its
+// prerequisite reported.
 function report_repository_settings(name_with_owner: string | undefined): void {
-	if (doctor_io.has_distributed_dependabot_config(PROJECT_ROOT, PROJECT_ROOT)) {
-		security_updates.report_security_updates_section(name_with_owner)
-	}
-
-	if (doctor_io.has_auto_merge_workflow(PROJECT_ROOT, PROJECT_ROOT)) {
-		auto_merge_setting.report_auto_merge_section(name_with_owner)
-	}
+	repo_apply.report_repo_settings_section(name_with_owner, PROJECT_ROOT)
 }
 
 // The same refusal `sync` makes, for a larger blast radius: `init` calls the `sync` writers directly

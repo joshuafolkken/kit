@@ -25,12 +25,26 @@ const PATCH_METHOD = 'PATCH'
 // argument so a path smuggled into a field value (`-f x=repos/…/hooks`) is not read as the endpoint.
 const REPOSITORY_PREFIX = String.raw`^['"]?(?:https?:\/\/[^/\s'"]+)?\/?repos\/[^/\s'"]+\/[^/\s'"]+`
 // The administration endpoints under it — the environments whole, since their protection rules move
-// the deployment boundary as their secrets do.
+// the deployment boundary as their secrets do, and the security toggles `josh repo:apply` writes.
+const ADMIN_ENDPOINTS: ReadonlyArray<string> = [
+	'rulesets',
+	String.raw`branches\/[^\s'"]+\/protection`,
+	'collaborators',
+	'invitations',
+	'hooks',
+	'keys',
+	'transfer',
+	String.raw`actions\/permissions`,
+	'environments',
+	'vulnerability-alerts',
+	'automated-security-fixes',
+	'private-vulnerability-reporting',
+	String.raw`code-scanning\/default-setup`,
+	'immutable-releases',
+	String.raw`(?:actions|dependabot|codespaces)\/(?:secrets|variables)`,
+]
 const ADMIN_PATH = new RegExp(
-	REPOSITORY_PREFIX +
-		String.raw`\/(?:rulesets|branches\/[^\s'"]+\/protection|collaborators|invitations|hooks|keys|` +
-		String.raw`transfer|actions\/permissions|environments|` +
-		String.raw`(?:actions|dependabot|codespaces)\/(?:secrets|variables))(?:[/?'"]|$)`,
+	String.raw`${REPOSITORY_PREFIX}\/(?:${ADMIN_ENDPOINTS.join('|')})(?:[/?'"]|$)`,
 	'u',
 )
 // The repository itself — a `PATCH` here edits its settings (visibility, default branch, merge rules).
@@ -102,15 +116,35 @@ function is_admin_segment(command: string, segment: string): boolean {
 	return is_admin_cli_call(args) || is_admin_api_call(command, args)
 }
 
+// The josh command that writes the repository's settings: with `--apply` it is the same Tier C write
+// as the raw call, so a person runs it; without, it only reads and stays open.
+const JOSH_WRITE_COMMANDS: ReadonlySet<string> = new Set(['repo:apply'])
+const APPLY_FLAG = '--apply'
+const QUOTES = /['"]/gu
+const WHITESPACE = /\s+/u
+
+function is_josh_admin_write(segment: string): boolean {
+	if (!shell_segments.is_josh_command(segment, JOSH_WRITE_COMMANDS)) return false
+
+	return segment.replaceAll(QUOTES, '').split(WHITESPACE).includes(APPLY_FLAG)
+}
+
 function is_repo_admin_write(command: string): boolean {
-	return shell_segments.commands_of(command).some((segment) => is_admin_segment(command, segment))
+	const is_gh_write = shell_segments
+		.commands_of(command)
+		.some((segment) => is_admin_segment(command, segment))
+
+	return (
+		is_gh_write ||
+		shell_segments.segments_of(command).some((segment) => is_josh_admin_write(segment))
+	)
 }
 
 const REPO_ADMIN_REASON =
-	'⛔ repository administration: a write to the rulesets, branch protection, collaborators, ' +
-	'invitations, secrets, variables, webhooks, deploy keys or repository settings moves the ' +
-	'boundary an unattended run relies on, which is Tier C. Ask the user to run it. It fires on every occurrence ' +
-	'(`prompts/collaboration-workflow/operating-rules.md`).'
+	'⛔ repository administration: a write to the rulesets, protection, collaborators, secrets, ' +
+	'hooks, keys, security toggles or settings is Tier C. Ask the user to run it in their own terminal — for ' +
+	"kit's settings `pnpm josh repo:apply --apply` (`docs/repo-settings.md`); without `--apply` it " +
+	'only shows the diff. Fires on every occurrence (`prompts/collaboration-workflow/operating-rules.md`).'
 
 const ROW = {
 	id: 'repo-admin',
@@ -121,9 +155,9 @@ const ROW = {
 		title: 'Repository administration',
 		topic: '`operating-rules.md`',
 		fires:
-			'a `gh api` POST / PUT / PATCH (path or URL) to the rulesets, branch protection, collaborators, invitations, secrets, variables, hooks, keys, environments, actions permissions or transfer, a `PATCH` of the repository, the matching GraphQL mutations, `gh secret` / `gh variable` writes, `gh repo edit` / `deploy-key` writes. Every occurrence',
+			'a `gh api` POST / PUT / PATCH (path or URL) to the rulesets, branch protection, collaborators, invitations, secrets, variables, hooks, keys, environments, actions permissions, security toggles (vulnerability alerts, automated security fixes, private vulnerability reporting, code scanning default setup), immutable releases or transfer, a `PATCH` of the repository, the matching GraphQL mutations, `gh secret` / `gh variable` writes, `gh repo edit` / `deploy-key` writes, `josh repo:apply --apply`. Every occurrence',
 		quiet:
-			'`gh secret list`, `gh variable get`, a `gh api` read — a `DELETE` is `destructive-command`',
+			'`gh secret list`, `gh variable get`, a `gh api` read, `josh repo:apply` without `--apply` — a `DELETE` is `destructive-command`',
 	},
 }
 

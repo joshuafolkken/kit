@@ -1,15 +1,13 @@
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { npm_publish_files } from '#scripts/init/npm-publish-files'
 import { start_exec } from '#scripts/init/start-exec'
 import { package_manifest } from '#scripts/lib/package-manifest'
 import { safe_chain_proxy } from '#scripts/lib/safe-chain-proxy'
 import { release_progress } from '#scripts/release/release-progress'
-import { auto_merge_setting_logic } from '#scripts/repo/auto-merge-setting-logic'
+import { repo_write } from '#scripts/repo/repo-write'
 import { repository_labels } from '#scripts/repo/repository-labels'
-import { security_updates_logic } from '#scripts/security/security-updates-logic'
 import { npm_registry, type PublicListing } from '#scripts/version/npm-registry'
 import { peer_floor_raise } from '#scripts/version/peer-floor-raise'
 import { execaSync } from 'execa'
@@ -171,15 +169,15 @@ function sync(context: LaunchContext): void {
 	push({ root, state, slug: undefined })
 }
 
-// The writes `josh sync` and `josh doctor` print as remediation, sent rather than printed: here the
-// person runs the command for a repository it has just created.
+// The additive write `josh repo:apply --apply` makes, here sent by the person who runs the launch for
+// a repository it has just created. It follows the last direct push to main (`sync`): the `main`
+// ruleset it creates refuses one.
 function settings({ root }: LaunchContext): void {
-	const requests = [
-		...security_updates_logic.enable_requests(GH_REPOSITORY),
-		auto_merge_setting_logic.enable_request(GH_REPOSITORY),
-	]
-
-	for (const request of requests) git_gh_exec.exec_gh_api_sync({ ...request, cwd: root })
+	if (repo_write.apply_here(root, 'additive') !== 0) {
+		throw new Error(
+			'a repository-settings write failed (see the report above); fix the cause, then run josh theme:launch again.',
+		)
+	}
 }
 
 function trust_fallback(context: LaunchContext, slug: string): string {

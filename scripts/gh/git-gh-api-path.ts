@@ -119,12 +119,6 @@ function branch_rules_api_path(branch_name: string, repo?: string): string {
 	return `${repo_api_path(repo)}/rules/branches/${encodeURIComponent(branch_name)}`
 }
 
-// The status checks classic branch protection requires — the half of the required checks rulesets
-// do not carry.
-function branch_protection_checks_api_path(branch_name: string, repo?: string): string {
-	return `${repo_api_path(repo)}/branches/${encodeURIComponent(branch_name)}/protection/required_status_checks`
-}
-
 // A single tag reference. REST answers 404 when the tag does not exist, which is the whole of the
 // question the release command's tag watch asks.
 function tag_reference_api_path(tag: string, repo?: string): string {
@@ -171,7 +165,6 @@ const git_gh_api_path = {
 	commit_check_runs_api_path,
 	commit_status_api_path,
 	branch_rules_api_path,
-	branch_protection_checks_api_path,
 }
 
 export { git_gh_api_path, FULL_PAGE_QUERY }

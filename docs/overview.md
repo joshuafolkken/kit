@@ -66,6 +66,7 @@ To walk the Issue-driven loop once — file an Issue, have an agent plan and imp
 - [package-settings.md](./package-settings.md) — every `josh.*` setting kit reads from `package.json`
 - [init.md](./init.md) — what `josh init` creates
 - [sync.md](./sync.md) — what `josh sync` updates
+- [repo-settings.md](./repo-settings.md) — the GitHub repository settings `josh repo:apply` compares, and its report
 - [manual-config.md](./manual-config.md) — the presets without `josh init`
 - [package-api.md](./package-api.md) — the package's exports
 - [board-theme-install.md](./board-theme-install.md) — install and remove a `run:board` theme package
