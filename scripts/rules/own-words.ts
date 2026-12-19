@@ -6,13 +6,17 @@ import { issue_citation } from './issue-citation'
 const QUOTED = /「[^「」\n]*」|『[^『』\n]*』|"[^"\n]*"/gu
 const SINGLE_QUOTED = /(?<![A-Za-z])'(?:[^'\n]|(?<=[A-Za-z])'(?=[A-Za-z]))*'(?![A-Za-z])/gu
 
+// A task notification the harness put in the same prompt as the person's sentence: its text (task ids,
+// paths) is not their words, and left in it can read as a chosen option (joshuafolkken/kit#9976).
+const NOTICE_BLOCK = /<task-notification>[\s\S]*?<\/task-notification>/gu
+
 // **The person's own words in a prompt** — the lines outside fenced blocks and quote lines, with code
 // spans and quoted phrases removed, so a phrase shown, quoted or asked about is not read as said. Held
 // apart from `unasked-filing.ts` so a hook that needs only this reads no run machinery
 // (`scripts/hooks/person-instruction.ts`).
 function of(prompt: string): string {
 	return issue_citation
-		.prose_lines(prompt)
+		.prose_lines(prompt.replaceAll(NOTICE_BLOCK, ''))
 		.join('\n')
 		.replaceAll(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/gu, '')
 		.replaceAll(QUOTED, '')
