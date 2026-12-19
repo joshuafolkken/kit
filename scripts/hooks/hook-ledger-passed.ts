@@ -3,6 +3,7 @@ import { lane_transcript_calls, type ToolCall } from '#scripts/lane/lane-transcr
 import { bounded_pool } from '#scripts/lib/bounded-pool'
 import { error_text } from '#scripts/lib/error-message'
 import { implementation_cut } from '#scripts/rules/implementation-cut'
+import { time_batch_guard } from '#scripts/time-runtime/time-batch-guard'
 import { hook_ledger } from './hook-ledger'
 import type { LedgerLine } from './hook-ledger-read'
 
@@ -19,10 +20,14 @@ import type { LedgerLine } from './hook-ledger-read'
 const SESSION_READS = 8
 // A rule whose refused call is meant to go through unchanged: the implementation-phase cut passes the
 // reissued edit inside its window by design (`implementation-cut.ts` → `REISSUE_WINDOW_MS`), so that
-// pass is no wrong refusal. Under its row id (joshuafolkken/kit#9893) and the prose older lines carry.
+// pass is no wrong refusal. The batching guard's refusal tells the dependent call to reissue it
+// unchanged (`time-batch-guard.ts` → `is_reissued_refusal`), so it is the same. Each under its row id
+// (joshuafolkken/kit#9893) and the prose older lines carry.
 const REISSUED_BY_DESIGN: ReadonlySet<string> = new Set([
 	implementation_cut.ROW.id,
 	hook_ledger.rule_of(implementation_cut.IMPLEMENTATION_CUT_REASON),
+	time_batch_guard.ROW_ID,
+	hook_ledger.rule_of(time_batch_guard.REASON),
 ])
 
 // A session whose transcript is gone, or was never named, reads as no calls.
