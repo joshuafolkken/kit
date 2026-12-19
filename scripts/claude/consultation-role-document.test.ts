@@ -76,6 +76,11 @@ describe('question about running work', () => {
 
 		expect(text).toContain('可逆でも Tier A ではない。Tier A は指示された作業の中の選択だけ')
 	})
+
+	// 2026-12-19: a bug found mid-work is fixed in that work when it bears on it, else filed.
+	it('routes a bug found mid-work by how much it bears on the work', () => {
+		expect(read_unwrapped(PRINCIPLES)).toContain('今の作業に響く・妨げる → その作業の中で直す')
+	})
 })
 
 // 2026-12-05: re-shown tables dropped columns, and unanswered proposals fell out of progress reports.
