@@ -175,9 +175,14 @@ async function settle_unplanned(request: PlanRequest): Promise<boolean> {
 // A plan from the target's checkout naming no path `lane:plan` reads — paths in plain text, or none —
 // let its lane edit before `lane:plan` ran, and the size check count it as 0 files. One from another
 // checkout is read against a tree that is not the target's, so it is not refused.
+function names_no_local_file(request: PlanRequest): boolean {
+	const is_local = issue_plan_target.foreign_of(request.repo) === undefined
+
+	return is_local && lane_plan_auto.paths_of(request.plan).length === 0
+}
+
 function unnamed_files_refusal(request: PlanRequest): string | undefined {
-	if (issue_plan_target.foreign_of(request.repo) !== undefined) return undefined
-	if (lane_plan_auto.paths_of(request.plan).length > 0) return undefined
+	if (!names_no_local_file(request)) return undefined
 
 	return `plan not recorded — it names no file path lane:plan can read, so the lane would edit before lane:plan runs. Write each file to edit as a backtick code span (\`scripts/foo/bar.ts\`) outside \`${plan_consumers_section.HEADING}\`, and re-run \`issue:plan\`.`
 }

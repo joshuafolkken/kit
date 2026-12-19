@@ -195,6 +195,12 @@ function is_untimed_foreground(input: Record<string, unknown>): boolean {
 	return input[TIMEOUT_FIELD] === undefined && input[BACKGROUND_FIELD] !== true
 }
 
+function is_untimed_child_check(call: GuardedCall, context: HookContext): boolean {
+	if (!json_value.is_record(call.input) || !is_untimed_foreground(call.input)) return false
+
+	return run_headless.is_started_child(context.env) && runs_check(call)
+}
+
 function timed_check_input(
 	call: GuardedCall,
 	_tail: () => string,
@@ -202,8 +208,7 @@ function timed_check_input(
 ): Record<string, unknown> | undefined {
 	const { input } = call
 
-	if (!json_value.is_record(input) || !is_untimed_foreground(input)) return undefined
-	if (!run_headless.is_started_child(context.env) || !runs_check(call)) return undefined
+	if (!is_untimed_child_check(call, context) || !json_value.is_record(input)) return undefined
 
 	return { ...input, [TIMEOUT_FIELD]: HARNESS_MAX_TIMEOUT_MS }
 }
