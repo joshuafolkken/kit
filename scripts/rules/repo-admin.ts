@@ -141,13 +141,10 @@ function is_repo_admin_write(command: string): boolean {
 }
 
 const REPO_ADMIN_REASON =
-	'⛔ repository administration: a write to the rulesets, branch protection, collaborators, ' +
-	'invitations, secrets, variables, webhooks, deploy keys, security toggles or repository settings ' +
-	'moves the boundary an unattended run relies on, which is Tier C. Ask the user to run it in ' +
-	'their own terminal — for the settings kit defines that is `pnpm josh repo:apply --apply` ' +
-	'(`pnpm josh repo:apply --enforce --apply` also turns off and changes; `docs/repo-settings.md`); ' +
-	'`pnpm josh repo:apply` without `--apply` shows the diff and stays open to you. It fires on every ' +
-	'occurrence (`prompts/collaboration-workflow/operating-rules.md`).'
+	'⛔ repository administration (rulesets, protection, collaborators, secrets, hooks, keys, ' +
+	'security toggles, settings) is Tier C. Ask the user to run it in their own terminal — for ' +
+	"kit's settings `pnpm josh repo:apply --apply` (`docs/repo-settings.md`); without `--apply` it " +
+	'only shows the diff. Fires on every occurrence (`prompts/collaboration-workflow/operating-rules.md`).'
 
 const ROW = {
 	id: 'repo-admin',
