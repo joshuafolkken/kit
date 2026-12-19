@@ -540,7 +540,7 @@ The watcher is fresh when `run:progress` has pinged its life record within three
 Open the review, or --join to join, attest, record and recheck it; --ship then ships a clean recheck. Stops at the first refusal with its next action.
 
 ```bash
-pnpm josh run:chain <N>                                                                        # after `run:cut <N>` alone: merge main (not in a lane child), answer the self-check, run the scoped pair, check the generated pages (kit only) and the acceptance map, open the review
+pnpm josh run:chain <N>                                                                        # after `run:cut <N>` alone: merge main (not in a lane child), check the acceptance map, answer the self-check, run the scoped pair, check the generated pages (kit only), open the review
 pnpm josh run:chain <N>                                                                        # the same, re-run after `pending`: each half (the opening, the `--join`) runs in the background past the `ship:wait` chunk, and the re-run waits on that run (a `--join` first waits on an unread opening)
 pnpm josh run:chain <N> --from check:related                                                   # resume at the stage a stop named, once the run settled it
 pnpm josh run:chain <N> --unpinned-ok "only logs"                                              # forwarded to run:review as given

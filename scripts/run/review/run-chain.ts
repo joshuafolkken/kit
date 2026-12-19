@@ -143,21 +143,22 @@ const DERIVE_CHECK_STAGE: ChainStage = {
 		`move each named page's hand edit into its source, run \`${derive_check.DERIVE_COMMAND}\`, ${rerun(issue, DERIVE_CHECK)}`,
 }
 
-// The group `check:related` leads. The paperwork stages join it: they read the Issue, the ship body
+// The group `check:related` leads. The preflight stage joins it: it reads the Issue, the ship body
 // draft, the lane plan and the branch's changed paths, none of which `check:related` writes (its lint
-// fix edits the changed files' content, its metrics record is no code file), so a run names their
+// fix edits the changed files' content, its metrics record is no code file), so a run names its
 // stops beside its own.
 const CHECK_GROUP = CHECK_RELATED
 const PRE_DETACH_GROUP = 'pre-detach'
 
 // Ship's acceptance-map refusal asked of the draft before the review, so a criterion with no row stops
-// here rather than at ship's preflight (joshuafolkken/kit#7727).
+// here rather than at ship's preflight (joshuafolkken/kit#7727). It reads only the Issue and the draft,
+// so it runs alone first, before the self-check and `check:related` spend their time
+// (joshuafolkken/kit#9977).
 const ACCEPTANCE_STAGE: ChainStage = {
 	name: ACCEPTANCE_CHECK,
 	argv: [ACCEPTANCE_CHECK],
 	next: (issue) =>
 		`write a row for each criterion it names in the ship body draft's \`## 受け入れ条件の対応\`, ${rerun(issue, ACCEPTANCE_CHECK)}`,
-	concurrent: CHECK_GROUP,
 }
 
 // Ship's preflight judgments that need no PR, asked through the ship's own calls before the review, so
@@ -213,8 +214,8 @@ function run_review_stage(review_args: ReadonlyArray<string>): ChainStage {
 	}
 }
 
-// `check:related` leads the group the paperwork stages join, so its `--from` rerun (the self-check's
-// resume past a hit that is no defect) still asks them.
+// `check:related` leads the group the preflight stage joins, so its `--from` rerun (the self-check's
+// resume past a hit that is no defect) still asks it.
 const CHECK_RELATED_STAGE: ChainStage = {
 	name: CHECK_RELATED,
 	argv: [CHECK_RELATED],
@@ -230,9 +231,9 @@ function review_stages(
 	is_kit: boolean,
 ): ReadonlyArray<ChainStage> {
 	const stages: ReadonlyArray<ChainStage> = [
+		ACCEPTANCE_STAGE,
 		SELFCHECK_STAGE,
 		CHECK_RELATED_STAGE,
-		ACCEPTANCE_STAGE,
 		PREFLIGHT_STAGE,
 		...(is_kit ? [DERIVE_CHECK_STAGE] : []),
 		...pre_detach_stages(),

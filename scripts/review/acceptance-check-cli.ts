@@ -8,8 +8,8 @@ import { acceptance_settle } from './acceptance-settle'
 // `josh acceptance:check` — `josh ship`'s acceptance-map refusal asked before the review, of the body the
 // next ship delivers (the ship body draft, else the open PR's), with a row still pending counted as a
 // row: a criterion with no row stops it (joshuafolkken/kit#7727), as does a met or deferral row whose
-// criterion the Issue has not ticked or marked (joshuafolkken/kit#9486). `run:chain` runs it before
-// `run:review`. No body yet passes — ship writes every row into its draft. What the draft and its met
+// criterion the Issue has not ticked or marked (joshuafolkken/kit#9486). `run:chain` runs it first,
+// before the self-check, `check:related` and `run:review` (joshuafolkken/kit#9977). No body yet passes — ship writes every row into its draft. What the draft and its met
 // rows already answer is settled first (`acceptance-settle.ts`), so only what needs the run is refused.
 // Exit 0, 1 on a refusal, 2 on a usage error.
 
