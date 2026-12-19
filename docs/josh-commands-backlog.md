@@ -1417,7 +1417,7 @@ pnpm josh acceptance:check   # → a line per draft or Issue edit, then `accepta
 
 <!-- /usage -->
 
-`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`. No body yet passes: ship writes every row.
+`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it first, alone, before the self-check, `check:related` and `run:review`: it reads only the Issue and the draft. No body yet passes: ship writes every row.
 
 It writes before it asks (`acceptance-settle.ts`): a criterion the draft has no row for gets a pending row in the draft, and an open criterion a met row claims is ticked in the Issue body, as `josh issue:tick` would. What is left — a stale row, a deferral row the Issue has not marked — stops it.
 
@@ -1433,7 +1433,7 @@ pnpm josh preflight:check   # → `preflight:check: pass`, or each unmet ship pr
 
 <!-- /usage -->
 
-Ship's preflight judgments read off the Issue, the ship body draft and the tree (`run_ship_preflight.chain_problems`, the calls ship's preflight makes). `run:chain` runs it after `acceptance:check`, then `exports:unused` and the guard tests with the pre-detach's argv; the type check, `cspell:dot` and the scoped pair are `check:related`'s. An `unplanned` file passes once `lane:plan` lists it.
+Ship's preflight judgments read off the Issue, the ship body draft and the tree (`run_ship_preflight.chain_problems`, the calls ship's preflight makes). `run:chain` runs it beside `check:related`, then `exports:unused` and the guard tests with the pre-detach's argv; the type check, `cspell:dot` and the scoped pair are `check:related`'s. An `unplanned` file passes once `lane:plan` lists it.
 
 ### `josh review:selfcheck`
 

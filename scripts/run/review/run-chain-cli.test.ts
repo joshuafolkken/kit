@@ -26,16 +26,22 @@ const RUN_CUT = 'run:cut'
 const ISSUE = '5630'
 const FROM = '--from'
 const PREFLIGHT_CHECK = 'preflight:check'
-// The paperwork stages run beside check:related (joshuafolkken/kit#7773, joshuafolkken/kit#7727).
-const PAPERWORK = [[ACCEPTANCE_CHECK], [PREFLIGHT_CHECK]]
-const CHECK_GROUP = [CHECK_RELATED, ACCEPTANCE_CHECK, PREFLIGHT_CHECK]
+// The preflight stage runs beside check:related (joshuafolkken/kit#7773); the acceptance map runs alone
+// first (joshuafolkken/kit#9977).
+const CHECK_GROUP = [CHECK_RELATED, PREFLIGHT_CHECK]
 // The pre-detach pair after the generated-page check (joshuafolkken/kit#9140).
 const PAIR = [['exports:unused'], run_ship_pre_detach.guard_test_argv(process.cwd())]
 // The test runs in kit, so the chain carries the generated-page check (joshuafolkken/kit#7728).
 const AFTER_METRICS = [derive_check.DERIVE_CHECK_ARGV, ...PAIR, [RUN_REVIEW]]
-const MAIN_LINE = [[MAIN_MERGE], [SELFCHECK], [CHECK_RELATED], ...PAPERWORK, ...AFTER_METRICS]
+const MAIN_LINE = [
+	[MAIN_MERGE],
+	[ACCEPTANCE_CHECK],
+	[SELFCHECK],
+	...CHECK_GROUP.map((name) => [name]),
+	...AFTER_METRICS,
+]
 const REVIEW_NAMES =
-	'review:selfcheck → check:related → acceptance:check → preflight:check → metrics-totals → command:derive → exports:unused → guard-tests → run:review'
+	'acceptance:check → review:selfcheck → check:related → preflight:check → metrics-totals → command:derive → exports:unused → guard-tests → run:review'
 const STOP_EXIT = 2
 const PENDING_EXIT = 4
 const UNPINNED_OK = ['--unpinned-ok', 'only logs']
@@ -102,7 +108,7 @@ afterEach(() => {
 })
 
 describe('run_chain_cli.run — the chain', () => {
-	it('runs main:merge, the self-check, the scoped pair, the acceptance map and run:review in order', async () => {
+	it('runs main:merge, the acceptance map, the self-check, the scoped pair and run:review in order', async () => {
 		await expect(run_chain_cli.run([ISSUE])).resolves.toBe(0)
 
 		expect(ran()).toStrictEqual(MAIN_LINE)
@@ -139,15 +145,16 @@ describe('run_chain_cli.run — the chain', () => {
 	})
 })
 
-// joshuafolkken/kit#7727: ship's acceptance-map refusal asked before the review, not at ship's preflight.
+// joshuafolkken/kit#7727: ship's acceptance-map refusal asked before the review, not at ship's preflight;
+// joshuafolkken/kit#9977: before any other stage of a lane child's chain.
 describe('run_chain_cli.run — acceptance:check', () => {
-	it('stops on a missing acceptance-map row before run:review, naming the resume at acceptance:check', async () => {
+	it('stops on a missing acceptance-map row before every other stage, naming the resume at acceptance:check', async () => {
 		vi.mocked(lane_child_marker.is_child_of).mockReturnValue(true)
 		stop_at(ACCEPTANCE_CHECK)
 
 		await expect(run_chain_cli.run([ISSUE])).resolves.toBe(1)
 
-		expect(ran()).not.toContainEqual([RUN_REVIEW])
+		expect(ran()).toStrictEqual([[ACCEPTANCE_CHECK]])
 		expect(error_lines.join('\n')).toContain(
 			'run:chain 5630 — stopped at acceptance:check (exit 2)',
 		)
@@ -157,8 +164,8 @@ describe('run_chain_cli.run — acceptance:check', () => {
 
 // The stages of one group stop together, so one run names every stop.
 describe('run_chain_cli.run — every stop of a group in one run', () => {
-	it('names a red check:related and a missing acceptance-map row in one report', async () => {
-		stop_at(CHECK_RELATED, ACCEPTANCE_CHECK)
+	it('names a red check:related and a preflight refusal in one report', async () => {
+		stop_at(CHECK_RELATED, PREFLIGHT_CHECK)
 
 		await expect(run_chain_cli.run([ISSUE])).resolves.toBe(1)
 
@@ -166,27 +173,27 @@ describe('run_chain_cli.run — every stop of a group in one run', () => {
 
 		expect(ran()).toStrictEqual(MAIN_LINE.slice(0, 5))
 		expect(report).toContain(
-			'run:chain 5630 — stopped at 2 stages: check:related (exit 2), acceptance:check (exit 2)',
+			'run:chain 5630 — stopped at 2 stages: check:related (exit 2), preflight:check (exit 2)',
 		)
 		expect(report).toContain(
 			`- check:related: fix the red check, then rerun ${RESUME_PAST_SELFCHECK}`,
 		)
-		expect(report).toContain(RESUME_AT_ACCEPTANCE)
+		expect(report).toContain('`pnpm josh run:chain 5630 --from preflight:check`')
 	})
 
 	it('records the first stop in the line fields and every stop in stops, in stage order', async () => {
 		const record = vi.spyOn(lane_ledger_write, 'record_chain').mockResolvedValue()
 		const failed = { reason: 'exit', exit_code: STOP_EXIT, cause: 'exit-other' }
 
-		stop_at(PREFLIGHT_CHECK, ACCEPTANCE_CHECK)
+		stop_at(PREFLIGHT_CHECK, CHECK_RELATED)
 		await run_chain_cli.run([ISSUE])
 
 		expect(record).toHaveBeenCalledWith(
 			expect.objectContaining({
-				stage: ACCEPTANCE_CHECK,
+				stage: CHECK_RELATED,
 				...failed,
 				stops: [
-					{ stage: ACCEPTANCE_CHECK, ...failed },
+					{ stage: CHECK_RELATED, ...failed },
 					{ stage: PREFLIGHT_CHECK, ...failed },
 				],
 			}),
@@ -225,10 +232,10 @@ describe('run_chain_cli.run — resume and forwarding', () => {
 		expect(ran()).toStrictEqual([[RUN_REVIEW]])
 	})
 
-	it('resumes at acceptance:check, then runs the ship refusals and run:review', async () => {
+	it('resumes at acceptance:check, then runs every review stage after it', async () => {
 		await expect(run_chain_cli.run([ISSUE, FROM, ACCEPTANCE_CHECK])).resolves.toBe(0)
 
-		expect(ran()).toStrictEqual([...PAPERWORK, ...AFTER_METRICS])
+		expect(ran()).toStrictEqual(MAIN_LINE.slice(1))
 	})
 
 	it('forwards --unpinned-ok to run:review alone', async () => {

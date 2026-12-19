@@ -83,6 +83,9 @@ describe('broad_investigation_shell.is_broad_command — the narrow', () => {
 		// joshuafolkken/kit#7338: a quoted `|` stays in the pattern rather than naming a path.
 		'rg "a|b" short.ts',
 		"grep -n 'a;b' short.ts",
+		// joshuafolkken/kit#9983: a quoted pattern with a space is one word, not a path.
+		String.raw`grep -n "pnpm josh\|josh " short.ts | head -15`,
+		'grep -n "in scripts" short.ts',
 		// joshuafolkken/kit#9215: a consultation main line reads a worktree's terminal UI change itself.
 		'node tools/josh/josh-ready.ts run:board --frame --rows 20 --columns 100',
 		'cd .claude/worktrees/board && node tools/josh/josh-ready.ts run:board --frame --rows 20 --columns 100',
