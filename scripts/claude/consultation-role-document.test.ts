@@ -379,7 +379,7 @@ describe('review:selfcheck in the finish', () => {
 	it.each([
 		'run `pnpm josh wip:finish <name> --after-go`: `pnpm josh lane:limit`, `pnpm josh gate --whole-tree`, `pnpm josh review:selfcheck`',
 		'A red selfcheck does not go on to step 6',
-		'it is not carried to the run that takes the branch in',
+		'A q2 false positive → `pnpm josh review:selfcheck --dismiss <path>:<line>=<reason>`, then rerun',
 	])('states it once in land-a-wip-branch.md: %s', (requirement) => {
 		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
 	})

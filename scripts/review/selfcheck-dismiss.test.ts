@@ -25,6 +25,7 @@ describe('selfcheck_dismiss.parse', () => {
 		['a blank reason', `${README_TARGET}=  `],
 		['no reason', README_TARGET],
 		['no line number', 'README.md=why'],
+		['a blank word', `${README_TARGET}:=why`],
 	])('refuses %s', (_name, value) => {
 		expect(selfcheck_dismiss.parse(value)).toBeUndefined()
 	})
@@ -49,6 +50,19 @@ describe('selfcheck_dismiss.apply', () => {
 		expect(selfcheck_dismiss.apply(STALE, [stray]).unmatched).toEqual([stray])
 	})
 
+	// The review of kit#9993: a real stale term sharing the dismissed false positive's line stays.
+	it('leaves a line holding two stale terms to a <path>:<line>:<word> dismissal', () => {
+		const shared = { text: [README_HIT, `${README_TARGET} name hooks`].join('\n'), exit_code: 1 }
+		const by_word: Dismissal = { target: `${README_TARGET}:repos`, reason: README.reason }
+
+		expect(selfcheck_dismiss.apply(shared, [README]).unmatched).toEqual([README])
+		expect(selfcheck_dismiss.apply(shared, [by_word])).toEqual({
+			stale: { text: `${README_TARGET} name hooks`, exit_code: 1 },
+			dismissed: [by_word],
+			unmatched: [],
+		})
+	})
+
 	it('never turns a failed search into a pass', () => {
 		const failed = { text: 'search failed: name repos', exit_code: 2 }
 
@@ -69,9 +83,8 @@ describe('selfcheck_dismiss.record_lines and current', () => {
 		const record = ['- rf: other', ...lines, ...lines].join('\n')
 
 		expect(lines[0]).toMatch(/^- qd: [\da-f]+ README\.md:17 names the local-repos check$/u)
-		expect(await selfcheck_dismiss.current(root, record)).toEqual([
-			'README.md:17 — names the local-repos check',
-		])
+		expect(await selfcheck_dismiss.current(root, record)).toEqual([README])
+		expect(selfcheck_dismiss.described(README)).toBe('README.md:17 — names the local-repos check')
 	})
 
 	it('drops a dismissal once its file changed', async () => {

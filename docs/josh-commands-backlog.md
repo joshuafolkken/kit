@@ -1444,7 +1444,7 @@ Answer the pre-commit self-check questions 2, 4 and 10 — stale prose, untouche
 ```bash
 pnpm josh review:selfcheck                                                        # → `file:line` per finding, then one `selfcheck: pass|fail` line (exit 0 / 1; 2 on a failure)
 pnpm josh review:selfcheck --interaction-answered                                 # → a passing, due run also records the issue's interaction round
-pnpm josh review:selfcheck --dismiss README.md:17="names the local-repos check"   # → takes a q2 false positive out of the verdict and records it on the issue's review record; `review:brief` lists it for the reviewer
+pnpm josh review:selfcheck --dismiss README.md:17="names the local-repos check"   # → takes a q2 false positive out of the verdict and records it on the issue's review record; `review:brief` lists it for the reviewer and a bare rerun honours it while the file is unchanged; `:<word>` names one of two stale terms on a line
 ```
 
 <!-- /usage -->

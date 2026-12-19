@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { change_base } from '#scripts/git/change-base'
@@ -13,7 +14,7 @@ import { selfcheck_cli } from './selfcheck-cli'
 import { selfcheck_report, type Sections } from './selfcheck-report'
 
 const USAGE_LINE =
-	'Usage: josh review:selfcheck [--interaction-answered] [--dismiss <path>:<line>=<reason>]...'
+	'Usage: josh review:selfcheck [--interaction-answered] [--dismiss <path>:<line>[:<word>]=<reason>]...'
 const STALE_TARGET = 'README.md:1'
 const STALE_SECTIONS: Sections = {
 	stale: { text: `${STALE_TARGET} name repos (renamed to targets)`, exit_code: 1 },
@@ -180,6 +181,50 @@ describe('selfcheck_cli.finish', () => {
 			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals }),
 		).toBe(selfcheck_report.FAILED_EXIT)
 		expect(error).toHaveBeenCalledWith(expect.stringContaining(stray))
+	})
+})
+
+describe('selfcheck_cli.finish off an issue branch', () => {
+	it('dismisses the line but says the dismissal is not recorded', async () => {
+		const root = await code_round_only('no-issue')
+		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
+		const dismissals = [{ target: STALE_TARGET, reason: REASON }]
+
+		vi.mocked(git_command.branch).mockResolvedValue('main')
+
+		expect(
+			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals }),
+		).toBe(0)
+		expect(error).toHaveBeenCalledWith(
+			'review:selfcheck: the branch names no issue — the dismissals are not recorded',
+		)
+	})
+})
+
+// The interaction review of kit#9993: `wip:finish` reruns a bare `review:selfcheck`.
+describe('selfcheck_cli.finish on a bare rerun', () => {
+	it('passes on the dismissal recorded while its file is unchanged', async () => {
+		const root = await code_round_only('rerun')
+		const dismissals = [{ target: STALE_TARGET, reason: REASON }]
+
+		writeFileSync(path.join(root, 'README.md'), 'the `local-repos` check\n')
+		await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals })
+
+		expect(
+			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals: [] }),
+		).toBe(0)
+	})
+
+	it('exits 1 once the dismissed file changed', async () => {
+		const root = await code_round_only('rerun-edited')
+		const dismissals = [{ target: STALE_TARGET, reason: REASON }]
+
+		await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals })
+		writeFileSync(path.join(root, 'README.md'), 'edited\n')
+
+		expect(
+			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals: [] }),
+		).toBe(1)
 	})
 })
 

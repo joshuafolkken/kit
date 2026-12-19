@@ -246,7 +246,10 @@ async function read_dismissed(root: string): Promise<Array<string> | undefined> 
 	try {
 		const issue = git_branch.issue_from_branch(await git_command.branch())
 
-		return issue === undefined ? undefined : await selfcheck_dismiss.recorded(root, issue)
+		if (issue === undefined) return undefined
+		const dismissed = await selfcheck_dismiss.recorded(root, issue)
+
+		return dismissed.map((dismissal) => selfcheck_dismiss.described(dismissal))
 	} catch {
 		return undefined
 	}

@@ -31,7 +31,7 @@ import { selfcheck_report, type Sections } from './selfcheck-report'
 // Exit 0 pass, 1 a stale mention or a failed command, 2 when the base or a search could not be read.
 
 const USAGE =
-	'Usage: josh review:selfcheck [--interaction-answered] [--dismiss <path>:<line>=<reason>]...'
+	'Usage: josh review:selfcheck [--interaction-answered] [--dismiss <path>:<line>[:<word>]=<reason>]...'
 const ANSWERED_FLAG = '--interaction-answered'
 const NO_ISSUE =
 	'review:selfcheck: the branch names no issue — the interaction answer is not recorded'
@@ -177,16 +177,25 @@ async function record_dismissals(root: string, dismissed: ReadonlyArray<Dismissa
 function unmatched_message(unmatched: ReadonlyArray<Dismissal>): string {
 	const targets = unmatched.map((dismissal) => dismissal.target).join(', ')
 
-	return `review:selfcheck: no stale line matches --dismiss ${targets}`
+	return `review:selfcheck: no stale line matches --dismiss ${targets} — a line holding two stale terms is dismissed one term at a time, as <path>:<line>:<word>`
 }
 
-// The found sections with `--dismiss` applied to q2: a dismissal no stale line matches is refused.
+// The issue's dismissals still current on the tree: a bare re-run (`wip:finish`'s) honours them.
+async function read_recorded(root: string): Promise<Array<Dismissal>> {
+	const issue = git_branch.issue_from_branch(await git_command.branch())
+
+	return issue === undefined ? [] : await selfcheck_dismiss.recorded(root, issue)
+}
+
+// The found sections with `--dismiss` applied to q2: a dismissal no stale line matches is refused. The
+// recorded ones are applied after, neither refused nor recorded again.
 async function finish(root: string, found: Sections, options: Options): Promise<number> {
 	const applied = selfcheck_dismiss.apply(found.stale, options.dismissals)
 
 	if (applied.unmatched.length > 0) return refuse(unmatched_message(applied.unmatched))
 
-	const { text, exit_code } = selfcheck_report.report({ ...found, stale: applied.stale })
+	const { stale } = selfcheck_dismiss.apply(applied.stale, await read_recorded(root))
+	const { text, exit_code } = selfcheck_report.report({ ...found, stale })
 
 	console.info(text)
 	await record_dismissals(root, applied.dismissed)

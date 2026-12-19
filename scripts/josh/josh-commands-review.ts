@@ -262,7 +262,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			'Answer the pre-commit self-check questions 2, 4 and 10 — stale prose, untouched readers, new command examples run — in one command',
 		category: 'AI tools',
 		reference: [
-			'[--interaction-answered] [--dismiss <path>:<line>=<reason>]...',
+			'[--interaction-answered] [--dismiss <path>:<line>[:<word>]=<reason>]...',
 			'automation',
 			['files', 'processes'],
 		],
@@ -278,7 +278,7 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					arguments: '--dismiss README.md:17="names the local-repos check"',
-					note: "→ takes a q2 false positive out of the verdict and records it on the issue's review record; `review:brief` lists it for the reviewer",
+					note: "→ takes a q2 false positive out of the verdict and records it on the issue's review record; `review:brief` lists it for the reviewer and a bare rerun honours it while the file is unchanged; `:<word>` names one of two stale terms on a line",
 				},
 			],
 		},

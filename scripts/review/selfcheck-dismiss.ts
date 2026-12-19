@@ -3,11 +3,12 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { review_record_store } from './review-record-store'
 
-// `josh review:selfcheck --dismiss <path>:<line>=<reason>` (joshuafolkken/kit#9993): a q2 stale line the
-// author judged a false positive leaves the verdict, with its reason. **A dismissal is never silent**: it
-// is recorded on the issue's review record (`- qd:`) beside a digest of the file it names, and
-// `review:brief` lists it for the reviewer while that file is unchanged. A dismissal with no reason, or
-// one no stale line matches, is refused, and a stale line left standing still exits 1.
+// `josh review:selfcheck --dismiss <path>:<line>[:<word>]=<reason>` (joshuafolkken/kit#9993): a q2 stale
+// line the author judged a false positive leaves the verdict, with its reason. **A dismissal is never
+// silent**: it is recorded on the issue's review record (`- qd:`) beside a digest of the file it names,
+// `review:brief` lists it for the reviewer, and a later bare `review:selfcheck` applies it again, while
+// that file is unchanged. A dismissal with no reason, or one no stale line matches, is refused, and a
+// stale line left standing still exits 1.
 
 interface Dismissal {
 	target: string
@@ -27,15 +28,18 @@ interface Applied {
 
 const FLAG = '--dismiss'
 const SEPARATOR = '='
-const TARGET = /^(?<file>[^\s:]+):\d+$/u
+const TARGET = /^(?<file>[^\s:]+):\d+(?::[^\s:]+)?$/u
 const RECORD_PREFIX = '- qd:'
 const RECORD_LINE = /^- qd: (?<digest>[\da-f]+) (?<target>\S+) (?<reason>.+)$/u
 const STALE_OK = 'ok'
 const FOUND_EXIT = 1
 const FAILED_EXIT = 2
 const DIGEST_LENGTH = 12
+// A stale line's place, kind and word.
+const WORD_FIELDS = 3
 
-// `<path>:<line>=<reason>`; undefined when the target is not `path:line` or the reason is blank.
+// `<path>:<line>[:<word>]=<reason>`; undefined when the target is not `path:line[:word]` or the reason
+// is blank.
 function parse(value: string): Dismissal | undefined {
 	const target = value.split(SEPARATOR, 1)[0] ?? ''
 	const reason = value.slice(target.length + SEPARATOR.length).trim()
@@ -43,9 +47,35 @@ function parse(value: string): Dismissal | undefined {
 	return reason !== '' && TARGET.test(target) ? { target, reason } : undefined
 }
 
-// A stale line is `<path>:<line> <kind> <label>`; its first token is what a dismissal names.
-function stale_target(line: string): string {
+// A stale line is `<path>:<line> <kind> <word> …`.
+function stale_place(line: string): string {
 	return line.split(' ', 1)[0] ?? ''
+}
+
+function word_target(line: string): string {
+	const [place = '', , word = ''] = line.split(' ', WORD_FIELDS)
+
+	return `${place}:${word}`
+}
+
+function place_counts(lines: ReadonlyArray<string>): Map<string, number> {
+	const counts = new Map<string, number>()
+
+	for (const line of lines) {
+		const place = stale_place(line)
+
+		counts.set(place, (counts.get(place) ?? 0) + 1)
+	}
+
+	return counts
+}
+
+// `<path>:<line>:<word>` names one stale term; a bare `<path>:<line>` only a line holding one, so a
+// real stale term sharing the line is never dismissed with a false positive.
+function is_named(line: string, target: string, counts: ReadonlyMap<string, number>): boolean {
+	const place = stale_place(line)
+
+	return target === word_target(line) || (target === place && counts.get(place) === 1)
 }
 
 function remaining(stale: Stale, kept: ReadonlyArray<string>): Stale {
@@ -58,14 +88,23 @@ function remaining(stale: Stale, kept: ReadonlyArray<string>): Stale {
 
 function apply(stale: Stale, dismissals: ReadonlyArray<Dismissal>): Applied {
 	const lines = stale.text === STALE_OK ? [] : stale.text.split('\n')
-	const listed = new Set(lines.map((line) => stale_target(line)))
-	const named = new Set(dismissals.map((dismissal) => dismissal.target))
-	const kept = lines.filter((line) => !named.has(stale_target(line)))
+	const counts = place_counts(lines)
+
+	function matches(dismissal: Dismissal, line: string): boolean {
+		return is_named(line, dismissal.target, counts)
+	}
+
+	function is_matched(dismissal: Dismissal): boolean {
+		return lines.some((line) => matches(dismissal, line))
+	}
 
 	return {
-		stale: remaining(stale, kept),
-		dismissed: dismissals.filter((dismissal) => listed.has(dismissal.target)),
-		unmatched: dismissals.filter((dismissal) => !listed.has(dismissal.target)),
+		stale: remaining(
+			stale,
+			lines.filter((line) => dismissals.every((dismissal) => !matches(dismissal, line))),
+		),
+		dismissed: dismissals.filter((dismissal) => is_matched(dismissal)),
+		unmatched: dismissals.filter((dismissal) => !is_matched(dismissal)),
 	}
 }
 
@@ -97,31 +136,40 @@ async function record_lines(
 	)
 }
 
-async function current_line(root: string, line: string): Promise<string | undefined> {
+function described({ target, reason }: Dismissal): string {
+	return `${target} — ${reason}`
+}
+
+async function current_dismissal(root: string, line: string): Promise<Dismissal | undefined> {
 	const groups = RECORD_LINE.exec(line)?.groups
 
 	if (groups === undefined) return undefined
 
-	const { digest, target, reason } = groups
-	const is_current = (await digest_of(root, String(target))) === digest
+	const target = String(groups['target'])
+	const is_current = (await digest_of(root, target)) === groups['digest']
 
-	return is_current ? `${String(target)} — ${String(reason)}` : undefined
+	return is_current ? { target, reason: String(groups['reason']) } : undefined
 }
 
 // The issue's dismissals whose file still reads as it did when dismissed, each once.
-async function current(root: string, record: string): Promise<Array<string>> {
-	const lines = await Promise.all(
-		record.split('\n').map(async (line) => await current_line(root, line)),
+async function current(root: string, record: string): Promise<Array<Dismissal>> {
+	const read = await Promise.all(
+		record.split('\n').map(async (line) => await current_dismissal(root, line)),
 	)
+	const unique = new Map<string, Dismissal>()
 
-	return [...new Set(lines.filter((line): line is string => line !== undefined))]
+	for (const dismissal of read) {
+		if (dismissal !== undefined) unique.set(described(dismissal), dismissal)
+	}
+
+	return [...unique.values()]
 }
 
-async function recorded(root: string, issue: number): Promise<Array<string>> {
+async function recorded(root: string, issue: number): Promise<Array<Dismissal>> {
 	return await current(root, await read_or_empty(review_record_store.file_path(issue)))
 }
 
-const selfcheck_dismiss = { apply, current, FLAG, parse, record_lines, recorded }
+const selfcheck_dismiss = { apply, current, described, FLAG, parse, record_lines, recorded }
 
 export type { Dismissal }
 export { selfcheck_dismiss }
