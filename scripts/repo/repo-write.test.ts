@@ -93,14 +93,16 @@ describe('repo_write.apply', () => {
 	it('sends the open field apart from the plan-dependent one the plan refuses', () => {
 		mocks.read_state.mockReturnValue(state(DRIFT))
 		mocks.inspect.mockReturnValue([entry(HAS_ISSUES, 'in-sync'), entry(AUTO_MERGE, 'plan')])
-		vi.mocked(git_gh_exec.exec_gh_api_sync).mockImplementationOnce(() => {
-			throw http_error(UNPROCESSABLE)
+		vi.mocked(git_gh_exec.exec_gh_api_sync).mockImplementation((options) => {
+			if (options.body?.includes(AUTO_MERGE) === true) throw http_error(UNPROCESSABLE)
+
+			return ''
 		})
 
 		expect(repo_write.apply(REPO, ROOT, 'additive')).toBe(0)
 		expect(sent_bodies()).toStrictEqual([
-			JSON.stringify({ [AUTO_MERGE]: true }),
 			JSON.stringify({ [HAS_ISSUES]: true }),
+			JSON.stringify({ [AUTO_MERGE]: true }),
 		])
 	})
 })
