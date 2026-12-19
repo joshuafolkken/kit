@@ -83,6 +83,25 @@ describe('question about running work', () => {
 	})
 })
 
+// 2026-12-19: a Tier A recommendation in no-filing or bug-fix work waited for the user's OK.
+describe('Tier A recommendation in no-filing and bug-fix work', () => {
+	it.each([
+		'Tier A の件も表に載せ、「今の状態」を「進行中」にして実行する',
+		'Issue のワークフローの `Auto-decided:` の Issue コメントはそのまま',
+		'「今の状態」が「進行中」の Tier A の行（上の層の判定の例外）は OK を待たない',
+		'直し・改善を求める問い（「改善策を考えて」「直して」「どうすればいい」）が推奨 1 つに絞れた',
+		'変更を求めない説明の問い（なぜ・どう動く）は下の「セッションの動き方への問い」の行のまま',
+	])('proceeds on a Tier A recommendation in principles.md: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('proceeds on a Tier A recommendation in operating-rules.md', () => {
+		expect(read_unwrapped(OPERATING_RULES)).toContain(
+			'可逆で範囲内の推奨 → 表を出して実行し、OK を待たない',
+		)
+	})
+})
+
 // 2026-12-05: re-shown tables dropped columns, and unanswered proposals fell out of progress reports.
 describe('decisions and re-shown tables', () => {
 	it.each([

@@ -56,12 +56,12 @@ const LIVE_PORTS: LivePorts = {
 // The file load happens in `session-language-main.ts`, on the command path only; the resolver reads
 // the environment.
 // The line carries the value alone: what the language covers is `CLAUDE.md` → "Output language",
-// already in context every turn, so repeating it here only spent context on each prompt. The default
-// prints nothing — that resident line already names `ja`.
+// already in context every turn, so repeating it here only spent context on each prompt.
 function language_line(resolution: Resolution): string {
 	return `Session language (${ENV_KEY}): ${resolution.lang}`
 }
 
+// The default prints nothing — that resident line already names `ja`.
 function format_line(resolution: Resolution): string {
 	if (resolution.is_default) return ''
 
