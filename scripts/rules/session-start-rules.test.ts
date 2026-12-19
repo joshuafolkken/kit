@@ -16,10 +16,9 @@ describe('session_start_rules.render — the first-use rules at session start', 
 		expect(rows().map((rule) => rule.id)).toEqual(FIRST_USE_RULE_IDS)
 	})
 
-	it.each(FIRST_USE_RULE_IDS.map((id) => [id]))('renders %s from its own about', (id) => {
+	it.each(FIRST_USE_RULE_IDS.map((id) => [id]))('renders %s from its own brief', (id) => {
 		const rule = delivered_rules.MEASURED_RULES.find((row) => row.id === id)
-		const { title, topic, fires } = rule?.about ?? { title: '', topic: '', fires: '' }
 
-		expect(lines).toContain(`- ${title} (\`${id}\`, ${topic}): ${fires}`)
+		expect(lines).toContain(`- \`${id}\`: ${rule?.about.brief ?? ''}`)
 	})
 })
