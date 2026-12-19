@@ -20,6 +20,9 @@ const LINE_COUNT_PREFIXES = ['--lines=', '-n', '-']
 const DIGITS = /^\d+$/u
 const FROM_LINE = /^\+\d+$/u
 const QUOTES = /^['"]|['"]$/gu
+const QUOTED_SPAN = /"[^"]*"|'[^']*'/gu
+const WHITESPACE = /\s/gu
+const HELD_SPACE = '\u{1}'
 const ASSIGNMENT = /^\w+=/u
 const ALWAYS_BROAD: ReadonlySet<string> = new Set(['find', 'for', 'node', 'python', 'python3'])
 const ANALYSIS_PREFIX = 'josh cost:'
@@ -143,8 +146,15 @@ const COMMAND_TESTS: ReadonlyMap<string, CommandTest> = new Map([
 	['cat', cat_reads_past_cap],
 ])
 
+// Whitespace inside a quote does not cut a word: `"in scripts"` is one pattern, not a path.
+function held_in_quotes(segment: string): string {
+	return segment.replaceAll(QUOTED_SPAN, (span) => span.replaceAll(WHITESPACE, () => HELD_SPACE))
+}
+
 function words_of(segment: string): Array<string> {
-	const words = shell_tokens.words_of(segment).map((word) => word.text.replaceAll(QUOTES, ''))
+	const words = shell_tokens
+		.words_of(held_in_quotes(segment))
+		.map((word) => word.text.replaceAll(QUOTES, '').replaceAll(HELD_SPACE, ' '))
 	const start = words.findIndex((word) => !ASSIGNMENT.test(word))
 
 	return start === -1 ? [] : words.slice(start)
