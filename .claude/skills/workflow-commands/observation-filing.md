@@ -8,7 +8,9 @@ observation the depth test turns away, and the kind of miss behind a user-report
 `claude -p` session (a lane child, a woken session), a dispatched lane child, or the `backlogrun`
 parent; the `Stop` hook sends an offer to file back. Interactively, propose the Issue and file it
 once the user confirms. A current-turn instruction to file, or a typed command whose procedure files (a
-split, a prerequisite, an upstream interrupt), is that confirmation already. A one-shot filing word in
+split, a prerequisite, an upstream interrupt), is that confirmation already, and so is an answer to your
+decision table (「46 a」, 「推奨」) that picks an option whose 「選んだ場合の作業」 files
+(`scripts/rules/unasked-filing.ts` → `is_table_answer`). A one-shot filing word in
 an earlier prompt (「これ起票して」, a run command) does not carry to a later one. A standing
 「仕上げて起票して」 / 「仕上げたら起票して」 / 「終わったら起票して」 holds across the requests the person
 adds after it: finish each added request too, then finish every open item and file once, without
