@@ -461,3 +461,15 @@ describe('delivered_rules.delivery — a dispatched lane child keeps the rule gu
 		expect(delivered_rules.delivery(call, NOW_MS)).toBe(delivered_rules.ISSUE_COMMENTS_REASON)
 	})
 })
+
+describe('delivered_rules.MEASURED_RULES — the batching row', () => {
+	// The hook ledger names the guard's refusals by this id, and `hook-ledger-passed.ts` leaves them
+	// out of passed-unchanged by `time_batch_guard.ROW_ID` (joshuafolkken/kit#9971).
+	it('is named by the batching guard’s own row id', () => {
+		const row = delivered_rules.MEASURED_RULES.find(
+			(rule) => rule.reason === time_batch_guard.REASON,
+		)
+
+		expect(row?.id).toBe(time_batch_guard.ROW_ID)
+	})
+})

@@ -1,0 +1,7 @@
+{
+	"reason": "scripts.code_lines +5: the batching row id constant, its REISSUED_BY_DESIGN entries and the tests that pin them (#9971)",
+	"date": "2026-12-19",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}
