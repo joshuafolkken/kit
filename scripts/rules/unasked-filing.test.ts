@@ -561,6 +561,32 @@ describe('unasked_filing.ROW.already_satisfied — a prompt off the tail', () =>
 	})
 })
 
+// joshuafolkken/kit#9976: a task notification sharing the prompt with the person's decision-table answer
+// hid the answer, and the filing was refused.
+describe('unasked_filing.ROW.already_satisfied — a table answer beside a task notification', () => {
+	const TABLE_REPLY = [
+		'判断をお願いします。',
+		'',
+		'| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由（運用） | 選んだ場合の作業 |',
+		'| --- | --- | --- | --- | --- | --- |',
+		'| 5 | 遅いテスト | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査してから起票 / b: なし |',
+		'| 6 | 遅い起動 | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査してから起票 / b: なし |',
+	].join('\n')
+	const NOTICE_BLOCK = '<task-notification>\ntask b1 done\n</task-notification>\n'
+
+	it('stands down on the answer that follows the notification block', () => {
+		expect(is_satisfied(`${NOTICE_BLOCK}5,6 推奨で`, TABLE_REPLY)).toBe(true)
+	})
+
+	it('holds when the sentence after the notification block asks no filing', () => {
+		expect(is_satisfied(`${NOTICE_BLOCK}原因を調べて`, TABLE_REPLY)).toBe(false)
+	})
+
+	it('holds on a notification block alone', () => {
+		expect(is_satisfied(NOTICE_BLOCK, TABLE_REPLY)).toBe(false)
+	})
+})
+
 describe('unasked_filing.ROW.decide', () => {
 	it('refuses every occurrence', () => {
 		expect(unasked_filing.ROW.decide()).toBe(true)
