@@ -110,9 +110,9 @@ function row_labels(lines: Array<string>): ReadonlyArray<string> {
 // cell. The row keeps its letter prefix, so `F1 a` never picks `D1`.
 const WORK_COLUMN = '選んだ場合の作業'
 const NUMBER_OPTION_PATTERN = /(?<![a-z\d])(?<row>[a-z]?\d+) ?(?<option>[a-z])(?![a-z])/giu
-// The recommendation word taken as the answer, not followed by a form that declines it ("not the
-// recommendation", "other than the recommendation").
-const RECOMMENDED_ANSWER = /推奨(?!じゃ|では|でな|以外)/u
+// The recommendation word in an answer's form only ("go with the recommendation", "as recommended",
+// or the word alone) — never one that declines it or asks about it ("why the recommendation").
+const RECOMMENDED_ANSWER = /推奨(?:通り|どおり|案?で(?![はな])|に(?:する|して|従)|[。!！]?$)/u
 // The option a recommendation cell leads with (`a — reason`).
 const LEADING_OPTION_PATTERN = /^(?<option>[a-z])(?![a-z])/iu
 // A work cell that lists each option's work (`a: investigate / b: none`) splits into one part per option.

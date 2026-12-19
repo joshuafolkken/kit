@@ -142,5 +142,11 @@ describe('decision_table.chosen_work — answers that must not pick another row'
 
 		expect(decision_table.chosen_work(table, '推奨じゃなく 44 b で')).toEqual(['なし'])
 		expect(decision_table.chosen_work(table, '推奨以外で')).toEqual([])
+		expect(decision_table.chosen_work(table, '推奨ではなく')).toEqual([])
+		expect(decision_table.chosen_work(table, '推奨の理由を教えて')).toEqual([])
+		expect(decision_table.chosen_work(table, '推奨通りに')).toEqual([
+			'調査してから起票',
+			'文言を直す',
+		])
 	})
 })

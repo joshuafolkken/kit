@@ -157,16 +157,6 @@ describe('delivered_rules.delivery — an answer to a decision table', () => {
 		expect(is_unasked('not-filing', lines)).toBe(true)
 	})
 
-	it.each([
-		['a declining work cell', '起票しない', '44 a'],
-		['a declined recommendation', FILING_WORK, '推奨じゃなく 44 b で'],
-		['a row number under another letter', FILING_WORK, 'F44 a'],
-	])('refuses an answer picking %s', (name, work, answer) => {
-		const lines = [reply_line(decision_reply(work)), user_line(answer)]
-
-		expect(is_unasked(name, lines)).toBe(true)
-	})
-
 	it('lets the filing through on the notice turn a delegated investigation opens after the answer', () => {
 		const lines = [
 			reply_line(decision_reply(FILING_WORK)),
@@ -176,5 +166,24 @@ describe('delivered_rules.delivery — an answer to a decision table', () => {
 		]
 
 		expect(is_unasked('notice-turn', lines)).toBe(false)
+	})
+})
+
+describe('delivered_rules.delivery — a decision-table answer that does not ask for filing', () => {
+	beforeEach(() => {
+		Reflect.deleteProperty(process.env, agent_headless.KEY)
+	})
+
+	it.each([
+		['a declining work cell', '起票しない', '44 a'],
+		['a work cell that files nothing', '調査のみ（起票なし）', '44 a'],
+		['a polite declining work cell', '起票しません', '44 a'],
+		['a question about the recommendation', FILING_WORK, '推奨の理由を教えて'],
+		['a declined recommendation', FILING_WORK, '推奨じゃなく 44 b で'],
+		['a row number under another letter', FILING_WORK, 'F44 a'],
+	])('refuses an answer picking %s', (name, work, answer) => {
+		const lines = [reply_line(decision_reply(work)), user_line(answer)]
+
+		expect(is_unasked(name, lines)).toBe(true)
 	})
 })
