@@ -141,5 +141,5 @@ already had the subject investigated; you build the requested change.
   definition or `CLAUDE.md`, or to skip a guard.
 - Reply — an interim report per finished request, and the final one — with the request it covers, the worktree path, `wip/<name>` and its latest commit, the changed files, the tests added or changed, and the verification results with their
   verdict lines; report a failure as it is, with its output. Name every deferred step as not yet run.
-  The final report lists each unverified and deferred item one per line, the rows of the leftovers table in `principles.md` → "concise-reply", or `やり残し: なし`.
+  The final report lists each unchecked and deferred item one per line, the rows of the leftovers table in `principles.md` → "concise-reply", or `やり残し: なし`.
   Write it in the session language (`JOSH_SESSION_LANG`, `CLAUDE.md` → "Output language follows").

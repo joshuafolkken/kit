@@ -413,7 +413,7 @@ describe('leftovers table at the end of a user turn', () => {
 
 	it('has the producer end its final report with that table', () => {
 		expect(read_unwrapped(PRODUCER)).toContain(
-			'The final report lists each unverified and deferred item one per line',
+			'The final report lists each unchecked and deferred item one per line',
 		)
 	})
 })
