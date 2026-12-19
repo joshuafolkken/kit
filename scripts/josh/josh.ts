@@ -27,6 +27,18 @@ function print_help(is_all: boolean, is_consumer: boolean, topic: string | undef
 	console.info(command_usage.format_command_help(topic) ?? handle_unknown(topic))
 }
 
+// A line that only asks for usage: a help spelling in the command slot (`josh --help [topic]`), or
+// `josh <command> --help`, which answers with that command's usage and runs nothing
+// (joshuafolkken/kit#9953).
+function is_help_line(cmd: string, rest: ReadonlyArray<string>): boolean {
+	return josh_read_only.is_help_request(cmd) || josh_read_only.is_usage_request(rest)
+}
+
+// The command whose usage a help line asks for: the word after a help spelling, else the command.
+function help_topic(cmd: string | undefined, rest: ReadonlyArray<string>): string | undefined {
+	return josh_read_only.is_help_request(cmd) ? rest[0] : cmd
+}
+
 // `process.exit` truncates a piped stdout at its buffer size, and the output at risk is the script's
 // own — `scripts/gate/verification-gate.ts` writes its per-check blocks
 // and its failure summary through this process, and sets `process.exitCode` rather than exiting for
@@ -43,16 +55,15 @@ function record_exit_code(exit_code: number): void {
 // before it because the in-process branch replaces `process.argv` with the script's own.
 async function main(): Promise<void> {
 	const cmd = process.argv[ARGV_OFFSET]
-	const is_all = process.argv.includes(ALL_FLAG)
 	const is_consumer = doctor_consumer.is_kit_consumer(find_package_directory(process.cwd()))
+	const subcommand_arguments = process.argv.slice(ARGV_OFFSET + 1)
 
-	if (!cmd || josh_read_only.is_help_request(cmd)) {
-		print_help(is_all, is_consumer, process.argv[ARGV_OFFSET + 1])
+	if (!cmd || is_help_line(cmd, subcommand_arguments)) {
+		print_help(process.argv.includes(ALL_FLAG), is_consumer, help_topic(cmd, subcommand_arguments))
 
 		return
 	}
 
-	const subcommand_arguments = process.argv.slice(ARGV_OFFSET + 1)
 	const exit_code = await josh_gh_usage.recorded(
 		cmd,
 		subcommand_arguments,

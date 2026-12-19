@@ -26,6 +26,7 @@ const PROJECT_COMMANDS: Record<string, CommandEntry> = {
 			'developer',
 			['files', 'git', 'network', 'processes'],
 		],
+		read_only_flags: ['--dry-run'],
 		usage: {
 			examples: [
 				{ arguments: '', note: 'asks for the profile and the repository' },
@@ -215,6 +216,7 @@ const PROJECT_COMMANDS: Record<string, CommandEntry> = {
 			'maintainer',
 			['files', 'network'],
 		],
+		read_only_flags: [DRY_RUN],
 		usage: {
 			examples: [
 				{ arguments: '' },
