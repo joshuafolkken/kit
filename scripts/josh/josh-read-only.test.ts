@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { COMMAND_MAP, type CommandEntry } from './josh-command-map'
 import { josh_read_only } from './josh-read-only'
 
 const NOT_READ_ONLY = 'is not read-only'
@@ -99,6 +100,46 @@ describe('adopt dry-run declaration', () => {
 
 	it.each([[[]], [[DRY_RUN_VALUE]]])('refuses adopt %j', (rest) => {
 		expect(josh_read_only.refusal([COMMAND, ...rest])).toContain(NOT_READ_ONLY)
+	})
+})
+
+// joshuafolkken/kit#9953: `josh <command> --help` prints the usage and runs nothing, so it passes
+// without the entry declaring it; a later help flag can belong to what the command records.
+describe('command usage requests', () => {
+	it.each([
+		[['adopt', '--help']],
+		[['adopt', '-h']],
+		[['propagate', '--help']],
+		[['adopt', DRY_RUN]],
+	])('passes %j (ac-8487ceb1, ac-ace9875e)', (args) => {
+		expect(josh_read_only.refusal(args)).toBeUndefined()
+	})
+
+	it.each([[['adopt', '--yes', '--help']], [['adopt', 'help']], [['not-a-command', '--help']]])(
+		'refuses %j',
+		(args) => {
+			expect(josh_read_only.refusal(args)).toContain(NOT_READ_ONLY)
+		},
+	)
+})
+
+// Every entry whose usage offers `--dry-run` declares it read-only, so a dry run is never refused
+// for a missing declaration (joshuafolkken/kit#9953).
+function offers_dry_run(entry: CommandEntry): boolean {
+	const flags = entry.usage.flags?.flatMap((flag) => flag.names) ?? []
+	const examples = entry.usage.examples.map((example) => example.arguments)
+
+	return [...flags, ...examples].some((text) => text.split(' ').includes(DRY_RUN))
+}
+
+describe('dry-run declarations', () => {
+	it('declares --dry-run read-only on every entry whose usage offers it (ac-50a6bb9a)', () => {
+		const undeclared = Object.entries(COMMAND_MAP)
+			.filter(([, entry]) => offers_dry_run(entry) && entry.is_read_only !== true)
+			.filter(([, entry]) => !(entry.read_only_flags ?? []).includes(DRY_RUN))
+			.map(([name]) => name)
+
+		expect(undeclared).toStrictEqual([])
 	})
 })
 

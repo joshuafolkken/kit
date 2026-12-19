@@ -128,6 +128,29 @@ describe('josh.ts — help command', () => {
 	})
 })
 
+// joshuafolkken/kit#9953: the flag after a command asks for that command's usage and runs nothing,
+// so the shell guard can pass it as a read.
+describe('josh.ts — command usage flag', () => {
+	it.each(['--help', '-h'])('prints the usage and runs nothing for adopt %s', async (flag) => {
+		process.argv = [...ARGV_BASE, 'adopt', flag]
+		josh_mock.state.run_command_return = FAILURE_EXIT_CODE
+
+		await import('./josh')
+
+		expect(vi.mocked(console.info)).toHaveBeenCalledWith(expect.stringMatching(/^josh adopt/u))
+		expect(process.exitCode).toBe(ORIGINAL_EXIT_CODE)
+	})
+
+	it('runs the command when the flag comes later', async () => {
+		process.argv = [...ARGV_BASE, 'adopt', '--dry-run', '--help']
+		josh_mock.state.run_command_return = FAILURE_EXIT_CODE
+
+		await import('./josh')
+
+		expect(process.exitCode).toBe(FAILURE_EXIT_CODE)
+	})
+})
+
 describe('josh.ts — unknown command', () => {
 	beforeEach(() => {
 		josh_mock.state.run_command_return = josh_mock.UNKNOWN_COMMAND_EXIT_CODE

@@ -1,0 +1,7 @@
+{
+	"reason": "josh <command> --help is answered by the dispatcher and the shell guard through one shared predicate (#9953)",
+	"date": "2026-12-19",
+	"growth": {
+		"scripts.code_lines": 15
+	}
+}
