@@ -22,6 +22,10 @@ describe('lane_measure_cli.run — help', () => {
 		expect(info).toHaveBeenCalledWith(lane_measure_cli.USAGE)
 	})
 
+	it('names the --red table of followup check stops', () => {
+		expect(lane_measure_cli.USAGE).toContain('josh lane:stats --period <days> --red')
+	})
+
 	it('still refuses a malformed argument with the usage and 1', async () => {
 		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
 
