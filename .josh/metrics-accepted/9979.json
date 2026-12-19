@@ -1,0 +1,7 @@
+{
+	"reason": "test-speed helpers: motion fixture reads write times without repainting, budget test scans each theme once (#9979)",
+	"date": "2026-12-19",
+	"growth": {
+		"scripts.code_lines": 8
+	}
+}
