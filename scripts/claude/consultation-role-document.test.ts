@@ -393,12 +393,14 @@ describe('review:selfcheck in the finish', () => {
 
 describe('leftovers table at the end of a user turn', () => {
 	it.each([
-		'ユーザーのメッセージへの最後の返信（委譲・バックグラウンド作業が全部戻った後）→ 聞かれなくても締めの上にやり残しの表',
-		'セッション全体から未検証・先送り・未確認・進行中の件',
-		'列は 番号・やり残し・種類・持ち主・始める条件',
+		'ユーザーのメッセージへの、そのターンの作業を終える返信 → 聞かれなくても締めの段落の上にやり残しの表',
+		'hand-back の未検証・先送りの行と、セッション自身の約束・ユーザーが先送りした件',
+		'列は 番号・やり残し・種類（未検証 / 先送り / 未確認 / 進行中）・持ち主・始める条件',
 		'同じ返信の判断の表・本文・「次の一手:」にある件は載せない',
+		'「進行中」は完了通知を待つ作業だけで、残る間は `やり残し: なし` と書かない',
 		'無い → `やり残し: なし`',
-		'新しいことの無い通知への返信は締めだけ',
+		'先送りの行だけ → `次の一手: なし` でよい',
+		'通知・待ちの返信には `やり残し:` を書かない',
 	])('states it once in principles.md: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
@@ -411,7 +413,7 @@ describe('leftovers table at the end of a user turn', () => {
 
 	it('has the producer end its final report with that table', () => {
 		expect(read_unwrapped(PRODUCER)).toContain(
-			'The final report ends with the leftovers table of `principles.md` → "concise-reply"',
+			'The final report lists each unverified and deferred item one per line',
 		)
 	})
 })
