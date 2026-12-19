@@ -2,7 +2,8 @@
 // `josh repo:apply` compares a repository against, and `josh doctor` / `init` / `sync` report from.
 // kit itself is the first target. Repository-specific fields (description, homepage, topics, the
 // default branch, visibility, template status) are deliberately absent: they are each repository's
-// own choice, not a policy.
+// own choice, not a policy. The Actions OIDC subject format (`actions/oidc/customization/sub`) is
+// left out on purpose: external trust policies are keyed to it, so changing it breaks them.
 //
 // Each item carries what GitHub needs before it can hold at all (`needs`). The plan is not readable
 // (`gh api user` answers `plan: null`), so a private repository's `public-or-paid` items are only
@@ -17,7 +18,8 @@ type SettingArea = 'repository' | 'security-analysis' | 'security-toggle' | 'act
 type SettingValue = boolean | string
 
 // One readable setting. `endpoint` is the path under `repos/{owner}/{repo}` (`''` is the repository
-// itself, which is also the one `PATCH` a later phase sends `repository` fields in). `field` is a
+// itself, which is also the one `PATCH` a later phase sends `repository` fields in; `graphql` is
+// the GraphQL API, for a field REST does not expose). `field` is a
 // dotted path into the response body; `undefined` marks an endpoint that answers by status alone
 // (204 on, 404 off). Status words (`enabled`, `configured`, …) read as booleans.
 interface SettingDefinition {
@@ -53,6 +55,9 @@ interface RulesetDefinition {
 }
 
 const REPOSITORY_ENDPOINT = ''
+// Not a path under `repos/{owner}/{repo}`: the GraphQL API, whose answer nests the repository here.
+const GRAPHQL_ENDPOINT = 'graphql'
+const GRAPHQL_REPOSITORY_PATH = 'data.repository'
 const ACTIONS_ENDPOINT = 'actions/permissions'
 const WORKFLOW_PERMISSIONS_ENDPOINT = 'actions/permissions/workflow'
 const FORK_APPROVAL_ENDPOINT = 'actions/permissions/fork-pr-contributor-approval'
@@ -94,6 +99,21 @@ const REPO_FIELDS: ReadonlyArray<SettingDefinition> = [
 	repository_field('has_projects', false),
 	repository_field('has_discussions', false),
 	repository_field('web_commit_signoff_required', false),
+]
+
+// A repository field REST does not expose, read and written through GraphQL (`Repository` /
+// `updateRepository`). The key is the GraphQL field name, so the query selection and the mutation
+// input are both built from the keys.
+function graphql_field(key: string, desired: SettingValue, needs: Needs): SettingDefinition {
+	const field = `${GRAPHQL_REPOSITORY_PATH}.${key}`
+
+	return { key, area: 'repository', endpoint: GRAPHQL_ENDPOINT, field, desired, needs }
+}
+
+// The funding link itself comes from the owner's `.github` repository (`FUNDING.yml`); the toggle is
+// what shows it.
+const GRAPHQL_FIELDS: ReadonlyArray<SettingDefinition> = [
+	graphql_field('hasSponsorshipsEnabled', true, 'public'),
 ]
 
 function security_analysis(key: string): SettingDefinition {
@@ -180,6 +200,7 @@ const RELEASES: ReadonlyArray<SettingDefinition> = [
 // Every non-ruleset setting, in write order.
 const SETTINGS: ReadonlyArray<SettingDefinition> = [
 	...REPO_FIELDS,
+	...GRAPHQL_FIELDS,
 	...SECURITY_ANALYSIS,
 	...TOGGLES,
 	...ACTIONS,
@@ -259,6 +280,8 @@ function ruleset_definitions(checks: ReadonlyArray<string>): ReadonlyArray<Rules
 
 const repo_definition = {
 	GITHUB_ACTIONS_APP_ID,
+	GRAPHQL_ENDPOINT,
+	GRAPHQL_REPOSITORY_PATH,
 	TOGGLES,
 	SETTINGS,
 	ruleset_definitions,

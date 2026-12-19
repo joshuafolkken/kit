@@ -14,6 +14,14 @@ beforeEach(() => {
 	})
 })
 
+describe('repo_snapshot.endpoint_path', () => {
+	it('sends the GraphQL endpoint to the API root and the rest under the repository', () => {
+		expect(repo_snapshot.endpoint_path(REPO, repo_definition.GRAPHQL_ENDPOINT)).toBe('graphql')
+		expect(repo_snapshot.endpoint_path(REPO, '')).toBe(`repos/${REPO}`)
+		expect(repo_snapshot.endpoint_path(REPO, 'rulesets')).toBe(`repos/${REPO}/rulesets`)
+	})
+})
+
 describe('repo_snapshot.read_snapshot', () => {
 	// The reads run one after another; the wait is marked on stderr, leaving stdout to the report.
 	it('marks the wait on stderr before the reads', () => {

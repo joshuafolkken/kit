@@ -227,6 +227,22 @@ describe('repo_write_logic.plan_writes — endpoint bodies', () => {
 	})
 })
 
+describe('repo_write_logic.plan_writes — the GraphQL fields', () => {
+	// Sponsorships has no REST field: one `updateRepository`, addressed by the id the read selected.
+	it('sends updateRepository with the node id read and each key as its input field', () => {
+		const graphql = repo_definition.GRAPHQL_ENDPOINT
+		const bodies = new Map([[graphql, { data: { repository: { id: 'R_1' } } }]])
+		const drift = values({ hasSponsorshipsEnabled: false })
+		const request = only(plan({ snapshot: snapshot({ values: drift, bodies }), mode: 'additive' }))
+
+		expect(request).toMatchObject({ method: 'POST', endpoint: graphql })
+		expect(request.body).toStrictEqual({
+			query: expect.stringContaining('updateRepository(input:$input)'),
+			variables: { input: { repositoryId: 'R_1', hasSponsorshipsEnabled: true } },
+		})
+	})
+})
+
 describe('repo_write_logic.plan_writes — what is not sent', () => {
 	// The plan is only known at the write, so a private repository's plan item is tried.
 	it('tries a private repository plan-dependent turn-on', () => {

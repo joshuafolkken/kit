@@ -7,6 +7,7 @@ What [`josh repo:apply`](./josh-commands-automation.md#josh-repoapply) compares,
 The single definition is `scripts/repo/repo-definition.ts`:
 
 - repository fields — merge methods, branch deletion, auto-merge
+- Sponsorships (public repositories) — read and written through GraphQL, since REST does not expose it; the funding link comes from the owner's `.github` repository (`FUNDING.yml`)
 - security and analysis — secret scanning and push protection
 - the security toggles — Dependabot alerts and security updates, private vulnerability reporting, code scanning default setup
 - Actions permissions

@@ -4,7 +4,7 @@ import { doctor_io } from '#scripts/doctor/doctor-io'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { gh_failure } from '#scripts/gh/git-gh-failure'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
-import type { Prerequisite, SettingDefinition } from './repo-definition'
+import { repo_definition, type Prerequisite, type SettingDefinition } from './repo-definition'
 import type { ExistingRuleset, RepoSnapshot } from './repo-diff-logic'
 import { repo_setting } from './repo-setting'
 import { repo_snapshot_logic } from './repo-snapshot-logic'
@@ -24,13 +24,17 @@ const EMPTY_SNAPSHOT: RepoSnapshot = {
 }
 
 function endpoint_path(repo: string, endpoint: string): string {
+	if (endpoint === repo_definition.GRAPHQL_ENDPOINT) return endpoint
+
 	return endpoint === REPOSITORY_ENDPOINT ? `repos/${repo}` : `repos/${repo}/${endpoint}`
 }
 
-function read_endpoint(repo: string, endpoint: string): ApiRead {
+// `body` is sent only to the GraphQL endpoint, whose read is a query; every REST read is a bare GET.
+function read_endpoint(repo: string, endpoint: string, body?: string): ApiRead {
 	try {
 		const stdout = git_gh_exec.exec_gh_api_sync({
 			path: endpoint_path(repo, endpoint),
+			...(body !== undefined && { body }),
 			cwd: PROJECT_ROOT,
 			timeout_ms: repo_setting.GH_TIMEOUT_MS,
 		})
@@ -45,6 +49,16 @@ function body_of(read: ApiRead): string | undefined {
 	return read.kind === 'body' ? read.stdout : undefined
 }
 
+function query_of(
+	repo: string,
+	settings: ReadonlyArray<SettingDefinition>,
+	endpoint: string,
+): string | undefined {
+	if (endpoint !== repo_definition.GRAPHQL_ENDPOINT) return undefined
+
+	return repo_snapshot_logic.graphql_read_body(repo, settings)
+}
+
 // Each endpoint is read once, however many settings it answers.
 function read_endpoints(
 	repo: string,
@@ -53,9 +67,9 @@ function read_endpoints(
 ): Map<string, ApiRead> {
 	const reads = new Map<string, ApiRead>([[REPOSITORY_ENDPOINT, repository]])
 
-	for (const setting of settings) {
-		if (!reads.has(setting.endpoint)) {
-			reads.set(setting.endpoint, read_endpoint(repo, setting.endpoint))
+	for (const { endpoint } of settings) {
+		if (!reads.has(endpoint)) {
+			reads.set(endpoint, read_endpoint(repo, endpoint, query_of(repo, settings, endpoint)))
 		}
 	}
 

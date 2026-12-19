@@ -1,6 +1,6 @@
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
-import type { SettingDefinition } from './repo-definition'
+import { repo_definition, type SettingDefinition } from './repo-definition'
 import { repo_diff_logic, type ExistingRuleset } from './repo-diff-logic'
 import type { ApiRead } from './required-checks-logic'
 
@@ -126,7 +126,23 @@ function all_rulesets(
 	return read.length === rulesets.length ? read : undefined
 }
 
+// The one GraphQL read: the repository's node id (what `updateRepository` is addressed by) and every
+// `graphql` setting, selected by its key. `repo` is `owner/name`.
+function graphql_read_body(repo: string, settings: ReadonlyArray<SettingDefinition>): string {
+	const separator = repo.indexOf('/')
+	const owner = repo.slice(0, separator)
+	const name = repo.slice(separator + 1)
+	const keys = settings
+		.filter((setting) => setting.endpoint === repo_definition.GRAPHQL_ENDPOINT)
+		.map((setting) => setting.key)
+	const selection = ['id', ...keys].join(' ')
+	const query = `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){${selection}}}`
+
+	return JSON.stringify({ query, variables: { owner, name } })
+}
+
 const repo_snapshot_logic = {
+	graphql_read_body,
 	value_from,
 	values_of,
 	bodies_of,

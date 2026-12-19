@@ -1,11 +1,12 @@
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
-import type {
-	RulesetBody,
-	RulesetDefinition,
-	RulesetRule,
-	SettingDefinition,
-	SettingValue,
+import {
+	repo_definition,
+	type RulesetBody,
+	type RulesetDefinition,
+	type RulesetRule,
+	type SettingDefinition,
+	type SettingValue,
 } from './repo-definition'
 import {
 	repo_diff_logic,
@@ -45,6 +46,8 @@ interface WriteRequest {
 	is_async?: boolean | undefined
 	on_conflict?: string | undefined
 }
+
+type RequestBase = Pick<WriteRequest, 'endpoint' | 'label' | 'keys' | 'plan_only'>
 
 // `plan` is a write the plan refused or silently ignored (read back unchanged); `skipped` a write
 // GitHub declined for a stated reason. Neither fails the run; `failed` does.
@@ -92,6 +95,9 @@ const CARRIED_FIELDS: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
 // GitHub's status words for a boolean, per body: `[on, off]`.
 const ANALYSIS_WORDS: readonly [string, string] = ['enabled', 'disabled']
 const SETUP_WORDS: readonly [string, string] = ['configured', 'not-configured']
+const GRAPHQL_LABEL = 'repository (GraphQL)'
+const UPDATE_REPOSITORY_MUTATION =
+	'mutation($input:UpdateRepositoryInput!){updateRepository(input:$input){repository{id}}}'
 const checks_schema = z.array(
 	z.looseObject({ context: z.string(), integration_id: z.number().optional() }),
 )
@@ -139,6 +145,25 @@ function carried(endpoint: string, snapshot: RepoSnapshot): WriteBody {
 	)
 }
 
+// The node id the GraphQL read selected beside the settings — what `updateRepository` is addressed by.
+function repository_id(snapshot: RepoSnapshot): unknown {
+	let value = snapshot.bodies?.get(repo_definition.GRAPHQL_ENDPOINT)
+
+	for (const name of [...repo_definition.GRAPHQL_REPOSITORY_PATH.split('.'), 'id']) {
+		value = json_value.is_record(value) ? value[name] : undefined
+	}
+
+	return value
+}
+
+// The `graphql` settings as one `updateRepository` mutation; each key is its input field.
+function graphql_body(items: ReadonlyArray<SettingDefinition>, snapshot: RepoSnapshot): WriteBody {
+	const fields = Object.fromEntries(items.map((item) => [item.key, item.desired]))
+	const input = { repositoryId: repository_id(snapshot), ...fields }
+
+	return { query: UPDATE_REPOSITORY_MUTATION, variables: { input } }
+}
+
 // A status toggle (`vulnerability-alerts`, `immutable-releases`, …): `PUT` turns it on, `DELETE` off.
 function is_toggle(items: ReadonlyArray<SettingDefinition>): boolean {
 	return items.every((item) => item.field === undefined || item.field === TOGGLE_FIELD)
@@ -146,6 +171,21 @@ function is_toggle(items: ReadonlyArray<SettingDefinition>): boolean {
 
 function toggle_method(items: ReadonlyArray<SettingDefinition>): WriteMethod {
 	return items.every((item) => item.desired === true) ? 'PUT' : 'DELETE'
+}
+
+// A plain REST endpoint: a status toggle, or a document a `PUT` replaces.
+function document_request(
+	base: RequestBase,
+	items: ReadonlyArray<SettingDefinition>,
+	snapshot: RepoSnapshot,
+): WriteRequest {
+	if (is_toggle(items)) return { ...base, method: toggle_method(items), body: undefined }
+
+	return {
+		...base,
+		method: 'PUT',
+		body: { ...carried(base.endpoint, snapshot), ...field_body(items, undefined) },
+	}
 }
 
 function endpoint_request(
@@ -166,13 +206,11 @@ function endpoint_request(
 		return { ...base, method: 'PATCH', body, is_async: true, on_conflict: CODE_SCANNING_CONFLICT }
 	}
 
-	if (is_toggle(items)) return { ...base, method: toggle_method(items), body: undefined }
-
-	return {
-		...base,
-		method: 'PUT',
-		body: { ...carried(endpoint, snapshot), ...field_body(items, undefined) },
+	if (endpoint === repo_definition.GRAPHQL_ENDPOINT) {
+		return { ...base, method: 'POST', label: GRAPHQL_LABEL, body: graphql_body(items, snapshot) }
 	}
+
+	return document_request(base, items, snapshot)
 }
 
 // A request mixing open items with plan-dependent ones carries the open part as its fallback.

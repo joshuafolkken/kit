@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SettingDefinition } from './repo-definition'
+import { repo_definition, type SettingDefinition } from './repo-definition'
 import { repo_snapshot_logic } from './repo-snapshot-logic'
 
 const NOT_FOUND = 404
@@ -114,6 +114,31 @@ describe('repo_snapshot_logic.value_from', () => {
 		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, on)).toBe(true)
 		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, off)).toBe(false)
 		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, denied)).toBeUndefined()
+	})
+})
+
+describe('repo_snapshot_logic — the GraphQL read', () => {
+	const sponsorships = repo_definition.SETTINGS.find(
+		(setting) => setting.endpoint === repo_definition.GRAPHQL_ENDPOINT,
+	)
+
+	it('reads a GraphQL field from under data.repository', () => {
+		const read = body({ data: { repository: { id: 'R_1', hasSponsorshipsEnabled: false } } })
+
+		expect(sponsorships?.key).toBe('hasSponsorshipsEnabled')
+		expect(sponsorships && repo_snapshot_logic.value_from(sponsorships, read)).toBe(false)
+	})
+
+	// The selection is the node id plus every GraphQL key; the repository goes in as variables.
+	it('queries the node id and every GraphQL key for owner and name', () => {
+		const request: unknown = JSON.parse(
+			repo_snapshot_logic.graphql_read_body('someone/sample', repo_definition.SETTINGS),
+		)
+
+		expect(request).toStrictEqual({
+			query: expect.stringContaining('{id hasSponsorshipsEnabled}'),
+			variables: { owner: 'someone', name: 'sample' },
+		})
 	})
 })
 
