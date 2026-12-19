@@ -50,9 +50,7 @@ const ENTRY_READ_BUDGET: ReadonlyArray<EntryBudget> = [
 	{ entry: 'kickoff', bytes: 40_960 },
 	// joshuafolkken/kit#6094 trimmed restated prose from SKILL.md and entry-sequence.md, lowering
 	// `fullrun`, `halfrun`, `prrun` and `backlogrun` by a block each.
-	// CLAUDE.md's output-language line took the compaction summary and the inputs it does not follow
-	// (2026-12-19), raising `fullrun`, `backlogrun` and the lane child by a block each.
-	{ entry: 'fullrun', bytes: 53_248 },
+	{ entry: 'fullrun', bytes: 49_152 },
 	// joshuafolkken/kit#9343 added one line to kickoff.md (a typed `handoff:implementing` is refused),
 	// raising `halfrun` by a block.
 	{ entry: 'halfrun', bytes: 49_152 },
@@ -63,10 +61,11 @@ const ENTRY_READ_BUDGET: ReadonlyArray<EntryBudget> = [
 	// joshuafolkken/kit#5920 moved the loop's section pointers into the driver hand-off, by another;
 	// joshuafolkken/kit#5946 moved the lane child's step 0 out of the chain section, by another
 	// (and lowered `prrun` and the lane child by one block each).
+	// The output-language line in CLAUDE.md (any input language, 2026-12-19) raised it by a block.
 	{ entry: 'backlogrun', bytes: 73_728 },
 	// joshuafolkken/kit#5953 charged pre-gate-cut.md at the two sections run:cut prints, not whole;
 	// joshuafolkken/kit#5958 dropped the seam's pointer to the cut, lowering it by a block.
-	{ entry: LANE_CHILD, bytes: 28_672 },
+	{ entry: LANE_CHILD, bytes: 24_576 },
 ]
 
 function byte_size(root: string, relative_path: string): number {
