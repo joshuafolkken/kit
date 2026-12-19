@@ -61,7 +61,8 @@ const ENTRY_READ_BUDGET: ReadonlyArray<EntryBudget> = [
 	// joshuafolkken/kit#5920 moved the loop's section pointers into the driver hand-off, by another;
 	// joshuafolkken/kit#5946 moved the lane child's step 0 out of the chain section, by another
 	// (and lowered `prrun` and the lane child by one block each).
-	{ entry: 'backlogrun', bytes: 69_632 },
+	// The output-language line in CLAUDE.md (any input language, 2026-12-19) raised it by a block.
+	{ entry: 'backlogrun', bytes: 73_728 },
 	// joshuafolkken/kit#5953 charged pre-gate-cut.md at the two sections run:cut prints, not whole;
 	// joshuafolkken/kit#5958 dropped the seam's pointer to the cut, lowering it by a block.
 	{ entry: LANE_CHILD, bytes: 24_576 },

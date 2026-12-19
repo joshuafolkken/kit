@@ -18,7 +18,7 @@
 - **Route distributed-doc / config changes upstream to kit.** In a consumer repo never edit kit-distributed docs/config. `prompts/collaboration-workflow/principles.md` → "upstream-to-kit".
 - **Latest-first, fix forward — pin back only as a last resort.** `prompts/collaboration-workflow/principles.md` → "latest-first".
 - **Commands use pnpm, never npm or npx — run or handed to the user.** `prompts/collaboration-workflow/operating-rules.md` → "pnpm-only".
-- **Output language follows `JOSH_SESSION_LANG`** (default `ja`) for session output and artifact prose; English for Issue/PR/test titles, code comments, commits and script strings. `prompts/collaboration-workflow/overview.md` (also "AI docs").
+- **Output language follows `JOSH_SESSION_LANG`** (default `ja`) for all output and artifact prose, any input; English for Issue/PR/test titles, code comments, commits and script strings. `prompts/collaboration-workflow/overview.md` (also "AI docs").
 - **Durable rules belong in prompts/docs, not local MEMORY.** `prompts/collaboration-workflow/principles.md` → "durable-rules".
 - **Hook-delivered rules** (Edit/Write edits, shell bodies, turn batching, …): `prompts/collaboration-workflow/rule-delivery.md` → "配送されている規則".
 

@@ -17,6 +17,7 @@ const {
 	format_line,
 	is_run_live,
 	prompt_lines,
+	print_compact_line,
 	print_prompt_lines,
 } = session_language_cli
 
@@ -78,6 +79,33 @@ describe('format_line', () => {
 	// The resident `CLAUDE.md` line already names the default, so the hook adds nothing per prompt.
 	it('prints nothing for the ja default', () => {
 		expect(format_line({ lang: DEFAULT_SESSION_LANG, is_default: true })).toBe('')
+	})
+})
+
+// After a compaction the turns follow the summary's language, so the `compact` start re-states the
+// language even when it is the default.
+describe('print_compact_line', () => {
+	let original: string | undefined
+
+	beforeEach(() => {
+		original = process.env[ENV_KEY]
+	})
+
+	afterEach(() => {
+		set_environment(original)
+		vi.restoreAllMocks()
+	})
+
+	it.each([
+		[undefined, DEFAULT_SESSION_LANG],
+		['en', 'en'],
+	])('prints the language line when the variable is %o', (value, lang) => {
+		set_environment(value)
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+		print_compact_line()
+
+		expect(info.mock.calls).toStrictEqual([[`Session language (${ENV_KEY}): ${lang}`]])
 	})
 })
 
