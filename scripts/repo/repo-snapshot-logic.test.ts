@@ -21,6 +21,34 @@ const VULNERABILITY_ALERTS: SettingDefinition = {
 	desired: true,
 	needs: 'any',
 }
+
+describe('repo_snapshot_logic.values_of / bodies_of', () => {
+	const reads = new Map([
+		[
+			'',
+			{
+				kind: 'body' as const,
+				stdout: '{"security_and_analysis":{"secret_scanning":{"status":"enabled"}}}',
+			},
+		],
+		[VULNERABILITY_ALERTS_ENDPOINT, { kind: 'failed' as const, status: FORBIDDEN }],
+	])
+
+	// A forbidden status-only read is not an answer, so the setting is left out rather than `off`.
+	it('keeps the value of every setting whose read answered one', () => {
+		expect(
+			repo_snapshot_logic.values_of([SECRET_SCANNING, VULNERABILITY_ALERTS], reads),
+		).toStrictEqual(new Map([['secret_scanning', true]]))
+	})
+
+	// A replacing `PUT` sends fields of these bodies back as read.
+	it('keeps the parsed body of every read that answered', () => {
+		expect(repo_snapshot_logic.bodies_of(reads)).toStrictEqual(
+			new Map([['', { security_and_analysis: { secret_scanning: { status: 'enabled' } } }]]),
+		)
+	})
+})
+
 const RULESET_BODY = {
 	id: 7,
 	name: 'main',

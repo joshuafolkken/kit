@@ -50,21 +50,25 @@ const MAINTENANCE_COMMANDS: Record<string, CommandEntry> = {
 	'repo:apply': {
 		script: 'scripts/repo/repo-apply-cli.ts',
 		description:
-			"Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition (read-only diff in this build)",
+			"Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition, and write them on --apply",
 		category: 'Maintenance',
-		reference: ['[--apply | --enforce]', 'maintainer', ['network']],
+		reference: ['[--enforce] [--apply]', 'maintainer', ['network']],
 		usage: {
-			examples: [{ arguments: '', note: 'print the diff; exit 1 on drift or an unreadable item' }],
+			examples: [
+				{ arguments: '', note: 'print the diff; exit 1 on drift or an unreadable item' },
+				{ arguments: '--apply', note: 'turn on and add what is missing, then read it back' },
+				{ arguments: '--enforce --apply', note: 'match the definition, turning off too' },
+			],
 			flags: [
 				{
 					names: ['--apply'],
 					description:
-						'additive write — turn on and add what is missing, never turn anything off. Not yet implemented in this build: refused with a message.',
+						'write — additive: turn on and add what is missing, never turn anything off, then read everything back. Needs admin access; agents are refused, a person runs it.',
 				},
 				{
 					names: ['--enforce'],
 					description:
-						'match the definition, turning off and changing values too; extra rulesets and required checks are kept and reported. Not yet implemented in this build: refused with a message.',
+						"with `--apply`, also turn off and change values, and clear the bypass actors of kit's own rulesets; alone, print the enforce-mode diff. Extra rulesets, required checks and classic protection are kept and reported.",
 				},
 			],
 		},

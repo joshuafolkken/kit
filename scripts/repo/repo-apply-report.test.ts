@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { repo_apply_report } from './repo-apply-report'
 import type { DiffEntry } from './repo-diff-logic'
+import type { WriteResult } from './repo-write-logic'
 
 const REPO = 'joshuafolkken/kit'
 const IN_SYNC: DiffEntry = {
@@ -54,5 +55,58 @@ describe('repo_apply_report.format_report', () => {
 		const lines = repo_apply_report.format_report([UNREADABLE], REPO)
 
 		expect(lines.at(-1)).toContain('Unreadable is not off')
+	})
+
+	// The enforce-mode diff writes turn-offs too, so the note would be wrong there.
+	it('drops the --enforce only note in the enforce-mode diff', () => {
+		const lines = repo_apply_report.format_report([TURN_OFF], REPO, 'enforce')
+
+		expect(lines).toContain('    - allow_squash_merge: true → false')
+	})
+})
+
+const PATCH_REPOSITORY = 'PATCH repository'
+const APPLIED: WriteResult = {
+	label: PATCH_REPOSITORY,
+	keys: ['allow_auto_merge'],
+	status: 'applied',
+	detail: '',
+}
+const PLAN: WriteResult = {
+	label: PATCH_REPOSITORY,
+	keys: ['secret_scanning'],
+	status: 'plan',
+	detail: 'HTTP 422 — not available on this plan',
+}
+const FAILED: WriteResult = {
+	label: 'PUT rulesets/1',
+	keys: ['main: check Lint'],
+	status: 'failed',
+	detail: 'HTTP 500',
+}
+
+describe('repo_apply_report.format_write_report', () => {
+	it('says there was nothing to write on a run with no requests', () => {
+		expect(repo_apply_report.format_write_report([], 'additive')).toStrictEqual([
+			'  Repository settings writes (--apply):',
+			'  ✔ No changes: nothing to write.',
+		])
+	})
+
+	it('lists each write with its keys and detail, then counts them', () => {
+		const lines = repo_apply_report.format_write_report([APPLIED, PLAN], 'enforce')
+
+		expect(lines).toStrictEqual([
+			'  Repository settings writes (--enforce --apply):',
+			'    ✔ applied: PATCH repository (allow_auto_merge)',
+			'    ? skipped (plan): PATCH repository (secret_scanning) — HTTP 422 — not available on this plan',
+			'  ✔ Writes: 1 applied · 1 skipped (plan)',
+		])
+	})
+
+	it('marks the summary when a write failed', () => {
+		const lines = repo_apply_report.format_write_report([APPLIED, FAILED], 'additive')
+
+		expect(lines.at(-1)).toBe('  ⚠ Writes: 1 applied · 1 failed')
 	})
 })

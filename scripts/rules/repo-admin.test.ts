@@ -83,6 +83,58 @@ describe('repo_admin.is_repo_admin_write — refuses a gh CLI write', () => {
 	})
 })
 
+// The security toggles and release settings `josh repo:apply` writes: a raw write to any of them is the
+// same Tier C change as the command.
+describe('repo_admin.is_repo_admin_write — refuses a raw security-settings write', () => {
+	it.each([
+		['vulnerability alerts', `gh api -X PUT ${REPO}/vulnerability-alerts`],
+		['automated security fixes', `gh api -X PUT ${REPO}/automated-security-fixes`],
+		['private vulnerability reporting', `gh api -X PUT ${REPO}/private-vulnerability-reporting`],
+		[
+			'code scanning default setup',
+			`gh api -X PATCH ${REPO}/code-scanning/default-setup -f state=configured`,
+		],
+		['immutable releases', `gh api -X PUT ${REPO}/immutable-releases`],
+		[
+			'workflow permissions',
+			`gh api -X PUT ${REPO}/actions/permissions/workflow -f default_workflow_permissions=read`,
+		],
+		[
+			'fork approval',
+			`gh api -X PUT ${REPO}/actions/permissions/fork-pr-contributor-approval -f approval_policy=x`,
+		],
+	])('%s', (_name, command) => {
+		expect(repo_admin.is_repo_admin_write(command)).toBe(true)
+	})
+})
+
+// `--apply` on the josh commands that write repository settings, in any mode; without it they read.
+describe('repo_admin.is_repo_admin_write — the josh settings writers', () => {
+	it.each([
+		'pnpm josh repo:apply --apply',
+		'pnpm josh repo:apply --enforce --apply',
+		'pnpm josh repo:apply --apply --enforce',
+		'pnpm josh ruleset:check --apply',
+		"pnpm josh repo:apply '--apply'",
+		'cd /tmp && pnpm josh repo:apply --apply',
+	])('refuses %j', (command) => {
+		expect(repo_admin.is_repo_admin_write(command)).toBe(true)
+	})
+
+	it.each([
+		'pnpm josh repo:apply',
+		'pnpm josh repo:apply --enforce',
+		'pnpm josh ruleset:check',
+		'pnpm josh doctor --apply',
+	])('allows %j', (command) => {
+		expect(repo_admin.is_repo_admin_write(command)).toBe(false)
+	})
+
+	it('names the command the user runs in the refusal', () => {
+		expect(repo_admin.REPO_ADMIN_REASON).toContain('`pnpm josh repo:apply --apply`')
+	})
+})
+
 describe('repo_admin.is_repo_admin_write — is silent on', () => {
 	it.each([
 		['a ruleset read', `gh api ${REPO}/rulesets`],
@@ -102,6 +154,8 @@ describe('repo_admin.is_repo_admin_write — is silent on', () => {
 		['a full-URL read', `gh api https://api.github.com/${REPO}/rulesets`],
 		['a GraphQL query', "gh api graphql -f query='query { repository { name } }'"],
 		['a selected secret listing', 'gh -R joshuafolkken/kit secret list'],
+		['a security toggle read', `gh api ${REPO}/vulnerability-alerts`],
+		['a default setup read', `gh api ${REPO}/code-scanning/default-setup`],
 	])('%s', (_name, command) => {
 		expect(repo_admin.is_repo_admin_write(command)).toBe(false)
 	})

@@ -12,7 +12,7 @@ interface RequiredChecksReport {
 }
 
 const LABEL = 'Required status checks'
-const APPLY_COMMAND = 'pnpm josh ruleset:check --apply'
+const APPLY_COMMAND = 'pnpm josh repo:apply --apply'
 
 function source_label(source: RequiredSource): string {
 	return source.kind === 'ruleset' ? `ruleset ${String(source.ruleset_id)}` : 'branch protection'

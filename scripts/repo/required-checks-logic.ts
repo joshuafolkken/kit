@@ -60,7 +60,17 @@ const workflow_schema = z.looseObject({ jobs: z.record(z.string(), workflow_job_
 type ApiRead = { kind: 'body'; stdout: string } | { kind: 'failed'; status: number | undefined }
 
 type BranchRule = z.infer<typeof branch_rule_schema>
-type RulesetRule = z.infer<typeof ruleset_rule_schema>
+
+// One required check as a ruleset carries it; `integration_id` pins it to the app that reports it.
+interface RequiredCheck {
+	context: string
+	integration_id?: number | undefined
+}
+
+interface RuleWithParameters {
+	type: string
+	parameters?: Record<string, unknown> | undefined
+}
 
 function parse_yaml_safe(content: string): unknown {
 	try {
@@ -151,14 +161,19 @@ function missing_checks(
 	return expected.filter((check) => !contexts.includes(check))
 }
 
-function with_added_checks(rule: RulesetRule, missing: ReadonlyArray<string>): RulesetRule {
+// A ruleset rule's required checks are appended to, never replaced: a check the repository already
+// requires stays as read. `josh ruleset:check` and `josh repo:apply` both build their bodies with it.
+function with_added_checks<Rule extends RuleWithParameters>(
+	rule: Rule,
+	added: ReadonlyArray<RequiredCheck>,
+): Rule {
 	if (rule.type !== REQUIRED_STATUS_CHECKS || rule.parameters === undefined) return rule
-	const current = rule.parameters.required_status_checks ?? []
-	const added = missing.map((context) => ({ context }))
+	const current: unknown = rule.parameters[REQUIRED_STATUS_CHECKS]
+	const checks: ReadonlyArray<unknown> = Array.isArray(current) ? current : []
 
 	return {
 		...rule,
-		parameters: { ...rule.parameters, required_status_checks: [...current, ...added] },
+		parameters: { ...rule.parameters, required_status_checks: [...checks, ...added] },
 	}
 }
 
@@ -173,7 +188,12 @@ function ruleset_update_body(
 	if (!parsed.success) return undefined
 
 	return JSON.stringify({
-		rules: parsed.data.rules.map((rule) => with_added_checks(rule, missing)),
+		rules: parsed.data.rules.map((rule) =>
+			with_added_checks(
+				rule,
+				missing.map((context) => ({ context })),
+			),
+		),
 	})
 }
 
@@ -190,9 +210,10 @@ const required_checks_logic = {
 	parse_protection,
 	combine_sources,
 	missing_checks,
+	with_added_checks,
 	ruleset_update_body,
 	protection_update_body,
 }
 
-export type { ApiRead, RequiredSource, WorkflowChecks }
+export type { ApiRead, RequiredCheck, RequiredSource, WorkflowChecks }
 export { required_checks_logic }

@@ -42,6 +42,8 @@ interface DiffEntry {
 	kind: DiffKind
 	detail: string
 	ruleset_id?: number | undefined
+	// The kind a `plan` entry stands in for — what the write would do if the plan allows it.
+	pending?: DiffKind | undefined
 }
 
 const existing_rule_schema = z.looseObject({
@@ -71,6 +73,8 @@ interface RepoSnapshot {
 	default_branch: string | undefined
 	values: ReadonlyMap<string, unknown>
 	rulesets: ReadonlyArray<ExistingRuleset> | undefined
+	// The parsed body each endpoint answered, keyed by endpoint — what a replacing `PUT` sends back.
+	bodies?: ReadonlyMap<string, unknown> | undefined
 }
 
 interface DiffInput {
@@ -99,6 +103,8 @@ const UNREADABLE_NOTE = 'could not be read — not necessarily off'
 const PLAN_NOTE = 'depends on plan (known at --apply)'
 const NOT_DEFINED_NOTE = 'not in the definition (kept)'
 const RULESET = 'ruleset'
+// `--enforce` clears a josh ruleset's bypass list, which also ends an admin's direct push.
+const BYPASS_NOTE = '→ none — ⚠ admins can no longer push past the ruleset directly'
 const PREREQUISITE_REASONS: Readonly<Record<Prerequisite, string>> = {
 	'auto-merge-workflow': 'no auto-merge workflow (.github/workflows/dependabot-auto-merge.yml)',
 	'production-workflow': 'no production workflow (.github/workflows/production.yml)',
@@ -163,7 +169,12 @@ function settle(entry: DiffEntry, item: Gated, visibility: string | undefined): 
 	const is_plan_dependent = item.needs === 'public-or-paid' && is_private(visibility)
 	if (!is_plan_dependent || !is_failing(entry.kind)) return entry
 
-	return { ...entry, kind: 'plan', detail: PLAN_NOTE }
+	return { ...entry, kind: 'plan', detail: PLAN_NOTE, pending: entry.kind }
+}
+
+// Whether a write in `mode` carries the entry out — a `plan` entry by the kind it stands in for.
+function writes_in(entry: DiffEntry, mode: ApplyMode): boolean {
+	return applies_in(entry.pending ?? entry.kind, mode)
 }
 
 function diff_setting(
@@ -314,7 +325,14 @@ function header_entries(
 	const bypass =
 		bypass_count === 0
 			? []
-			: [ruleset_entry(scope, 'bypass actors', 'extra', `${String(bypass_count)} (kept)`)]
+			: [
+					ruleset_entry(
+						scope,
+						'bypass actors',
+						'turn-off',
+						`${String(bypass_count)} ${BYPASS_NOTE}`,
+					),
+				]
 
 	return [
 		value_entry(scope, 'target', body.target, existing.target),
@@ -416,6 +434,7 @@ function has_failure(entries: ReadonlyArray<DiffEntry>): boolean {
 const repo_diff_logic = {
 	existing_ruleset_schema,
 	applies_in,
+	writes_in,
 	is_failing,
 	compare_values,
 	skip_reason,

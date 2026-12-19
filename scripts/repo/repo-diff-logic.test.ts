@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { repo_definition, type RulesetDefinition, type SettingDefinition } from './repo-definition'
-import { repo_diff_logic, type ExistingRuleset, type RepoSnapshot } from './repo-diff-logic'
+import {
+	repo_diff_logic,
+	type DiffEntry,
+	type DiffKind,
+	type ExistingRuleset,
+	type RepoSnapshot,
+} from './repo-diff-logic'
 
 const PUBLIC = 'public'
 const PRIVATE = 'private'
@@ -137,6 +143,7 @@ describe('repo_diff_logic.diff_setting', () => {
 		)
 
 		expect(entry.kind).toBe('plan')
+		expect(entry.pending).toBe('turn-on')
 		expect(repo_diff_logic.is_failing(entry.kind)).toBe(false)
 	})
 
@@ -218,6 +225,22 @@ describe('repo_diff_logic.diff_rulesets', () => {
 	})
 })
 
+describe('repo_diff_logic.diff_rulesets — bypass actors', () => {
+	// `--enforce` clears them, which also ends an admin's direct push — so the line says so.
+	it('reports bypass actors as an enforce-only turn-off that warns about direct pushes', () => {
+		const existing = { ...existing_main([CHECKS]), bypass_actors: [{ actor_id: 5 }] }
+		const entries = repo_diff_logic.diff_rulesets(
+			[main_definition([CHECKS])],
+			snapshot({ rulesets: [existing] }),
+			NO_PREREQUISITES,
+		)
+		const bypass = entries.find((entry) => entry.key === 'main: bypass actors')
+
+		expect(bypass).toMatchObject({ kind: 'turn-off', ruleset_id: MAIN_ID })
+		expect(bypass?.detail).toContain('admins can no longer push')
+	})
+})
+
 describe('repo_diff_logic.diff_rulesets — what is not compared', () => {
 	it('reports a ruleset outside the definition as extra, never as drift', () => {
 		const other = { ...existing_main([]), id: MAIN_ID + 1, name: 'other', rules: [] }
@@ -280,5 +303,19 @@ describe('repo_diff_logic.applies_in', () => {
 		expect(repo_diff_logic.applies_in('turn-off', 'enforce')).toBe(true)
 		expect(repo_diff_logic.applies_in('change', 'enforce')).toBe(true)
 		expect(repo_diff_logic.applies_in('extra', 'enforce')).toBe(false)
+	})
+})
+
+function plan_entry(pending: DiffKind): DiffEntry {
+	return { area: 'repository', key: 'x', kind: 'plan', detail: 'plan', pending }
+}
+
+describe('repo_diff_logic.writes_in', () => {
+	// A plan entry is tried by the write it stands in for: only the write can tell the plan's answer.
+	it('carries a plan entry out by the kind it stands in for', () => {
+		expect(repo_diff_logic.writes_in(plan_entry('turn-on'), 'additive')).toBe(true)
+		expect(repo_diff_logic.writes_in(plan_entry('turn-off'), 'additive')).toBe(false)
+		expect(repo_diff_logic.writes_in(plan_entry('turn-off'), 'enforce')).toBe(true)
+		expect(repo_diff_logic.writes_in(plan_entry('unreadable'), 'enforce')).toBe(false)
 	})
 })

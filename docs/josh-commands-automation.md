@@ -1201,16 +1201,18 @@ It exits `0` when every expected check is required and `1` when one is missing, 
 
 <!-- usage: repo:apply -->
 
-Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition (read-only diff in this build).
+Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition, and write them on --apply.
 
 ```bash
-pnpm josh repo:apply   # print the diff; exit 1 on drift or an unreadable item
+pnpm josh repo:apply                     # print the diff; exit 1 on drift or an unreadable item
+pnpm josh repo:apply --apply             # turn on and add what is missing, then read it back
+pnpm josh repo:apply --enforce --apply   # match the definition, turning off too
 ```
 
 **Options:**
 
-- `--apply` — additive write — turn on and add what is missing, never turn anything off. Not yet implemented in this build: refused with a message.
-- `--enforce` — match the definition, turning off and changing values too; extra rulesets and required checks are kept and reported. Not yet implemented in this build: refused with a message.
+- `--apply` — write — additive: turn on and add what is missing, never turn anything off, then read everything back. Needs admin access; agents are refused, a person runs it.
+- `--enforce` — with `--apply`, also turn off and change values, and clear the bypass actors of kit's own rulesets; alone, print the enforce-mode diff. Extra rulesets, required checks and classic protection are kept and reported.
 
 <!-- /usage -->
 

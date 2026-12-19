@@ -13,19 +13,33 @@ The single definition is `scripts/repo/repo-definition.ts`:
 - immutable releases
 - the `main`, `release-tags` and `production` rulesets
 
-Repository-specific fields — description, homepage, topics, default branch, visibility — are not part of it. This build only reads (`GET`); the writes come in later builds.
+Repository-specific fields — description, homepage, topics, default branch, visibility — are not part of it.
 
 The required-checks list of the `main` ruleset comes from the distributed workflows, as in [`josh ruleset:check`](./josh-commands-automation.md#josh-rulesetcheck). When no ruleset named `main` requires checks, the one already requiring the default branch's checks is compared.
 
 ## What each line means
 
 - **to add** / **to turn on** — what the additive `--apply` will write: a missing ruleset, rule or required check, or a setting that should be on.
-- **to turn off** / **to change** — written only by `--enforce`; the additive mode keeps a stricter value the repository chose.
-- **extra** — on the repository but not in the definition (another ruleset, a further required check, bypass actors). Kept and reported, even by `--enforce`.
+- **to turn off** / **to change** — written only by `--enforce --apply`; the additive mode keeps a stricter value the repository chose. Bypass actors on kit's own rulesets (`main`, `release-tags`, `production`) are listed here with a ⚠: `--enforce` clears them, so admins can no longer push past the ruleset.
+- **extra** — on the repository but not in the definition (another ruleset, a further required check or rule, classic branch protection). Kept and reported, even by `--enforce`.
 - **skipped** — cannot hold here: a public-only feature on a private repository, or an item whose distributed artifact is absent (auto-merge without `dependabot-auto-merge.yml`, the `production` ruleset without `production.yml`).
 - **plan-dependent** — a private repository's item that needs a public repository or a paid plan. The plan cannot be read, so whether it holds is only known at `--apply`.
 - **unreadable** — the answer could not be read. Never taken as off.
 
+## Writing — `--apply`
+
+```bash
+pnpm josh repo:apply --apply             # additive
+pnpm josh repo:apply --enforce --apply   # match the definition
+```
+
+A repository-settings write is a person's step: an agent's `--apply` (and `ruleset:check --apply`) is refused by the `repo-admin` rule. The dry run stays open to everyone.
+
+- One request per endpoint, in definition order: repository fields and security analysis in one `PATCH` (merge methods turn on and off together), then Dependabot alerts → security updates → private vulnerability reporting, code scanning, Actions permissions, immutable releases, the rulesets.
+- A ruleset is created by name when missing. An existing one keeps every rule and required check it holds: a `PUT` replaces `rules` wholesale, so the body is built from the rules as read.
+- Afterwards everything is read back. Each write is reported as **applied**, **accepted** (code scanning setup runs asynchronously), **skipped (plan)** — refused with 403 / 422 on a plan-dependent item, or accepted but read back unchanged — **skipped** (code scanning with an advanced CodeQL workflow, HTTP 409) or **failed**.
+- A second run finds nothing to write and sends nothing.
+
 ## Exit code
 
-`0` when nothing drifts — extra, skipped and plan-dependent items included. `1` on drift or anything unreadable.
+`0` when nothing drifts — extra, skipped and plan-dependent items included. `1` on drift or anything unreadable. With `--apply`: `0` unless a write failed (a 403 on an admin endpoint, a 5xx, no answer) or the read-back is unreadable.

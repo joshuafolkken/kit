@@ -47,6 +47,31 @@ function value_from(definition: SettingDefinition, read: ApiRead): unknown {
 	return normalize(field_at(json_value.parse_or_undefined(read.stdout), definition.field))
 }
 
+// The values of every setting the reads answered; a setting whose read gave no value is left out.
+function values_of(
+	settings: ReadonlyArray<SettingDefinition>,
+	reads: ReadonlyMap<string, ApiRead>,
+): Map<string, unknown> {
+	const answered = settings.flatMap((setting) => {
+		const read = reads.get(setting.endpoint)
+
+		return read === undefined ? [] : [[setting.key, value_from(setting, read)] as const]
+	})
+
+	return new Map(answered.filter(([, value]) => value !== undefined))
+}
+
+// The parsed body of every read that answered one.
+function bodies_of(reads: ReadonlyMap<string, ApiRead>): Map<string, unknown> {
+	const bodies = new Map<string, unknown>()
+
+	for (const [endpoint, read] of reads) {
+		if (read.kind === 'body') bodies.set(endpoint, json_value.parse_or_undefined(read.stdout))
+	}
+
+	return bodies
+}
+
 function string_field(read: ApiRead, field: string): string | undefined {
 	if (read.kind === 'failed') return undefined
 	const value = field_at(json_value.parse_or_undefined(read.stdout), field)
@@ -83,6 +108,8 @@ function all_rulesets(
 
 const repo_snapshot_logic = {
 	value_from,
+	values_of,
+	bodies_of,
 	string_field,
 	parse_ruleset_ids,
 	parse_ruleset,

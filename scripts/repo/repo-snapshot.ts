@@ -46,23 +46,20 @@ function body_of(read: ApiRead): string | undefined {
 }
 
 // Each endpoint is read once, however many settings it answers.
-function read_values(
+function read_endpoints(
 	repo: string,
 	settings: ReadonlyArray<SettingDefinition>,
 	repository: ApiRead,
-): Map<string, unknown> {
+): Map<string, ApiRead> {
 	const reads = new Map<string, ApiRead>([[REPOSITORY_ENDPOINT, repository]])
-	const values = new Map<string, unknown>()
 
 	for (const setting of settings) {
-		const read = reads.get(setting.endpoint) ?? read_endpoint(repo, setting.endpoint)
-
-		reads.set(setting.endpoint, read)
-		const value = repo_snapshot_logic.value_from(setting, read)
-		if (value !== undefined) values.set(setting.key, value)
+		if (!reads.has(setting.endpoint)) {
+			reads.set(setting.endpoint, read_endpoint(repo, setting.endpoint))
+		}
 	}
 
-	return values
+	return reads
 }
 
 function read_ruleset(repo: string, id: number): ExistingRuleset | undefined {
@@ -87,12 +84,14 @@ function read_snapshot(
 ): RepoSnapshot {
 	if (repo === undefined) return EMPTY_SNAPSHOT
 	const repository = read_endpoint(repo, REPOSITORY_ENDPOINT)
+	const reads = read_endpoints(repo, settings, repository)
 
 	return {
 		visibility: repo_snapshot_logic.string_field(repository, 'visibility'),
 		default_branch: repo_snapshot_logic.string_field(repository, 'default_branch'),
-		values: read_values(repo, settings, repository),
+		values: repo_snapshot_logic.values_of(settings, reads),
 		rulesets: read_rulesets(repo),
+		bodies: repo_snapshot_logic.bodies_of(reads),
 	}
 }
 
@@ -105,6 +104,6 @@ function detect_prerequisites(root: string): ReadonlySet<Prerequisite> {
 	return new Set(found)
 }
 
-const repo_snapshot = { read_snapshot, detect_prerequisites }
+const repo_snapshot = { endpoint_path, read_snapshot, detect_prerequisites }
 
 export { repo_snapshot }
