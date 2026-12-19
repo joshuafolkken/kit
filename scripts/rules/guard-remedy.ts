@@ -96,7 +96,8 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'repeat-check-related': judgment(ANOTHER_COMMAND),
 	'early-heartbeat': judgment(ANOTHER_COMMAND),
 	'poll-loop': judgment(ANOTHER_COMMAND),
-	'poll-loop-child': judgment(ANOTHER_COMMAND),
+	// The loop itself is refused; the josh check it would wait on is given `timeout: 600000` first.
+	'poll-loop-child': rewrite(),
 	'lane-park': judgment(ANOTHER_COMMAND),
 	'agent-model': rewrite(), // a `general-purpose` dispatch given the routine `sonnet` model
 	'investigator-foreground': rewrite(), // an `investigator` given `run_in_background: false`

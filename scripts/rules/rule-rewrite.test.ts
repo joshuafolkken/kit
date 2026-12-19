@@ -12,6 +12,7 @@ import { delivered_rules } from './delivered-rules'
 import { hook_context_line } from './hook-context-line'
 import { issue_comments } from './issue-comments'
 import { piped_verification } from './piped-verification'
+import { poll_loop } from './poll-loop'
 import { rule_rewrite } from './rule-rewrite'
 import { rule_value_fixture } from './rule-value-fixture'
 
@@ -118,7 +119,11 @@ describe('rule_rewrite.rewrite', () => {
 	})
 
 	it('folds every rewriting row over one line, joining their notes in row order', () => {
-		const rewrite = rule_rewrite.rewrite(bash_payload(`${BODY_READ} && ${PIPED_LINT}`))
+		// An empty environment, so a run inside a lane child does not add the started-child timeout.
+		const rewrite = rule_rewrite.rewrite(
+			bash_payload(`${BODY_READ} && ${PIPED_LINT}`),
+			hook_context_fixture.of(tmpdir(), {}),
+		)
 
 		expect(String(rewrite?.input['command'])).toContain(`(set -o pipefail; ${PIPED_LINT})`)
 		expect(String(rewrite?.input['command'])).toContain(COMMENTS_READ)
@@ -181,6 +186,29 @@ describe('rule_rewrite.rewrite — the subagent and large-read rewrites', () => 
 		const { payload, context } = large_read_payload()
 
 		expect(rule_rewrite.rewrite(payload, context)).toBeUndefined()
+	})
+})
+
+// A started child's foreground josh check with no `timeout` runs with the harness maximum, so the
+// harness never backgrounds it at 120 s and the child has no task to write a poll loop over.
+describe('rule_rewrite.rewrite — the started-child check timeout', () => {
+	const LANE_CHECK = 'pnpm josh run:chain 9958'
+
+	it('gives a lane child’s untimed check `timeout: 600000` with the poll-loop note', () => {
+		const context = hook_context_fixture.of(tmpdir(), { JOSH_LANE_CHILD: '9958' })
+		const rewrite = rule_rewrite.rewrite(bash_payload(LANE_CHECK), context)
+
+		expect(rewrite?.input).toEqual({
+			command: LANE_CHECK,
+			timeout: poll_loop.HARNESS_MAX_TIMEOUT_MS,
+		})
+		expect(rewrite?.note).toBe(poll_loop.STARTED_CHILD_TIMEOUT_NOTE)
+	})
+
+	it('leaves the same check in an interactive session as typed', () => {
+		const context = hook_context_fixture.of(tmpdir(), {})
+
+		expect(rule_rewrite.rewrite(bash_payload(LANE_CHECK), context)).toBeUndefined()
 	})
 })
 
