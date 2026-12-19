@@ -222,8 +222,12 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/collaboration-workflow/measurement.md', bytes: 8192 },
 	// The work-branches split-off bullet, the in-session root-cause proposal and the pending decisions
 	// asked with the finish go (2026-12-15) crossed the 8192 block (residency.md → "at-ceiling").
-	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 12_288 },
-	{ path: 'prompts/collaboration-workflow/operating-rules.md', bytes: 12_288 },
+	// The table-then-hand-over rule for a Tier A recommendation and the pointer to the mid-work bug
+	// routing (2026-12-19) crossed the 12288 block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 16_384 },
+	// decision-autonomy took the no-wait Tier A item for no-filing and bug-fix work (2026-12-19);
+	// raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/operating-rules.md', bytes: 16_384 },
 	{ path: 'prompts/collaboration-workflow/output-bounds.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/overview.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/plan-comment.md', bytes: 4096 },
@@ -245,7 +249,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// concise-reply took the reply-URL line (the Stop rule `reply-url`); the document sat at its
 	// ceiling, so raised one block (residency.md → "at-ceiling").
 	// #9867: concise-reply's close shrank to the next-step line alone; the section halved, so lowered.
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 28_672 },
+	// concise-reply's in-progress Tier A rows and consult-vs-execute's single-recommendation hand-over
+	// and mid-work bug routing (2026-12-19); raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 32_768 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
