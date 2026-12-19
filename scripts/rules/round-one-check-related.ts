@@ -154,6 +154,8 @@ const ROW = {
 	decide,
 	about: {
 		title: "No check:related on round 1's fixes",
+		brief:
+			'a lane `pnpm josh check:related` after round-1 fixes → `pnpm josh run:review --join` (`--fixing` while fixing)',
 		topic: '`.claude/skills/workflow-commands/chain-rule.md` → "A lane child"',
 		fires:
 			"`pnpm josh check:related` (`josh cr`) in a lane child after an `Edit` / `Write` that follows `run:review`'s (or `run:chain`'s) brief, before `run:review --join`, `run:chain --join` or `ship --detach`. Every occurrence",

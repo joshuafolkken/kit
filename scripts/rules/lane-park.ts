@@ -196,6 +196,8 @@ const ROW = {
 	keeps: bash_triggers.on_bash_command(records_the_park),
 	about: {
 		title: 'Lane child park',
+		brief:
+			'a lane `pnpm josh notify --task-type confirmation` → `pnpm josh run:park <N> --body-file <path> --outcome "…"`',
 		topic: '`.claude/skills/workflow-commands/pre-gate-cut.md`',
 		fires: 'a dispatched lane child issuing `pnpm josh notify --task-type confirmation`',
 		quiet: 'not a lane child, or not a stop notification',

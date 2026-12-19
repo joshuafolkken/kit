@@ -59,7 +59,9 @@ async function main(): Promise<void> {
 	try {
 		const outputs = await build_all()
 
-		for (const output of outputs) console.info(`  ✔ ${output} built`)
+		// One line on success: `josh-ready.ts` runs this build ahead of a command whose dist is stale, so
+		// a line per output landed in front of that command's own output. A failure still prints in full.
+		console.info(`  ✔ dist built (${String(outputs.length)} outputs)`)
 	} catch (error) {
 		console.error(error_text.message_of(error))
 		process.exit(1)

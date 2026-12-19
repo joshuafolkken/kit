@@ -65,6 +65,8 @@ const ROW: DeliveredRule = {
 	keeps: bash_triggers.on_bash_command(is_handoff_call),
 	about: {
 		title: 'Consultation main line hands a run to run:handoff',
+		brief:
+			'`pnpm josh run:entry` / `run:hold` on Fable or Codex → `pnpm josh run:handoff <keyword> … --brief-file <path>`',
 		topic: HANDOFF_DOC,
 		fires: '`pnpm josh run:entry` / `run:hold` on Fable or Codex Astra. Every occurrence',
 		quiet:

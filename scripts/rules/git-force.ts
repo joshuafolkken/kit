@@ -92,6 +92,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Force push / branch delete',
+		brief:
+			'`git push --force` / `git branch -D` → push with `pnpm josh git`; leave a force push or delete to the user',
 		topic: '`operating-rules.md`',
 		fires:
 			'a `git push` / `git branch` read as force (`--force` / `-f` / `-uf` …) or delete (`--delete` / `-d` / `-D` / `:branch`) in any spelling. Every occurrence',

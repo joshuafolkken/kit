@@ -49,6 +49,8 @@ const ROW = {
 	decide,
 	about: {
 		title: 'One check:related before the brief',
+		brief:
+			'a second lane `pnpm josh check:related` → `pnpm josh check:related --touched`, or the failing check by name',
 		topic: '`.claude/skills/workflow-commands/chain-rule.md` → "A lane child"',
 		fires:
 			'`pnpm josh check:related` (`josh cr`) in a lane child after an earlier one that ran, with no `run:review` (or `run:chain`) brief, join or `ship --detach` since. Every occurrence',

@@ -302,6 +302,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Network egress or credential print',
+		brief:
+			'`curl` / `node -e` / bare `git push` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`, `pnpm josh git -y`',
 		topic: '`SECURITY.md` → "Secrets"',
 		fires:
 			'network sends, inline interpreter execution, direct `gh` writes, `git push` without explicit `origin`, credential, keychain or environment prints — in each shell segment and nested command. Every occurrence',

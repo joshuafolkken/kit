@@ -8,6 +8,7 @@ import { library_paths, type LibraryPaths } from './library-entries'
 
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SCRIPTS_IMPORT_PREFIX = '#scripts/'
+const NODE_BUILTIN = /^node:/u
 
 // rollup resolves bare specifiers and relative paths, but not kit's `#scripts/*` subpath imports
 // (declared in package.json `imports`). Map them to absolute source so rollup-plugin-dts follows
@@ -29,6 +30,10 @@ function resolve_scripts_imports(): Plugin {
 async function build_library_dts(entry_point: string, dts_file: string): Promise<void> {
 	const bundle = await rollup({
 		input: entry_point,
+		// Node's built-ins stay imports in the declarations. Named here, rollup no longer warns that it
+		// could not resolve each one before treating it as external, which it printed on every build; any
+		// other unresolved import still warns.
+		external: [NODE_BUILTIN],
 		plugins: [resolve_scripts_imports(), dts()],
 	})
 

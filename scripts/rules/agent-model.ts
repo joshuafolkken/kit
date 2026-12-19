@@ -68,6 +68,8 @@ const ROW = {
 	rewrite_note: AGENT_MODEL_NOTE,
 	about: {
 		title: 'Subagent model named',
+		brief:
+			'a `general-purpose` Agent with no `model` → set `model`: `sonnet` for routine work, `opus` for judgment',
 		topic:
 			'`.claude/skills/workflow-commands/delegation.md` → "A `general-purpose` subagent names its model"',
 		fires:

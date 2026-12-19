@@ -113,6 +113,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Direct PR merge',
+		brief:
+			'`gh pr merge` / `…/pulls/<N>/merge` → `pnpm josh followup`; on the person’s 「N マージして」, `pnpm josh pr:human-merge <N>`',
 		topic: '`operating-rules.md` → "git-rules"',
 		fires:
 			'`gh pr merge`, a `gh api` / `curl` call to `…/pulls/<N>/merge`, a `mergePullRequest` / `enablePullRequestAutoMerge` mutation, or a GraphQL body read from a file. Every occurrence',

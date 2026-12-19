@@ -153,6 +153,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Repository administration',
+		brief:
+			'a `gh api` write to rulesets / secrets / branch protection, or `gh repo edit` → ask the user to run it',
 		topic: '`operating-rules.md`',
 		fires:
 			'a `gh api` POST / PUT / PATCH (path or URL) to the rulesets, branch protection, collaborators, invitations, secrets, variables, hooks, keys, environments, actions permissions, security toggles (vulnerability alerts, automated security fixes, private vulnerability reporting, code scanning default setup), immutable releases or transfer, a `PATCH` of the repository, the matching GraphQL mutations, `gh secret` / `gh variable` writes, `gh repo edit` / `deploy-key` writes, `josh repo:apply --apply`. Every occurrence',

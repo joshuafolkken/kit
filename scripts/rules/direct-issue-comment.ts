@@ -182,6 +182,8 @@ const ROW = {
 	rewrite_note: ISSUE_COMMENT_NOTE,
 	about: {
 		title: 'Direct issue comment',
+		brief:
+			'`gh issue comment <N>` / a `gh api …/comments` write → `pnpm josh issue:comment <N> --body-file <path>`',
 		topic: '`shell-body.md`',
 		fires:
 			"a comment to the checkout's own repository outside `josh issue:comment` (`gh issue comment` with no `--repo`, or a `gh api` write to `repos/<owner>/<r>/issues/<N>/comments` whose owner is the `{owner}` placeholder or the checkout's own `owner/repo` spelled out); it points at `pnpm josh issue:comment`. A line that is only `gh issue comment <N>` with one `--body-file` / `-F <path>` is rewritten to `pnpm josh issue:comment <N> --body-file <path>`; every other form is refused, every occurrence",

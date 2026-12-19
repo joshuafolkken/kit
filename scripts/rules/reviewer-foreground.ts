@@ -74,6 +74,8 @@ const ROW = {
 	rewrite_note: REVIEWER_FOREGROUND_NOTE,
 	about: {
 		title: 'Lane child reviewer dispatched in the foreground',
+		brief:
+			'a lane `reviewer` Agent without `run_in_background: false` → set `run_in_background: false`',
 		topic: CHAIN_RULE_STEP,
 		fires:
 			'a dispatched lane child’s `Agent` / `Task` call of the `reviewer` or `reviewer-verification` type without `run_in_background: false` — rewritten with it, every occurrence',

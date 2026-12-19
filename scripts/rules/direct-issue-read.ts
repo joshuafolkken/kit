@@ -293,6 +293,8 @@ const ROW = {
 	rewrite_note: ISSUE_READ_NOTE,
 	about: {
 		title: 'Direct issue read',
+		brief:
+			'`gh issue view <N>` / `gh api …/issues/<N>[/comments]` → `pnpm josh issue:read <N> [--json <fields>]`',
 		topic: '`issue-comments.md`',
 		fires:
 			"a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, `--json <fields>`, at most `-R` / `--repo <owner>/<repo>`), only `gh api repos/<o>/<r>/issues/<N>[/comments]`, or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>… [--json <fields>]`; every other form is refused, every occurrence",

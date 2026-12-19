@@ -117,6 +117,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Lane child carry commands',
+		brief:
+			'a lane child running `pnpm josh run:merge` / `run:carry` → leave them to the parent; keep implementing the Issue',
 		topic: '`.claude/skills/workflow-commands/backlogrun-lanes.md`',
 		fires:
 			'a dispatched lane child running `pnpm josh run:merge` / `run:carry` / `run:handoff-lanes`. Every occurrence',

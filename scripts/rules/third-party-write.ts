@@ -205,6 +205,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Third-party write',
+		brief:
+			'a `gh` write to another owner’s repository → `pnpm josh repo:party <owner/repo>`; else draft it on our Issue',
 		topic: '`upstream-interrupt.md`',
 		fires:
 			'a `gh api` write (field flag or a write method) or a `gh <group> <action>` write selected by `-R` / `GH_REPO` to a repository whose owner is not this session, or a `gh api graphql` call whose line names `mutation` or whose query the shell expands, outside the merge and administration rows. Every occurrence',
