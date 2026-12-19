@@ -12,9 +12,11 @@ const ACCEPTANCE_CHECK = 'acceptance:check'
 const PREFLIGHT_CHECK = 'preflight:check'
 const EXPORTS_UNUSED = 'exports:unused'
 const GUARD_TESTS = 'guard-tests'
-const BEFORE_REVIEW = [ACCEPTANCE_CHECK, PREFLIGHT_CHECK, EXPORTS_UNUSED, GUARD_TESTS]
-// check:related and the paperwork stages that run beside it.
-const CHECK_GROUP_NAMES = [CHECK_RELATED, ACCEPTANCE_CHECK, PREFLIGHT_CHECK]
+const BEFORE_REVIEW = [PREFLIGHT_CHECK, EXPORTS_UNUSED, GUARD_TESTS]
+// check:related and the preflight stage that runs beside it.
+const CHECK_GROUP_NAMES = [CHECK_RELATED, PREFLIGHT_CHECK]
+// The acceptance map runs alone first, then the self-check (joshuafolkken/kit#9977).
+const OPENING_NAMES = [ACCEPTANCE_CHECK, SELFCHECK]
 const RUN_REVIEW = 'run:review'
 const RUN_CUT = 'run:cut'
 const [DERIVE_CHECK] = derive_check.DERIVE_CHECK_ARGV
@@ -36,10 +38,14 @@ function stage_named(name: string): ChainStage {
 	return stage
 }
 
+function failing(codes: Record<string, number>): StageRunner {
+	return async (argv) => ({ code: codes[argv[0] ?? ''] ?? 0, out: argv[0] ?? '' })
+}
+
 describe('run_chain', () => {
 	it('keeps main:merge out of the review stages a lane child runs', () => {
 		expect(run_chain.review_stages([], false).map((stage) => stage.name)).toStrictEqual([
-			SELFCHECK,
+			...OPENING_NAMES,
 			CHECK_RELATED,
 			...BEFORE_REVIEW,
 			RUN_REVIEW,
@@ -67,7 +73,10 @@ describe('run_chain — a run', () => {
 		const chain = await run_chain.run_stages(stages, ISSUE, vi.fn(), runner)
 
 		expect(chain.stop?.stage.name).toBe(CHECK_RELATED)
-		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([SELFCHECK, ...CHECK_GROUP_NAMES])
+		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([
+			...OPENING_NAMES,
+			...CHECK_GROUP_NAMES,
+		])
 		expect(chain.stages.every((stage) => stage.elapsed_ms >= 0)).toBe(true)
 		expect(chain.stages.some((stage) => Number.isNaN(Date.parse(stage.at)))).toBe(false)
 	})
@@ -99,9 +108,9 @@ describe('run_chain — the chain-stage ledger lines', () => {
 		await run_chain.run_stages(run_chain.review_stages([], false), ISSUE, vi.fn(), runner)
 
 		expect(record.mock.calls.map(([line]) => [line.issue, line.name, line.result])).toStrictEqual([
+			[Number(ISSUE), ACCEPTANCE_CHECK, 'passed'],
 			[Number(ISSUE), SELFCHECK, 'passed'],
 			[Number(ISSUE), CHECK_RELATED, 'stopped'],
-			[Number(ISSUE), ACCEPTANCE_CHECK, 'passed'],
 			[Number(ISSUE), PREFLIGHT_CHECK, 'passed'],
 		])
 		expect(record.mock.calls.every(([line]) => !Number.isNaN(Date.parse(line.at)))).toBe(true)
@@ -209,7 +218,7 @@ describe('run_chain — the generated pages', () => {
 
 	it('checks them in kit after the check:related group, with the argv the pre-detach runs', () => {
 		expect(stages.map((stage) => stage.name)).toStrictEqual([
-			SELFCHECK,
+			...OPENING_NAMES,
 			...CHECK_GROUP_NAMES,
 			DERIVE_CHECK,
 			EXPORTS_UNUSED,
@@ -239,18 +248,22 @@ describe('run_chain — the generated pages', () => {
 	})
 })
 
-// joshuafolkken/kit#7727: ship's acceptance-map refusal asked before the review.
+// joshuafolkken/kit#7727: ship's acceptance-map refusal asked before the review; joshuafolkken/kit#9977:
+// first and alone, before the self-check and check:related.
 describe('run_chain — acceptance:check', () => {
-	it('asks the acceptance map before run:review in the lane child and main line lists', () => {
-		for (const stages of [
-			run_chain.review_stages([], true),
-			run_chain.main_line_stages([], true),
-		]) {
-			const names = stages.map((stage) => stage.name)
+	it('opens the review stages with the acceptance map, alone, in the lane child and main line', () => {
+		expect(run_chain.review_stages([], true)[0]?.name).toBe(ACCEPTANCE_CHECK)
+		expect(run_chain.main_line_stages([], true)[1]?.name).toBe(ACCEPTANCE_CHECK)
+		expect(stage_named(ACCEPTANCE_CHECK).concurrent).toBeUndefined()
+	})
 
-			expect(names.indexOf(ACCEPTANCE_CHECK)).toBe(names.indexOf(PREFLIGHT_CHECK) - 1)
-			expect(names.indexOf(ACCEPTANCE_CHECK)).toBeLessThan(names.indexOf(RUN_REVIEW))
-		}
+	it('stops on an unchecked row before the self-check, check:related and run:review', async () => {
+		const runner = vi.fn<StageRunner>(failing({ [ACCEPTANCE_CHECK]: 1 }))
+		const stages = run_chain.review_stages([], true)
+		const chain = await run_chain.run_stages(stages, ISSUE, vi.fn(), runner)
+
+		expect(chain.stop?.stage.name).toBe(ACCEPTANCE_CHECK)
+		expect(runner.mock.calls.map(([argv]) => argv)).toStrictEqual([[ACCEPTANCE_CHECK]])
 	})
 
 	it('resumes a stop at acceptance:check from that stage', () => {
@@ -308,10 +321,6 @@ describe('run_chain — the ship refusals before the review', () => {
 const PAIR = [stage_named(EXPORTS_UNUSED), stage_named(GUARD_TESTS)]
 const COMMANDS = PAIR.map((stage) => stage.argv[0])
 const TEST_UNIT = 'test:unit'
-
-function failing(codes: Record<string, number>): StageRunner {
-	return async (argv) => ({ code: codes[argv[0] ?? ''] ?? 0, out: argv[0] ?? '' })
-}
 
 describe('run_chain — the concurrent stages', () => {
 	it('starts each stage of the pair before either ends', async () => {
@@ -374,11 +383,11 @@ describe('run_chain — the concurrent stages beside the serial ones', () => {
 	})
 })
 
-// The paperwork stages run beside check:related, and one run names every stop of the group.
+// The preflight stage runs beside check:related, and one run names every stop of the group.
 const CHECK_GROUP = CHECK_GROUP_NAMES.map((name) => stage_named(name))
 
 describe('run_chain — the check:related group', () => {
-	it('starts the paperwork stages before check:related ends', async () => {
+	it('starts the preflight stage before check:related ends', async () => {
 		const events: Array<string> = []
 		const runner = vi.fn<StageRunner>(async (argv) => {
 			events.push(`start ${argv[0] ?? ''}`)
@@ -389,7 +398,9 @@ describe('run_chain — the check:related group', () => {
 		})
 
 		await run_chain.run_stages(CHECK_GROUP, ISSUE, vi.fn(), runner)
-		expect(events.slice(0, 3)).toStrictEqual(CHECK_GROUP_NAMES.map((name) => `start ${name}`))
+		expect(events.slice(0, CHECK_GROUP_NAMES.length)).toStrictEqual(
+			CHECK_GROUP_NAMES.map((name) => `start ${name}`),
+		)
 	})
 
 	it('keeps every stop of the group in stage order, the first as the run stop', async () => {
@@ -470,7 +481,10 @@ describe('run_chain.run_untraced', () => {
 		)
 
 		expect(chain.stop?.stage.name).toBe(CHECK_RELATED)
-		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([SELFCHECK, ...CHECK_GROUP_NAMES])
+		expect(chain.stages.map((stage) => stage.name)).toStrictEqual([
+			...OPENING_NAMES,
+			...CHECK_GROUP_NAMES,
+		])
 		expect(record).not.toHaveBeenCalled()
 		expect(mark).not.toHaveBeenCalled()
 	})

@@ -225,6 +225,7 @@ pnpm josh lane:stats --period 1 --sinks                   # stage totals of the 
 pnpm josh lane:stats --period 1 --over 13.7               # ledger chains of lanes slower than 13.7 min per 100 lines
 pnpm josh lane:stats --period 1 --why 40                  # cause groups of lanes over 40 net min
 pnpm josh lane:stats --period 7 --pairs                   # a 7-day period's scoped pair runs
+pnpm josh lane:stats --period 7 --red                     # a 7-day period's post-ship CI-red stops by cause (selection, flaky, not-in-chain)
 pnpm josh lane:stats --since 2026-11-10T01:00Z --why 40   # cause groups since an instant
 ```
 
