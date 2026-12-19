@@ -36,7 +36,8 @@ answer turns up. The review, its severity tests and the round cap are unchanged.
    never draws, no comparison against a literal copy).
 2. **Prose matches the code** — grep docs, prompts and comments for the old wording of every behavior,
    constant, command and heading you changed, moved or removed (`pnpm josh review:selfcheck` → `q2`),
-   `"the table above"` and rewritten sentences included.
+   `"the table above"` and rewritten sentences included. A `q2` false positive → `--dismiss`
+   (`scripts/review/selfcheck-dismiss.ts`).
 3. **Failure is not a negative answer** — every timeout, non-zero exit or `gh` failure on a touched
    path returns something a caller can tell apart from `false`, `undefined` or "nothing found".
 4. **Every caller moved with it** — grep every reference to a changed function, list or command, and

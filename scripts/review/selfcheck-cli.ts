@@ -21,6 +21,7 @@ import { review_level_here } from './review-level-here'
 import { review_record_store } from './review-record-store'
 import { review_untouched_readers } from './review-untouched-readers'
 import { selfcheck_commands, type ProbeResult, type Runner } from './selfcheck-commands'
+import { selfcheck_dismiss, type Dismissal } from './selfcheck-dismiss'
 import { selfcheck_report, type Sections } from './selfcheck-report'
 
 // `josh review:selfcheck` — the self-check's questions 2, 4 and 10 (`prompts/review.md`) in one call
@@ -29,16 +30,27 @@ import { selfcheck_report, type Sections } from './selfcheck-report'
 // The diff runs from the change base to the working tree; an untracked file counts as wholly added.
 // Exit 0 pass, 1 a stale mention or a failed command, 2 when the base or a search could not be read.
 
-const USAGE = 'Usage: josh review:selfcheck [--interaction-answered]'
+const USAGE =
+	'Usage: josh review:selfcheck [--interaction-answered] [--dismiss <path>:<line>[:<word>]=<reason>]...'
 const ANSWERED_FLAG = '--interaction-answered'
 const NO_ISSUE =
 	'review:selfcheck: the branch names no issue — the interaction answer is not recorded'
+const NO_ISSUE_DISMISSED =
+	'review:selfcheck: the branch names no issue — the dismissals are not recorded'
 const NO_BASE = 'review:selfcheck: no change base — fetch the default branch, then re-run'
 const TREE_PREFIX = 'josh-selfcheck-'
 // The parent `pnpm josh` run's own script context, which would pin the child to the lane's root.
 const INHERITED_SCRIPT_KEY = /^(?:npm_|INIT_CWD$|PNPM_SCRIPT_SRC_DIR$)/u
 // `process.argv` holds the runtime and the script before the command's own arguments.
 const FIRST_ARGUMENT = 2
+
+// `--dismiss` and its value.
+const DISMISS_ARITY = 2
+
+interface Options {
+	is_answered: boolean
+	dismissals: Array<Dismissal>
+}
 
 async function untracked_hunks(root: string): Promise<Array<Hunk>> {
 	const listed = await git_spawn.read(['-C', root, 'ls-files', '--others', '--exclude-standard'])
@@ -143,22 +155,88 @@ async function record_answer(due: ReadonlyArray<string>, exit_code: number): Pro
 	console.info(`review:selfcheck: interaction answers recorded — ${line}`)
 }
 
-async function report_change(base: string, is_answered: boolean): Promise<number> {
-	const root = await git_spawn.read(['rev-parse', '--show-toplevel'])
-	const found = await sections(root, base)
-	const { text, exit_code } = selfcheck_report.report(found)
+// The dismissed stale lines go on the issue's review record, where `review:brief` lists them.
+async function record_dismissals(root: string, dismissed: ReadonlyArray<Dismissal>): Promise<void> {
+	if (dismissed.length === 0) return
+
+	for (const { target, reason } of dismissed) {
+		console.info(`review:selfcheck: dismissed ${target} — ${reason}`)
+	}
+
+	const issue = git_branch.issue_from_branch(await git_command.branch())
+
+	if (issue === undefined) {
+		console.error(NO_ISSUE_DISMISSED)
+
+		return
+	}
+
+	await review_record_store.append(issue, await selfcheck_dismiss.record_lines(root, dismissed))
+}
+
+function unmatched_message(unmatched: ReadonlyArray<Dismissal>): string {
+	const targets = unmatched.map((dismissal) => dismissal.target).join(', ')
+
+	return `review:selfcheck: no stale line matches --dismiss ${targets} — a line holding two stale terms is dismissed one term at a time, as <path>:<line>:<word>`
+}
+
+// The issue's dismissals still current on the tree: a bare re-run (`wip:finish`'s) honours them.
+async function read_recorded(root: string): Promise<Array<Dismissal>> {
+	const issue = git_branch.issue_from_branch(await git_command.branch())
+
+	return issue === undefined ? [] : await selfcheck_dismiss.recorded(root, issue)
+}
+
+// The found sections with `--dismiss` applied to q2: a dismissal no stale line matches is refused. The
+// recorded ones are applied after, neither refused nor recorded again.
+async function finish(root: string, found: Sections, options: Options): Promise<number> {
+	const applied = selfcheck_dismiss.apply(found.stale, options.dismissals)
+
+	if (applied.unmatched.length > 0) return refuse(unmatched_message(applied.unmatched))
+
+	const { stale } = selfcheck_dismiss.apply(applied.stale, await read_recorded(root))
+	const { text, exit_code } = selfcheck_report.report({ ...found, stale })
 
 	console.info(text)
-	if (is_answered) await record_answer(found.interaction, exit_code)
+	await record_dismissals(root, applied.dismissed)
+	if (options.is_answered) await record_answer(found.interaction, exit_code)
 
 	return exit_code
 }
 
+async function report_change(base: string, options: Options): Promise<number> {
+	const root = await git_spawn.read(['rev-parse', '--show-toplevel'])
+
+	return await finish(root, await sections(root, base), options)
+}
+
+// The arguments left once `--interaction-answered` is taken out, read as `--dismiss <value>` pairs.
+function read_dismissals(rest: ReadonlyArray<string>): Array<Dismissal> | undefined {
+	const flags = rest.filter((_argument, index) => index % DISMISS_ARITY === 0)
+	const parsed = flags.map((flag, index) =>
+		flag === selfcheck_dismiss.FLAG
+			? selfcheck_dismiss.parse(rest[index * DISMISS_ARITY + 1] ?? '')
+			: undefined,
+	)
+
+	return parsed.every((dismissal) => dismissal !== undefined) ? parsed : undefined
+}
+
+// `--interaction-answered` at most once, `--dismiss <value>` any number of times; undefined otherwise.
+function read_options(argv: ReadonlyArray<string>): Options | undefined {
+	const answered = argv.filter((argument) => argument === ANSWERED_FLAG).length
+	const dismissals = read_dismissals(argv.filter((argument) => argument !== ANSWERED_FLAG))
+
+	if (dismissals === undefined || answered > 1) return undefined
+
+	return { is_answered: answered === 1, dismissals }
+}
+
 async function run(argv: ReadonlyArray<string>): Promise<number> {
-	const flags = argv.join(' ')
+	const options = read_options(argv)
 
 	if (cli_flags.is_help_request(argv)) return cli_flags.answer_usage(argv, USAGE)
-	if (!['', ANSWERED_FLAG].includes(flags)) return refuse(USAGE)
+	if (options === undefined) return refuse(USAGE)
 
 	const base = await change_base.resolved()
 
@@ -170,7 +248,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 		return 0
 	}
 
-	return await report_change(base, flags === ANSWERED_FLAG)
+	return await report_change(base, options)
 }
 
 // A git call that throws exits 2, never 1's "found".
@@ -189,6 +267,7 @@ if (cli_entry.is_main(import.meta.url)) {
 const selfcheck_cli = {
 	change_hunks,
 	child_environment,
+	finish,
 	guarded,
 	record_answer,
 	run,

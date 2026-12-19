@@ -187,6 +187,17 @@ describe('prose_stale_scan.stale_terms — a renamed declaration', () => {
 		expect(terms(moved)).toEqual([])
 	})
 
+	// joshuafolkken/kit#9993: a function's own `repos` renamed to `targets` names nothing prose could.
+	it('pairs no local or parameter a function body renames', () => {
+		const old_body = ['\tconst repos = list(dir)', '\tfunction each(repos: Array<string>): void {']
+		const new_body = [
+			'\tconst targets = list(dir)',
+			'\tfunction each(targets: Array<string>): void {',
+		]
+
+		expect(terms([hunk(CODE, old_body, new_body)])).toEqual([])
+	})
+
 	it('reports a hit of the old name with the name it became', () => {
 		const reference = { term: RENAMED, hits: [hit(DOC, 'old_name')], has_failed: false }
 
@@ -274,6 +285,27 @@ describe('prose_stale_scan.report — a plain-word name', () => {
 				'scripts/q.ts:3 name Appended',
 				'docs/s.md:3 name Appended',
 				'docs/t.md:3 name Appended',
+			].join('\n'),
+		)
+	})
+})
+
+// joshuafolkken/kit#9993: `repos` renamed to `targets` beside the `local-repos` check's prose.
+describe('prose_stale_scan.report — a plain-word name inside another name', () => {
+	const renamed: Term = { kind: 'name', word: 'repos', renamed_to: 'targets' }
+
+	it('skips a span where the word is joined by - or /, and lists the name itself', () => {
+		const hits = [
+			hit('README.md', '`local-repos` keeps each repo in `results/`'),
+			hit('docs/a.md', 'see `src/local-repos-check.ts` and `repos/x`'),
+			hit('docs/b.md', 'reads `repos` first'),
+			hit('docs/c.md', 'reads `x.repos` and config.repos'),
+		]
+
+		expect(prose_stale_scan.report([{ term: renamed, hits, has_failed: false }]).text).toBe(
+			[
+				'docs/b.md:3 name repos (renamed to targets)',
+				'docs/c.md:3 name repos (renamed to targets)',
 			].join('\n'),
 		)
 	})

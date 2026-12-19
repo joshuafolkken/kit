@@ -1,13 +1,17 @@
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { agent_role_profile } from '#scripts/agent/agent-role-profile'
 import { bash_output_cap_reader } from '#scripts/document/bash-output-cap'
 import { scoped_green } from '#scripts/gate/scoped-green'
 import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
+import { git_command } from '#scripts/git/git-command'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { removed_tests_check } from './removed-tests-check'
 import { review_attest, type ReviewSlot } from './review-attest'
@@ -19,6 +23,7 @@ import { review_code_tree } from './review-code-tree'
 import { review_diff_write } from './review-diff-write'
 import { review_fix_round, type RecordedRound } from './review-fix-round'
 import { review_interaction } from './review-interaction'
+import { review_record_store_fixture } from './review-record-store-fixture'
 import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_round_one_skip } from './review-round-one-skip'
@@ -26,6 +31,7 @@ import { review_size } from './review-size'
 import { review_spec_refusal } from './review-spec-refusal'
 import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
+import { selfcheck_dismiss } from './selfcheck-dismiss'
 
 // joshuafolkken/kit#4276. `review:brief --interaction` briefs the adversarial pass over a change to the
 // run tooling, and records none of `/code-review`'s round stamps — that round already ran.
@@ -39,6 +45,8 @@ const INTERACTION_FLAG = '--interaction'
 const STALE_REFUSAL = 'issue-updated-after-round-one-sentinel'
 const INTERACTION_HEADING = '## Interaction review'
 const WHOLE_CHANGE = 'Target: the whole change'
+const DISMISS_ISSUE = 9993
+const make_directory = temporary_directory()
 const RECORDED: RecordedRound = {
 	id: 'previous-round',
 	issue: 6286,
@@ -344,5 +352,29 @@ describe('review:brief --interaction after an issue update', () => {
 
 		await expect(review_brief_cli.run([INTERACTION_FLAG])).resolves.toBe(0)
 		expect(review_attest.record_target).toHaveBeenCalledOnce()
+	})
+})
+
+// joshuafolkken/kit#9993: a q2 finding the child dismissed reaches the reviewer with its reason.
+describe('review:brief lists the q2 dismissals', () => {
+	it('prints each dismissal still current on the tree with its reason', async () => {
+		const root = make_directory('brief-dismissed-')
+
+		writeFileSync(path.join(root, 'README.md'), 'the `local-repos` check\n')
+		const lines = await selfcheck_dismiss.record_lines(root, [
+			{ target: 'README.md:17', reason: 'names the local-repos check' },
+		])
+
+		review_record_store_fixture.recorded_root(root, DISMISS_ISSUE, lines.join('\n'))
+		vi.mocked(review_checkout.read_checkout).mockResolvedValue({
+			root,
+			branch: '9993-lane',
+			head: '0123456789abcdef0123456789abcdef01234567',
+		})
+		vi.spyOn(git_command, 'branch').mockResolvedValue('9993-lane')
+		stub_change([OTHER_FILE])
+
+		await expect(review_brief_cli.run([])).resolves.toBe(0)
+		expect(printed()).toContain('    - README.md:17 — names the local-repos check')
 	})
 })

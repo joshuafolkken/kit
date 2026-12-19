@@ -29,6 +29,7 @@ const TEST_COMMAND_LINE =
 // The self-check's question 2 ("Prose matches the code", `prompts/review.md`) as one command.
 const PROSE_STALE_LINE =
 	'- Self-check 2, prose matches the code: `pnpm josh prose:stale` lists each removed name, command, constant or heading docs, prompts or comments still name.'
+const DISMISSED_HEADING = '  - Dismissed by the author — check each is a false positive:'
 
 // **The checkout block, and why the target below names a path instead of assuming one**.
 // `/code-review` is forked by the harness and inherits the session's
@@ -406,6 +407,15 @@ interface BriefInput {
 	// The readers outside the diff of each exported name it edits (joshuafolkken/kit#4515). A failed
 	// read is printed as one; absent or empty, no section.
 	readers?: ReadersRead | undefined
+	// The q2 stale lines the author dismissed with `review:selfcheck --dismiss` (joshuafolkken/kit#9993),
+	// each `<path>:<line> — <reason>`. Absent or empty, no lines.
+	dismissed?: ReadonlyArray<string> | undefined
+}
+
+function dismissed_block(dismissed: ReadonlyArray<string> | undefined): Array<string> {
+	if (dismissed === undefined || dismissed.length === 0) return []
+
+	return [DISMISSED_HEADING, ...dismissed.map((line) => `    - ${line}`)]
 }
 
 function round_one_target(input: BriefInput): string {
@@ -490,6 +500,7 @@ function compose(input: BriefInput): string {
 		gate_line(input.stamps, input.tree, input.base),
 		TEST_COMMAND_LINE,
 		PROSE_STALE_LINE,
+		...dismissed_block(input.dismissed),
 		'',
 		target,
 		...diff_block(input, target),
