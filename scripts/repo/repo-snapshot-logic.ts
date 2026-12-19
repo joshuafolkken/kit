@@ -16,7 +16,14 @@ const STATUS_WORDS: ReadonlyMap<string, boolean> = new Map([
 	['configured', true],
 	['not-configured', false],
 ])
-const ruleset_list_schema = z.array(z.looseObject({ id: z.number() }))
+const VULNERABILITY_ALERTS = 'vulnerability-alerts'
+const SECURITY_FIXES = 'automated-security-fixes'
+// The list also carries rulesets inherited from the organization, which `repos/{o}/{r}/rulesets/<id>`
+// cannot write; only the repository's own are compared.
+const REPOSITORY_SOURCE = 'Repository'
+const ruleset_list_schema = z.array(
+	z.looseObject({ id: z.number(), source_type: z.string().optional() }),
+)
 
 // A status-only endpoint (`vulnerability-alerts`) answers 204 when on and 404 when off; any other
 // failure is not an answer.
@@ -47,6 +54,15 @@ function value_from(definition: SettingDefinition, read: ApiRead): unknown {
 	return normalize(field_at(json_value.parse_or_undefined(read.stdout), definition.field))
 }
 
+// Security updates cannot be on while vulnerability alerts are off, and GitHub answers their read
+// with 404 then: with the alerts read off, security updates read off too, so the additive write
+// plans both PUTs (alerts first) rather than leaving security updates unreadable and unwritten.
+function with_security_fixes_off(values: Map<string, unknown>): Map<string, unknown> {
+	if (values.get(VULNERABILITY_ALERTS) === false) values.set(SECURITY_FIXES, false)
+
+	return values
+}
+
 // The values of every setting the reads answered; a setting whose read gave no value is left out.
 function values_of(
 	settings: ReadonlyArray<SettingDefinition>,
@@ -58,7 +74,7 @@ function values_of(
 		return read === undefined ? [] : [[setting.key, value_from(setting, read)] as const]
 	})
 
-	return new Map(answered.filter(([, value]) => value !== undefined))
+	return with_security_fixes_off(new Map(answered.filter(([, value]) => value !== undefined)))
 }
 
 // The parsed body of every read that answered one.
@@ -84,7 +100,11 @@ function parse_ruleset_ids(stdout: string | undefined): Array<number> | undefine
 	if (stdout === undefined) return undefined
 	const parsed = ruleset_list_schema.safeParse(json_value.parse_or_undefined(stdout))
 
-	return parsed.success ? parsed.data.map((ruleset) => ruleset.id) : undefined
+	if (!parsed.success) return undefined
+
+	return parsed.data
+		.filter((ruleset) => (ruleset.source_type ?? REPOSITORY_SOURCE) === REPOSITORY_SOURCE)
+		.map((ruleset) => ruleset.id)
 }
 
 function parse_ruleset(stdout: string | undefined): ExistingRuleset | undefined {

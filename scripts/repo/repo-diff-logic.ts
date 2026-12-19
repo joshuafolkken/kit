@@ -415,7 +415,7 @@ function diff_rulesets(
 		),
 	)
 
-	return [...compared, ...skipped, ...extra_rulesets(applicable, snapshot)]
+	return [...compared, ...skipped, ...extra_rulesets(definitions, snapshot)]
 }
 
 function diff_repo(input: DiffInput): Array<DiffEntry> {

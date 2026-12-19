@@ -77,12 +77,14 @@ function read_rulesets(repo: string): ReadonlyArray<ExistingRuleset> | undefined
 }
 
 // A repository that could not be resolved reads as nothing at all, so every item reports
-// `unreadable` rather than vanishing from the report.
+// `unreadable` rather than vanishing from the report. The reads run one after another, so a status
+// line on stderr marks the wait without touching the report on stdout.
 function read_snapshot(
 	repo: string | undefined,
 	settings: ReadonlyArray<SettingDefinition>,
 ): RepoSnapshot {
 	if (repo === undefined) return EMPTY_SNAPSHOT
+	process.stderr.write(`Reading the repository settings of ${repo} …\n`)
 	const repository = read_endpoint(repo, REPOSITORY_ENDPOINT)
 	const reads = read_endpoints(repo, settings, repository)
 

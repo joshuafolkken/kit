@@ -59,6 +59,15 @@ function main_definition(checks: ReadonlyArray<string>): RulesetDefinition {
 }
 
 // An existing ruleset that matches the definition body exactly, with the checks named.
+function production_definition(): RulesetDefinition {
+	const production = repo_definition
+		.ruleset_definitions([])
+		.find((definition) => definition.body.name === 'production')
+	if (production === undefined) throw new Error('the production ruleset is defined')
+
+	return production
+}
+
 function existing_main(checks: ReadonlyArray<string>, name = MAIN): ExistingRuleset {
 	const { body } = main_definition(checks)
 
@@ -257,15 +266,30 @@ describe('repo_diff_logic.diff_rulesets — what is not compared', () => {
 	})
 
 	it('skips a ruleset whose local artifact is absent', () => {
-		const production = repo_definition
-			.ruleset_definitions([])
-			.find((definition) => definition.body.name === 'production')
-		if (production === undefined) throw new Error('the production ruleset is defined')
-		const entries = repo_diff_logic.diff_rulesets([production], snapshot(), NO_PREREQUISITES)
+		const entries = repo_diff_logic.diff_rulesets(
+			[production_definition()],
+			snapshot(),
+			NO_PREREQUISITES,
+		)
 
 		expect(entries).toStrictEqual([
 			expect.objectContaining({ key: 'production: ruleset', kind: 'skipped' }),
 		])
+	})
+})
+
+describe('repo_diff_logic.diff_rulesets — a skipped ruleset that exists', () => {
+	// The skipped definition still names it, so it is not "outside the definition".
+	it('reports it as skipped only, not extra', () => {
+		const production = production_definition()
+		const existing = { ...existing_main([], production.body.name), id: MAIN_ID + 2 }
+		const entries = repo_diff_logic.diff_rulesets(
+			[production],
+			snapshot({ rulesets: [existing] }),
+			NO_PREREQUISITES,
+		)
+
+		expect(entries.map((entry) => entry.kind)).toStrictEqual(['skipped'])
 	})
 })
 

@@ -21,6 +21,32 @@ const VULNERABILITY_ALERTS: SettingDefinition = {
 	desired: true,
 	needs: 'any',
 }
+const SECURITY_FIXES_ENDPOINT = 'automated-security-fixes'
+const SECURITY_FIXES: SettingDefinition = {
+	...VULNERABILITY_ALERTS,
+	key: SECURITY_FIXES_ENDPOINT,
+	endpoint: SECURITY_FIXES_ENDPOINT,
+	field: 'enabled',
+}
+
+// GitHub answers the security-updates read with 404 while the alerts are off.
+describe('repo_snapshot_logic.values_of — security updates behind the alerts', () => {
+	it('reads security updates as off when the alerts read off and their own read failed', () => {
+		const alerts_off = new Map([
+			[VULNERABILITY_ALERTS_ENDPOINT, { kind: 'failed' as const, status: NOT_FOUND }],
+			[SECURITY_FIXES_ENDPOINT, { kind: 'failed' as const, status: NOT_FOUND }],
+		])
+
+		expect(
+			repo_snapshot_logic.values_of([VULNERABILITY_ALERTS, SECURITY_FIXES], alerts_off),
+		).toStrictEqual(
+			new Map([
+				[VULNERABILITY_ALERTS_ENDPOINT, false],
+				[SECURITY_FIXES_ENDPOINT, false],
+			]),
+		)
+	})
+})
 
 describe('repo_snapshot_logic.values_of / bodies_of', () => {
 	const reads = new Map([
@@ -110,6 +136,16 @@ describe('repo_snapshot_logic rulesets', () => {
 		).toStrictEqual([1, 2])
 		expect(repo_snapshot_logic.parse_ruleset_ids('{}')).toBeUndefined()
 		expect(repo_snapshot_logic.parse_ruleset_ids(undefined)).toBeUndefined()
+	})
+
+	// An inherited organization ruleset cannot be written at `repos/{o}/{r}/rulesets/<id>`.
+	it('keeps only the repository’s own rulesets', () => {
+		const list = [
+			{ id: 1, source_type: 'Repository' },
+			{ id: 2, source_type: 'Organization' },
+		]
+
+		expect(repo_snapshot_logic.parse_ruleset_ids(JSON.stringify(list))).toStrictEqual([1])
 	})
 
 	it('parses one ruleset, and nothing from a body missing its rules', () => {

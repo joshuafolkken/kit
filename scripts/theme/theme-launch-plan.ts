@@ -1,4 +1,5 @@
 import semver from 'semver'
+import { z } from 'zod'
 import { theme_kit_range } from './theme-kit-range'
 
 // What `josh theme:launch` has left to do in a theme add-on repository, from what it read there. Every
@@ -33,6 +34,7 @@ interface LaunchState {
 	has_publish_workflow: boolean
 	release_count: number
 	has_main_merge: boolean
+	is_main_protected: boolean
 }
 
 type Check = (state: LaunchState) => string | undefined
@@ -42,6 +44,7 @@ const GITHUB_SLUG = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/u
 const FILE_SPEC_PREFIX = 'file:'
 // The hand publish is the first version; the first `josh release` through `publish.yml` makes the second.
 const RELEASED_VERSION_COUNT = 2
+const pull_request_rule_schema = z.looseObject({ type: z.literal('pull_request') })
 
 const STEP_ORDER: ReadonlyArray<LaunchStep> = [
 	'merge_wip',
@@ -157,7 +160,34 @@ function kit_refusal(state: LaunchState): string | undefined {
 	return `kit is still installed from ${String(state.kit_spec)} (${String(state.kit_installed)}) and the registry has no newer release (latest ${String(state.kit_latest)}). Release kit first (theme export C), then run josh theme:launch again.`
 }
 
-const CHECKS: ReadonlyArray<Check> = [(state) => state.dirty_refusal, gh_refusal, kit_refusal]
+// `GET repos/{o}/{r}/rules/branches/main` lists the rules that apply to main; a `pull_request` rule
+// among them refuses a direct push. Anything else, an unreadable answer included, is not that.
+function has_pull_request_rule(rules: unknown): boolean {
+	return (
+		Array.isArray(rules) && rules.some((rule) => pull_request_rule_schema.safeParse(rule).success)
+	)
+}
+
+// `merge_wip` and `kit_release` commit straight to main, which the `main` ruleset the `settings` step
+// created refuses: on a rerun past it, that work lands through a pull request instead.
+function protected_main_refusal(state: LaunchState): string | undefined {
+	if (!state.is_main_protected) return undefined
+
+	if (state.has_unmerged_wip) {
+		return `main is protected by a ruleset now, so wip/${state.theme} cannot be fast-forwarded onto it. Open a pull request from wip/${state.theme}, merge it, then run josh theme:launch again.`
+	}
+
+	if (!is_file_spec(state.kit_spec)) return undefined
+
+	return `main is protected by a ruleset now, so the kit release cannot be committed to it directly. Point kit at its registry release in a pull request, merge it, then run josh theme:launch again.`
+}
+
+const CHECKS: ReadonlyArray<Check> = [
+	(state) => state.dirty_refusal,
+	gh_refusal,
+	kit_refusal,
+	protected_main_refusal,
+]
 
 // The first reason not to start, before anything is written.
 function refusal(state: LaunchState): string | undefined {
@@ -188,6 +218,7 @@ function progress_report(
 
 const theme_launch_plan = {
 	STEP_LABELS,
+	has_pull_request_rule,
 	is_kit_released,
 	kit_target,
 	plan,

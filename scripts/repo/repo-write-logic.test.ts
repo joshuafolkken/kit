@@ -7,6 +7,7 @@ import {
 	type ExistingRuleset,
 	type RepoSnapshot,
 } from './repo-diff-logic'
+import { repo_snapshot_logic } from './repo-snapshot-logic'
 import { repo_write_logic, type WriteRequest } from './repo-write-logic'
 
 const PUBLIC = 'public'
@@ -22,6 +23,9 @@ const CODE_SCANNING = 'code-scanning/default-setup'
 const IMMUTABLE_RELEASES = 'immutable-releases'
 const REQUIRED_STATUS_CHECKS = 'required_status_checks'
 const FORBIDDEN = 403
+const NOT_FOUND = 404
+const ALERTS = 'vulnerability-alerts'
+const SECURITY_FIXES = 'automated-security-fixes'
 const CONFLICT = 409
 const UNPROCESSABLE = 422
 const SERVER_ERROR = 500
@@ -159,18 +163,33 @@ describe('repo_write_logic.plan_writes — security toggles', () => {
 	it('turns the security toggles on in order with PUT and no body', () => {
 		const drift = values({
 			'private-vulnerability-reporting': false,
-			'vulnerability-alerts': false,
-			'automated-security-fixes': false,
+			[ALERTS]: false,
+			[SECURITY_FIXES]: false,
 		})
 		const requests = plan({ snapshot: snapshot({ values: drift }), mode: 'additive' })
 
 		expect(
 			requests.map((request) => [request.method, request.endpoint, request.body]),
 		).toStrictEqual([
-			['PUT', 'vulnerability-alerts', undefined],
-			['PUT', 'automated-security-fixes', undefined],
+			['PUT', ALERTS, undefined],
+			['PUT', SECURITY_FIXES, undefined],
 			['PUT', 'private-vulnerability-reporting', undefined],
 		])
+	})
+
+	// A new repository: alerts off, so GitHub answers both reads with 404.
+	it('plans both Dependabot PUTs, alerts first, when both reads answer 404', () => {
+		const dependabot = [setting(ALERTS), setting(SECURITY_FIXES)]
+		const not_found = { kind: 'failed' as const, status: NOT_FOUND }
+		const reads = new Map(dependabot.map((definition) => [definition.endpoint, not_found]))
+		const read = repo_snapshot_logic.values_of(dependabot, reads)
+		const state = snapshot({ values: read })
+
+		expect(
+			plan({ snapshot: state, mode: 'additive', settings: dependabot }).map(
+				(request) => request.endpoint,
+			),
+		).toStrictEqual([ALERTS, SECURITY_FIXES])
 	})
 
 	// A toggle defined off is turned off with DELETE — only `--enforce` gets there.

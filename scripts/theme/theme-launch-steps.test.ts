@@ -36,6 +36,7 @@ const STATE: LaunchState = {
 	has_publish_workflow: false,
 	release_count: 0,
 	has_main_merge: false,
+	is_main_protected: false,
 }
 
 const CONTEXT: LaunchContext = { root: ROOT, state: STATE, slug: 'someone/josh-theme-sample' }

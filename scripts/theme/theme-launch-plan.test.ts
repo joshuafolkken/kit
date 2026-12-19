@@ -25,6 +25,7 @@ const LAUNCHED: LaunchState = {
 	has_publish_workflow: true,
 	release_count: 2,
 	has_main_merge: true,
+	is_main_protected: true,
 }
 
 // A repository fresh from the setup line, before its push to GitHub.
@@ -38,6 +39,7 @@ const FRESH: LaunchState = {
 	has_origin: false,
 	has_publish_workflow: false,
 	release_count: 0,
+	is_main_protected: false,
 }
 
 describe('theme_launch_plan.plan', () => {
@@ -102,6 +104,35 @@ describe('theme_launch_plan.refusal', () => {
 
 	it('starts once the registry carries a newer kit', () => {
 		expect(theme_launch_plan.refusal(FRESH)).toBeUndefined()
+	})
+})
+
+// A rerun after `settings` created the `main` ruleset: a direct commit to main would be refused.
+describe('theme_launch_plan.refusal — main protected by a ruleset', () => {
+	it('refuses a wip fast-forward or a kit release commit, pointing at a pull request', () => {
+		const wip = theme_launch_plan.refusal({ ...LAUNCHED, has_unmerged_wip: true })
+		const kit = theme_launch_plan.refusal({
+			...LAUNCHED,
+			kit_spec: PACK_SPEC,
+			kit_installed: '1.2.9',
+		})
+
+		expect(wip).toContain('Open a pull request from wip/sample')
+		expect(kit).toContain('in a pull request')
+	})
+
+	it('starts when nothing would be committed to main directly', () => {
+		expect(theme_launch_plan.refusal(LAUNCHED)).toBeUndefined()
+	})
+})
+
+describe('theme_launch_plan.has_pull_request_rule', () => {
+	it('reads a pull_request rule among the branch rules as protected, anything else as not', () => {
+		expect(
+			theme_launch_plan.has_pull_request_rule([{ type: 'deletion' }, { type: 'pull_request' }]),
+		).toBe(true)
+		expect(theme_launch_plan.has_pull_request_rule([{ type: 'deletion' }])).toBe(false)
+		expect(theme_launch_plan.has_pull_request_rule(undefined)).toBe(false)
 	})
 })
 
