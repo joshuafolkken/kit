@@ -1,7 +1,7 @@
 {
-	"reason": "review round 1 fix: the snapshot now records which reads GitHub refused, so a 5xx or timeout is not written blind; plus tests for the refused / failed reads and the REST field-error refusal",
+	"reason": "round 3: each plan-dependent repository field goes in its own request (group_of) and a 404 on a plan write is a plan refusal; tests for the split, the 404 and the live josh-audit answers",
 	"date": "2026-12-19",
 	"growth": {
-		"scripts.code_lines": 69
+		"scripts.code_lines": 81
 	}
 }
