@@ -6,6 +6,7 @@ import { session_cite } from '#scripts/issue/session-cite'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
+import { lane_ci_red } from './lane-ci-red'
 import { lane_human_wait_read } from './lane-human-wait-read'
 import { lane_human_wait_stats } from './lane-human-wait-stats'
 import { lane_ledger_archive } from './lane-ledger-archive'
@@ -56,6 +57,7 @@ const USAGE = [
 	'       josh lane:stats --period <days> --over <min-per-100-lines>',
 	'       josh lane:stats --period <days> --why <minutes>',
 	'       josh lane:stats --period <days> --pairs',
+	'       josh lane:stats --period <days> --red',
 	'       josh lane:stats --since <instant> … — any form above, the window opened at the instant',
 	`       josh lane:value <${lane_value.NAMES.join('|')}> --since <instant>`,
 	`       josh lane:value ${CELL_METRIC} --table <title> [--row <label>] [--where <header>=<text>] --column <header> [--item <label>] [--zero] --since <instant>`,
@@ -175,6 +177,21 @@ async function threshold_text(
 	return session_cite.text(choice.table(sources, window, choice.minutes, issues))
 }
 
+// The `--red` or `--pairs` table, which reads the ledger alone; `undefined` for neither.
+function ledger_table_of(request: StatsRequest): typeof lane_pairs.table | undefined {
+	if (request.is_ci_red) return lane_ci_red.table
+
+	return request.is_pairs ? lane_pairs.table : undefined
+}
+
+async function ledger_text(
+	table: NonNullable<ReturnType<typeof ledger_table_of>>,
+	context: MeasureContext,
+	window: StatsWindow,
+): Promise<string> {
+	return table(await lane_ledger_archive.read_history(context, window.since_ms), window)
+}
+
 async function stats_text(
 	request: StatsRequest,
 	context: MeasureContext,
@@ -184,12 +201,9 @@ async function stats_text(
 
 	if (choice !== undefined) return await threshold_text(choice, context, window)
 
-	if (request.is_pairs) {
-		return lane_pairs.table(
-			await lane_ledger_archive.read_history(context, window.since_ms),
-			window,
-		)
-	}
+	const ledger_table = ledger_table_of(request)
+
+	if (ledger_table !== undefined) return await ledger_text(ledger_table, context, window)
 
 	const records = await period_records(context, window)
 	const limit = await lane_limit_history.label(request.limit, records.entries, window)

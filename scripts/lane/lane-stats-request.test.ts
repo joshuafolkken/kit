@@ -14,6 +14,7 @@ describe('lane_stats_request.stats_request', () => {
 			over: undefined,
 			why: undefined,
 			is_pairs: false,
+			is_ci_red: false,
 			is_all: false,
 		})
 	})
@@ -63,6 +64,21 @@ describe('lane_stats_request.stats_request — other tables', () => {
 			).toBeUndefined()
 		},
 	)
+
+	it('reads --red as the CI red table', () => {
+		expect(lane_stats_request.stats_request(['--period', '1', '--red'])?.is_ci_red).toBe(true)
+	})
+
+	it.each([
+		['--limit', '4'],
+		['--all'],
+		['--sinks'],
+		['--over', '40'],
+		['--why', '40'],
+		['--pairs'],
+	])('refuses --red beside %s', (...flags) => {
+		expect(lane_stats_request.stats_request(['--period', '1', '--red', ...flags])).toBeUndefined()
+	})
 
 	it('reads the --sinks threshold and refuses a positional without it', () => {
 		expect(lane_stats_request.stats_request(['--period', '1', '--sinks', '45'])?.sinks).toBe(45)

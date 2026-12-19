@@ -2,7 +2,7 @@ import { cli_flags } from '#scripts/lib/cli-flags'
 import { lane_sinks } from './lane-sinks'
 
 // The `josh lane:stats` flags read into one request (`lane-measure-cli.ts`): the period, and which one
-// table — `--sinks`, `--over` or `--pairs` — replaces the period's row and tables.
+// table — `--sinks`, `--over`, `--pairs` or `--red` — replaces the period's row and tables.
 
 const STATS_OPTIONS = {
 	period: { type: 'string' },
@@ -12,6 +12,7 @@ const STATS_OPTIONS = {
 	over: { type: 'string' },
 	why: { type: 'string' },
 	pairs: { type: 'boolean' },
+	red: { type: 'boolean' },
 	all: { type: 'boolean' },
 } as const
 
@@ -22,6 +23,7 @@ interface StatsFlags {
 	over?: string | undefined
 	why?: string | undefined
 	pairs?: boolean | undefined
+	red?: boolean | undefined
 }
 
 // Where the window opens: `--period <days>` before now, or the `--since <instant>` itself
@@ -43,6 +45,8 @@ interface StatsRequest {
 	why: number | undefined
 	// `--pairs`: the scoped pair table (`lane-pairs.ts`).
 	is_pairs: boolean
+	// `--red`: the ship-then-CI-red stop table (`lane-ci-red.ts`).
+	is_ci_red: boolean
 	// `--all`: every row of the per-lane tables (`lane-table-rows.ts`).
 	is_all: boolean
 }
@@ -127,6 +131,7 @@ function is_one_table(values: StatsFlags): boolean {
 		values.over !== undefined,
 		values.why !== undefined,
 		values.pairs === true,
+		values.red === true,
 	].filter(Boolean).length
 
 	return selected <= 1 && (selected === 0 || !is_period_only(values))
@@ -136,7 +141,7 @@ function is_one_table(values: StatsFlags): boolean {
 function table_flags(
 	values: StatsFlags,
 	positionals: ReadonlyArray<string>,
-): Pick<StatsRequest, 'sinks' | 'over' | 'why' | 'is_pairs'> | undefined {
+): Pick<StatsRequest, 'sinks' | 'over' | 'why' | 'is_pairs' | 'is_ci_red'> | undefined {
 	const choice = sink_choice(values, positionals)
 	const over = threshold_choice(values.over)
 	const why = threshold_choice(values.why)
@@ -150,6 +155,7 @@ function table_flags(
 		over: over.minutes,
 		why: why.minutes,
 		is_pairs: values.pairs === true,
+		is_ci_red: values.red === true,
 	}
 }
 
