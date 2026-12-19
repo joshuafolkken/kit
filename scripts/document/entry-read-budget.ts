@@ -50,7 +50,8 @@ const ENTRY_READ_BUDGET: ReadonlyArray<EntryBudget> = [
 	{ entry: 'kickoff', bytes: 40_960 },
 	// joshuafolkken/kit#6094 trimmed restated prose from SKILL.md and entry-sequence.md, lowering
 	// `fullrun`, `halfrun`, `prrun` and `backlogrun` by a block each.
-	{ entry: 'fullrun', bytes: 49_152 },
+	// joshuafolkken/kit#9982 added the tree-search guard note to delegation.md, raising `fullrun` by a block.
+	{ entry: 'fullrun', bytes: 53_248 },
 	// joshuafolkken/kit#9343 added one line to kickoff.md (a typed `handoff:implementing` is refused),
 	// raising `halfrun` by a block.
 	{ entry: 'halfrun', bytes: 49_152 },
