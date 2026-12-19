@@ -11,6 +11,7 @@ import { agent_model } from './agent-model'
 import { delivered_rules } from './delivered-rules'
 import { hook_context_line } from './hook-context-line'
 import { issue_comments } from './issue-comments'
+import { lane_background } from './lane-background'
 import { piped_verification } from './piped-verification'
 import { poll_loop } from './poll-loop'
 import { rule_rewrite } from './rule-rewrite'
@@ -200,7 +201,7 @@ describe('rule_rewrite.rewrite — the started-child check timeout', () => {
 
 		expect(rewrite?.input).toEqual({
 			command: LANE_CHECK,
-			timeout: poll_loop.HARNESS_MAX_TIMEOUT_MS,
+			timeout: lane_background.FOREGROUND_TIMEOUT_MS,
 		})
 		expect(rewrite?.note).toBe(poll_loop.STARTED_CHILD_TIMEOUT_NOTE)
 	})

@@ -247,12 +247,15 @@ const ROW = {
 }
 
 const lane_background = {
+	BACKGROUND_KEY,
 	FOREGROUND_NOTE,
+	FOREGROUND_TIMEOUT_MS,
 	LANE_AGENT_STOP_REASON,
 	LANE_AGENT_WAIT,
 	LANE_BACKGROUND_REASON,
 	LANE_BACKGROUND_STOP_REASON,
 	ROW,
+	TIMEOUT_KEY,
 	foreground_input,
 	is_background_long_run,
 	pending_agent_ids,

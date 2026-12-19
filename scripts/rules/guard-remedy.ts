@@ -42,9 +42,12 @@ const REPLY_CLOSE =
 const DEFERRAL_OWNER =
 	'which Issue owns the deferral, or why it is not tracked, is the model’s call'
 const NARROW_ENOUGH = 'which reading is narrow enough to keep is the author’s call'
+// The rewrite is of the call before the loop, not of the loop: the loop has no mechanical right form.
+const TIMED_CHECK =
+	'the hook gives a started child’s untimed foreground josh check `timeout: 600000` itself; the wait loop has no right form to rewrite to, so it is refused'
 
-function rewrite(): GuardRemedy {
-	return { remedy: 'rewrite', why: REWRITTEN }
+function rewrite(why: string = REWRITTEN): GuardRemedy {
+	return { remedy: 'rewrite', why }
 }
 
 function judgment(why: string): GuardRemedy {
@@ -96,8 +99,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'repeat-check-related': judgment(ANOTHER_COMMAND),
 	'early-heartbeat': judgment(ANOTHER_COMMAND),
 	'poll-loop': judgment(ANOTHER_COMMAND),
-	// The loop itself is refused; the josh check it would wait on is given `timeout: 600000` first.
-	'poll-loop-child': rewrite(),
+	'poll-loop-child': rewrite(TIMED_CHECK),
 	'lane-park': judgment(ANOTHER_COMMAND),
 	'agent-model': rewrite(), // a `general-purpose` dispatch given the routine `sonnet` model
 	'investigator-foreground': rewrite(), // an `investigator` given `run_in_background: false`

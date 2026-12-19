@@ -2,6 +2,7 @@ import { read_unwrapped } from '#scripts/document/ai-document-fixture'
 import type { HookContext } from '#scripts/hooks/hook-context'
 import { describe, expect, it } from 'vitest'
 import { early_heartbeat } from './early-heartbeat'
+import { lane_background } from './lane-background'
 import { poll_loop } from './poll-loop'
 
 // joshuafolkken/kit#2371: the hand-written wait loop a lane child improvises over a backgrounded
@@ -198,7 +199,7 @@ describe('poll_loop.timed_check_input — a started child’s untimed josh check
 		(command) => {
 			expect(timed({ command })).toStrictEqual({
 				command,
-				timeout: poll_loop.HARNESS_MAX_TIMEOUT_MS,
+				timeout: lane_background.FOREGROUND_TIMEOUT_MS,
 			})
 		},
 	)
@@ -207,13 +208,13 @@ describe('poll_loop.timed_check_input — a started child’s untimed josh check
 		expect(timed({ command: LONG_CHECK, description: 'checks' })).toStrictEqual({
 			command: LONG_CHECK,
 			description: 'checks',
-			timeout: poll_loop.HARNESS_MAX_TIMEOUT_MS,
+			timeout: lane_background.FOREGROUND_TIMEOUT_MS,
 		})
 	})
 
 	it('rewrites a hand-off child as it does a lane child', () => {
 		expect(timed({ command: LONG_CHECK }, HANDOFF_ENV)?.['timeout']).toBe(
-			poll_loop.HARNESS_MAX_TIMEOUT_MS,
+			lane_background.FOREGROUND_TIMEOUT_MS,
 		)
 	})
 })

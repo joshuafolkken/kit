@@ -14,8 +14,8 @@
      another repository's checkout that applies `plan:unverified` instead (`docs/josh-commands-backlog.md` → "`josh issue:plan`").
      Before writing the plan, run `pnpm josh plan:consumers <identifier...>` on what it adds or changes
      and finish the `### 影響を受ける既存の利用者` draft it prints. Refused for naming more files than the
-     estimate → `docs/josh-commands-backlog.md` → "`josh issue:plan`". Refused for naming no readable
-     file → `issue-plan-cli.ts` → `unnamed_files_refusal`.
+     estimate → `docs/josh-commands-backlog.md` → "`josh issue:plan`". Refused for holding no backtick
+     code span → `issue-plan-cli.ts` → `unnamed_files_refusal`.
   5. Report the plan and the `Next:` line `issue:plan --planned` printed as is — `Next: halfrun #<N> | prrun #<N> | fullrun #<N>`, or `Next: none` asking nothing (`issue-plan-notify.ts` → `next_of`) — then **stop** (do not implement).
 
   **Two or more separately-mergeable deliverables** take "Split path" below instead of a plan, with one

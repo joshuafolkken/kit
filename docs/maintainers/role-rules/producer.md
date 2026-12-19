@@ -8,7 +8,7 @@
 - `poll-loop`: `until …; do sleep N; done` / `sleep 30 && cat <file>` → `run_in_background` the command and end the turn
 - `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool
 - `file-body`: `cat > <existing> <<EOF` / a writing `node -e` / `perl -0pi -e` → Edit for a region, Write for a whole file
-- `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
+- `egress`: `curl` / `node -e` / bare `git push` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`, `pnpm josh git -y`
 - `piped-verification`: `pnpm josh gate | tail` (a josh check into a pipe) → run it with no pipe and read its last verdict line
 - `direct-vitest-run`: `vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`
 - `timed-rerun`: `time <cmd>` / `hyperfine` → read `pnpm josh lane:stats --period <days>` or the Actions jobs; rerun only if unrecorded

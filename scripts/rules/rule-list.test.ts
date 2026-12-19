@@ -34,6 +34,28 @@ describe('rule_list.render — every row is listed', () => {
 	})
 })
 
+// The id `session-start-rules.ts` sends a session to `pnpm josh rule:list <id>` for.
+const NAMED_ID = 'implementation-cut'
+
+describe('rule_list.render — the named rows only', () => {
+	it('prints only the block of each id it is given', () => {
+		const rendered = rule_list.render([NAMED_ID])
+
+		expect(rendered).toContain(`(\`${NAMED_ID}\`,`)
+		expect(rendered).not.toContain('(`direct-vitest-run`,')
+	})
+})
+
+describe('rule_list.unknown_error — an id no row carries', () => {
+	it('names the unknown id', () => {
+		expect(rule_list.unknown_error([NAMED_ID, 'no-such-rule'])).toContain('no rule no-such-rule')
+	})
+
+	it('passes ids every row knows', () => {
+		expect(rule_list.unknown_error([NAMED_ID])).toBeUndefined()
+	})
+})
+
 describe('the rule table — one filled row per id', () => {
 	it.each(ROWS.map((rule) => [rule.id, rule] as const))('%s fills every field', (_id, rule) => {
 		const { title, topic, fires, quiet } = rule.about

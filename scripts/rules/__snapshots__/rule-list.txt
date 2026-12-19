@@ -206,7 +206,7 @@
   - silent: `gh secret list`, `gh variable get`, a `gh api` read — a `DELETE` is `destructive-command`
   - not automated: the call must not run at all, or only on a person's word — refusing is the remedy
 - **Network egress or credential print** (`egress`, `SECURITY.md` → "Secrets")
-  - instead: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
+  - instead: `curl` / `node -e` / bare `git push` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`, `pnpm josh git -y`
   - fires: `pnpm josh pretool:guard` — network sends, inline interpreter execution, direct `gh` writes, `git push` without explicit `origin`, credential, keychain or environment prints — in each shell segment and nested command. Every occurrence
   - silent: ordinary reads, `gh` reads against github.com, `git fetch`, `git push origin`, named scripts and `pnpm josh` routes. A plain `curl` / `wget` is still refused by the deny list; the hook allows local or GitHub destinations with known flags
   - not automated: the call must not run at all, or only on a person's word — refusing is the remedy
@@ -224,7 +224,7 @@
   - instead: a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read
   - fires: `pnpm josh pretool:guard` — a hand-written `while` / `until` wait loop over a command's output, a marker file or a process, a counted `for` that sleeps, or a `sleep` chain of 10 s or more before a read of a file or process. Every occurrence, in a started lane, hand-off or beside child; that child's foreground josh check with no `timeout` is rewritten with `timeout: 600000`, every occurrence
   - silent: `pnpm josh wait` before the read, or the command run in the foreground
-  - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
+  - not automated: the hook gives a started child’s untimed foreground josh check `timeout: 600000` itself; the wait loop has no right form to rewrite to, so it is refused
 - **Direct git status** (`direct-git-status`, `docs/josh-commands-backlog.md` → "`josh tree:status`")
   - instead: `git status` / `git status -s` → `pnpm josh tree:status`
   - fires: `pnpm josh pretool:guard` — a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); it points at `pnpm josh tree:status` — a notice where the rule is demoted (this repository), else a refusal. Once per run

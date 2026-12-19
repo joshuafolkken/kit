@@ -87,6 +87,8 @@ const PLAN = `## Plan\n- step one in \`scripts/issue/issue-plan-cli.ts\`\n\n${CO
 const PLAN_WITHOUT_CONSUMERS = '## Plan\n- step one\n'
 // Paths in plain text, as the kickoff plans of joshuafolkken/kit#9917 wrote them: none is read.
 const UNNAMED_PLAN = `## Plan\n- step one in scripts/issue/issue-plan-cli.ts\n\n${CONSUMERS_SECTION}`
+// A backticked file `lane:plan` reads no path from: no extension at the root.
+const EXTENSIONLESS_PLAN = `## Plan\n- ignore the cache in \`.gitignore\`\n\n${CONSUMERS_SECTION}`
 const TITLE = 'Add issue:plan'
 const OTHER_REPO = 'joshuafolkken/kit'
 const BODY_FILE_FLAG = '--body-file'
@@ -108,11 +110,13 @@ const PLAN_FILE = path.join(work, 'plan.md')
 const EMPTY_FILE = path.join(work, 'empty.md')
 const NO_CONSUMERS_FILE = path.join(work, 'no-consumers.md')
 const UNNAMED_FILE = path.join(work, 'unnamed.md')
+const EXTENSIONLESS_FILE = path.join(work, 'extensionless.md')
 
 writeFileSync(PLAN_FILE, PLAN)
 writeFileSync(EMPTY_FILE, '  \n')
 writeFileSync(NO_CONSUMERS_FILE, PLAN_WITHOUT_CONSUMERS)
 writeFileSync(UNNAMED_FILE, UNNAMED_PLAN)
+writeFileSync(EXTENSIONLESS_FILE, EXTENSIONLESS_PLAN)
 
 // Every write succeeds on a blank body, and the session is no lane child, so no `lane:plan` runs unless
 // a test says so.
@@ -283,6 +287,11 @@ describe('issue_plan_cli.run — a plan naming no readable file is refused befor
 	it('records a plan naming one backticked file', async () => {
 		expect(await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAN_FILE])).toBe(0)
 		expect(issue_edit_body).toHaveBeenCalledWith('7', PLAN, undefined)
+	})
+
+	it('records a plan whose only file is a backticked extensionless one', async () => {
+		expect(await issue_plan_cli.run(['7', BODY_FILE_FLAG, EXTENSIONLESS_FILE])).toBe(0)
+		expect(issue_edit_body).toHaveBeenCalledWith('7', EXTENSIONLESS_PLAN, undefined)
 	})
 
 	it('records a plan from another checkout though it names no readable file', async () => {

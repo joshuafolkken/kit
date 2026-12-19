@@ -5,6 +5,7 @@ import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { bash_triggers } from './bash-triggers'
 import { early_heartbeat } from './early-heartbeat'
+import { lane_background } from './lane-background'
 import { piped_verification } from './piped-verification'
 import { shell_segments } from './shell-segments'
 
@@ -177,10 +178,9 @@ const STARTED_CHILD_POLL_LOOP_REASON =
 // a started child's foreground josh check with no `timeout` runs with the harness maximum, and the
 // loop never has a backgrounded check to wait on. A check past the maximum still goes to the
 // background, and the note names the wait for it. A check is what `piped-verification` reads as one,
-// so the two rows cannot disagree about which commands are checks.
-const HARNESS_MAX_TIMEOUT_MS = 600_000
-const TIMEOUT_FIELD = 'timeout'
-const BACKGROUND_FIELD = 'run_in_background'
+// so the two rows cannot disagree about which commands are checks. The timeout and the two input keys
+// are `lane-background.ts`'s, which gives a lane child's `ship` the same maximum.
+const { BACKGROUND_KEY, FOREGROUND_TIMEOUT_MS, TIMEOUT_KEY } = lane_background
 
 const STARTED_CHILD_TIMEOUT_NOTE =
 	'↻ output poll loop (started child): a josh check run in the foreground with no `timeout` is ' +
@@ -192,7 +192,7 @@ const STARTED_CHILD_TIMEOUT_NOTE =
 const is_check_call = bash_triggers.on_bash_command(piped_verification.runs_verification)
 
 function is_untimed_foreground(input: Record<string, unknown>): boolean {
-	return input[TIMEOUT_FIELD] === undefined && input[BACKGROUND_FIELD] !== true
+	return input[TIMEOUT_KEY] === undefined && input[BACKGROUND_KEY] !== true
 }
 
 function is_untimed_child_check(call: GuardedCall, context: HookContext): boolean {
@@ -210,7 +210,7 @@ function timed_check_input(
 
 	if (!is_untimed_child_check(call, context) || !json_value.is_record(input)) return undefined
 
-	return { ...input, [TIMEOUT_FIELD]: HARNESS_MAX_TIMEOUT_MS }
+	return { ...input, [TIMEOUT_KEY]: FOREGROUND_TIMEOUT_MS }
 }
 
 const FIRES =
@@ -268,7 +268,6 @@ const STARTED_CHILD_ROW = {
 }
 
 const poll_loop = {
-	HARNESS_MAX_TIMEOUT_MS,
 	POLL_LOOP_REASON,
 	STARTED_CHILD_POLL_LOOP_REASON,
 	STARTED_CHILD_TIMEOUT_NOTE,

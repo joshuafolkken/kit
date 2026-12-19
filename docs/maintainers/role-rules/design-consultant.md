@@ -2,7 +2,7 @@
 
 **Rules most often refused on first use (design-consultant)**
 
-- `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
+- `egress`: `curl` / `node -e` / bare `git push` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`, `pnpm josh git -y`
 - `direct-issue-read`: `gh issue view <N>` / `gh api …/issues/<N>[/comments]` → `pnpm josh issue:read <N> [--json <fields>]`
 - `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
 - `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`

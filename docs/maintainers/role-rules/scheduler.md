@@ -8,6 +8,6 @@
 - `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool
 - `sed-in-place`: `sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool
 - `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`
-- `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
+- `egress`: `curl` / `node -e` / bare `git push` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`, `pnpm josh git -y`
 - `poll-loop-child`: a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read
 - `protected-file`: a `Read` / `Edit` of `.env`, `~/.ssh/**`, gh `hosts.yml` or `auth.json` → leave it alone, or ask the user

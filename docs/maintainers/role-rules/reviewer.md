@@ -5,7 +5,7 @@
 - `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`
 - `lane-spilled-read`: a lane `Read` of a whole `tool-results/<id>.txt` → `grep -n <pattern> <path>` or `sed -n <from>,<to>p <path>`
 - `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
-- `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
+- `egress`: `curl` / `node -e` / bare `git push` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`, `pnpm josh git -y`
 - `poll-loop-child`: a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read
 - `direct-vitest-run`: `vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`
 - `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool
