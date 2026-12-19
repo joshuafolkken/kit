@@ -2,7 +2,7 @@
 	"reason": "Required about.brief on all 62 guard rows (one trigger-to-instead line each, the root fix for repeated refusals) plus the plan file-path refusal and the started-child timeout rewrite; the on-demand bytes are the brief lines in the generated role-rule docs",
 	"date": "2026-12-19",
 	"growth": {
-		"scripts.code_lines": 190,
+		"scripts.code_lines": 196,
 		"ai_cost.on_demand_bytes": 94
 	}
 }

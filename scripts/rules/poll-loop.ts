@@ -189,7 +189,7 @@ const STARTED_CHILD_TIMEOUT_NOTE =
 	'`pnpm josh wait --process "run:chain <N>"` (the check as typed), then read; never a loop ' +
 	'(`background-commands.md`).'
 
-const runs_check = bash_triggers.on_bash_command(piped_verification.runs_verification)
+const is_check_call = bash_triggers.on_bash_command(piped_verification.runs_verification)
 
 function is_untimed_foreground(input: Record<string, unknown>): boolean {
 	return input[TIMEOUT_FIELD] === undefined && input[BACKGROUND_FIELD] !== true
@@ -198,7 +198,7 @@ function is_untimed_foreground(input: Record<string, unknown>): boolean {
 function is_untimed_child_check(call: GuardedCall, context: HookContext): boolean {
 	if (!json_value.is_record(call.input) || !is_untimed_foreground(call.input)) return false
 
-	return run_headless.is_started_child(context.env) && runs_check(call)
+	return run_headless.is_started_child(context.env) && is_check_call(call)
 }
 
 function timed_check_input(
