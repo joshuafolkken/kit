@@ -19,8 +19,8 @@ import type {
 // - `extra`: present on the repository, absent from the definition — kept and reported, even by
 //   `--enforce`.
 // - `skipped`: the item cannot hold here (the artifact it serves is absent).
-// - `plan`: a private repository's `public-or-paid` item that is not in place, or not readable;
-//   whether GitHub allows it is only known when the write is tried.
+// - `plan`: a private repository's `public-or-paid` item that is not in place, or whose read GitHub
+//   refused; whether GitHub allows it is only known when the write is tried.
 // - `unreadable`: the answer could not be read, which is never taken to mean `off`.
 type DiffKind =
 	| 'in-sync'
@@ -72,6 +72,11 @@ interface RepoSnapshot {
 	default_branch: string | undefined
 	values: ReadonlyMap<string, unknown>
 	rulesets: ReadonlyArray<ExistingRuleset> | undefined
+	// The setting keys GitHub answered for without a value (403 / 404 / 422, or a field absent from the
+	// document), and whether the ruleset list was refused so. A read that failed otherwise (5xx, no
+	// answer) is in neither, and stays `unreadable`.
+	refused?: ReadonlySet<string> | undefined
+	rulesets_refused?: boolean | undefined
 	// The parsed body each endpoint answered, keyed by endpoint — what a replacing `PUT` sends back.
 	bodies?: ReadonlyMap<string, unknown> | undefined
 }
@@ -156,13 +161,29 @@ function skip_reason(item: Gated, prerequisites: ReadonlySet<Prerequisite>): str
 	return PREREQUISITE_REASONS[item.requires]
 }
 
+// The kind a `plan` entry would stand in for, or `undefined` when nothing is pending. An item whose
+// read GitHub refused (403 / 404 / 422, or a field left out) holds no value the repository chose, so the
+// write sets it as an addition, in either mode. One whose read failed otherwise (5xx, no answer) may
+// hold anything, so it stays unreadable and unwritten.
+function pending_of(kind: DiffKind, was_refused: boolean): DiffKind | undefined {
+	if (kind !== 'unreadable') return is_failing(kind) ? kind : undefined
+
+	return was_refused ? 'add' : undefined
+}
+
 // A private repository's `public-or-paid` item that is not in place reads as `plan`, never as drift:
-// only the write can tell whether the plan allows it. One GitHub would not even let be read holds no
-// value the repository chose, so the write sets it as an addition, in either mode.
-function settle(entry: DiffEntry, item: Gated, visibility: string | undefined): DiffEntry {
-	const is_plan_dependent = item.needs === 'public-or-paid' && is_private(visibility)
-	if (!is_plan_dependent || !is_failing(entry.kind)) return entry
-	const pending = entry.kind === 'unreadable' ? 'add' : entry.kind
+// only the write can tell whether the plan allows it.
+function settle(
+	entry: DiffEntry,
+	item: Gated,
+	visibility: string | undefined,
+	was_refused: boolean,
+): DiffEntry {
+	const pending = pending_of(entry.kind, was_refused)
+
+	if (pending === undefined || item.needs !== 'public-or-paid' || !is_private(visibility)) {
+		return entry
+	}
 
 	return { ...entry, kind: 'plan', detail: PLAN_NOTE, pending }
 }
@@ -184,7 +205,9 @@ function diff_setting(
 	const kind = compare_values(definition.desired, actual)
 	const entry = { ...base, kind, detail: describe(kind, definition.desired, actual) }
 
-	return settle(entry, definition, snapshot.visibility)
+	const was_refused = snapshot.refused?.has(definition.key) === true
+
+	return settle(entry, definition, snapshot.visibility, was_refused)
 }
 
 function ruleset_entry(
@@ -404,9 +427,11 @@ function diff_rulesets(
 	const skipped = gated.flatMap(({ definition, reason }) =>
 		reason === undefined ? [] : [skipped_entry(definition.body.name, reason)],
 	)
+	// Only the list read can be refused: an entry unread inside a ruleset that was read stays unreadable.
+	const was_refused = snapshot.rulesets === undefined && snapshot.rulesets_refused === true
 	const compared = applicable.flatMap((definition) =>
 		diff_definition(definition, snapshot).map((entry) =>
-			settle(entry, definition, snapshot.visibility),
+			settle(entry, definition, snapshot.visibility, was_refused),
 		),
 	)
 

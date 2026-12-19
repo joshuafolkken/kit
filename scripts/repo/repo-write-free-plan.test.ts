@@ -27,6 +27,7 @@ const ROOT = '/nonexistent-root'
 const FORBIDDEN = 403
 const NOT_FOUND = 404
 const UNPROCESSABLE = 422
+const BAD_GATEWAY = 502
 const REPOSITORY = ''
 const GRAPHQL = 'graphql'
 const RULESETS = 'rulesets'
@@ -215,5 +216,36 @@ describe('repo_write.apply — a private repository on the Free plan', () => {
 			`(${AUTO_MERGE}, secret_scanning, secret_scanning_push_protection) — accepted but read back unchanged`,
 		)
 		expect(section).toContain('applied: POST repository (GraphQL) (hasSponsorshipsEnabled)')
+	})
+})
+
+// A timeout or a 5xx is not GitHub's answer about the plan: the list may hold the rulesets already.
+function answer_list_failing(
+	state: Map<string, Record<string, unknown>>,
+	request: FakeRequest,
+): string {
+	if (request.path === `repos/${REPO}/${RULESETS}` && !is_write(request)) {
+		throw refusal(BAD_GATEWAY, 'Bad Gateway')
+	}
+
+	return answer(state, request)
+}
+
+describe('repo_write.apply — a ruleset list read that failed', () => {
+	it('creates no ruleset and fails the run when the list answers 5xx', () => {
+		const state = fake_state()
+
+		vi.mocked(git_gh_exec.exec_gh_api_sync).mockImplementation((request) =>
+			answer_list_failing(state, request),
+		)
+		const exit_code = repo_write.apply(REPO, ROOT, 'additive')
+		const posted = vi
+			.mocked(git_gh_exec.exec_gh_api_sync)
+			.mock.calls.filter(
+				([request]) => request.method === 'POST' && request.path.endsWith(RULESETS),
+			)
+
+		expect(posted).toStrictEqual([])
+		expect(exit_code).toBe(1)
 	})
 })

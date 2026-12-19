@@ -168,15 +168,29 @@ describe('repo_diff_logic.diff_setting', () => {
 
 describe('repo_diff_logic.diff_setting — a plan item it cannot read', () => {
 	// A Free private repository answers 403 or leaves the field out: the write still tries it.
-	it('reads a private repository unreadable plan item as plan, written as an addition', () => {
+	it('reads a private repository refused plan item as plan, written as an addition', () => {
+		const refused = new Set([PLAN_ITEM.key])
+		const entry = repo_diff_logic.diff_setting(
+			PLAN_ITEM,
+			snapshot({ visibility: PRIVATE, refused }),
+			NO_PREREQUISITES,
+		)
+
+		expect(entry).toMatchObject({ kind: 'plan', pending: 'add' })
+		expect(repo_diff_logic.writes_in(entry, 'additive')).toBe(true)
+	})
+
+	// A 5xx or no answer says nothing about the plan: the item may hold any value, so it is not written.
+	it('keeps a private repository plan item whose read failed otherwise unreadable', () => {
 		const entry = repo_diff_logic.diff_setting(
 			PLAN_ITEM,
 			snapshot({ visibility: PRIVATE }),
 			NO_PREREQUISITES,
 		)
 
-		expect(entry).toMatchObject({ kind: 'plan', pending: 'add' })
-		expect(repo_diff_logic.writes_in(entry, 'additive')).toBe(true)
+		expect(entry.kind).toBe('unreadable')
+		expect(repo_diff_logic.writes_in(entry, 'enforce')).toBe(false)
+		expect(repo_diff_logic.has_failure([entry])).toBe(true)
 	})
 })
 
@@ -321,14 +335,25 @@ describe('repo_diff_logic.diff_rulesets — answers that cannot decide', () => {
 	})
 
 	// GitHub answers the Free private repository's ruleset list with 403: the create is still tried.
-	it('reads a private repository unread ruleset list as plan, created by --apply', () => {
+	it('reads a private repository refused ruleset list as plan, created by --apply', () => {
+		const entries = repo_diff_logic.diff_rulesets(
+			[main_definition([CHECKS])],
+			snapshot({ visibility: PRIVATE, rulesets: undefined, rulesets_refused: true }),
+			NO_PREREQUISITES,
+		)
+
+		expect(entries).toMatchObject([{ key: MAIN_RULESET, kind: 'plan', pending: 'add' }])
+	})
+
+	// A timeout or a 5xx on the list may hide a ruleset that exists: creating one could duplicate it.
+	it('keeps a private repository ruleset list that failed otherwise unreadable', () => {
 		const entries = repo_diff_logic.diff_rulesets(
 			[main_definition([CHECKS])],
 			snapshot({ visibility: PRIVATE, rulesets: undefined }),
 			NO_PREREQUISITES,
 		)
 
-		expect(entries).toMatchObject([{ key: MAIN_RULESET, kind: 'plan', pending: 'add' }])
+		expect(entries).toMatchObject([{ key: MAIN_RULESET, kind: 'unreadable' }])
 	})
 })
 

@@ -101,7 +101,8 @@ const UPDATE_REPOSITORY_MUTATION =
 const checks_schema = z.array(
 	z.looseObject({ context: z.string(), integration_id: z.number().optional() }),
 )
-const graphql_error_schema = z.looseObject({ message: z.string() })
+// A GraphQL error carries `message`; a REST validation error (`resource`, `code`, `field`) may not.
+const graphql_error_schema = z.looseObject({ message: z.string().optional() })
 const refusal_schema = z.looseObject({
 	message: z.string().optional(),
 	errors: z.array(graphql_error_schema).optional(),

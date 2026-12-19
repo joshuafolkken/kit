@@ -30,7 +30,7 @@ A workflow the repository does not have, or a same-named one without these jobs,
 - **to turn off** / **to change** — written only by `--enforce --apply`; the additive mode keeps a stricter value the repository chose. Bypass actors on kit's own rulesets (`main`, `release-tags`, `production`) are listed here with a ⚠: `--enforce` clears them, so admins can no longer push past the ruleset.
 - **extra** — on the repository but not in the definition (another ruleset, a further required check or rule, classic branch protection). Kept and reported, even by `--enforce`.
 - **skipped** — cannot hold here: an item whose distributed artifact is absent (auto-merge without `dependabot-auto-merge.yml`, the `production` ruleset without `production.yml`). Nothing is skipped for what GitHub might refuse.
-- **plan-dependent** — a private repository's item GitHub may refuse there (a public repository or a paid plan): not in place, or not even readable. The plan cannot be read, so `--apply` tries the write and reports its answer. One standing in for a turn-off or change carries `[--enforce only]`.
+- **plan-dependent** — a private repository's item GitHub may refuse there (a public repository or a paid plan): not in place, or its read refused (403 / 404 / 422, or the field left out). A read that failed otherwise (5xx, no answer) stays unreadable and is not written. The plan cannot be read, so `--apply` tries the write and reports its answer. One standing in for a turn-off or change carries `[--enforce only]`.
 - **unreadable** — the answer could not be read. Never taken as off.
 
 ## Writing — `--apply`

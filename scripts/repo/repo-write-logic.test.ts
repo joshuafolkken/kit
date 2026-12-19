@@ -280,11 +280,18 @@ describe('repo_write_logic.plan_writes — tried on a private repository', () =>
 	})
 
 	// A Free private repository leaves `security_and_analysis` out and answers 403 elsewhere.
-	it('tries a private repository plan item it could not read, rulesets included', () => {
+	it('tries a private repository plan item whose read was refused, rulesets included', () => {
 		const unread = values({})
+		const refused = new Set([SECRET_SCANNING, DEFAULT_SETUP])
 
-		for (const key of [SECRET_SCANNING, DEFAULT_SETUP]) unread.delete(key)
-		const state = snapshot({ visibility: PRIVATE, values: unread, rulesets: undefined })
+		for (const key of refused) unread.delete(key)
+		const state = snapshot({
+			visibility: PRIVATE,
+			values: unread,
+			refused,
+			rulesets: undefined,
+			rulesets_refused: true,
+		})
 		const requests = plan({ snapshot: state, mode: 'additive', rulesets: [main_definition([])] })
 
 		expect(
@@ -294,6 +301,19 @@ describe('repo_write_logic.plan_writes — tried on a private repository', () =>
 			['PATCH', CODE_SCANNING, [DEFAULT_SETUP]],
 			['POST', RULESETS, [MAIN_RULESET]],
 		])
+	})
+})
+
+describe('repo_write_logic.plan_writes — a read that failed otherwise', () => {
+	// A 5xx or a timeout may hide a ruleset or a query suite the repository holds: nothing is sent.
+	it('sends nothing for a private repository plan item whose read failed otherwise', () => {
+		const unread = values({})
+
+		for (const key of [SECRET_SCANNING, DEFAULT_SETUP]) unread.delete(key)
+		const state = snapshot({ visibility: PRIVATE, values: unread, rulesets: undefined })
+		const requests = plan({ snapshot: state, mode: 'enforce', rulesets: [main_definition([])] })
+
+		expect(requests).toStrictEqual([])
 	})
 })
 
@@ -418,6 +438,11 @@ describe('repo_write_logic — refusal reasons', () => {
 		expect(repo_write_logic.refusal_message('{"errors":[{"message":"Not allowed"}]}')).toBe(
 			'Not allowed',
 		)
+		expect(
+			repo_write_logic.refusal_message(
+				'{"message":"Validation Failed","errors":[{"resource":"Ruleset","code":"invalid"}]}',
+			),
+		).toBe('Validation Failed')
 		expect(repo_write_logic.refusal_message('<html>')).toBeUndefined()
 		expect(repo_write_logic.refusal_message()).toBeUndefined()
 	})
