@@ -4,6 +4,7 @@ import { change_base } from '#scripts/git/change-base'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { import_graph, type ImportGraph } from '#scripts/lint/import-graph'
 import ts from 'typescript'
+import { lost_references } from './lost-references'
 import { member_usage } from './member-usage'
 import { namespace_members, type Namespace, type NamespaceMember } from './namespace-members'
 import {
@@ -98,8 +99,21 @@ interface BaseRevision {
 	commit: string | undefined
 }
 
-// A changed file's text at the change base, or undefined where there is none: a new file, no base, or
-// a root that is no checkout of the repository the base was read in.
+// The change base, or none where it does not resolve or the root is no checkout holding it.
+async function base_of(root: string): Promise<BaseRevision> {
+	const commit = await change_base.resolved()
+	if (commit === undefined) return { root, commit }
+
+	try {
+		await git_spawn.read(['-C', root, 'cat-file', '-e', commit])
+
+		return { root, commit }
+	} catch {
+		return { root, commit: undefined }
+	}
+}
+
+// A changed file's text at the change base: empty for a file the base lacks, undefined with no base.
 async function base_text(base: BaseRevision, file: string): Promise<string | undefined> {
 	if (base.commit === undefined) return undefined
 	const spec = `${base.commit}:${path.relative(base.root, file)}`
@@ -107,22 +121,26 @@ async function base_text(base: BaseRevision, file: string): Promise<string | und
 	try {
 		return await git_spawn.read(['-C', base.root, 'show', spec])
 	} catch {
-		return undefined
+		return ''
 	}
 }
 
-// What a changed file imports now and imported at the change base: a reader that drops its last
-// reference usually drops the import with it, or the whole file, so its current text no longer names
-// the file whose namespace it left unused.
+// The files a changed file imports now or imported at the change base that declare a name it stopped
+// reading (`lost-references.ts`): a reader that drops its last reference usually drops the import
+// with it, or the whole file, so its current text no longer names the file whose namespace it left
+// unused. With no base to compare, every current import joins.
 async function imports_of(
 	base: BaseRevision,
 	graph: ImportGraph,
 	file: string,
 ): Promise<ReadonlyArray<string>> {
-	const text = await base_text(base, file)
-	const before = text === undefined ? [] : graph.imports(file, text)
+	const before = await base_text(base, file)
+	if (before === undefined) return graph.imports(file)
+	const imported = [...graph.imports(file), ...graph.imports(file, before)]
+	if (!lost_references.is_parsable(file)) return imported
+	const lost = lost_references.lost_names(file, before, lost_references.read_text(file))
 
-	return [...graph.imports(file), ...before]
+	return imported.filter((target) => lost_references.declares_any(target, lost))
 }
 
 // The files whose namespaces a change can leave unused — the changed files, and the files they import
@@ -138,7 +156,7 @@ async function scope_of(
 ): Promise<ScanScope | undefined> {
 	const graph = await import_graph.create(root)
 	if (graph === undefined) return undefined
-	const base = { root, commit: await change_base.resolved() }
+	const base = await base_of(root)
 	const imported = await Promise.all(files.map(async (file) => await imports_of(base, graph, file)))
 	const declaring = new Set([...files, ...imported.flat()])
 

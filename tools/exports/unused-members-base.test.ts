@@ -13,14 +13,21 @@ const { git } = working_tree_fixture
 const USER = 'user.ts'
 const DROPPED = 'library.dropped'
 const NO_IMPORT = 'export const other = 1'
-const FILES: Array<FixtureFile> = [
-	...with_reader(READ_KEPT),
-	[USER, `${IMPORT_LIBRARY}export const other = library.dropped()`],
+const USER_TEXT = `${IMPORT_LIBRARY}export const other = library.dropped()`
+const FILES: Array<FixtureFile> = [...with_reader(READ_KEPT), [USER, USER_TEXT]]
+
+// joshuafolkken/kit#9980: a base that already holds an unused member no change touched, so a scan that
+// still reads every import of the changed file reports it, and one that reads only the imports
+// declaring a name the file stopped reading does not.
+const IMPORT_SPARE = "import { spare } from './spare'\n"
+const WITH_SPARE: Array<FixtureFile> = [
+	['spare.ts', 'const spare = { idle: 1, read: 2 }\nexport { spare }'],
+	[USER, `${IMPORT_SPARE}export const other = spare.read`],
 ]
 
 // The fixture project committed as its own repository, the commit answered as the change base.
-function committed_project(): string {
-	const root = create_project(FILES)
+function committed_project(files: ReadonlyArray<FixtureFile> = FILES): string {
+	const root = create_project(files)
 
 	git(root, ['init', '--initial-branch=main'])
 	git(root, ['add', '--all'])
@@ -30,12 +37,16 @@ function committed_project(): string {
 	return root
 }
 
-async function unused_after(edit: (user: string) => void): Promise<Array<string>> {
-	const root = committed_project()
-	const user = path.join(root, USER)
+async function unused_after(
+	edit: (changed: string) => void,
+	files: ReadonlyArray<FixtureFile> = FILES,
+	changed: string = USER,
+): Promise<Array<string>> {
+	const root = committed_project(files)
+	const file = path.join(root, changed)
 
-	edit(user)
-	const members = await unused_members.find_unused_members_in(root, [user])
+	edit(file)
+	const members = await unused_members.find_unused_members_in(root, [file])
 
 	return members.map((member) => `${member.namespace}.${member.member}`)
 }
@@ -77,5 +88,43 @@ describe('unused_members.find_unused_members_in — the imports a changed file h
 		writeFileSync(user, NO_IMPORT)
 
 		await expect(unused_members.find_unused_members_in(root, [user])).resolves.toStrictEqual([])
+	})
+})
+
+describe('unused_members.find_unused_members_in — only the imports declaring a name it stopped reading', () => {
+	it('skips an import whose names the changed file still reads all of', async () => {
+		const names = await unused_after((user) => {
+			writeFileSync(user, `${IMPORT_SPARE}export const other = spare.read\nconst more = 1`)
+		}, WITH_SPARE)
+
+		expect(names).toStrictEqual([])
+	})
+
+	it('reads an import declaring a name the changed file stopped reading', async () => {
+		const names = await unused_after((user) => {
+			writeFileSync(user, `${IMPORT_SPARE}export const other = 1`)
+		}, WITH_SPARE)
+
+		expect(names).toStrictEqual(['spare.idle', 'spare.read'])
+	})
+
+	it('skips the imports of a file the change base lacks', async () => {
+		const names = await unused_after(
+			(added) => {
+				writeFileSync(added, `${IMPORT_SPARE}export const fresh = spare.read`)
+			},
+			WITH_SPARE,
+			'added.ts',
+		)
+
+		expect(names).toStrictEqual([])
+	})
+
+	it('still reports an unused member the changed file declares itself', async () => {
+		const names = await unused_after((user) => {
+			writeFileSync(user, `${USER_TEXT}\nconst own = { idle: 1 }\nexport { own }`)
+		})
+
+		expect(names).toStrictEqual(['own.idle'])
 	})
 })
