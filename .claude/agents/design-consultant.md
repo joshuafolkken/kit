@@ -17,3 +17,5 @@ approaches — and recommend what to do.
 - Return one recommendation, the reasons it wins over each alternative, and the risks it leaves. Where
   the choice is a genuine toss-up, say so and name the fact that would decide it. Do not invent an
   interface the code does not have; say it does not exist.
+- Every recommendation states its tier (A/B/C) and whether it is reversible and in scope, so the
+  main line can proceed without re-judging it (`prompts/collaboration-workflow/operating-rules.md` → "decision-autonomy").

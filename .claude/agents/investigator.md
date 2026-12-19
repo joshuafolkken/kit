@@ -28,6 +28,8 @@ to find out **how the subject currently works**, not what to change.
   and overloads it needs), plus the existing test fixtures its tests will use (paths and setup or
   helper usage), each with `file:line` citations. If either does not apply or was not found, say so;
   do not invent an API or fixture, or paste whole implementations.
+- Every recommendation states its tier (A/B/C) and whether it is reversible and in scope, so the
+  main line can proceed without re-judging it (`prompts/collaboration-workflow/operating-rules.md` → "decision-autonomy").
 - End with a `### Files to edit` section: one backticked path per bullet for every file the planned
   change edits or adds, tests on their own bullets. The run judges the lane's size on it before the
   first edit (`lane:plan`, `scripts/run/ship/run-investigation-record.ts`).

@@ -220,7 +220,9 @@ describe('no-filing finish before the hand-off', () => {
 		'同じ `wip/<name>` に作業を足しうる未決の判断を残らず洗い出し、仕上げの了承と一緒に聞く（仕上げは 1 回）',
 		// 2026-12-15: a root cause found in a declared session was proposed as a separate filing.
 		// 2026-12-17: generalized to any found or proposed item; filing is recommended only where it fits better.
-		'宣言中に見つけた・提案する改善・修正・候補（相談で見つかった根本原因も） → 別の起票でなく、このセッションの作業として提案する',
+		'宣言中に見つけた・提案する改善・修正・候補（相談で見つかった根本原因も） → 別の起票でなく、このセッションの作業にする',
+		// 2026-12-19: a Tier A recommendation waited for the user's OK after the table.
+		'推奨が Tier A なら同じターンで `investigator` → 同じ `wip/<name>` の `producer` に渡す',
 		'起票を勧める → このセッションで行わず起票した方がよいものだけ',
 	])('defines the finish in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
