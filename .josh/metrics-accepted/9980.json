@@ -1,0 +1,7 @@
+{
+	"reason": "New lost-references module narrows the unused-members scan to imports declaring a dropped name (#9980)",
+	"date": "2026-12-19",
+	"growth": {
+		"scripts.code_lines": 110
+	}
+}
