@@ -74,12 +74,17 @@ function path_claims(tokens: ReadonlyArray<string>): ReadonlySet<string> {
 	return new Set(paths.filter((path) => path !== undefined))
 }
 
-// The backticked files and directories `body` declares, outside its descriptive sections
-// (`backlog-declared-text.ts`).
-function declared_paths(body: string): ReadonlySet<string> {
+// Every backtick code span `body` writes outside its descriptive sections (`backlog-declared-text.ts`),
+// path or not.
+function code_spans(body: string): ReadonlyArray<string> {
 	const text = backlog_declared_text.editing_text(body)
 
-	return path_claims([...text.matchAll(CODE_SPAN)].map((match) => match[1] ?? ''))
+	return [...text.matchAll(CODE_SPAN)].map((match) => match[1] ?? '')
+}
+
+// The backticked files and directories `body` declares, outside its descriptive sections.
+function declared_paths(body: string): ReadonlySet<string> {
+	return path_claims(code_spans(body))
 }
 
 function declared_of(issues: ReadonlyArray<DeclaringIssue>): Declared {
@@ -387,6 +392,7 @@ function separate(
 const backlog_overlap = {
 	declared_of,
 	claims_meet,
+	code_spans,
 	declared_paths,
 	holds,
 	is_file_claim,

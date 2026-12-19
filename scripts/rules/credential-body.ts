@@ -65,6 +65,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Credential in a body',
+		brief:
+			'a `gh api` field or `--input` file holding a token → remove the credential from the body and send it again',
 		topic: '`shell-body.md`',
 		fires:
 			'a `gh api` call whose field value, or the file `-F key=@<path>` / `--input <path>` names, holds a token-shaped string (`token-shape.ts`). Every occurrence',

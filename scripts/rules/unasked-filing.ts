@@ -361,6 +361,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Unasked filing',
+		brief:
+			'`pnpm josh issue:file` / `run:handoff … new` the person did not ask for → propose it; file once they confirm',
 		topic: '`.claude/skills/workflow-commands/observation-filing.md`',
 		fires:
 			'an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence',

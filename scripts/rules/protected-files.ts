@@ -152,6 +152,8 @@ const ROW = {
 	former_reasons: ['⛔ protected file: `.env` holds the Telegram bot token'],
 	about: {
 		title: 'Protected file',
+		brief:
+			'a `Read` / `Edit` of `.env`, `~/.ssh/**`, gh `hosts.yml` or `auth.json` → leave it alone, or ask the user',
 		topic: '`operating-rules.md`',
 		fires:
 			'a `Read`, `Grep`, `Edit` or `Write` of `.env` or a credential file such as gh `hosts.yml`, Codex `auth.json`, `~/.netrc` or `~/.ssh/**` (or a shell read or write of one), or an `Edit` / `Write` of `.claude/settings.json` outside kit. Every occurrence',

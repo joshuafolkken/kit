@@ -44,6 +44,8 @@ const ROW = {
 	reason: REASON,
 	about: {
 		title: 'Test declaration',
+		brief:
+			'`pnpm josh git -y` while `test:declared` says `required` → add the test, or declare the non-runtime exception',
 		topic: '`testing-guide.md` → "0. Per-Requirement Test Coverage (MANDATORY)"',
 		fires: '`pnpm josh git -y` (`josh g`) while `pnpm josh test:declared` answers `required`',
 		quiet: '`exempt` (non-runtime only) or `satisfied` (tests included)',

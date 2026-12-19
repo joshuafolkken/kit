@@ -152,8 +152,9 @@ function role_lines(tallies: ReadonlyArray<RuleTally>): Array<string> {
 function report(
 	tallies: ReadonlyArray<RuleTally>,
 	listed: ReadonlyMap<string, ReadonlyArray<string>>,
+	rows: ReadonlyArray<StopRule>,
 ): void {
-	const goals = role_rules.goals_of(tallies, listed)
+	const goals = role_rules.goals_of(tallies, listed, rows)
 	const repeated = role_rules.repeated_of(tallies)
 
 	const listed_first = String(goals.listed_first)
@@ -168,11 +169,15 @@ function report(
 }
 
 // The refusals since the last run, the period each run counts.
-async function counted_since(directories: Directories, now: Date): Promise<Array<RuleTally>> {
+async function counted_since(
+	directories: Directories,
+	context: RoleRulesContext,
+): Promise<Array<RuleTally>> {
+	const { now, rows } = context
 	const baseline = await baseline_of(directories.state, now)
 	const period = (now.getTime() - baseline.getTime()) / MS_PER_DAY
 
-	return role_rules.tally(await hook_ledger_read.read_lines(directories.ledger, period, now))
+	return role_rules.tally(await hook_ledger_read.read_lines(directories.ledger, period, now), rows)
 }
 
 async function write_baseline(state: string, now: Date): Promise<void> {
@@ -183,7 +188,7 @@ async function write_baseline(state: string, now: Date): Promise<void> {
 async function ranked_files(ledger: string, context: RoleRulesContext): Promise<Array<RoleFile>> {
 	const ranked = await hook_ledger_read.read_lines(ledger, RANK_DAYS, utc_midnight(context.now))
 
-	return role_rules.files_of(role_rules.tally(ranked), context.rows)
+	return role_rules.files_of(role_rules.tally(ranked, context.rows), context.rows)
 }
 
 // Whether writing would change the directory: the same keys, each with the same text.
@@ -197,10 +202,10 @@ async function differs(output: string, files: ReadonlyArray<RoleFile>): Promise<
 }
 
 async function measure(directories: Directories, context: RoleRulesContext): Promise<number> {
-	const counted = await counted_since(directories, context.now)
+	const counted = await counted_since(directories, context)
 	const files = await ranked_files(directories.ledger, context)
 
-	report(counted, await listed_in(directories.output))
+	report(counted, await listed_in(directories.output), context.rows)
 	if (await differs(directories.output, files)) console.info(STALE_HINT)
 	await write_baseline(directories.state, context.now)
 

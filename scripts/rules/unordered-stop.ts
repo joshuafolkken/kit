@@ -144,6 +144,8 @@ const ROW: DeliveredRule = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Running work stops only on the person’s order',
+		brief:
+			'`TaskStop` of a subagent with no stop order → answer with options, cost and a recommendation; wait for 「止めて」',
 		topic: TOPIC,
 		fires:
 			'`TaskStop` of a subagent the transcript shows launched, on the consultation main line when the person’s last prompt orders no stop and is no run command — a resumed `fullrun` / `halfrun` / `prrun` / `kickoff` under a prompt that is not its keyword included. A shell `kill` / `pkill` / `killall` is not guarded: reading shell text for kills gave false refusals that stall runs, and `principles.md` still binds it. Every occurrence',

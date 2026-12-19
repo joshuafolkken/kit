@@ -5,8 +5,9 @@ import { lane_plan_check } from './lane-plan-check'
 
 // `lane:plan` run off a plan's own text (joshuafolkken/kit#5738): a lane child that records its plan with
 // `issue:plan` no longer copies the plan's paths into a second `lane:plan` call — every backticked path
-// outside the consumers section is declared, the way `run:step` reads a plan comment's paths. A plan
-// with no path it can read prints the `lane:plan` command instead, for the child to name its own.
+// outside the consumers section is declared, the way `run:step` reads a plan comment's paths.
+// `issue:plan` refuses a new plan with no backtick code span; one recorded before that, or one whose
+// spans name no path read here, prints the `lane:plan` command instead, for the child to name its own.
 
 const SUCCESS_EXIT_CODE = 0
 const PATH_PLACEHOLDER = '<path>...'
@@ -30,6 +31,12 @@ function paths_of(plan: string): ReadonlyArray<string> {
 	return [...backlog_overlap.declared_paths(plan_consumers_section.without(plan))]
 }
 
+// Every backtick code span the plan writes outside its consumers section, path or not — what
+// `issue:plan`'s refusal reads, so a backticked file `paths_of` skips (`.gitignore`) is not refused.
+function spans_of(plan: string): ReadonlyArray<string> {
+	return backlog_overlap.code_spans(plan_consumers_section.without(plan))
+}
+
 // Runs `lane:plan`'s check on the plan's paths and returns its exit code, its verdict printed under the
 // command it stands for and the `--imports` hint; with none readable, prints those two and returns success. The check is
 // `lane-plan-check.ts`'s, imported past `lane-plan-cli.ts`'s main guard.
@@ -48,6 +55,6 @@ async function run_from_plan(
 	return await lane_plan_check.check_plan(lane_plan_check.placed(lane, directory), directory)
 }
 
-const lane_plan_auto = { IMPORTS_HINT, command_of, paths_of, run_from_plan }
+const lane_plan_auto = { IMPORTS_HINT, command_of, paths_of, run_from_plan, spans_of }
 
 export { lane_plan_auto }

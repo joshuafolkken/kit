@@ -11,7 +11,13 @@ const LATER = new Date('2026-12-17T13:00:00.000Z')
 const ROWS: ReadonlyArray<StopRule> = [
 	{
 		id: 'batching',
-		about: { title: 'Batching', topic: 'delegation.md', fires: 'two calls', quiet: '' },
+		about: {
+			title: 'Batching',
+			topic: 'delegation.md',
+			fires: 'two calls',
+			brief: 'two single calls → one message',
+			quiet: '',
+		},
 	},
 ]
 

@@ -6,8 +6,9 @@ import { run_stage, type StageState } from '#scripts/run/stage/run-stage'
 
 // **A lane child entering a `kickoff`-planned issue runs `lane:plan` at the entry** (joshuafolkken/kit#5741):
 // it never calls `issue:plan`, where joshuafolkken/kit#5738 runs it, so the paths its plan comment names
-// are declared here rather than in a separate `lane:plan` call `run:step` prints. A plan with no
-// path it can read runs nothing, and `run:step`'s line stays the step before the first edit.
+// are declared here rather than in a separate `lane:plan` call `run:step` prints. `issue:plan` now
+// refuses a new plan with no backtick code span; one recorded before that, or one whose spans name
+// no path read here, runs nothing, and `run:step`'s line stays the step before the first edit.
 
 // True when the entry owes `lane:plan`: a lane child's planned issue whose plan has not cleared.
 function is_owed(issue: number, state: StageState): boolean {

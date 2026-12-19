@@ -253,7 +253,8 @@ Set `JOSH_RULE_GUARD` to `off` / `0` / `false` / `no` to disable. Some rows deli
 Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows.
 
 ```bash
-pnpm josh rule:list   # print every trigger-delivered rule
+pnpm josh rule:list                      # print every trigger-delivered rule
+pnpm josh rule:list implementation-cut   # print only the named rules
 ```
 
 <!-- /usage -->

@@ -128,6 +128,8 @@ const ROW = {
 	reaches: reaches_file_change,
 	about: {
 		title: 'No whole-file Write that keeps most of the old body',
+		brief:
+			'a `Write` over an existing file keeping over half its lines → change the region with the Edit tool',
 		topic: '`file-edits.md`',
 		fires:
 			'a `Write` over an existing file whose new body shares more than half its non-blank lines with the old one. Every occurrence',

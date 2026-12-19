@@ -174,8 +174,13 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		description:
 			"Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows",
 		category: 'AI tools',
-		reference: ['', 'automation', ['none']],
-		usage: { examples: [{ arguments: '', note: 'print every trigger-delivered rule' }] },
+		reference: ['[<id>...]', 'automation', ['none']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'print every trigger-delivered rule' },
+				{ arguments: 'implementation-cut', note: 'print only the named rules' },
+			],
+		},
 	},
 	format: {
 		script: 'scripts/lint/format.ts',

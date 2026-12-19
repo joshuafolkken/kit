@@ -2,8 +2,12 @@
 
 **Rules most often refused on first use (scheduler)**
 
-- `investigation`: the `Read` / `Bash` that makes the 3rd distinct file read but not yet edited, or the 3rd search turn; fires **again** once reads pile up to the threshold again → `delegation.md`
-- `direct issue read`: a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, `--json <fields>`, at most `-R` / `--repo <owner>/<repo>`), only `gh api repos/<o>/<r>/issues/<N>[/comments]`, or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>… [--json <fields>]`; every other form is refused, every occurrence → `issue-comments.md`
-- `batching`: the `Bash` / `Edit` / `Read` after three single-call turns in a row; fires **again** every three more such turns → `turn-batching.md`
-- `direct git status`: a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); it points at `pnpm josh tree:status` — a notice where the rule is demoted (this repository), else a refusal. Once per run → `docs/josh-commands-backlog.md` → "`josh tree:status`"
-- `egress`: network sends, inline interpreter execution, direct `gh` writes, `git push` without explicit `origin`, credential, keychain or environment prints — in each shell segment and nested command. Every occurrence → `SECURITY.md` → "Secrets"
+- `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
+- `direct-issue-read`: `gh issue view <N>` / `gh api …/issues/<N>[/comments]` → `pnpm josh issue:read <N> [--json <fields>]`
+- `investigation`: a 3rd file read but not edited, or a 3rd search turn → dispatch `investigator` with `run_in_background: false`
+- `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool
+- `sed-in-place`: `sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool
+- `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`
+- `egress`: `curl` / `node -e` / bare `git push` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`, `pnpm josh git -y`
+- `poll-loop-child`: a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read
+- `protected-file`: a `Read` / `Edit` of `.env`, `~/.ssh/**`, gh `hosts.yml` or `auth.json` → leave it alone, or ask the user
