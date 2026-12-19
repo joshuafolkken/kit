@@ -5,8 +5,9 @@ import { lane_plan_check } from './lane-plan-check'
 
 // `lane:plan` run off a plan's own text (joshuafolkken/kit#5738): a lane child that records its plan with
 // `issue:plan` no longer copies the plan's paths into a second `lane:plan` call — every backticked path
-// outside the consumers section is declared, the way `run:step` reads a plan comment's paths. A plan
-// with no path it can read prints the `lane:plan` command instead, for the child to name its own.
+// outside the consumers section is declared, the way `run:step` reads a plan comment's paths.
+// `issue:plan` refuses a new plan with no path it can read; one recorded before that prints the
+// `lane:plan` command instead, for the child to name its own.
 
 const SUCCESS_EXIT_CODE = 0
 const PATH_PLACEHOLDER = '<path>...'

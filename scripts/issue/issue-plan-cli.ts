@@ -172,12 +172,24 @@ async function settle_unplanned(request: PlanRequest): Promise<boolean> {
 	return await issue_plan_target.clear_unverified(issue_number, repo)
 }
 
+// A plan from the target's checkout naming no path `lane:plan` reads — paths in plain text, or none —
+// let its lane edit before `lane:plan` ran, and the size check count it as 0 files. One from another
+// checkout is read against a tree that is not the target's, so it is not refused.
+function unnamed_files_refusal(request: PlanRequest): string | undefined {
+	if (issue_plan_target.foreign_of(request.repo) !== undefined) return undefined
+	if (lane_plan_auto.paths_of(request.plan).length > 0) return undefined
+
+	return `plan not recorded — it names no file path lane:plan can read, so the lane would edit before lane:plan runs. Write each file to edit as a backtick code span (\`scripts/foo/bar.ts\`) outside \`${plan_consumers_section.HEADING}\`, and re-run \`issue:plan\`.`
+}
+
 // `--repo` addresses every write — the title, the plan and the label — so `kickoff kit#<N>` run from
 // another checkout records the plan on the named repository's issue, never on this one's. A plan
-// naming more files than its estimate writes nothing (joshuafolkken/kit#7726).
+// naming no readable file, or more files than its estimate, writes nothing (joshuafolkken/kit#7726).
 async function record_plan(request: PlanRequest): Promise<boolean> {
 	const { issue_number, title, repo } = request
+	const refusal = unnamed_files_refusal(request)
 
+	if (refusal !== undefined) throw new Error(refusal)
 	if (!(await plan_size_check.settle(issue_number, request.plan, repo))) return false
 
 	if (title !== undefined) {
