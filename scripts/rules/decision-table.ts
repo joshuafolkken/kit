@@ -106,16 +106,19 @@ function row_labels(lines: Array<string>): ReadonlyArray<string> {
 }
 
 // joshuafolkken/kit#9954: the person answers a decision table with a row number and an option letter
-// (`46 a`) or with the recommendation (`RECOMMENDED_WORD`); the answer picks each row's work cell.
+// (`46 a`, `D1 a`) or with the recommendation (`RECOMMENDED_ANSWER`); the answer picks each row's work
+// cell. The row keeps its letter prefix, so `F1 a` never picks `D1`.
 const WORK_COLUMN = '選んだ場合の作業'
-const NUMBER_OPTION_PATTERN = /(?<!\d)(?<row>\d+) ?(?<option>[a-z])(?![a-z])/giu
-const RECOMMENDED_WORD = '推奨'
+const NUMBER_OPTION_PATTERN = /(?<![a-z\d])(?<row>[a-z]?\d+) ?(?<option>[a-z])(?![a-z])/giu
+// The recommendation word taken as the answer, not followed by a form that declines it ("not the
+// recommendation", "other than the recommendation").
+const RECOMMENDED_ANSWER = /推奨(?!じゃ|では|でな|以外)/u
 // The option a recommendation cell leads with (`a — reason`).
 const LEADING_OPTION_PATTERN = /^(?<option>[a-z])(?![a-z])/iu
 // A work cell that lists each option's work (`a: investigate / b: none`) splits into one part per option.
 const OPTION_SEPARATOR_PATTERN = /[/／;；]/u
 const OPTION_PART_PATTERN = /^(?<option>[a-z]) ?[:：)）](?<work>.*)$/iu
-const DIGITS_PATTERN = /\d+/u
+const ROW_PATTERN = /[a-z]?\d+/iu
 
 type ChosenOption = Readonly<{ row: string; option: string }>
 type DecisionRow = Readonly<{ row: string; recommended: string; work: string }>
@@ -134,7 +137,7 @@ function leading_option(cell: string): string {
 }
 
 function decision_row(label: string, recommendation: string, work: string): DecisionRow {
-	const row = DIGITS_PATTERN.exec(label)?.[0] ?? label
+	const row = (ROW_PATTERN.exec(label)?.[0] ?? label).toUpperCase()
 
 	return { row, recommended: leading_option(recommendation), work }
 }
@@ -148,19 +151,19 @@ function table_rows(table: Array<string>): ReadonlyArray<DecisionRow> {
 		.map(([label, cell]) => decision_row(label, cell, work.get(label) ?? ''))
 }
 
-// The options an answer picks: each `<number> <letter>`, and every row's recommendation on
-// `RECOMMENDED_WORD`.
+// The options an answer picks: each `<number> <letter>`, or, when it names none, every row's
+// recommendation on `RECOMMENDED_ANSWER`.
 function chosen_options(
 	rows: ReadonlyArray<DecisionRow>,
 	answer: string,
 ): ReadonlyArray<ChosenOption> {
 	const named = [...answer.matchAll(NUMBER_OPTION_PATTERN)].map((match) => ({
-		row: group_of(match, 'row'),
+		row: group_of(match, 'row').toUpperCase(),
 		option: option_of(match),
 	}))
-	if (!answer.includes(RECOMMENDED_WORD)) return named
+	if (named.length > 0 || !RECOMMENDED_ANSWER.test(answer)) return named
 
-	return [...named, ...rows.map((row) => ({ row: row.row, option: row.recommended }))]
+	return rows.map((row) => ({ row: row.row, option: row.recommended }))
 }
 
 function option_part(part: string): RegExpExecArray | null {

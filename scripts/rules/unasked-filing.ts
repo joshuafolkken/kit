@@ -290,13 +290,16 @@ function stands_in(text: string): boolean {
 }
 
 // joshuafolkken/kit#9954: an answer to the reply's decision table (`46 a`, the recommendation) asks for
-// filing when the work cell of an option it picks files. A question about the table asks nothing.
+// filing when the work cell of an option it picks files. A question about the table asks nothing, and a
+// work cell that declines filing (`DECLINED_FILING`) does not file.
+const DECLINED_FILING = /起票(?:は)?(?:しない|不要|見送)/gu
+
 function is_table_answer(prompt: string, text: string): boolean {
 	const words = own_words(prompt)
 	if (NOT_IMPERATIVE.test(words)) return false
 	const work = decision_table.chosen_work(reply_before_prompt(text), words)
 
-	return work.some((cell) => has_filing_word(cell))
+	return work.some((cell) => has_filing_word(cell.replaceAll(DECLINED_FILING, ' ')))
 }
 
 // A standing instruction is read by `stands_in` even when it is the newest prompt, so one filing uses

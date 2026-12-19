@@ -127,3 +127,20 @@ describe('decision_table.chosen_work', () => {
 		expect(decision_table.chosen_work(work_table(DECISION_COLUMN), 'ありがとう')).toEqual([])
 	})
 })
+
+describe('decision_table.chosen_work — answers that must not pick another row', () => {
+	it('keeps a lettered row apart from another letter or the bare number', () => {
+		const lettered = work_table(DECISION_COLUMN).replace('| 44 |', '| **D1** |')
+
+		expect(decision_table.chosen_work(lettered, 'd1 a')).toEqual(['調査してから起票'])
+		expect(decision_table.chosen_work(lettered, 'F1 a')).toEqual([])
+		expect(decision_table.chosen_work(lettered, '1 a')).toEqual([])
+	})
+
+	it('takes the recommendation only when the answer names no option and does not decline it', () => {
+		const table = work_table(DECISION_COLUMN)
+
+		expect(decision_table.chosen_work(table, '推奨じゃなく 44 b で')).toEqual(['なし'])
+		expect(decision_table.chosen_work(table, '推奨以外で')).toEqual([])
+	})
+})
