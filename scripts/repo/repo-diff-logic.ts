@@ -18,10 +18,9 @@ import type {
 //   touches an enum, so a stricter value a repository chose is kept.
 // - `extra`: present on the repository, absent from the definition — kept and reported, even by
 //   `--enforce`.
-// - `skipped`: the item cannot hold here (a public-only feature on a private repository, or the
-//   artifact it serves is absent).
-// - `plan`: a private repository's `public-or-paid` item that is not in place; whether the plan allows
-//   it is only known when the write is tried.
+// - `skipped`: the item cannot hold here (the artifact it serves is absent).
+// - `plan`: a private repository's `public-or-paid` item that is not in place, or not readable;
+//   whether GitHub allows it is only known when the write is tried.
 // - `unreadable`: the answer could not be read, which is never taken to mean `off`.
 type DiffKind =
 	| 'in-sync'
@@ -149,27 +148,23 @@ function is_private(visibility: string | undefined): boolean {
 	return visibility !== undefined && visibility !== PUBLIC
 }
 
-// Why an item cannot hold on this repository, or `undefined` when it can. An unread visibility
-// skips nothing: the reads that follow fail on their own and say so.
-function skip_reason(
-	item: Gated,
-	visibility: string | undefined,
-	prerequisites: ReadonlySet<Prerequisite>,
-): string | undefined {
-	if (item.requires !== undefined && !prerequisites.has(item.requires)) {
-		return PREREQUISITE_REASONS[item.requires]
-	}
+// Why an item cannot hold on this repository, or `undefined` when it can: only a local artifact it
+// serves being absent. What GitHub allows is never decided up front — the write tries it.
+function skip_reason(item: Gated, prerequisites: ReadonlySet<Prerequisite>): string | undefined {
+	if (item.requires === undefined || prerequisites.has(item.requires)) return undefined
 
-	return item.needs === PUBLIC && is_private(visibility) ? 'needs a public repository' : undefined
+	return PREREQUISITE_REASONS[item.requires]
 }
 
 // A private repository's `public-or-paid` item that is not in place reads as `plan`, never as drift:
-// only the write can tell whether the plan allows it.
+// only the write can tell whether the plan allows it. One GitHub would not even let be read holds no
+// value the repository chose, so the write sets it as an addition, in either mode.
 function settle(entry: DiffEntry, item: Gated, visibility: string | undefined): DiffEntry {
 	const is_plan_dependent = item.needs === 'public-or-paid' && is_private(visibility)
 	if (!is_plan_dependent || !is_failing(entry.kind)) return entry
+	const pending = entry.kind === 'unreadable' ? 'add' : entry.kind
 
-	return { ...entry, kind: 'plan', detail: PLAN_NOTE, pending: entry.kind }
+	return { ...entry, kind: 'plan', detail: PLAN_NOTE, pending }
 }
 
 // Whether a write in `mode` carries the entry out — a `plan` entry by the kind it stands in for.
@@ -183,7 +178,7 @@ function diff_setting(
 	prerequisites: ReadonlySet<Prerequisite>,
 ): DiffEntry {
 	const base = { area: definition.area, key: definition.key }
-	const reason = skip_reason(definition, snapshot.visibility, prerequisites)
+	const reason = skip_reason(definition, prerequisites)
 	if (reason !== undefined) return { ...base, kind: 'skipped', detail: reason }
 	const actual = snapshot.values.get(definition.key)
 	const kind = compare_values(definition.desired, actual)
@@ -401,7 +396,7 @@ function diff_rulesets(
 ): Array<DiffEntry> {
 	const gated = definitions.map((definition) => ({
 		definition,
-		reason: skip_reason(definition, snapshot.visibility, prerequisites),
+		reason: skip_reason(definition, prerequisites),
 	}))
 	const applicable = gated.flatMap(({ definition, reason }) =>
 		reason === undefined ? [definition] : [],

@@ -29,6 +29,12 @@ const SECURITY_FIXES = 'automated-security-fixes'
 const CONFLICT = 409
 const UNPROCESSABLE = 422
 const SERVER_ERROR = 500
+const REPORTING = 'private-vulnerability-reporting'
+const SPONSORSHIPS = 'hasSponsorshipsEnabled'
+const SECRET_SCANNING = 'secret_scanning'
+const DEFAULT_SETUP = 'code-scanning-default-setup'
+const RULESETS = 'rulesets'
+const MAIN_RULESET = 'main: ruleset'
 
 function setting(key: string): SettingDefinition {
 	const found = repo_definition.SETTINGS.find((definition) => definition.key === key)
@@ -135,7 +141,7 @@ describe('repo_write_logic.plan_writes — repository settings', () => {
 		const request = only(plan({ snapshot: snapshot({ values: drift }), mode: 'additive' }))
 
 		expect(request).toMatchObject({ method: 'PATCH', endpoint: '' })
-		expect(request.keys).toStrictEqual(['allow_auto_merge', 'secret_scanning'])
+		expect(request.keys).toStrictEqual(['allow_auto_merge', SECRET_SCANNING])
 		expect(request.body).toStrictEqual({
 			allow_auto_merge: true,
 			security_and_analysis: { secret_scanning: { status: 'enabled' } },
@@ -162,7 +168,7 @@ describe('repo_write_logic.plan_writes — repository settings', () => {
 describe('repo_write_logic.plan_writes — security toggles', () => {
 	it('turns the security toggles on in order with PUT and no body', () => {
 		const drift = values({
-			'private-vulnerability-reporting': false,
+			[REPORTING]: false,
 			[ALERTS]: false,
 			[SECURITY_FIXES]: false,
 		})
@@ -173,7 +179,7 @@ describe('repo_write_logic.plan_writes — security toggles', () => {
 		).toStrictEqual([
 			['PUT', ALERTS, undefined],
 			['PUT', SECURITY_FIXES, undefined],
-			['PUT', 'private-vulnerability-reporting', undefined],
+			['PUT', REPORTING, undefined],
 		])
 	})
 
@@ -251,13 +257,6 @@ describe('repo_write_logic.plan_writes — what is not sent', () => {
 		expect(only(plan({ snapshot: state, mode: 'additive' })).plan_only).toBe(true)
 	})
 
-	it('skips a public-only item on a private repository before calling', () => {
-		const drift = values({ 'private-vulnerability-reporting': false })
-		const state = snapshot({ visibility: PRIVATE, values: drift })
-
-		expect(plan({ snapshot: state, mode: 'enforce' })).toStrictEqual([])
-	})
-
 	it('sends nothing for an unreadable value', () => {
 		const unread = values({})
 
@@ -267,12 +266,43 @@ describe('repo_write_logic.plan_writes — what is not sent', () => {
 	})
 })
 
+describe('repo_write_logic.plan_writes — tried on a private repository', () => {
+	// Nothing is skipped up front for what GitHub might refuse: the write tells.
+	it('tries private vulnerability reporting and sponsorships on a private repository', () => {
+		const drift = values({ [REPORTING]: false, [SPONSORSHIPS]: false })
+		const state = snapshot({ visibility: PRIVATE, values: drift })
+		const requests = plan({ snapshot: state, mode: 'additive' })
+
+		expect(requests.map((request) => [request.keys, request.plan_only])).toStrictEqual([
+			[[SPONSORSHIPS], true],
+			[[REPORTING], true],
+		])
+	})
+
+	// A Free private repository leaves `security_and_analysis` out and answers 403 elsewhere.
+	it('tries a private repository plan item it could not read, rulesets included', () => {
+		const unread = values({})
+
+		for (const key of [SECRET_SCANNING, DEFAULT_SETUP]) unread.delete(key)
+		const state = snapshot({ visibility: PRIVATE, values: unread, rulesets: undefined })
+		const requests = plan({ snapshot: state, mode: 'additive', rulesets: [main_definition([])] })
+
+		expect(
+			requests.map((request) => [request.method, request.endpoint, request.keys]),
+		).toStrictEqual([
+			['PATCH', '', [SECRET_SCANNING]],
+			['PATCH', CODE_SCANNING, [DEFAULT_SETUP]],
+			['POST', RULESETS, [MAIN_RULESET]],
+		])
+	})
+})
+
 describe('repo_write_logic.plan_writes — rulesets', () => {
 	it('creates a missing ruleset from the definition body', () => {
 		const definition = main_definition([CHECKS])
 		const request = only(plan({ snapshot: snapshot(), mode: 'additive', rulesets: [definition] }))
 
-		expect(request).toMatchObject({ method: 'POST', endpoint: 'rulesets', plan_only: true })
+		expect(request).toMatchObject({ method: 'POST', endpoint: RULESETS, plan_only: true })
 		expect(request.body).toStrictEqual({ ...definition.body })
 	})
 
@@ -349,7 +379,7 @@ const REQUEST: WriteRequest = {
 	plan_only: false,
 }
 const FALLBACK: WriteRequest = { ...REQUEST, body: { has_issues: true }, keys: ['has_issues'] }
-const PLAN_REQUEST: WriteRequest = { ...REQUEST, keys: ['main: ruleset'], plan_only: true }
+const PLAN_REQUEST: WriteRequest = { ...REQUEST, keys: [MAIN_RULESET], plan_only: true }
 
 describe('repo_write_logic — answers', () => {
 	it('reads an asynchronous acceptance as accepted', () => {
@@ -366,7 +396,34 @@ describe('repo_write_logic — answers', () => {
 	])('reads HTTP %s as the expected status (case %#)', (status, request, expected) => {
 		expect(repo_write_logic.failure_result(request, status).status).toBe(expected)
 	})
+})
 
+describe('repo_write_logic — refusal reasons', () => {
+	it('names the refusal GitHub stated, else the plan note', () => {
+		const said = 'Upgrade to GitHub Pro or make this repository public to enable this feature.'
+
+		expect(repo_write_logic.failure_result(PLAN_REQUEST, FORBIDDEN, said).detail).toBe(
+			`HTTP 403 — ${said}`,
+		)
+		expect(repo_write_logic.failure_result(PLAN_REQUEST, FORBIDDEN).detail).toBe(
+			'HTTP 403 — not available on this plan',
+		)
+		expect(repo_write_logic.failure_result(REQUEST, SERVER_ERROR).detail).toBe('HTTP 500')
+	})
+
+	it('reads the refusal message from a REST error document or GraphQL errors', () => {
+		expect(repo_write_logic.refusal_message('{"message":"Forbidden","status":"403"}')).toBe(
+			'Forbidden',
+		)
+		expect(repo_write_logic.refusal_message('{"errors":[{"message":"Not allowed"}]}')).toBe(
+			'Not allowed',
+		)
+		expect(repo_write_logic.refusal_message('<html>')).toBeUndefined()
+		expect(repo_write_logic.refusal_message(undefined)).toBeUndefined()
+	})
+})
+
+describe('repo_write_logic — a refused mixed request', () => {
 	it('sends the open part again when the plan refuses a mixed request', () => {
 		const mixed = { ...REQUEST, fallback: FALLBACK }
 

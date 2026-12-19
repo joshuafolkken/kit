@@ -7,7 +7,7 @@ What [`josh repo:apply`](./josh-commands-automation.md#josh-repoapply) compares,
 The single definition is `scripts/repo/repo-definition.ts`:
 
 - repository fields — merge methods, branch deletion, auto-merge
-- Sponsorships (public repositories) — read and written through GraphQL, since REST does not expose it; the funding link comes from the owner's `.github` repository (`FUNDING.yml`)
+- Sponsorships — read and written through GraphQL, since REST does not expose it; the funding link comes from the owner's `.github` repository (`FUNDING.yml`)
 - security and analysis — secret scanning and push protection
 - the security toggles — Dependabot alerts and security updates, private vulnerability reporting, code scanning default setup
 - Actions permissions
@@ -29,8 +29,8 @@ A workflow the repository does not have, or a same-named one without these jobs,
 - **to add** / **to turn on** — what the additive `--apply` will write: a missing ruleset, rule or required check, or a setting that should be on.
 - **to turn off** / **to change** — written only by `--enforce --apply`; the additive mode keeps a stricter value the repository chose. Bypass actors on kit's own rulesets (`main`, `release-tags`, `production`) are listed here with a ⚠: `--enforce` clears them, so admins can no longer push past the ruleset.
 - **extra** — on the repository but not in the definition (another ruleset, a further required check or rule, classic branch protection). Kept and reported, even by `--enforce`.
-- **skipped** — cannot hold here: a public-only feature on a private repository, or an item whose distributed artifact is absent (auto-merge without `dependabot-auto-merge.yml`, the `production` ruleset without `production.yml`).
-- **plan-dependent** — a private repository's item that needs a public repository or a paid plan. The plan cannot be read, so whether it holds is only known at `--apply`.
+- **skipped** — cannot hold here: an item whose distributed artifact is absent (auto-merge without `dependabot-auto-merge.yml`, the `production` ruleset without `production.yml`). Nothing is skipped for what GitHub might refuse.
+- **plan-dependent** — a private repository's item GitHub may refuse there (a public repository or a paid plan): not in place, or not even readable. The plan cannot be read, so `--apply` tries the write and reports its answer. One standing in for a turn-off or change carries `[--enforce only]`.
 - **unreadable** — the answer could not be read. Never taken as off.
 
 ## Writing — `--apply`
@@ -44,7 +44,7 @@ A repository-settings write is a person's step: an agent's `--apply` is refused 
 
 - One request per endpoint, in definition order: repository fields and security analysis in one `PATCH` (merge methods turn on and off together), then Dependabot alerts → security updates → private vulnerability reporting, code scanning, Actions permissions, immutable releases, the rulesets.
 - A ruleset is created by name when missing. An existing one keeps every rule and required check it holds: a `PUT` replaces `rules` wholesale, so the body is built from the rules as read.
-- Afterwards everything is read back. Each write is reported as **applied**, **accepted** (code scanning setup runs asynchronously), **skipped (plan)** — refused with 403 / 422 on a plan-dependent item, or accepted but read back unchanged — **skipped** (code scanning with an advanced CodeQL workflow, HTTP 409) or **failed**.
+- Afterwards everything is read back. Each write is reported as **applied**, **accepted** (code scanning setup runs asynchronously), **skipped (plan)** — refused with 403 / 422 on a plan-dependent item (GitHub's message follows the status), or accepted but read back unchanged — **skipped** (code scanning with an advanced CodeQL workflow, HTTP 409) or **failed**.
 - A second run finds nothing to write and sends nothing.
 
 ## Exit code

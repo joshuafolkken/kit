@@ -101,6 +101,13 @@ const UPDATE_REPOSITORY_MUTATION =
 const checks_schema = z.array(
 	z.looseObject({ context: z.string(), integration_id: z.number().optional() }),
 )
+const graphql_error_schema = z.looseObject({ message: z.string() })
+const refusal_schema = z.looseObject({
+	message: z.string().optional(),
+	errors: z.array(graphql_error_schema).optional(),
+})
+
+type Refusal = z.infer<typeof refusal_schema>
 
 function wire_value(value: SettingValue, words: readonly [string, string]): string {
 	if (typeof value === 'string') return value
@@ -351,18 +358,41 @@ function status_text(status: number | undefined): string {
 	return status === undefined ? 'no answer' : `HTTP ${String(status)}`
 }
 
+// The message GitHub's refusal carried — a REST error document's `message`, or a GraphQL `errors`
+// entry's — or `undefined` when the body holds neither.
+function said_in(refusal: Refusal): string | undefined {
+	return refusal.message ?? refusal.errors?.[0]?.message
+}
+
+function refusal_message(body: string | undefined): string | undefined {
+	const parsed = refusal_schema.safeParse(json_value.parse_or_undefined(body ?? ''))
+
+	return parsed.success ? said_in(parsed.data) : undefined
+}
+
+// The status, then GitHub's own words for the refusal, else `note`.
+function reason_of(status: number | undefined, message: string | undefined, note?: string): string {
+	const said = message ?? note
+
+	return said === undefined ? status_text(status) : `${status_text(status)} — ${said}`
+}
+
 // 409 with a stated meaning is `skipped`; 403 / 422 on a plan-only request is `plan`; anything else
-// — a 403 on an admin endpoint, a 5xx, no answer — fails the run.
-function failure_result(request: WriteRequest, status: number | undefined): WriteResult {
+// — a 403 on an admin endpoint, a 5xx, no answer — fails the run. `message` is GitHub's refusal.
+function failure_result(
+	request: WriteRequest,
+	status: number | undefined,
+	message?: string,
+): WriteResult {
 	if (status === CONFLICT_STATUS && request.on_conflict !== undefined) {
 		return result_of(request, 'skipped', request.on_conflict)
 	}
 
 	if (is_plan_status(status) && request.plan_only) {
-		return result_of(request, 'plan', `${status_text(status)} — ${PLAN_NOTE}`)
+		return result_of(request, 'plan', reason_of(status, message, PLAN_NOTE))
 	}
 
-	return result_of(request, 'failed', status_text(status))
+	return result_of(request, 'failed', reason_of(status, message))
 }
 
 // The open part to resend when a mixed request was refused for its plan-dependent items.
@@ -375,10 +405,11 @@ function plan_remainder(
 	request: WriteRequest,
 	retry: WriteRequest,
 	status: number | undefined,
+	message?: string,
 ): WriteResult {
 	const keys = request.keys.filter((key) => !retry.keys.includes(key))
 
-	return result_of(request, 'plan', `${status_text(status)} — ${PLAN_NOTE}`, keys)
+	return result_of(request, 'plan', reason_of(status, message, PLAN_NOTE), keys)
 }
 
 function is_still_pending(key: string, after: ReadonlyArray<DiffEntry>, mode: ApplyMode): boolean {
@@ -423,6 +454,7 @@ const repo_write_logic = {
 	plan_writes,
 	success_result,
 	failure_result,
+	refusal_message,
 	retry_of,
 	plan_remainder,
 	read_back,

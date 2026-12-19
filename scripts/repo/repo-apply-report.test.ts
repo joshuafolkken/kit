@@ -57,6 +57,15 @@ describe('repo_apply_report.format_report', () => {
 		expect(lines.at(-1)).toContain('Unreadable is not off')
 	})
 
+	// The additive write leaves out a plan entry standing in for a change, so the dry run says so.
+	it('marks a plan entry standing in for a change as --enforce only', () => {
+		const plan: DiffEntry = { ...TURN_OFF, kind: 'plan', detail: 'plan', pending: 'change' }
+
+		expect(repo_apply_report.format_report([plan], REPO)).toContain(
+			'    ? allow_squash_merge: plan [--enforce only]',
+		)
+	})
+
 	// The enforce-mode diff writes turn-offs too, so the note would be wrong there.
 	it('drops the --enforce only note in the enforce-mode diff', () => {
 		const lines = repo_apply_report.format_report([TURN_OFF], REPO, 'enforce')

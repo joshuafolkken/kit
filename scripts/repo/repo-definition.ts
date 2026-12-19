@@ -5,10 +5,10 @@
 // own choice, not a policy. The Actions OIDC subject format (`actions/oidc/customization/sub`) is
 // left out on purpose: external trust policies are keyed to it, so changing it breaks them.
 //
-// Each item carries what GitHub needs before it can hold at all (`needs`). The plan is not readable
-// (`gh api user` answers `plan: null`), so a private repository's `public-or-paid` items are only
-// decided by the write itself; `public` items are skipped on a private repository.
-type Needs = 'any' | 'public' | 'public-or-paid'
+// Each item carries whether GitHub may refuse it on a private repository (`needs`). The plan is not
+// readable (`gh api user` answers `plan: null`), so a private repository's `public-or-paid` items are
+// never skipped up front: the write itself decides, and its answer or read-back is what is reported.
+type Needs = 'any' | 'public-or-paid'
 
 // A local artifact an item only makes sense beside: allowing auto-merge without the auto-merge
 // workflow, or protecting a `production` branch nothing deploys from, would be policy for nothing.
@@ -113,7 +113,7 @@ function graphql_field(key: string, desired: SettingValue, needs: Needs): Settin
 // The funding link itself comes from the owner's `.github` repository (`FUNDING.yml`); the toggle is
 // what shows it.
 const GRAPHQL_FIELDS: ReadonlyArray<SettingDefinition> = [
-	graphql_field('hasSponsorshipsEnabled', true, 'public'),
+	graphql_field('hasSponsorshipsEnabled', true, PUBLIC_OR_PAID),
 ]
 
 function security_analysis(key: string): SettingDefinition {
@@ -163,7 +163,7 @@ function code_scanning(key: string, field: string, desired: SettingValue): Setti
 // default setup detects them.
 const TOGGLES: ReadonlyArray<SettingDefinition> = [
 	...DEPENDABOT_ENDPOINTS.map((endpoint) => security_toggle(endpoint, 'any')),
-	security_toggle('private-vulnerability-reporting', 'public'),
+	security_toggle('private-vulnerability-reporting', PUBLIC_OR_PAID),
 	code_scanning('code-scanning-default-setup', 'state', true),
 	code_scanning('code-scanning-query-suite', 'query_suite', 'default'),
 ]
@@ -177,13 +177,18 @@ function actions_setting(
 	return { key, area: 'actions', endpoint, field: key, desired, needs }
 }
 
-// The fork pull request approval policy has its own endpoint for private repositories, so this one
-// is read on public repositories only.
+// The fork pull request approval policy has its own endpoint for private repositories, so on a
+// private repository this one is left to the write to decide.
 const ACTIONS: ReadonlyArray<SettingDefinition> = [
 	actions_setting('default_workflow_permissions', WORKFLOW_PERMISSIONS_ENDPOINT, 'read'),
 	actions_setting('can_approve_pull_request_reviews', WORKFLOW_PERMISSIONS_ENDPOINT, false),
 	actions_setting('sha_pinning_required', ACTIONS_ENDPOINT, true),
-	actions_setting('approval_policy', FORK_APPROVAL_ENDPOINT, 'all_external_contributors', 'public'),
+	actions_setting(
+		'approval_policy',
+		FORK_APPROVAL_ENDPOINT,
+		'all_external_contributors',
+		PUBLIC_OR_PAID,
+	),
 ]
 
 const RELEASES: ReadonlyArray<SettingDefinition> = [
