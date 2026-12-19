@@ -1,5 +1,5 @@
 {
-	"reason": "Review round 1 fixes scope the no-wait exceptions (fix-asking questions only; Issue workflows keep the Auto-decided comment), which adds wording to principles.md",
+	"reason": "Session-language rule, compact-start language hook with its flag and tests, and the no-wait Tier A / mid-work bug routing rules carried into prompts and agent definitions; each is a new rule line or a small flag the user asked for. Then: review round 1 fixes scope the no-wait exceptions (fix-asking questions only; Issue workflows keep the Auto-decided comment), which adds wording to principles.md",
 	"date": "2026-12-19",
 	"growth": {
 		"scripts.code_lines": 8,
