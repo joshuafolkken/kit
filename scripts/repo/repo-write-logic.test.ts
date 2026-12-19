@@ -131,21 +131,30 @@ describe('repo_write_logic.plan_writes — repository settings', () => {
 		expect(plan({ snapshot: snapshot(), mode: 'enforce' })).toStrictEqual([])
 	})
 
-	it('sends only turn-ons in additive mode, repository fields and analysis in one PATCH', () => {
+	it('sends only turn-ons in additive mode, open repository fields in one PATCH', () => {
 		const drift = values({
-			allow_auto_merge: false,
-			secret_scanning: false,
+			has_issues: false,
+			has_projects: false,
 			allow_squash_merge: true,
 			merge_commit_title: 'PR_TITLE',
 		})
 		const request = only(plan({ snapshot: snapshot({ values: drift }), mode: 'additive' }))
 
-		expect(request).toMatchObject({ method: 'PATCH', endpoint: '' })
-		expect(request.keys).toStrictEqual(['allow_auto_merge', SECRET_SCANNING])
-		expect(request.body).toStrictEqual({
-			allow_auto_merge: true,
-			security_and_analysis: { secret_scanning: { status: 'enabled' } },
-		})
+		expect(request).toMatchObject({ method: 'PATCH', endpoint: '', plan_only: false })
+		expect(request.body).toStrictEqual({ has_issues: true, has_projects: true })
+	})
+
+	// Each refusal then carries its own reason and holds back no other field.
+	it('sends each plan-dependent repository field in its own PATCH', () => {
+		const drift = values({ has_issues: false, allow_auto_merge: false, secret_scanning: false })
+		const requests = plan({ snapshot: snapshot({ values: drift }), mode: 'additive' })
+
+		expect(requests.map((request) => [request.body, request.plan_only])).toStrictEqual([
+			[{ has_issues: true }, false],
+			[{ allow_auto_merge: true }, true],
+			[{ security_and_analysis: { secret_scanning: { status: 'enabled' } } }, true],
+		])
+		expect(requests.every((request) => request.fallback === undefined)).toBe(true)
 	})
 
 	// GitHub refuses turning every merge method off, so the turn-on and turn-off travel together.
@@ -155,13 +164,22 @@ describe('repo_write_logic.plan_writes — repository settings', () => {
 
 		expect(request.body).toStrictEqual({ allow_merge_commit: true, allow_squash_merge: false })
 	})
+})
 
+describe('repo_write_logic.plan_writes — plan-dependent settings', () => {
 	it('carries a mixed request open part as its fallback', () => {
-		const drift = values({ has_issues: false, allow_auto_merge: false })
-		const request = only(plan({ snapshot: snapshot({ values: drift }), mode: 'additive' }))
+		const settings = [
+			setting('default_workflow_permissions'),
+			{ ...setting('can_approve_pull_request_reviews'), needs: 'public-or-paid' as const },
+		]
+		const drift = values({
+			default_workflow_permissions: 'write',
+			can_approve_pull_request_reviews: true,
+		})
+		const request = only(plan({ snapshot: snapshot({ values: drift }), mode: 'enforce', settings }))
 
 		expect(request.plan_only).toBe(false)
-		expect(request.fallback).toMatchObject({ keys: ['has_issues'], body: { has_issues: true } })
+		expect(request.fallback).toMatchObject({ keys: ['default_workflow_permissions'] })
 	})
 })
 
@@ -410,7 +428,9 @@ describe('repo_write_logic — answers', () => {
 		[CONFLICT, { ...REQUEST, on_conflict: 'advanced setup' }, 'skipped'],
 		[UNPROCESSABLE, PLAN_REQUEST, 'plan'],
 		[FORBIDDEN, PLAN_REQUEST, 'plan'],
+		[NOT_FOUND, PLAN_REQUEST, 'plan'],
 		[FORBIDDEN, REQUEST, 'failed'],
+		[NOT_FOUND, REQUEST, 'failed'],
 		[SERVER_ERROR, PLAN_REQUEST, 'failed'],
 		[undefined, PLAN_REQUEST, 'failed'],
 	])('reads HTTP %s as the expected status (case %#)', (status, request, expected) => {

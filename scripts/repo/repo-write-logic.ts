@@ -33,7 +33,8 @@ type WriteBody = Record<string, unknown>
 
 // One request. `endpoint` is the path under `repos/{owner}/{repo}` (`''` is the repository), `keys`
 // the diff entries it carries out (what the read-back checks). `plan_only` marks a request whose every
-// item needs a public repository or a paid plan, so a 403 / 422 is the plan's answer, not a failure.
+// item needs a public repository or a paid plan, so a 403 / 404 / 422 is the plan's answer, not a
+// failure.
 // `fallback` is the same request without those items, sent when the mixed one is refused.
 interface WriteRequest {
 	method: WriteMethod
@@ -81,9 +82,15 @@ const REQUIRED_STATUS_CHECKS = 'required_status_checks'
 const PUBLIC_OR_PAID = 'public-or-paid'
 const TOGGLE_FIELD = 'enabled'
 const FORBIDDEN_STATUS = 403
+const NOT_FOUND_STATUS = 404
 const CONFLICT_STATUS = 409
 const UNPROCESSABLE_STATUS = 422
-const PLAN_STATUSES: ReadonlySet<number> = new Set([FORBIDDEN_STATUS, UNPROCESSABLE_STATUS])
+// The refusals a plan answers with, the same set the read takes as refused.
+const PLAN_STATUSES: ReadonlySet<number> = new Set([
+	FORBIDDEN_STATUS,
+	NOT_FOUND_STATUS,
+	UNPROCESSABLE_STATUS,
+])
 const CODE_SCANNING_CONFLICT =
 	'an advanced CodeQL workflow is set up, so default setup is left alone (HTTP 409)'
 const PLAN_NOTE = 'not available on this plan'
@@ -245,14 +252,26 @@ function pending_settings(input: WriteInput): Array<SettingDefinition> {
 	return input.settings.filter((setting) => keys.has(setting.key))
 }
 
+// Each plan-dependent repository field goes alone, so its refusal carries its own reason and holds
+// back no other field; the rest share one request per endpoint.
+function group_of(setting: SettingDefinition): string {
+	if (setting.endpoint !== REPOSITORY_ENDPOINT || is_open(setting)) return setting.endpoint
+
+	return `${setting.endpoint}#${setting.key}`
+}
+
 function setting_requests(input: WriteInput): Array<WriteRequest> {
 	const groups = new Map<string, Array<SettingDefinition>>()
 
 	for (const setting of pending_settings(input)) {
-		groups.set(setting.endpoint, [...(groups.get(setting.endpoint) ?? []), setting])
+		const group = group_of(setting)
+
+		groups.set(group, [...(groups.get(group) ?? []), setting])
 	}
 
-	return [...groups].map(([endpoint, items]) => with_fallback(endpoint, items, input.snapshot))
+	return [...groups.values()].map((items) =>
+		with_fallback(items[0]?.endpoint ?? REPOSITORY_ENDPOINT, items, input.snapshot),
+	)
 }
 
 function checks_of(rule: RuleLike | undefined): Array<RequiredCheck> {
@@ -378,7 +397,7 @@ function reason_of(status: number | undefined, message: string | undefined, note
 	return said === undefined ? status_text(status) : `${status_text(status)} — ${said}`
 }
 
-// 409 with a stated meaning is `skipped`; 403 / 422 on a plan-only request is `plan`; anything else
+// 409 with a stated meaning is `skipped`; 403 / 404 / 422 on a plan-only request is `plan`; anything else
 // — a 403 on an admin endpoint, a 5xx, no answer — fails the run. `message` is GitHub's refusal.
 function failure_result(
 	request: WriteRequest,

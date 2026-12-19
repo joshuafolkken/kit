@@ -44,7 +44,7 @@ A repository-settings write is a person's step: an agent's `--apply` is refused 
 
 - One request per endpoint, in definition order: repository fields and security analysis in one `PATCH` (merge methods turn on and off together), then Dependabot alerts → security updates → private vulnerability reporting, code scanning, Actions permissions, immutable releases, the rulesets.
 - A ruleset is created by name when missing. An existing one keeps every rule and required check it holds: a `PUT` replaces `rules` wholesale, so the body is built from the rules as read.
-- Afterwards everything is read back. Each write is reported as **applied**, **accepted** (code scanning setup runs asynchronously), **skipped (plan)** — refused with 403 / 422 on a plan-dependent item (GitHub's message follows the status), or accepted but read back unchanged — **skipped** (code scanning with an advanced CodeQL workflow, HTTP 409) or **failed**.
+- Afterwards everything is read back. Each write is reported as **applied**, **accepted** (code scanning setup runs asynchronously), **skipped (plan)** — refused with 403 / 404 / 422 on a plan-dependent item, each plan-dependent repository field in its own request (GitHub's message follows the status), or accepted but read back unchanged — **skipped** (code scanning with an advanced CodeQL workflow, HTTP 409) or **failed**.
 - A second run finds nothing to write and sends nothing.
 
 ## Exit code

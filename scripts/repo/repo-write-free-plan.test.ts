@@ -6,9 +6,10 @@ import { repo_snapshot } from './repo-snapshot'
 import { repo_write } from './repo-write'
 
 // `josh repo:apply --apply` against a fake `gh` that answers like a private repository on the Free
-// plan: the repository PATCH is accepted but `security_and_analysis` and `allow_auto_merge` are
-// ignored, code scanning and rulesets answer 403. Every plan-dependent item must reach the writes
-// section — applied, skipped (plan) with its reason, or failed — none may vanish.
+// plan, as josh-audit answered: the repository PATCH ignores `allow_auto_merge` and refuses
+// `security_and_analysis` with 422, code scanning and rulesets answer 403, private vulnerability
+// reporting 404. Every plan-dependent item must reach the writes section — applied, skipped (plan)
+// with its own reason, or failed — none may vanish.
 
 vi.mock('#scripts/gh/git-gh-exec', () => ({
 	git_gh_exec: { exec_gh_api_sync: vi.fn() },
@@ -37,7 +38,8 @@ const REPORTING = 'private-vulnerability-reporting'
 const RULESET_REFUSAL =
 	'Upgrade to GitHub Pro or make this repository public to enable this feature.'
 const CODE_SCANNING_REFUSAL = 'Code scanning is not enabled for this repository.'
-const IGNORED_FIELDS: ReadonlySet<string> = new Set([AUTO_MERGE, 'security_and_analysis'])
+const SECRET_SCANNING_REFUSAL = 'Secret scanning is not available for this repository.'
+const ANALYSIS_FIELD = 'security_and_analysis'
 const WRITES_HEADER = 'Repository settings writes'
 const PLAN_DEPENDENT_KEYS = [
 	AUTO_MERGE,
@@ -63,7 +65,7 @@ function refusal(status: number, message: string): Error {
 const REFUSALS: ReadonlyMap<string, Error> = new Map([
 	[RULESETS, refusal(FORBIDDEN, RULESET_REFUSAL)],
 	['code-scanning/default-setup', refusal(FORBIDDEN, CODE_SCANNING_REFUSAL)],
-	[REPORTING, refusal(UNPROCESSABLE, 'Not available here.')],
+	[REPORTING, refusal(NOT_FOUND, 'Not Found')],
 	['actions/permissions/fork-pr-contributor-approval', refusal(UNPROCESSABLE, 'Not here.')],
 ])
 
@@ -82,7 +84,7 @@ function fake_state(): Map<string, Record<string, unknown>> {
 		[AUTO_MERGE]: false,
 		delete_branch_on_merge: false,
 		allow_update_branch: false,
-		security_and_analysis: {},
+		[ANALYSIS_FIELD]: {},
 	}
 
 	return new Map<string, Record<string, unknown>>([
@@ -102,7 +104,8 @@ function patch_repository(
 	current: Record<string, unknown>,
 	body: Record<string, unknown>,
 ): unknown {
-	const kept = Object.entries(body).filter(([key]) => !IGNORED_FIELDS.has(key))
+	if (body[ANALYSIS_FIELD] !== undefined) throw refusal(UNPROCESSABLE, SECRET_SCANNING_REFUSAL)
+	const kept = Object.entries(body).filter(([key]) => key !== AUTO_MERGE)
 
 	return { ...current, ...Object.fromEntries(kept) }
 }
@@ -212,10 +215,23 @@ describe('repo_write.apply — a private repository on the Free plan', () => {
 		expect(section).toContain(
 			`(code-scanning-default-setup, code-scanning-query-suite) — HTTP 403 — ${CODE_SCANNING_REFUSAL}`,
 		)
+		expect(section).toContain(`(${AUTO_MERGE}) — accepted but read back unchanged`)
+		expect(section).toContain(`(secret_scanning) — HTTP 422 — ${SECRET_SCANNING_REFUSAL}`)
 		expect(section).toContain(
-			`(${AUTO_MERGE}, secret_scanning, secret_scanning_push_protection) — accepted but read back unchanged`,
+			`(secret_scanning_push_protection) — HTTP 422 — ${SECRET_SCANNING_REFUSAL}`,
 		)
 		expect(section).toContain('applied: POST repository (GraphQL) (hasSponsorshipsEnabled)')
+	})
+})
+
+describe('repo_write.apply — a plan-dependent write answered 404', () => {
+	it('skips a plan-dependent write GitHub answers 404 and passes the run', () => {
+		const exit_code = repo_write.apply(REPO, ROOT, 'additive')
+		const section = split_report().writes.join('\n')
+
+		expect(section).toContain(`skipped (plan): PUT ${REPORTING} (${REPORTING}) — HTTP 404`)
+		expect(section).not.toContain('failed:')
+		expect(exit_code).toBe(0)
 	})
 })
 
