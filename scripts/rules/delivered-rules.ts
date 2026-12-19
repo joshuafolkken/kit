@@ -292,7 +292,7 @@ function batches_the_turn(call: GuardedCall, turn: ReadonlyArray<GuardedCall>): 
 
 // No `is_trigger`: a refusal depends on the turns behind a call, so the recorded refusal is the trigger.
 const BATCHING_RULE: MeasuredRule = {
-	id: 'batching',
+	id: time_batch_guard.ROW_ID,
 	reason: time_batch_guard.REASON,
 	keeps: batches_the_turn,
 	reaches: time_batch_guard.is_guarded_call,

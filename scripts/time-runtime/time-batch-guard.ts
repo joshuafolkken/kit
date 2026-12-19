@@ -18,6 +18,9 @@ import { time_transcript_line } from './time-transcript-line'
 // turns, and never twice on the same call: an unchanged reissue is let through (`is_reissued_refusal`).
 // A caller that cannot record the refusal must not make it (`scripts/hooks/batch-guard.ts`).
 
+// The delivered-rules row id the hook ledger names this guard's refusals by.
+const ROW_ID = 'batching'
+
 // The longest bundleable sequence measured at 3–5 turns, so refusing at the third still saves turns.
 const CONSECUTIVE_LIMIT = 3
 
@@ -310,6 +313,7 @@ const time_batch_guard = {
 	NOTICE_STAMP_PREFIX,
 	REASON,
 	REFIRE_EVERY,
+	ROW_ID,
 	RULE_POINTER,
 	SEQUENCE_BEFORE_LIMIT,
 	STAMP_PREFIX,
