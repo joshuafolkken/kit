@@ -9,6 +9,15 @@ import type { ApiRead } from './required-checks-logic'
 // readable — and never as `off`, except where GitHub's own answer for `off` is a 404.
 
 const NOT_FOUND_STATUS = 404
+const FORBIDDEN_STATUS = 403
+const UNPROCESSABLE_STATUS = 422
+// GitHub's own answer that the read is not for this repository (its plan or visibility) — unlike a
+// 5xx or no answer, which says nothing about what the repository holds.
+const REFUSED_STATUSES: ReadonlySet<number> = new Set([
+	FORBIDDEN_STATUS,
+	NOT_FOUND_STATUS,
+	UNPROCESSABLE_STATUS,
+])
 // GitHub's status words, read as the booleans the definition holds.
 const STATUS_WORDS: ReadonlyMap<string, boolean> = new Map([
 	['enabled', true],
@@ -75,6 +84,33 @@ function values_of(
 	})
 
 	return with_security_fixes_off(new Map(answered.filter(([, value]) => value !== undefined)))
+}
+
+function is_refused(read: ApiRead): boolean {
+	return read.kind === 'failed' && read.status !== undefined && REFUSED_STATUSES.has(read.status)
+}
+
+// A document that was read but does not carry the field (an empty `security_and_analysis`).
+function lacks_field(definition: SettingDefinition, read: ApiRead): boolean {
+	if (read.kind === 'failed' || definition.field === undefined) return false
+	const body = json_value.parse_or_undefined(read.stdout)
+
+	return json_value.is_record(body) && (field_at(body, definition.field) ?? undefined) === undefined
+}
+
+// The settings GitHub answered for without a value: refused, or absent from the document it sent.
+// Only these may be written blind; a read that failed otherwise stays unreadable.
+function refused_keys(
+	settings: ReadonlyArray<SettingDefinition>,
+	reads: ReadonlyMap<string, ApiRead>,
+): Set<string> {
+	const refused = settings.filter((setting) => {
+		const read = reads.get(setting.endpoint)
+
+		return read !== undefined && (is_refused(read) || lacks_field(setting, read))
+	})
+
+	return new Set(refused.map((setting) => setting.key))
 }
 
 // The parsed body of every read that answered one.
@@ -145,6 +181,8 @@ const repo_snapshot_logic = {
 	graphql_read_body,
 	value_from,
 	values_of,
+	is_refused,
+	refused_keys,
 	bodies_of,
 	string_field,
 	parse_ruleset_ids,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { repo_definition, type SettingDefinition } from './repo-definition'
 import { repo_snapshot_logic } from './repo-snapshot-logic'
+import type { ApiRead } from './required-checks-logic'
 
 const NOT_FOUND = 404
 const FORBIDDEN = 403
@@ -114,6 +115,54 @@ describe('repo_snapshot_logic.value_from', () => {
 		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, on)).toBe(true)
 		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, off)).toBe(false)
 		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, denied)).toBeUndefined()
+	})
+})
+
+const BAD_GATEWAY = 502
+const CODE_SCANNING: SettingDefinition = {
+	...SECRET_SCANNING,
+	key: 'code-scanning-default-setup',
+	endpoint: 'code-scanning/default-setup',
+	field: 'state',
+}
+
+// Only GitHub's own refusal, or a field absent from a document it sent, may be written blind.
+describe('repo_snapshot_logic.refused_keys / is_refused', () => {
+	it('names the settings refused or absent, never one whose read failed otherwise', () => {
+		const settings = [SECRET_SCANNING, CODE_SCANNING]
+		const refused = new Map<string, ApiRead>([
+			['', body({ security_and_analysis: {} })],
+			[CODE_SCANNING.endpoint, { kind: 'failed' as const, status: FORBIDDEN }],
+		])
+		const failed = new Map<string, ApiRead>([
+			['', body({ security_and_analysis: {} })],
+			[CODE_SCANNING.endpoint, { kind: 'failed' as const, status: BAD_GATEWAY }],
+		])
+
+		expect(repo_snapshot_logic.refused_keys(settings, refused)).toStrictEqual(
+			new Set([SECRET_SCANNING.key, CODE_SCANNING.key]),
+		)
+		expect(repo_snapshot_logic.refused_keys(settings, failed)).toStrictEqual(
+			new Set([SECRET_SCANNING.key]),
+		)
+	})
+
+	it('takes a 403 / 404 / 422 as refused, and a 5xx, no answer or unparsed body as not', () => {
+		const refused = [FORBIDDEN, NOT_FOUND, 422].map(
+			(status) => ({ kind: 'failed', status }) as const,
+		)
+		const unanswered = [BAD_GATEWAY, undefined].map(
+			(status) => ({ kind: 'failed', status }) as const,
+		)
+
+		for (const read of refused) expect(repo_snapshot_logic.is_refused(read)).toBe(true)
+		for (const read of unanswered) expect(repo_snapshot_logic.is_refused(read)).toBe(false)
+		expect(
+			repo_snapshot_logic.refused_keys(
+				[SECRET_SCANNING],
+				new Map([['', { kind: 'body', stdout: '<html>' } as const]]),
+			),
+		).toStrictEqual(new Set())
 	})
 })
 

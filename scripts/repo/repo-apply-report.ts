@@ -46,8 +46,9 @@ const SUFFIXES: Readonly<Partial<Record<DiffKind, string>>> = {
 }
 
 // The `[--enforce only]` note is the additive diff's: an enforce-mode diff writes those entries too.
+// A `plan` entry carries the note of the write it stands in for, which the additive mode leaves out.
 function entry_line(entry: DiffEntry, mode: ApplyMode): string {
-	const suffix = mode === 'additive' ? (SUFFIXES[entry.kind] ?? '') : ''
+	const suffix = mode === 'additive' ? (SUFFIXES[entry.pending ?? entry.kind] ?? '') : ''
 
 	return `    ${KIND_MARKS[entry.kind]} ${entry.key}: ${entry.detail}${suffix}`
 }
