@@ -1,0 +1,7 @@
+{
+	"reason": "quoted-pattern fix in words_of: +8 code lines, no shorter shape (#9983)",
+	"date": "2026-12-19",
+	"growth": {
+		"scripts.code_lines": 8
+	}
+}
