@@ -145,6 +145,7 @@ describe('delivered_rules.delivery — an answer to a decision table', () => {
 	it.each([
 		['number-letter', '46 a'],
 		['recommendation', 'どちらも推奨で'],
+		['おすすめ', '全ておすすめで'],
 	])('lets a %s answer whose option files through', (name, answer) => {
 		const lines = [reply_line(decision_reply(FILING_WORK)), user_line(answer)]
 
@@ -155,6 +156,12 @@ describe('delivered_rules.delivery — an answer to a decision table', () => {
 		const lines = [reply_line(decision_reply('テストを速くする')), user_line('推奨で')]
 
 		expect(is_unasked('not-filing', lines)).toBe(true)
+	})
+
+	it('refuses the recommended-word answer on a turn with no decision table', () => {
+		const lines = [reply_line('どうしますか。'), user_line('全ておすすめで')]
+
+		expect(is_unasked('no-table', lines)).toBe(true)
 	})
 
 	it('lets the filing through on the notice turn a delegated investigation opens after the answer', () => {

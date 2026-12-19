@@ -29,6 +29,18 @@ describe('own_words.of', () => {
 	})
 })
 
+describe('own_words.of — a task notification in the prompt', () => {
+	it('drops the notification block and keeps the person’s sentence after it', () => {
+		const prompt = '<task-notification>\ntask b1 done\n</task-notification>\n5,6 推奨で'
+
+		expect(own_words.of(prompt)).toBe('5,6 推奨で')
+	})
+
+	it('leaves nothing of a prompt that is only a notification', () => {
+		expect(own_words.of('<task-notification>done</task-notification>')).toBe('')
+	})
+})
+
 describe('own_words.whole_lines', () => {
 	it('keeps each line written wholly in the person’s own words, trimmed', () => {
 		expect(own_words.whole_lines('  読んだ  \nrelease')).toEqual(['読んだ', 'release'])

@@ -149,4 +149,18 @@ describe('decision_table.chosen_work — answers that must not pick another row'
 			'文言を直す',
 		])
 	})
+
+	it('takes the Japanese word for recommended as the recommendation, and not when asked about', () => {
+		const table = work_table(DECISION_COLUMN)
+
+		expect(decision_table.chosen_work(table, '全ておすすめで')).toEqual([
+			'調査してから起票',
+			'文言を直す',
+		])
+		expect(decision_table.chosen_work(table, 'おすすめで')).toEqual([
+			'調査してから起票',
+			'文言を直す',
+		])
+		expect(decision_table.chosen_work(table, 'おすすめの理由を教えて')).toEqual([])
+	})
 })
