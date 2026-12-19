@@ -391,6 +391,31 @@ describe('review:selfcheck in the finish', () => {
 	})
 })
 
+describe('leftovers table at the end of a user turn', () => {
+	it.each([
+		'ユーザーのメッセージへの最後の返信（委譲・バックグラウンド作業が全部戻った後）→ 聞かれなくても締めの上にやり残しの表',
+		'セッション全体から未検証・先送り・未確認・進行中の件',
+		'列は 番号・やり残し・種類・持ち主・始める条件',
+		'同じ返信の判断の表・本文・「次の一手:」にある件は載せない',
+		'無い → `やり残し: なし`',
+		'新しいことの無い通知への返信は締めだけ',
+	])('states it once in principles.md: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('points the completion report at that rule', () => {
+		expect(read_unwrapped(REPORT_FORMAT)).toContain(
+			'残課題: やり残しの表（`principles.md` → "concise-reply"）',
+		)
+	})
+
+	it('has the producer end its final report with that table', () => {
+		expect(read_unwrapped(PRODUCER)).toContain(
+			'The final report ends with the leftovers table of `principles.md` → "concise-reply"',
+		)
+	})
+})
+
 // joshuafolkken/kit#9305: trimming principles.md to its byte ceiling dropped three no-filing points.
 describe('no-filing procedure in its own document', () => {
 	it('leaves principles.md one condition and its pointer', () => {
