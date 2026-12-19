@@ -137,6 +137,11 @@ const RUNS: ReadonlyArray<string> = [
 	'pnpm josh tree:status',
 	'pnpm josh ship --log 1',
 	'pnpm josh release --dry-run',
+	// joshuafolkken/kit#9953: a dry run, even with the output folded into the next call's, and the usage
+	// of a command that otherwise writes.
+	'pnpm josh adopt --dry-run 2>&1; pnpm view @joshuafolkken/kit version',
+	'pnpm josh adopt --help',
+	'pnpm josh adopt -h',
 	'pnpm josh overrides --diff HEAD',
 	'pnpm josh check',
 	'pnpm josh run:handoff',

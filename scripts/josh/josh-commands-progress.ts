@@ -104,6 +104,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			'Publish a theme add-on repository: kit release, GitHub repository, first npm publish, `publish.yml`, repository settings, Trusted Publisher and, once a pull request has merged into main, the first release, resuming where a run stopped',
 		category: 'AI tools',
 		reference: ['[--dry-run]', 'automation', ['files', 'git', 'network', 'release']],
+		read_only_flags: ['--dry-run'],
 		usage: {
 			examples: [
 				{

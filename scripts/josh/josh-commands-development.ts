@@ -288,6 +288,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		reference: ['[--runs <n>] [--dry-run]', 'maintainer', ['network', 'files']],
 		// Kit-only: the record balances kit's own CI shards, and the script lives under `tools/`.
 		is_kit_only: true,
+		read_only_flags: ['--dry-run'],
 		usage: {
 			examples: [
 				{ arguments: '', note: 'the median of the latest 5 runs' },
