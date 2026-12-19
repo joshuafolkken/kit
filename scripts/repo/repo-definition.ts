@@ -1,5 +1,3 @@
-import { security_updates_logic } from '#scripts/security/security-updates-logic'
-
 // The GitHub repository settings kit holds every repository it manages to — the single source
 // `josh repo:apply` compares a repository against, and `josh doctor` / `init` / `sync` report from.
 // kit itself is the first target. Repository-specific fields (description, homepage, topics, the
@@ -64,7 +62,8 @@ const PUBLIC_OR_PAID: Needs = 'public-or-paid'
 const SECURITY_TOGGLE_AREA: SettingArea = 'security-toggle'
 const IMMUTABLE_RELEASES_ENDPOINT = 'immutable-releases'
 // The endpoints that answer 204 / 404 with no body rather than an `enabled` field.
-const STATUS_ONLY_ENDPOINTS: ReadonlySet<string> = new Set(['vulnerability-alerts'])
+const VULNERABILITY_ALERTS_ENDPOINT = 'vulnerability-alerts'
+const STATUS_ONLY_ENDPOINTS: ReadonlySet<string> = new Set([VULNERABILITY_ALERTS_ENDPOINT])
 // GitHub Actions' app id: the `integration_id` that pins a required check to the Actions app, as
 // kit's own `main` ruleset already carries.
 const GITHUB_ACTIONS_APP_ID = 15_368
@@ -120,9 +119,14 @@ function security_toggle(endpoint: string, needs: Needs): SettingDefinition {
 	return { key: endpoint, area: SECURITY_TOGGLE_AREA, endpoint, field, desired: true, needs }
 }
 
-// The Dependabot pair, in the order a write must send them (alerts before security fixes), from the
-// one list that order is kept in.
-const DEPENDABOT_ENDPOINTS: ReadonlyArray<string> = security_updates_logic.ENABLE_ENDPOINTS
+// The Dependabot pair, in the order a write must send them: GitHub answers the
+// automated-security-fixes PUT on a repository whose vulnerability alerts are off (a new one) with
+// HTTP 422 "Vulnerability alerts must be enabled to configure automated security fixes", so the
+// alerts go first.
+const DEPENDABOT_ENDPOINTS: ReadonlyArray<string> = [
+	VULNERABILITY_ALERTS_ENDPOINT,
+	'automated-security-fixes',
+]
 
 function code_scanning(key: string, field: string, desired: SettingValue): SettingDefinition {
 	return {

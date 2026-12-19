@@ -3675,8 +3675,6 @@
 	"scripts/security/security-audit-provision.test.ts": 45,
 	"scripts/security/security-audit-shared-root.test.ts": 402,
 	"scripts/security/security-audit.test.ts": 39,
-	"scripts/security/security-updates-logic.test.ts": 4,
-	"scripts/security/security-updates.test.ts": 11,
 	"scripts/security/sonar-config.test.ts": 3,
 	"scripts/security/sonar-file-contained.test.ts": 11,
 	"scripts/security/sonar-file.test.ts": 19,

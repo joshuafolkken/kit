@@ -1713,7 +1713,6 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'scripts/security/osv-scanner-config.test.ts',
 	'scripts/security/security-audit-logic.test.ts',
 	'scripts/security/security-audit-provision-logic.test.ts',
-	'scripts/security/security-updates-logic.test.ts',
 	'scripts/security/sonar-config.test.ts',
 	'scripts/sonar/sonar-new-code.test.ts',
 	'scripts/split/declared-growth.test.ts',
