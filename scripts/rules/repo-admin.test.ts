@@ -114,21 +114,18 @@ describe('repo_admin.is_repo_admin_write — the josh settings writers', () => {
 		'pnpm josh repo:apply --apply',
 		'pnpm josh repo:apply --enforce --apply',
 		'pnpm josh repo:apply --apply --enforce',
-		'pnpm josh ruleset:check --apply',
 		"pnpm josh repo:apply '--apply'",
 		'cd /tmp && pnpm josh repo:apply --apply',
 	])('refuses %j', (command) => {
 		expect(repo_admin.is_repo_admin_write(command)).toBe(true)
 	})
 
-	it.each([
-		'pnpm josh repo:apply',
-		'pnpm josh repo:apply --enforce',
-		'pnpm josh ruleset:check',
-		'pnpm josh doctor --apply',
-	])('allows %j', (command) => {
-		expect(repo_admin.is_repo_admin_write(command)).toBe(false)
-	})
+	it.each(['pnpm josh repo:apply', 'pnpm josh repo:apply --enforce', 'pnpm josh doctor --apply'])(
+		'allows %j',
+		(command) => {
+			expect(repo_admin.is_repo_admin_write(command)).toBe(false)
+		},
+	)
 
 	it('names the command the user runs in the refusal', () => {
 		expect(repo_admin.REPO_ADMIN_REASON).toContain('`pnpm josh repo:apply --apply`')

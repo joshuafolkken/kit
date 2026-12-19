@@ -762,7 +762,6 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'scripts/release/release-history.test.ts',
 	'scripts/release/release-plan.test.ts',
 	'scripts/release/release-step-time.test.ts',
-	'scripts/repo/auto-merge-setting-logic.test.ts',
 	'scripts/repo/repo-setting-wiring.test.ts',
 	'scripts/repo/required-checks-logic.test.ts',
 	'scripts/report/markdown-shape.test.ts',

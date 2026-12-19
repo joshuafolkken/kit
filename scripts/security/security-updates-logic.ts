@@ -137,6 +137,7 @@ function format_security_updates_report(
 }
 
 const security_updates_logic = {
+	ENABLE_ENDPOINTS,
 	enable_command,
 	enable_requests,
 	classify_security_updates,

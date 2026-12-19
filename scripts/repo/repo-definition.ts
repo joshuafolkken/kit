@@ -1,4 +1,3 @@
-import path from 'node:path'
 import { security_updates_logic } from '#scripts/security/security-updates-logic'
 
 // The GitHub repository settings kit holds every repository it manages to — the single source
@@ -121,11 +120,9 @@ function security_toggle(endpoint: string, needs: Needs): SettingDefinition {
 	return { key: endpoint, area: SECURITY_TOGGLE_AREA, endpoint, field, desired: true, needs }
 }
 
-// The Dependabot pair, in the order a write must send them (alerts before security fixes), read off
-// the one list that order is kept in.
-const DEPENDABOT_ENDPOINTS: ReadonlyArray<string> = security_updates_logic
-	.enable_requests(undefined)
-	.map((request) => path.posix.basename(request.path))
+// The Dependabot pair, in the order a write must send them (alerts before security fixes), from the
+// one list that order is kept in.
+const DEPENDABOT_ENDPOINTS: ReadonlyArray<string> = security_updates_logic.ENABLE_ENDPOINTS
 
 function code_scanning(key: string, field: string, desired: SettingValue): SettingDefinition {
 	return {

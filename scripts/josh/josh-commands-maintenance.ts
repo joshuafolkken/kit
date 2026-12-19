@@ -27,26 +27,6 @@ const MAINTENANCE_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
-	'ruleset:check': {
-		script: 'scripts/repo/ruleset-check-cli.ts',
-		description:
-			"Check that the default branch requires every status check kit's workflows report (--apply adds the missing ones)",
-		category: 'Maintenance',
-		reference: ['[--apply]', 'maintainer', ['network']],
-		usage: {
-			examples: [
-				{ arguments: '', note: 'report only' },
-				{ arguments: '--apply', note: 'add the missing checks to the existing rule' },
-			],
-			flags: [
-				{
-					names: ['--apply'],
-					description:
-						"append the missing checks to the ruleset's required-checks rule (or to the branch protection's contexts). It never creates a ruleset: with none, create one under Settings → Rules → Rulesets, then rerun. Writing a repository setting needs admin access, so only this flag writes — `josh sync` and `josh doctor` never do.",
-				},
-			],
-		},
-	},
 	'repo:apply': {
 		script: 'scripts/repo/repo-apply-cli.ts',
 		description:

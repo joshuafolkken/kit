@@ -5,7 +5,15 @@ import { repo_definition, type SettingDefinition } from './repo-definition'
 import type { DiffEntry } from './repo-diff-logic'
 import { repo_write } from './repo-write'
 
-const mocks = vi.hoisted(() => ({ read_state: vi.fn(), inspect: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+	read_state: vi.fn(),
+	inspect: vi.fn(),
+	repo: vi.fn<() => string | undefined>(),
+}))
+
+vi.mock('#scripts/gh/gh-spawn', () => ({
+	gh_spawn: { get_repo_name_with_owner: mocks.repo },
+}))
 
 vi.mock('#scripts/gh/git-gh-exec', () => ({
 	git_gh_exec: { exec_gh_api_sync: vi.fn() },
@@ -113,5 +121,24 @@ describe('repo_write.apply — failures', () => {
 		mocks.inspect.mockReturnValue([entry(HAS_ISSUES, 'unreadable')])
 
 		expect(repo_write.apply(REPO, ROOT, 'additive')).toBe(FAILURE)
+	})
+})
+
+describe('repo_write.apply_here', () => {
+	it('applies to the repository gh resolves here', () => {
+		mocks.repo.mockReturnValue(REPO)
+		mocks.read_state.mockReturnValue(state(IN_SYNC))
+
+		expect(repo_write.apply_here(ROOT, 'additive')).toBe(0)
+		expect(mocks.read_state).toHaveBeenCalledWith(REPO, ROOT)
+	})
+
+	it('writes nothing and exits non-zero when the repository cannot be resolved', () => {
+		mocks.repo.mockReturnValue(undefined)
+		vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+		expect(repo_write.apply_here(ROOT, 'additive')).toBe(FAILURE)
+		expect(mocks.read_state).not.toHaveBeenCalled()
+		expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toContain('could not be resolved')
 	})
 })

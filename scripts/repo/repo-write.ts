@@ -1,3 +1,4 @@
+import { gh_spawn } from '#scripts/gh/gh-spawn'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { gh_failure } from '#scripts/gh/git-gh-failure'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
@@ -11,7 +12,8 @@ import { repo_write_logic, type WriteRequest, type WriteResult } from './repo-wr
 // The writes behind `josh repo:apply --apply` (and `--enforce --apply`): read, report, send what the
 // mode carries out, read everything back and report each write as it landed. The planning and the
 // reading of answers are `repo-write-logic.ts`'s; this file only talks to GitHub. Agents never reach
-// it — the `repo-admin` row refuses the command line (`scripts/rules/repo-admin.ts`).
+// it: the `repo-admin` row refuses the command line (`scripts/rules/repo-admin.ts`), `josh start`
+// writes only on an interactive run, and `josh theme:launch` needs the person's npm login first.
 
 type SendOutcome = { ok: true } | { ok: false; status: number | undefined }
 
@@ -61,6 +63,17 @@ function apply(repo: string, root: string, mode: ApplyMode): number {
 	return repo_write_logic.has_write_failure(results, after) ? FAILURE_EXIT_CODE : 0
 }
 
-const repo_write = { apply }
+// The repository `gh` resolves from the directory the command runs in, then `apply`: the one write
+// path behind `josh repo:apply --apply`, the last step of `josh start` and of `josh theme:launch`.
+function apply_here(root: string, mode: ApplyMode): number {
+	const repo = gh_spawn.get_repo_name_with_owner()
+
+	if (repo !== undefined) return apply(repo, root, mode)
+	console.error('josh repo:apply: the repository could not be resolved (`gh` unauthenticated?).')
+
+	return FAILURE_EXIT_CODE
+}
+
+const repo_write = { apply, apply_here }
 
 export { repo_write }

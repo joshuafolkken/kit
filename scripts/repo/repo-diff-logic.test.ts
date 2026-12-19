@@ -174,7 +174,7 @@ describe('repo_diff_logic.match_ruleset', () => {
 		)
 	})
 
-	// The ruleset `ruleset:check --apply` has always appended to, whatever it is called.
+	// The ruleset already requiring the default branch's checks is appended to, whatever it is called.
 	it('falls back to the ruleset already holding the default branch checks', () => {
 		const host = existing_main([CHECKS], 'Protect main')
 

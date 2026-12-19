@@ -22,8 +22,7 @@ interface RepoState {
 	entries: Array<DiffEntry>
 }
 
-// The required checks come from the workflows `root` has on disk, as `ruleset:check` has always
-// derived them.
+// The required checks come from the workflows `root` has on disk (`ruleset_check.expected_in`).
 function read_state(repo: string | undefined, root: string): RepoState {
 	const settings = repo_definition.SETTINGS
 	const rulesets = repo_definition.ruleset_definitions(ruleset_check.expected_in(root))

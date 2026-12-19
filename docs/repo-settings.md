@@ -15,7 +15,13 @@ The single definition is `scripts/repo/repo-definition.ts`:
 
 Repository-specific fields — description, homepage, topics, default branch, visibility — are not part of it.
 
-The required-checks list of the `main` ruleset comes from the distributed workflows, as in [`josh ruleset:check`](./josh-commands-automation.md#josh-rulesetcheck). When no ruleset named `main` requires checks, the one already requiring the default branch's checks is compared.
+The required-checks list of the `main` ruleset comes from the distributed workflows the repository has — a distributed workflow's check gates nothing until the repository requires it:
+
+- `.github/workflows/ci.yml` — `Checks`, `Detect E2E`, `E2E`, `Secret Scan`, `Security Audit`
+- `.github/workflows/sonar-qube.yml` — `SonarQube`
+- `.github/workflows/pr-classification.yml` — `Release classification`
+
+A workflow the repository does not have, or a same-named one without these jobs, contributes nothing. `E2E` is safe to require without an E2E suite: the job is skipped, and a skipped required check passes. When no ruleset named `main` requires checks, the one already requiring the default branch's checks is compared.
 
 ## What each line means
 
@@ -33,7 +39,7 @@ pnpm josh repo:apply --apply             # additive
 pnpm josh repo:apply --enforce --apply   # match the definition
 ```
 
-A repository-settings write is a person's step: an agent's `--apply` (and `ruleset:check --apply`) is refused by the `repo-admin` rule. The dry run stays open to everyone.
+A repository-settings write is a person's step: an agent's `--apply` is refused by the `repo-admin` rule. The dry run stays open to everyone. The additive write also runs as the last step of `josh start` at a terminal (with `--yes` it prints `pnpm josh repo:apply --apply` instead) and of `josh theme:launch`.
 
 - One request per endpoint, in definition order: repository fields and security analysis in one `PATCH` (merge methods turn on and off together), then Dependabot alerts → security updates → private vulnerability reporting, code scanning, Actions permissions, immutable releases, the rulesets.
 - A ruleset is created by name when missing. An existing one keeps every rule and required check it holds: a `PUT` replaces `rules` wholesale, so the body is built from the rules as read.

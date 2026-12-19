@@ -17,7 +17,7 @@ vi.mock('./repo-apply', () => ({
 }))
 
 vi.mock('./repo-write', () => ({
-	repo_write: { apply: mocks.apply },
+	repo_write: { apply_here: mocks.apply },
 }))
 
 const FAILURE = 1
@@ -74,15 +74,7 @@ describe('repo_apply_cli.run — the writes', () => {
 		mocks.apply.mockReturnValue(FAILURE)
 
 		expect(repo_apply_cli.run(argv)).toBe(FAILURE)
-		expect(mocks.apply).toHaveBeenCalledWith(REPO, expect.any(String), mode)
+		expect(mocks.apply).toHaveBeenCalledWith(expect.any(String), mode)
 		expect(mocks.report).not.toHaveBeenCalled()
-	})
-
-	it('refuses to write when the repository cannot be resolved', () => {
-		mocks.repo.value = undefined
-
-		expect(repo_apply_cli.run(['--apply'])).toBe(FAILURE)
-		expect(mocks.apply).not.toHaveBeenCalled()
-		expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toContain('could not be resolved')
 	})
 })

@@ -22,17 +22,10 @@ function mode_of(argv: ReadonlyArray<string>): ApplyMode {
 	return argv.includes(ENFORCE_FLAG) ? 'enforce' : 'additive'
 }
 
-function apply(repo: string | undefined, mode: ApplyMode): number {
-	if (repo !== undefined) return repo_write.apply(repo, PROJECT_ROOT, mode)
-	console.error('josh repo:apply: the repository could not be resolved (`gh` unauthenticated?).')
-
-	return FAILURE_EXIT_CODE
-}
-
 function run(argv: ReadonlyArray<string>): number {
-	const repo = gh_spawn.get_repo_name_with_owner()
 	const mode = mode_of(argv)
-	if (argv.includes(APPLY_FLAG)) return apply(repo, mode)
+	if (argv.includes(APPLY_FLAG)) return repo_write.apply_here(PROJECT_ROOT, mode)
+	const repo = gh_spawn.get_repo_name_with_owner()
 	const entries = repo_apply.report_repo_settings_section(repo, PROJECT_ROOT, mode)
 
 	return repo_diff_logic.has_failure(entries) ? FAILURE_EXIT_CODE : 0

@@ -226,8 +226,8 @@ function default_branch_references(default_branch: string | undefined): Array<st
 	return ['~DEFAULT_BRANCH', '~ALL', ...named]
 }
 
-// The ruleset already requiring checks on the default branch — the one `ruleset:check --apply` has
-// always appended to, hand-made or not.
+// The ruleset already requiring checks on the default branch — the one the required checks are
+// appended to, hand-made or not.
 function checks_host(
 	rulesets: ReadonlyArray<ExistingRuleset>,
 	default_branch: string | undefined,

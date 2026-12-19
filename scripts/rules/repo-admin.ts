@@ -116,9 +116,9 @@ function is_admin_segment(command: string, segment: string): boolean {
 	return is_admin_cli_call(args) || is_admin_api_call(command, args)
 }
 
-// The josh commands that write the repository's settings: with `--apply` each is the same Tier C write
+// The josh command that writes the repository's settings: with `--apply` it is the same Tier C write
 // as the raw call, so a person runs it; without, it only reads and stays open.
-const JOSH_WRITE_COMMANDS: ReadonlySet<string> = new Set(['repo:apply', 'ruleset:check'])
+const JOSH_WRITE_COMMANDS: ReadonlySet<string> = new Set(['repo:apply'])
 const APPLY_FLAG = '--apply'
 const QUOTES = /['"]/gu
 const WHITESPACE = /\s+/u
@@ -155,9 +155,9 @@ const ROW = {
 		title: 'Repository administration',
 		topic: '`operating-rules.md`',
 		fires:
-			'a `gh api` POST / PUT / PATCH (path or URL) to the rulesets, branch protection, collaborators, invitations, secrets, variables, hooks, keys, environments, actions permissions, security toggles (vulnerability alerts, automated security fixes, private vulnerability reporting, code scanning default setup), immutable releases or transfer, a `PATCH` of the repository, the matching GraphQL mutations, `gh secret` / `gh variable` writes, `gh repo edit` / `deploy-key` writes, `josh repo:apply --apply` and `josh ruleset:check --apply`. Every occurrence',
+			'a `gh api` POST / PUT / PATCH (path or URL) to the rulesets, branch protection, collaborators, invitations, secrets, variables, hooks, keys, environments, actions permissions, security toggles (vulnerability alerts, automated security fixes, private vulnerability reporting, code scanning default setup), immutable releases or transfer, a `PATCH` of the repository, the matching GraphQL mutations, `gh secret` / `gh variable` writes, `gh repo edit` / `deploy-key` writes, `josh repo:apply --apply`. Every occurrence',
 		quiet:
-			'`gh secret list`, `gh variable get`, a `gh api` read, `josh repo:apply` / `ruleset:check` without `--apply` — a `DELETE` is `destructive-command`',
+			'`gh secret list`, `gh variable get`, a `gh api` read, `josh repo:apply` without `--apply` — a `DELETE` is `destructive-command`',
 	},
 }
 

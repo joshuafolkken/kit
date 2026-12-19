@@ -13,7 +13,8 @@ interface StartOptions {
 	push_preflight_command: string | undefined
 }
 
-type StartStep = 'git_init' | 'initialize' | 'commit' | 'repository' | 'labels' | 'setup_pr'
+type StartStep =
+	'git_init' | 'initialize' | 'commit' | 'repository' | 'labels' | 'setup_pr' | 'settings'
 
 interface GitState {
 	has_git: boolean
@@ -53,6 +54,7 @@ const STEP_LABELS: Readonly<Record<StartStep, string>> = {
 	repository: 'Create the GitHub repository and push main',
 	labels: 'Add the workflow and release-classification labels the repository is missing',
 	setup_pr: 'Open an Issue and a pull request that add the kit setup to main',
+	settings: 'Apply the repository settings kit defines, additively (josh repo:apply --apply)',
 }
 
 // The GitHub write steps `--yes` alone never consents to. Each one pushes — main, or the setup branch —
@@ -99,7 +101,7 @@ function existing_git_steps(state: GitState): StepPlan {
 // run, plus the setup pull request while main lacks kit. Any other origin is refused here, before the
 // first write — `gh repo create --remote origin` cannot add a remote that already exists, so the run
 // would otherwise fail after initializing the directory.
-function plan_steps(state: GitState): StepPlan {
+function plan_github_steps(state: GitState): StepPlan {
 	if (state.has_github) return with_setup_pr(['initialize', 'labels'], state)
 
 	if (state.has_origin) {
@@ -111,6 +113,15 @@ function plan_steps(state: GitState): StepPlan {
 	if (state.has_git) return existing_git_steps(state)
 
 	return { steps: FULL_STEPS, refusal: undefined }
+}
+
+// The settings come last, after the last push: the `main` ruleset they create refuses a direct push.
+function plan_steps(state: GitState): StepPlan {
+	const plan = plan_github_steps(state)
+
+	if (plan.refusal !== undefined) return plan
+
+	return { steps: [...plan.steps, 'settings'], refusal: undefined }
 }
 
 function has_push(steps: ReadonlyArray<StartStep>): boolean {

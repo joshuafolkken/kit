@@ -106,7 +106,7 @@ const STEP_LABELS: Readonly<Record<LaunchStep, string>> = {
 	labels: 'Add the workflow and release-classification labels the repository is missing',
 	publish: 'Publish the first version by hand (browser 2FA)',
 	sync: 'josh sync for publish.yml, commit and push to main',
-	settings: 'Enable Dependabot security updates and auto-merge',
+	settings: 'Apply the repository settings kit defines, additively (josh repo:apply --apply)',
 	trust: 'Set the npm Trusted Publisher (publish.yml), logging npm in first when it is not',
 	release: 'josh release, the first publish through publish.yml',
 }
