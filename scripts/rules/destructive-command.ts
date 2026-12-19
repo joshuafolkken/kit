@@ -104,6 +104,8 @@ const ROW = {
 	former_reasons: ['⛔ destructive command: a recursive forced `rm` (`rm -rf`'],
 	about: {
 		title: 'Destructive command',
+		brief:
+			'`rm -rf` / `gh pr close` / `gh api -X DELETE` → remove one path at a time without `-f`, or ask the user',
 		topic: '`operating-rules.md`',
 		fires:
 			'`rm -rf` (any spelling), `gh repo delete` / `archive`, `gh pr close`, `gh api -X DELETE`. Every occurrence',

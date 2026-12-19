@@ -196,6 +196,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Output poll loop',
+		brief:
+			'`until …; do sleep N; done` / `sleep 30 && cat <file>` → `run_in_background` the command and end the turn',
 		topic: TOPIC,
 		fires: `${FIRES}, outside a started child`,
 		quiet: 'the command started with `run_in_background` — its exit ends the wait',
@@ -209,6 +211,8 @@ const STARTED_CHILD_ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Output poll loop in a started child',
+		brief:
+			'a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read',
 		topic: TOPIC,
 		fires: `${FIRES}, in a started lane, hand-off or beside child`,
 		quiet: '`pnpm josh wait` before the read, or the command run in the foreground',

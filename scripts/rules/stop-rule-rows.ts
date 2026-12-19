@@ -14,6 +14,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'stop-notify',
 		about: {
 			title: 'Stop notification',
+			brief:
+				'a stop on a held tree with no notify → the hook sends it; if refused, `pnpm josh notify --task-type confirmation`',
 			topic: '`rule-delivery.md` → "stop-notify"',
 			entry: STOP_GUARD,
 			fires:
@@ -25,6 +27,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'hold-release',
 		about: {
 			title: 'Hold release',
+			brief:
+				'a stop on a clean tree with the `run:hold` record left → the hook releases it; refused → `pnpm josh run:release <N>`',
 			topic: '`.claude/skills/workflow-commands/working-tree-hold.md`',
 			entry: STOP_GUARD,
 			fires:
@@ -37,6 +41,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'lane-stop-park',
 		about: {
 			title: 'Lane child end without a park',
+			brief:
+				'a lane child ending its turn unparked with no ship → `pnpm josh run:park <N> …` or `pnpm josh ship --detach`',
 			topic: '`.claude/skills/workflow-commands/backlogrun-park.md` → "park and continue"',
 			entry: STOP_GUARD,
 			fires:
@@ -48,6 +54,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'lane-index',
 		about: {
 			title: 'Lane child index permission',
+			brief:
+				'a lane reply asking a person to allow `git add` / commit → commit it yourself with `pnpm josh git -y`',
 			topic: '`.claude/skills/workflow-commands/chain-rule.md` → "A lane child"',
 			entry: STOP_GUARD,
 			fires:
@@ -59,6 +67,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'filing-offer',
 		about: {
 			title: 'Offer to file',
+			brief:
+				'an unattended run ending on an offer to file ("shall I file…") → file it now with `pnpm josh issue:file`',
 			topic: '`.claude/skills/workflow-commands/observation-filing.md`',
 			entry: STOP_GUARD,
 			fires:
@@ -71,6 +81,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'deferral-owner',
 		about: {
 			title: 'Deferral owner',
+			brief:
+				'a reply saying "decide / investigate / file later" with no owner → name the `#N`, a filing draft or why it is untracked',
 			topic: CONCISE_REPLY_TOPIC,
 			entry: STOP_GUARD,
 			fires:
@@ -83,6 +95,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'command-block',
 		about: {
 			title: 'Command in its own block',
+			brief:
+				'a list item or table cell that is one `pnpm josh … <args>` span → put the command in its own fenced code block',
 			topic: CONCISE_REPLY_TOPIC,
 			entry: STOP_GUARD,
 			fires:
@@ -95,6 +109,8 @@ const ROWS: ReadonlyArray<StopRule> = [
 		id: 'design-consultation',
 		about: {
 			title: 'Design decision goes to the design model',
+			brief:
+				'an `Auto-decided:` line or `推奨と理由` column with no design call → dispatch `design-consultant` that turn',
 			topic:
 				'`.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model"',
 			entry: STOP_GUARD,

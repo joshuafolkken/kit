@@ -56,42 +56,6 @@ function by_rank(left: RuleTally, right: RuleTally): number {
 	)
 }
 
-function count_line(tallies: Map<string, RuleTally>, seen: Set<string>, line: LedgerLine): void {
-	const key = role_key(line)
-
-	if (key === undefined || line.is_notice) return
-
-	const agent = [key, line.rule, line.session, line.agent_id].join(KEY_SEPARATOR)
-	const counted = tally_of(tallies, key, line.rule)
-
-	if (seen.has(agent)) counted.repeat += 1
-	else counted.first += 1
-	seen.add(agent)
-}
-
-// Every role's tally per rule, the most first refusals first; a demoted notice is not a refusal.
-function tally(lines: ReadonlyArray<LedgerLine>): Array<RuleTally> {
-	const tallies = new Map<string, RuleTally>()
-	const seen = new Set<string>()
-
-	for (const line of lines) count_line(tallies, seen, line)
-
-	return [...tallies.values()].toSorted(by_rank)
-}
-
-// The #9866 goals: first refusals on rules a role's file already lists, and every same-agent repeat.
-function goals_of(
-	tallies: ReadonlyArray<RuleTally>,
-	listed: ReadonlyMap<string, ReadonlyArray<string>>,
-): RoleGoals {
-	const listed_first = tallies
-		.filter((item) => listed.get(item.key)?.includes(item.rule) === true)
-		.reduce((sum, item) => sum + item.first, 0)
-	const repeat = tallies.reduce((sum, item) => sum + item.repeat, 0)
-
-	return { listed_first, repeat }
-}
-
 function row_of(rule: string, rows: ReadonlyArray<StopRule>): StopRule | undefined {
 	const name = rule.toLowerCase()
 
@@ -104,8 +68,66 @@ function row_of(rule: string, rows: ReadonlyArray<StopRule>): StopRule | undefin
 	)
 }
 
+// The row id a name refers to, so an old spaced name and its id count as one rule; a name no row
+// carries stays as written.
+function rule_id(rule: string, rows: ReadonlyArray<StopRule>): string {
+	return row_of(rule, rows)?.id ?? rule
+}
+
+function count_line(
+	tallies: Map<string, RuleTally>,
+	seen: Set<string>,
+	line: LedgerLine,
+	rows: ReadonlyArray<StopRule>,
+): void {
+	const key = role_key(line)
+
+	if (key === undefined || line.is_notice) return
+
+	const rule = rule_id(line.rule, rows)
+	const agent = [key, rule, line.session, line.agent_id].join(KEY_SEPARATOR)
+	const counted = tally_of(tallies, key, rule)
+
+	if (seen.has(agent)) counted.repeat += 1
+	else counted.first += 1
+	seen.add(agent)
+}
+
+// Every role's tally per rule id, the most first refusals first; a demoted notice is not a refusal.
+function tally(lines: ReadonlyArray<LedgerLine>, rows: ReadonlyArray<StopRule>): Array<RuleTally> {
+	const tallies = new Map<string, RuleTally>()
+	const seen = new Set<string>()
+
+	for (const line of lines) count_line(tallies, seen, line, rows)
+
+	return [...tallies.values()].toSorted(by_rank)
+}
+
+// A file written before the ids lists the old names, so both sides are matched by id.
+function is_listed(
+	item: RuleTally,
+	listed: ReadonlyMap<string, ReadonlyArray<string>>,
+	rows: ReadonlyArray<StopRule>,
+): boolean {
+	return listed.get(item.key)?.some((rule) => rule_id(rule, rows) === item.rule) === true
+}
+
+// The #9866 goals: first refusals on rules a role's file already lists, and every same-agent repeat.
+function goals_of(
+	tallies: ReadonlyArray<RuleTally>,
+	listed: ReadonlyMap<string, ReadonlyArray<string>>,
+	rows: ReadonlyArray<StopRule>,
+): RoleGoals {
+	const listed_first = tallies
+		.filter((item) => is_listed(item, listed, rows))
+		.reduce((sum, item) => sum + item.first, 0)
+	const repeat = tallies.reduce((sum, item) => sum + item.repeat, 0)
+
+	return { listed_first, repeat }
+}
+
 function rule_line(rule: string, row: StopRule): string {
-	return `- \`${rule}\`: ${row.about.fires} → ${row.about.topic}`
+	return `- \`${rule}\`: ${row.about.brief}`
 }
 
 function text_of(key: string, lines: ReadonlyArray<string>): string {

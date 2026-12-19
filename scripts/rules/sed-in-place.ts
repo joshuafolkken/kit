@@ -179,6 +179,8 @@ const ROW = {
 	reaches: bash_triggers.on_bash_command(is_in_place_sed),
 	about: {
 		title: 'No `sed -i` its countable conditions do not clear',
+		brief:
+			'`sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool',
 		topic: '`file-edits.md`',
 		fires:
 			'a `sed -i` whose script is not one `s` command, whose pattern or replacement has a meta character, or which does not match exactly once in a target file. Every occurrence',

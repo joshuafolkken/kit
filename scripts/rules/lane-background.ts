@@ -237,6 +237,8 @@ const ROW = {
 	stop_reasons: [LANE_BACKGROUND_STOP_REASON, LANE_AGENT_STOP_REASON],
 	about: {
 		title: 'Lane child background push',
+		brief:
+			'a lane child backgrounding `josh gate` / `git` / `ship` → `pnpm josh ship --detach --review "<title> #<N>"`',
 		topic: '`.claude/skills/workflow-commands/background-commands.md`',
 		fires:
 			'a dispatched lane child backgrounding `josh gate` / `git` / `followup` / `ship`; it hands over `pnpm josh ship --detach`; the Stop hook also blocks ending a turn with its background task or subagent unfinished. Every occurrence',

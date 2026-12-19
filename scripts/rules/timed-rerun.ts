@@ -53,6 +53,8 @@ const ROW = {
 	reaches: bash_triggers.on_bash_command(measures_duration),
 	about: {
 		title: 'Timed re-run',
+		brief:
+			'`time <cmd>` / `hyperfine` → read `pnpm josh lane:stats` or the Actions jobs; rerun once only when unrecorded',
 		topic: '`measurement.md`',
 		fires: 'a command timed with `time` / `/usr/bin/time` / `hyperfine`',
 		quiet: 'the duration is read from the Actions jobs or `pnpm josh lane:stats`',

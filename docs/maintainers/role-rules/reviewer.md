@@ -2,7 +2,9 @@
 
 **Rules most often refused on first use (reviewer)**
 
-- `direct git status`: a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); it points at `pnpm josh tree:status` — a notice where the rule is demoted (this repository), else a refusal. Once per run → `docs/josh-commands-backlog.md` → "`josh tree:status`"
-- `lane child reading a spilled Bash result whole`: a dispatched lane child's `Read` of a `tool-results/<id>.txt` file with no `offset` or `limit` — rewritten with a `limit`. Every occurrence → `prompts/collaboration-workflow/output-bounds.md`
-- `batching`: the `Bash` / `Edit` / `Read` after three single-call turns in a row; fires **again** every three more such turns → `turn-batching.md`
-- `egress`: network sends, inline interpreter execution, direct `gh` writes, `git push` without explicit `origin`, credential, keychain or environment prints — in each shell segment and nested command. Every occurrence → `SECURITY.md` → "Secrets"
+- `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`
+- `lane-spilled-read`: a lane `Read` of a whole `tool-results/<id>.txt` → `grep -n <pattern> <path>` or `sed -n <from>,<to>p <path>`
+- `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
+- `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
+- `direct-vitest-run`: `vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`
+- `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool

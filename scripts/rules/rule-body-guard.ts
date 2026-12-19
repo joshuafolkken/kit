@@ -175,6 +175,8 @@ const ROW = {
 	keeps: bash_triggers.on_bash_command(runs_placement_oracle),
 	about: {
 		title: 'Question 0 and the ordering question before writing a rule into prose',
+		brief:
+			'an `Edit` adding a rule to `CLAUDE.md` / `prompts/**` → run `pnpm josh oracle:list` and `pnpm josh run:step` first',
 		topic: '`residency.md`',
 		fires:
 			'an `Edit` / `Write` to `CLAUDE.md` / `prompts/**/*.md` / `.claude/skills/**/*.md` appending at least the threshold. Refused until both `pnpm josh oracle:list` and `pnpm josh run:step` ran',

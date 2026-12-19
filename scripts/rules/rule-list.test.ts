@@ -8,12 +8,18 @@ import { stop_rule_rows, type StopRule } from './stop-rule-rows'
 // description, so the type rules out a row without one; these pin that every field is filled.
 
 const ROWS: ReadonlyArray<StopRule> = [...delivered_rules.MEASURED_RULES, ...stop_rule_rows.ROWS]
+const BRIEF_ARROW = ' → '
+const BRIEF_LIMIT = 120
 
 describe('rule_list.render — every row is listed', () => {
 	const rendered = rule_list.render()
 
 	it.each(ROWS.map((rule) => rule.id))('lists %s', (id) => {
 		expect(rendered).toContain(`\`${id}\``)
+	})
+
+	it('prints each row’s brief as what to do instead', () => {
+		for (const rule of ROWS) expect(rendered).toContain(`  - instead: ${rule.about.brief}`)
 	})
 
 	it('prints why each row is not automated, with none missing', () => {
@@ -34,6 +40,16 @@ describe('the rule table — one filled row per id', () => {
 
 		for (const field of [title, topic, fires, quiet]) expect(field.trim()).not.toBe('')
 	})
+
+	// #9866: a role's rule file renders the brief, one "trigger → what to do instead" line per rule.
+	it.each(ROWS.map((rule) => [rule.id, rule.about.brief] as const))(
+		'%s has a brief of one trigger → route line',
+		(_id, brief) => {
+			expect(brief).toContain(BRIEF_ARROW)
+			expect(brief).not.toContain('\n')
+			expect(brief.length).toBeLessThanOrEqual(BRIEF_LIMIT)
+		},
+	)
 
 	it('has no duplicate id', () => {
 		const ids = ROWS.map((rule) => rule.id)

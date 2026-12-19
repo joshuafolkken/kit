@@ -74,6 +74,9 @@ interface RuleAbout {
 	// The single source of the rule's procedure.
 	topic: string
 	fires: string
+	// One `<call shape typed> → <runnable route instead>` line, the text a role's rule file renders
+	// (`role-rules.ts`), so a worker meets the rule before the refusal.
+	brief: string
 	// The silent turn — it matches the state in which the rule is already kept.
 	quiet: string
 	// The hook command that delivers it; absent reads as `PRETOOL_GUARD`.
@@ -157,6 +160,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 		reaches: on_bash_command(carries_a_body),
 		about: {
 			title: 'No body on the shell',
+			brief:
+				'`--body "…"` / `-f body="…"` holding a backtick or `$` → put the body in a file and pass `--body-file <path>`',
 			topic: '`shell-body.md`',
 			fires:
 				'a double-quoted body value (`-f body="…"` / `-f "body=…"` / `--body "…"` / `--notify-message "…"`) carrying a backtick or `$`',
@@ -177,6 +182,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 		rewrite_note: piped_verification.PIPEFAIL_NOTE,
 		about: {
 			title: 'Piped verification',
+			brief:
+				'`pnpm josh gate | tail` (a josh check into a pipe) → run it with no pipe and read its last verdict line',
 			topic: '`output-bounds.md`',
 			fires:
 				'a pass/fail josh check (`gate` / `check*` / `lint*` / `cspell*` / `test*` / `eval` / `overrides` / `ranges` / `run:chain` / `run:handoff` / `wip:finish`) in front of a pipe — rewritten under `set -o pipefail` when every filter reads to the end (`tail`, a full-reading `grep`, `cut`, `sort`, `uniq`, `wc`, `tee`, an `awk` / `sed` that cannot exit early and carries no `<` / `>` / `&`), refused otherwise',
@@ -192,6 +199,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 		reaches: on_bash_command(early_heartbeat.waits_for_progress),
 		about: {
 			title: 'Early progress report',
+			brief:
+				'`sleep N` / `echo` only to wait → start `pnpm josh run:progress --wait` once in the background',
 			topic:
 				'`.claude/skills/workflow-commands/progress-watcher.md` → "Progress while the run is quiet"',
 			fires:
@@ -217,6 +226,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 		reaches: pre_gate_cut.reaches_the_pre_gate_boundary,
 		about: {
 			title: 'The cut before the gate',
+			brief:
+				'`pnpm josh gate` in an uncut lane → `pnpm josh run:cut <N>` first; on `cut`, end the turn',
 			topic: '`.claude/skills/workflow-commands/pre-gate-cut.md`',
 			fires:
 				'`pnpm josh gate` (`josh ga`) in a lane work tree whose `JOSH_LANE_CHILD` names the Issue and has no cut record',
@@ -287,6 +298,8 @@ const BATCHING_RULE: MeasuredRule = {
 	reaches: time_batch_guard.is_guarded_call,
 	about: {
 		title: 'Turn batching',
+		brief:
+			"a 3rd single-call turn in a row → send the calls that don't need each other's result in one message",
 		topic: '`turn-batching.md`',
 		fires:
 			'the `Bash` / `Edit` / `Read` after three single-call turns in a row; fires **again** every three more such turns',
@@ -308,6 +321,8 @@ const INVESTIGATION_RULE: MeasuredRule = {
 	reaches: is_investigation_read,
 	about: {
 		title: 'Investigation delegation threshold',
+		brief:
+			'a 3rd file read but not edited, or a 3rd search turn → dispatch `investigator` with `run_in_background: false`',
 		topic: '`delegation.md`',
 		fires:
 			'the `Read` / `Bash` that makes the 3rd distinct file read but not yet edited, or the 3rd search turn; fires **again** once reads pile up to the threshold again',

@@ -29,6 +29,8 @@ const ROW = {
 	reaches: bash_triggers.on_bash_command(is_any_filing),
 	about: {
 		title: 'Direct filing',
+		brief:
+			'`gh issue create` / a POST to `…/issues` → `pnpm josh issue:file "<title>" --body-file <path>`',
 		topic: '`docs/josh-commands-backlog.md` → `josh issue:file`',
 		fires:
 			'a `Bash` that creates an Issue outside `josh issue:file` (`gh issue create`, or a POST with `title` to `…/issues`); the refusal hands over the `pnpm josh issue:file` form. Every occurrence',
