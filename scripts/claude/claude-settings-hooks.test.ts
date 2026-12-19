@@ -300,6 +300,22 @@ describe('.claude/settings.json — resume ends the no-filing declaration', () =
 	})
 })
 
+// A compaction summary can come out in another language and the turns after it follow it, so the
+// `compact` start re-states the session language through its own flag, which answers no confirmation.
+describe('.claude/settings.json — compact start re-states the session language', () => {
+	const wiring: HookWiring = {
+		event: 'SessionStart',
+		command: hook_launch.hook_launch_command('session-lang --compact'),
+		minimum_timeout_seconds: MINIMUM_SESSION_LANG_TIMEOUT_SECONDS,
+	}
+
+	describe_shared_hook_properties(wiring)
+
+	it('matches only a compact start', () => {
+		expect(matchers_of(wiring).map((entry) => entry.matcher)).toEqual(['compact'])
+	})
+})
+
 // `UserPromptSubmit` carries no tool matcher, so it shares the session hook's three checks and the
 // empty-matcher assertion. The language hook rides this event alone since joshuafolkken/kit#1930 —
 // wired beside the work-summary echoes — because running it on SessionStart too resolved it twice on
