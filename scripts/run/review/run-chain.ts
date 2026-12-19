@@ -143,9 +143,9 @@ const DERIVE_CHECK_STAGE: ChainStage = {
 		`move each named page's hand edit into its source, run \`${derive_check.DERIVE_COMMAND}\`, ${rerun(issue, DERIVE_CHECK)}`,
 }
 
-// The group `check:related` leads. The paperwork stages join it: they read the Issue, the ship body
+// The group `check:related` leads. The preflight stage joins it: it reads the Issue, the ship body
 // draft, the lane plan and the branch's changed paths, none of which `check:related` writes (its lint
-// fix edits the changed files' content, its metrics record is no code file), so a run names their
+// fix edits the changed files' content, its metrics record is no code file), so a run names its
 // stops beside its own.
 const CHECK_GROUP = CHECK_RELATED
 const PRE_DETACH_GROUP = 'pre-detach'
