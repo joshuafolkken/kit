@@ -7,10 +7,9 @@ import { gh_spawn } from '#scripts/gh/gh-spawn'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { pnpm_reach } from '#scripts/lib/pnpm-reach'
-import { auto_merge_setting } from '#scripts/repo/auto-merge-setting'
+import { repo_apply } from '#scripts/repo/repo-apply'
 import { ruleset_check } from '#scripts/repo/ruleset-check'
 import { safe_chain_local_version } from '#scripts/safe-chain/local-version'
-import { security_updates } from '#scripts/security/security-updates'
 import { running_binary } from '#scripts/version/running-binary'
 import { doctor_consumer } from './doctor-consumer'
 import { doctor_io, type GitTopLevel, type PnpmProbe } from './doctor-io'
@@ -145,16 +144,14 @@ function has_any_applicable(applicable: ApplicableSettings): boolean {
 
 // Everything past the gate reports, including a failed lookup: `could not be read` is informative
 // while silence would be a false all-clear.
+//
+// One report for every setting, from the same diff `josh repo:apply` prints; the gates above only
+// decide whether this repository consumed kit at all.
 function report_applicable_settings(
 	applicable: ApplicableSettings,
 	repo: string | undefined,
 ): void {
-	if (applicable.security_updates) security_updates.report_security_updates_section(repo)
-	if (applicable.auto_merge) auto_merge_setting.report_auto_merge_section(repo)
-
-	if (applicable.required_checks) {
-		ruleset_check.report_required_checks_section(repo, applicable.root)
-	}
+	repo_apply.report_repo_settings_section(repo, applicable.root)
 }
 
 // Last, and after the local diagnosis: this is the only part of `doctor` that touches the network,

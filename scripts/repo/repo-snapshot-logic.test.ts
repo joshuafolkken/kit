@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import type { SettingDefinition } from './repo-definition'
+import { repo_snapshot_logic } from './repo-snapshot-logic'
+
+const NOT_FOUND = 404
+const FORBIDDEN = 403
+const VULNERABILITY_ALERTS_ENDPOINT = 'vulnerability-alerts'
+const SECRET_SCANNING: SettingDefinition = {
+	key: 'secret_scanning',
+	area: 'security-analysis',
+	endpoint: '',
+	field: 'security_and_analysis.secret_scanning.status',
+	desired: true,
+	needs: 'public-or-paid',
+}
+const VULNERABILITY_ALERTS: SettingDefinition = {
+	key: VULNERABILITY_ALERTS_ENDPOINT,
+	area: 'security-toggle',
+	endpoint: VULNERABILITY_ALERTS_ENDPOINT,
+	field: undefined,
+	desired: true,
+	needs: 'any',
+}
+const RULESET_BODY = {
+	id: 7,
+	name: 'main',
+	target: 'branch',
+	enforcement: 'active',
+	conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } },
+	rules: [{ type: 'deletion' }],
+}
+
+function body(value: unknown): { kind: 'body'; stdout: string } {
+	return { kind: 'body', stdout: JSON.stringify(value) }
+}
+
+describe('repo_snapshot_logic.value_from', () => {
+	it('reads a dotted field and turns a status word into a boolean', () => {
+		const read = body({ security_and_analysis: { secret_scanning: { status: 'enabled' } } })
+
+		expect(repo_snapshot_logic.value_from(SECRET_SCANNING, read)).toBe(true)
+	})
+
+	it('reads an absent field as unreadable', () => {
+		expect(repo_snapshot_logic.value_from(SECRET_SCANNING, body({}))).toBeUndefined()
+	})
+
+	it('reads a failed request as unreadable, never as off', () => {
+		const failed = { kind: 'failed', status: FORBIDDEN } as const
+
+		expect(repo_snapshot_logic.value_from(SECRET_SCANNING, failed)).toBeUndefined()
+	})
+
+	// GitHub answers a status-only endpoint with 204 when on and 404 when off.
+	it('reads a status-only endpoint by its status', () => {
+		const on = { kind: 'body', stdout: '' } as const
+		const off = { kind: 'failed', status: NOT_FOUND } as const
+		const denied = { kind: 'failed', status: FORBIDDEN } as const
+
+		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, on)).toBe(true)
+		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, off)).toBe(false)
+		expect(repo_snapshot_logic.value_from(VULNERABILITY_ALERTS, denied)).toBeUndefined()
+	})
+})
+
+describe('repo_snapshot_logic.string_field', () => {
+	it('reads a string field, and nothing from a failure or a non-string', () => {
+		expect(repo_snapshot_logic.string_field(body({ visibility: 'public' }), 'visibility')).toBe(
+			'public',
+		)
+		expect(repo_snapshot_logic.string_field(body({ visibility: 1 }), 'visibility')).toBeUndefined()
+		expect(
+			repo_snapshot_logic.string_field({ kind: 'failed', status: FORBIDDEN }, 'visibility'),
+		).toBeUndefined()
+	})
+})
+
+describe('repo_snapshot_logic rulesets', () => {
+	it('parses the ruleset ids, and nothing from a malformed list', () => {
+		expect(
+			repo_snapshot_logic.parse_ruleset_ids(JSON.stringify([{ id: 1 }, { id: 2 }])),
+		).toStrictEqual([1, 2])
+		expect(repo_snapshot_logic.parse_ruleset_ids('{}')).toBeUndefined()
+		expect(repo_snapshot_logic.parse_ruleset_ids(undefined)).toBeUndefined()
+	})
+
+	it('parses one ruleset, and nothing from a body missing its rules', () => {
+		expect(repo_snapshot_logic.parse_ruleset(JSON.stringify(RULESET_BODY))?.id).toBe(
+			RULESET_BODY.id,
+		)
+		expect(repo_snapshot_logic.parse_ruleset(JSON.stringify({ id: 1 }))).toBeUndefined()
+	})
+
+	// A partial list would report a ruleset that exists as missing.
+	it('leaves the whole list unreadable when one ruleset is', () => {
+		const ruleset = repo_snapshot_logic.parse_ruleset(JSON.stringify(RULESET_BODY))
+
+		expect(repo_snapshot_logic.all_rulesets([ruleset])).toHaveLength(1)
+		expect(repo_snapshot_logic.all_rulesets([ruleset, undefined])).toBeUndefined()
+	})
+})

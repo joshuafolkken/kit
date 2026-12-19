@@ -1197,6 +1197,25 @@ A workflow the repository does not have contributes nothing. `E2E` is safe to re
 
 It exits `0` when every expected check is required and `1` when one is missing, nothing requires checks at all, or the rules could not be read (a failed read is never reported as missing).
 
+### `josh repo:apply`
+
+<!-- usage: repo:apply -->
+
+Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition (read-only diff in this build).
+
+```bash
+pnpm josh repo:apply   # print the diff; exit 1 on drift or an unreadable item
+```
+
+**Options:**
+
+- `--apply` — additive write — turn on and add what is missing, never turn anything off. Not yet implemented in this build: refused with a message.
+- `--enforce` — match the definition, turning off and changing values too; extra rulesets and required checks are kept and reported. Not yet implemented in this build: refused with a message.
+
+<!-- /usage -->
+
+What it compares and what each report line means: [repo-settings.md](repo-settings.md).
+
 ### `josh audit:provision`
 
 <!-- usage: audit:provision -->

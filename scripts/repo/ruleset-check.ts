@@ -6,7 +6,7 @@ import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { file_reader } from '#scripts/lib/read-file'
 import { repo_setting } from './repo-setting'
 import { required_checks_logic, type ApiRead, type RequiredSource } from './required-checks-logic'
-import { required_checks_report, type RequiredChecksReport } from './required-checks-report'
+import type { RequiredChecksReport } from './required-checks-report'
 
 // Read a repository's required status checks on its default branch and compare them with the checks
 // kit's distributed workflows report. Every read degrades to `unreadable`
@@ -131,18 +131,6 @@ function apply_missing(report: RequiredChecksReport): boolean {
 	return apply_to_source(repo, branch, source, missing)
 }
 
-// The `josh doctor` section: read, never write.
-function report_required_checks_section(
-	repo: string | undefined,
-	root: string,
-): RequiredChecksReport {
-	const report = inspect(repo, root)
-
-	repo_setting.print_section(required_checks_report.format_report(report))
-
-	return report
-}
-
-const ruleset_check = { expected_in, inspect, apply_missing, report_required_checks_section }
+const ruleset_check = { expected_in, inspect, apply_missing }
 
 export { ruleset_check }

@@ -127,6 +127,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh notices` · `josh nt` · **kit only** | `[--check]` | developer | files | Write THIRD-PARTY-NOTICES from the installed packages: every package installed with kit or beside it as a peer, with the license and notice files each ships |
 | `josh overrides` · `josh ov` | `[--save] [--diff <base>[...<head>]]` | developer | files | Check pnpm overrides for drift |
 | `josh reconcile-templates` · `josh rt` | — | maintainer | files | Record template source hashes (--check to verify drift) |
+| `josh repo:apply` | `[--apply \| --enforce]` | maintainer | network | Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition (read-only diff in this build) |
 | `josh ruleset:check` · `josh rc` | `[--apply]` | maintainer | network | Check that the default branch requires every status check kit's workflows report (--apply adds the missing ones) |
 
 ## Git hooks

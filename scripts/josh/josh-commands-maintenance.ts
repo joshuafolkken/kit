@@ -47,6 +47,28 @@ const MAINTENANCE_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'repo:apply': {
+		script: 'scripts/repo/repo-apply-cli.ts',
+		description:
+			"Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition (read-only diff in this build)",
+		category: 'Maintenance',
+		reference: ['[--apply | --enforce]', 'maintainer', ['network']],
+		usage: {
+			examples: [{ arguments: '', note: 'print the diff; exit 1 on drift or an unreadable item' }],
+			flags: [
+				{
+					names: ['--apply'],
+					description:
+						'additive write — turn on and add what is missing, never turn anything off. Not yet implemented in this build: refused with a message.',
+				},
+				{
+					names: ['--enforce'],
+					description:
+						'match the definition, turning off and changing values too; extra rulesets and required checks are kept and reported. Not yet implemented in this build: refused with a message.',
+				},
+			],
+		},
+	},
 	overrides: {
 		script: 'scripts/overrides/overrides-check.ts',
 		description: 'Check pnpm overrides for drift',
