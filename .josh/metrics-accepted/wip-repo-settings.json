@@ -1,8 +1,8 @@
 {
-	"reason": "repo:apply phases 1-4 logic plus round-1 review fixes: Dependabot fixes read off behind alerts, repository-owned ruleset filter, protected-main refusal in theme:launch, wait line on the settings reads (+27 over the earlier record)",
+	"reason": "repo:apply phases 1-4 logic, round-1 review fixes, and Sponsorships read and written through GraphQL (+61 over the earlier record)",
 	"date": "2026-12-19",
 	"growth": {
-		"scripts.code_lines": 911,
+		"scripts.code_lines": 972,
 		"ai_cost.on_demand_bytes": 3,
 		"prose.excess_bold": 11
 	}
