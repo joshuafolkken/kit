@@ -62,7 +62,7 @@ const { is_child_of, marked_issue, run_from_plan } = vi.hoisted(() => ({
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of, marked_issue },
 }))
-// `paths_of` stays real: the refusal of a plan naming no readable file reads the plan's own text.
+// `spans_of` stays real: the refusal of a plan with no backtick code span reads the plan's own text.
 vi.mock(import('#scripts/lane/lane-plan-auto'), async (importOriginal) => {
 	const { lane_plan_auto } = await importOriginal()
 
@@ -86,7 +86,7 @@ const CONSUMERS_SECTION = `${plan_consumers_section.HEADING}\n- なし（the pla
 const PLAN = `## Plan\n- step one in \`scripts/issue/issue-plan-cli.ts\`\n\n${CONSUMERS_SECTION}`
 const PLAN_WITHOUT_CONSUMERS = '## Plan\n- step one\n'
 // Paths in plain text, as the kickoff plans of joshuafolkken/kit#9917 wrote them: none is read.
-const UNNAMED_PLAN = `## Plan\n- step one in scripts/issue/issue-plan-cli.ts\n\n${CONSUMERS_SECTION}`
+const PLAIN_PATH_PLAN = `## Plan\n- step one in scripts/issue/issue-plan-cli.ts\n\n${CONSUMERS_SECTION}`
 // A backticked file `lane:plan` reads no path from: no extension at the root.
 const EXTENSIONLESS_PLAN = `## Plan\n- ignore the cache in \`.gitignore\`\n\n${CONSUMERS_SECTION}`
 const TITLE = 'Add issue:plan'
@@ -109,13 +109,13 @@ const work = make_directory('issue-plan-cli-')
 const PLAN_FILE = path.join(work, 'plan.md')
 const EMPTY_FILE = path.join(work, 'empty.md')
 const NO_CONSUMERS_FILE = path.join(work, 'no-consumers.md')
-const UNNAMED_FILE = path.join(work, 'unnamed.md')
+const PLAIN_PATH_FILE = path.join(work, 'plain-path.md')
 const EXTENSIONLESS_FILE = path.join(work, 'extensionless.md')
 
 writeFileSync(PLAN_FILE, PLAN)
 writeFileSync(EMPTY_FILE, '  \n')
 writeFileSync(NO_CONSUMERS_FILE, PLAN_WITHOUT_CONSUMERS)
-writeFileSync(UNNAMED_FILE, UNNAMED_PLAN)
+writeFileSync(PLAIN_PATH_FILE, PLAIN_PATH_PLAN)
 writeFileSync(EXTENSIONLESS_FILE, EXTENSIONLESS_PLAN)
 
 // Every write succeeds on a blank body, and the session is no lane child, so no `lane:plan` runs unless
@@ -273,9 +273,9 @@ describe('issue_plan_cli.run — the plan’s named files are settled before any
 	})
 })
 
-describe('issue_plan_cli.run — a plan naming no readable file is refused before any write', () => {
+describe('issue_plan_cli.run — a plan with no backtick code span is refused before any write', () => {
 	it('refuses a plan whose paths are plain text and says to backtick them', async () => {
-		const code = await issue_plan_cli.run(['7', BODY_FILE_FLAG, UNNAMED_FILE, PLANNED_FLAG])
+		const code = await issue_plan_cli.run(['7', BODY_FILE_FLAG, PLAIN_PATH_FILE, PLANNED_FLAG])
 
 		expect(code).toBe(1)
 		expect(errors.join('\n')).toContain('backtick code span')
@@ -294,13 +294,19 @@ describe('issue_plan_cli.run — a plan naming no readable file is refused befor
 		expect(issue_edit_body).toHaveBeenCalledWith('7', EXTENSIONLESS_PLAN, undefined)
 	})
 
-	it('records a plan from another checkout though it names no readable file', async () => {
+	it('records a plan from another checkout though it has no backtick code span', async () => {
 		foreign_of.mockReturnValue(OTHER_REPO)
 
-		const code = await issue_plan_cli.run(['7', BODY_FILE_FLAG, UNNAMED_FILE, '--repo', OTHER_REPO])
+		const code = await issue_plan_cli.run([
+			'7',
+			BODY_FILE_FLAG,
+			PLAIN_PATH_FILE,
+			'--repo',
+			OTHER_REPO,
+		])
 
 		expect(code).toBe(0)
-		expect(issue_edit_body).toHaveBeenCalledWith('7', UNNAMED_PLAN, OTHER_REPO)
+		expect(issue_edit_body).toHaveBeenCalledWith('7', PLAIN_PATH_PLAN, OTHER_REPO)
 	})
 })
 

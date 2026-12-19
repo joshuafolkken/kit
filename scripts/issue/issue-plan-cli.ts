@@ -176,24 +176,24 @@ async function settle_unplanned(request: PlanRequest): Promise<boolean> {
 // its lane edit before `lane:plan` ran, and the size check count it as 0 files. Any span passes, so a
 // backticked file `lane:plan` skips (`.gitignore`) is never told to be backticked. One from another
 // checkout is read against a tree that is not the target's, so it is not refused.
-function names_no_local_file(request: PlanRequest): boolean {
+function has_no_local_code_span(request: PlanRequest): boolean {
 	const is_local = issue_plan_target.foreign_of(request.repo) === undefined
 
 	return is_local && lane_plan_auto.spans_of(request.plan).length === 0
 }
 
-function unnamed_files_refusal(request: PlanRequest): string | undefined {
-	if (!names_no_local_file(request)) return undefined
+function no_code_span_refusal(request: PlanRequest): string | undefined {
+	if (!has_no_local_code_span(request)) return undefined
 
 	return `plan not recorded — it has no backtick code span, so lane:plan reads no file and the lane would edit before it runs. Write each file to edit as a backtick code span (\`scripts/foo/bar.ts\`) outside \`${plan_consumers_section.HEADING}\`, and re-run \`issue:plan\`.`
 }
 
 // `--repo` addresses every write — the title, the plan and the label — so `kickoff kit#<N>` run from
 // another checkout records the plan on the named repository's issue, never on this one's. A plan
-// naming no readable file, or more files than its estimate, writes nothing (joshuafolkken/kit#7726).
+// with no backtick code span, or more files than its estimate, writes nothing (joshuafolkken/kit#7726).
 async function record_plan(request: PlanRequest): Promise<boolean> {
 	const { issue_number, title, repo } = request
-	const refusal = unnamed_files_refusal(request)
+	const refusal = no_code_span_refusal(request)
 
 	if (refusal !== undefined) throw new Error(refusal)
 	if (!(await plan_size_check.settle(issue_number, request.plan, repo))) return false
