@@ -105,10 +105,97 @@ function row_labels(lines: Array<string>): ReadonlyArray<string> {
 	return data_cells(lines).flatMap((cells) => labels_in(cells[0] ?? ''))
 }
 
+// joshuafolkken/kit#9954: the person answers a decision table with a row number and an option letter
+// (`46 a`, `D1 a`) or with the recommendation (`RECOMMENDED_ANSWER`); the answer picks each row's work
+// cell. The row keeps its letter prefix, so `F1 a` never picks `D1`.
+const WORK_COLUMN = '選んだ場合の作業'
+const NUMBER_OPTION_PATTERN = /(?<![a-z\d])(?<row>[a-z]?\d+) ?(?<option>[a-z])(?![a-z])/giu
+// The recommendation word in an answer's form only ("go with the recommendation", "as recommended",
+// or the word alone) — never one that declines it or asks about it ("why the recommendation").
+const RECOMMENDED_ANSWER = /推奨(?:通り|どおり|案?で(?![はな])|に(?:する|して|従)|[。!！]?$)/u
+// The option a recommendation cell leads with (`a — reason`).
+const LEADING_OPTION_PATTERN = /^(?<option>[a-z])(?![a-z])/iu
+// A work cell that lists each option's work (`a: investigate / b: none`) splits into one part per option.
+const OPTION_SEPARATOR_PATTERN = /[/／;；]/u
+const OPTION_PART_PATTERN = /^(?<option>[a-z]) ?[:：)）](?<work>.*)$/iu
+const ROW_PATTERN = /[a-z]?\d+/iu
+
+type ChosenOption = Readonly<{ row: string; option: string }>
+type DecisionRow = Readonly<{ row: string; recommended: string; work: string }>
+
+// A named group of a match; empty when there is no match or the group did not take part.
+function group_of(match: RegExpMatchArray | null | undefined, name: string): string {
+	return match?.groups?.[name] ?? ''
+}
+
+function option_of(match: RegExpMatchArray | null | undefined): string {
+	return group_of(match, 'option').toLowerCase()
+}
+
+function leading_option(cell: string): string {
+	return option_of(LEADING_OPTION_PATTERN.exec(cell))
+}
+
+function decision_row(label: string, recommendation: string, work: string): DecisionRow {
+	const row = (ROW_PATTERN.exec(label)?.[0] ?? label).toUpperCase()
+
+	return { row, recommended: leading_option(recommendation), work }
+}
+
+// The rows of a table whose header names both the recommendation and the work column.
+function table_rows(table: Array<string>): ReadonlyArray<DecisionRow> {
+	const work = new Map(column_pairs(table, WORK_COLUMN))
+
+	return column_pairs(table, DECISION_COLUMN)
+		.filter(([label]) => work.has(label))
+		.map(([label, cell]) => decision_row(label, cell, work.get(label) ?? ''))
+}
+
+// The options an answer picks: each `<number> <letter>`, or, when it names none, every row's
+// recommendation on `RECOMMENDED_ANSWER`.
+function chosen_options(
+	rows: ReadonlyArray<DecisionRow>,
+	answer: string,
+): ReadonlyArray<ChosenOption> {
+	const named = [...answer.matchAll(NUMBER_OPTION_PATTERN)].map((match) => ({
+		row: group_of(match, 'row').toUpperCase(),
+		option: option_of(match),
+	}))
+	if (named.length > 0 || !RECOMMENDED_ANSWER.test(answer)) return named
+
+	return rows.map((row) => ({ row: row.row, option: row.recommended }))
+}
+
+function option_part(part: string): RegExpExecArray | null {
+	return OPTION_PART_PATTERN.exec(part.trim())
+}
+
+// The option's part of a work cell, or the whole cell when the cell does not list work per option.
+function option_work(work: string, option: string): string {
+	const parts = work.split(OPTION_SEPARATOR_PATTERN).map((part) => option_part(part))
+	if (parts.every((part) => part === null)) return work
+	const chosen = parts.find((part) => option_of(part) === option)
+
+	return group_of(chosen, 'work').trim()
+}
+
+// The work cells (`WORK_COLUMN`) of the options the person's answer picks from the reply's decision
+// tables; none when the reply has no such table or the answer picks no option of it.
+function chosen_work(reply: string, answer: string): ReadonlyArray<string> {
+	const rows = tables_of(reply).flatMap((table) => table_rows(table))
+
+	return chosen_options(rows, answer.normalize('NFKC')).flatMap((chosen) =>
+		rows
+			.filter((row) => row.row === chosen.row && chosen.option !== '')
+			.map((row) => option_work(row.work, chosen.option)),
+	)
+}
+
 const decision_table = {
 	DECISION_COLUMN,
 	DECISION_COLUMNS,
 	TABLE_CELL,
+	chosen_work,
 	column_pairs,
 	has_column_table,
 	is_table_line,

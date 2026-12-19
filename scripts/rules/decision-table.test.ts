@@ -84,3 +84,69 @@ describe('decision_table.has_column_table', () => {
 		expect(decision_table.has_column_table('結論。', DECISION_COLUMN)).toBe(false)
 	})
 })
+
+// joshuafolkken/kit#9954: the full decision table, rows 44 and 46, under either recommendation header.
+const WORK_HEADER = '選んだ場合の作業'
+const SIX_SEPARATOR = '| --- | --- | --- | --- | --- | --- |'
+
+function work_table(recommendation_header: string): string {
+	return text([
+		`| 番号 | 何の話か | 今の状態 | 選択肢 | ${recommendation_header} | ${WORK_HEADER} |`,
+		SIX_SEPARATOR,
+		'| 44 | 遅いテスト | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査してから起票 / b: なし |',
+		'| 46 | 文言 | 古い | a: 直す / b: 残す | b — 影響が小さい | 文言を直す |',
+	])
+}
+
+describe('decision_table.chosen_work', () => {
+	it.each([
+		['the recommendation header', DECISION_COLUMN],
+		['the operational header', `${DECISION_COLUMN}（運用）`],
+	])(
+		'resolves a recommendation answer under %s to each row’s recommended work',
+		(_name, header) => {
+			expect(decision_table.chosen_work(work_table(header), 'どちらも推奨で')).toEqual([
+				'調査してから起票',
+				'文言を直す',
+			])
+		},
+	)
+
+	it.each([
+		['44 a', ['調査してから起票']],
+		['４４ｂ で', ['なし']],
+		['46 a', ['文言を直す']],
+		['99 a', []],
+	])('resolves the number-and-letter answer %s to that option’s work', (answer, expected) => {
+		expect(decision_table.chosen_work(work_table(DECISION_COLUMN), answer)).toEqual(expected)
+	})
+
+	it('resolves nothing without a decision table or a chosen option', () => {
+		expect(decision_table.chosen_work(text(DESIGN_TABLE), '推奨で')).toEqual([])
+		expect(decision_table.chosen_work('結論。', '44 a')).toEqual([])
+		expect(decision_table.chosen_work(work_table(DECISION_COLUMN), 'ありがとう')).toEqual([])
+	})
+})
+
+describe('decision_table.chosen_work — answers that must not pick another row', () => {
+	it('keeps a lettered row apart from another letter or the bare number', () => {
+		const lettered = work_table(DECISION_COLUMN).replace('| 44 |', '| **D1** |')
+
+		expect(decision_table.chosen_work(lettered, 'd1 a')).toEqual(['調査してから起票'])
+		expect(decision_table.chosen_work(lettered, 'F1 a')).toEqual([])
+		expect(decision_table.chosen_work(lettered, '1 a')).toEqual([])
+	})
+
+	it('takes the recommendation only when the answer names no option and does not decline it', () => {
+		const table = work_table(DECISION_COLUMN)
+
+		expect(decision_table.chosen_work(table, '推奨じゃなく 44 b で')).toEqual(['なし'])
+		expect(decision_table.chosen_work(table, '推奨以外で')).toEqual([])
+		expect(decision_table.chosen_work(table, '推奨ではなく')).toEqual([])
+		expect(decision_table.chosen_work(table, '推奨の理由を教えて')).toEqual([])
+		expect(decision_table.chosen_work(table, '推奨通りに')).toEqual([
+			'調査してから起票',
+			'文言を直す',
+		])
+	})
+})
