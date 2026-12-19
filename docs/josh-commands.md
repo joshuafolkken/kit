@@ -359,8 +359,7 @@ Report whether the working-tree change needs a test (required/exempt/satisfied);
 
 ```bash
 pnpm josh test:declared
-pnpm josh test:declared --match   # check Step 0 declarations on stdin
-pnpm josh test:declared --help    # print usage, including the --match stdin form
+pnpm josh test:declared --match < summary.md   # check Step 0 declarations on stdin
 ```
 
 <!-- /usage -->

@@ -15,8 +15,7 @@ const TEST_CHECK_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{ arguments: '' },
-				{ arguments: '--match', note: 'check Step 0 declarations on stdin' },
-				{ arguments: '--help', note: 'print usage, including the --match stdin form' },
+				{ arguments: '--match < summary.md', note: 'check Step 0 declarations on stdin' },
 			],
 		},
 	},
