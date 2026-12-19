@@ -82,9 +82,8 @@ function read_ruleset(repo: string, id: number): ExistingRuleset | undefined {
 	return repo_snapshot_logic.parse_ruleset(body_of(read_endpoint(repo, endpoint)))
 }
 
-function read_rulesets(repo: string): ReadonlyArray<ExistingRuleset> | undefined {
-	const list = body_of(read_endpoint(repo, RULESETS_ENDPOINT))
-	const ids = repo_snapshot_logic.parse_ruleset_ids(list)
+function read_rulesets(repo: string, list: ApiRead): ReadonlyArray<ExistingRuleset> | undefined {
+	const ids = repo_snapshot_logic.parse_ruleset_ids(body_of(list))
 	if (ids === undefined) return undefined
 
 	return repo_snapshot_logic.all_rulesets(ids.map((id) => read_ruleset(repo, id)))
@@ -101,12 +100,15 @@ function read_snapshot(
 	process.stderr.write(`Reading the repository settings of ${repo} …\n`)
 	const repository = read_endpoint(repo, REPOSITORY_ENDPOINT)
 	const reads = read_endpoints(repo, settings, repository)
+	const list = read_endpoint(repo, RULESETS_ENDPOINT)
 
 	return {
 		visibility: repo_snapshot_logic.string_field(repository, 'visibility'),
 		default_branch: repo_snapshot_logic.string_field(repository, 'default_branch'),
 		values: repo_snapshot_logic.values_of(settings, reads),
-		rulesets: read_rulesets(repo),
+		refused: repo_snapshot_logic.refused_keys(settings, reads),
+		rulesets: read_rulesets(repo, list),
+		rulesets_refused: repo_snapshot_logic.is_refused(list),
 		bodies: repo_snapshot_logic.bodies_of(reads),
 	}
 }

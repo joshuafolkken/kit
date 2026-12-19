@@ -14,6 +14,7 @@ const MAIN = 'main'
 const CHECKS = 'Checks'
 const LINT = 'Lint'
 const MAIN_ID = 11
+const MAIN_RULESET = 'main: ruleset'
 const NO_PREREQUISITES: ReadonlySet<never> = new Set()
 const MERGE_COMMIT_FIELD = 'allow_merge_commit'
 const AUTO_MERGE_WORKFLOW = 'auto-merge-workflow'
@@ -30,7 +31,6 @@ const PLAN_ITEM: SettingDefinition = {
 	key: 'code_scanning',
 	needs: 'public-or-paid',
 }
-const PUBLIC_ITEM: SettingDefinition = { ...MERGE_COMMIT, key: 'reporting', needs: PUBLIC }
 const AUTO_MERGE: SettingDefinition = {
 	...MERGE_COMMIT,
 	key: 'allow_auto_merge',
@@ -111,24 +111,16 @@ describe('repo_diff_logic.compare_values', () => {
 })
 
 describe('repo_diff_logic.skip_reason', () => {
-	it('skips a public-only item on a private repository', () => {
-		expect(repo_diff_logic.skip_reason(PUBLIC_ITEM, PRIVATE, NO_PREREQUISITES)).toBe(
-			'needs a public repository',
-		)
-	})
-
-	it('skips nothing on a public repository or an unread visibility', () => {
-		expect(repo_diff_logic.skip_reason(PUBLIC_ITEM, PUBLIC, NO_PREREQUISITES)).toBeUndefined()
-		expect(repo_diff_logic.skip_reason(PUBLIC_ITEM, undefined, NO_PREREQUISITES)).toBeUndefined()
+	// What GitHub allows is never decided up front: the write tries it.
+	it('skips no plan-dependent item for what GitHub might refuse', () => {
+		expect(repo_diff_logic.skip_reason(PLAN_ITEM, NO_PREREQUISITES)).toBeUndefined()
 	})
 
 	it('skips an item whose local artifact is absent, and keeps it once present', () => {
-		expect(repo_diff_logic.skip_reason(AUTO_MERGE, PUBLIC, NO_PREREQUISITES)).toContain(
+		expect(repo_diff_logic.skip_reason(AUTO_MERGE, NO_PREREQUISITES)).toContain(
 			'auto-merge workflow',
 		)
-		expect(
-			repo_diff_logic.skip_reason(AUTO_MERGE, PUBLIC, new Set([AUTO_MERGE_WORKFLOW])),
-		).toBeUndefined()
+		expect(repo_diff_logic.skip_reason(AUTO_MERGE, new Set([AUTO_MERGE_WORKFLOW]))).toBeUndefined()
 	})
 })
 
@@ -174,6 +166,34 @@ describe('repo_diff_logic.diff_setting', () => {
 	})
 })
 
+describe('repo_diff_logic.diff_setting — a plan item it cannot read', () => {
+	// A Free private repository answers 403 or leaves the field out: the write still tries it.
+	it('reads a private repository refused plan item as plan, written as an addition', () => {
+		const refused = new Set([PLAN_ITEM.key])
+		const entry = repo_diff_logic.diff_setting(
+			PLAN_ITEM,
+			snapshot({ visibility: PRIVATE, refused }),
+			NO_PREREQUISITES,
+		)
+
+		expect(entry).toMatchObject({ kind: 'plan', pending: 'add' })
+		expect(repo_diff_logic.writes_in(entry, 'additive')).toBe(true)
+	})
+
+	// A 5xx or no answer says nothing about the plan: the item may hold any value, so it is not written.
+	it('keeps a private repository plan item whose read failed otherwise unreadable', () => {
+		const entry = repo_diff_logic.diff_setting(
+			PLAN_ITEM,
+			snapshot({ visibility: PRIVATE }),
+			NO_PREREQUISITES,
+		)
+
+		expect(entry.kind).toBe('unreadable')
+		expect(repo_diff_logic.writes_in(entry, 'enforce')).toBe(false)
+		expect(repo_diff_logic.has_failure([entry])).toBe(true)
+	})
+})
+
 describe('repo_diff_logic.match_ruleset', () => {
 	it('matches by name', () => {
 		const existing = existing_main([CHECKS])
@@ -215,7 +235,7 @@ describe('repo_diff_logic.diff_rulesets', () => {
 			NO_PREREQUISITES,
 		)
 
-		expect(entries).toStrictEqual([expect.objectContaining({ key: 'main: ruleset', kind: 'add' })])
+		expect(entries).toStrictEqual([expect.objectContaining({ key: MAIN_RULESET, kind: 'add' })])
 	})
 
 	// Missing checks are appended; a check the repository requires beyond kit's is kept.
@@ -312,6 +332,28 @@ describe('repo_diff_logic.diff_rulesets — answers that cannot decide', () => {
 		)
 
 		expect(entries.map((entry) => entry.kind)).toStrictEqual(['plan'])
+	})
+
+	// GitHub answers the Free private repository's ruleset list with 403: the create is still tried.
+	it('reads a private repository refused ruleset list as plan, created by --apply', () => {
+		const entries = repo_diff_logic.diff_rulesets(
+			[main_definition([CHECKS])],
+			snapshot({ visibility: PRIVATE, rulesets: undefined, rulesets_refused: true }),
+			NO_PREREQUISITES,
+		)
+
+		expect(entries).toMatchObject([{ key: MAIN_RULESET, kind: 'plan', pending: 'add' }])
+	})
+
+	// A timeout or a 5xx on the list may hide a ruleset that exists: creating one could duplicate it.
+	it('keeps a private repository ruleset list that failed otherwise unreadable', () => {
+		const entries = repo_diff_logic.diff_rulesets(
+			[main_definition([CHECKS])],
+			snapshot({ visibility: PRIVATE, rulesets: undefined }),
+			NO_PREREQUISITES,
+		)
+
+		expect(entries).toMatchObject([{ key: MAIN_RULESET, kind: 'unreadable' }])
 	})
 })
 

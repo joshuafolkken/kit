@@ -33,7 +33,8 @@ type WriteBody = Record<string, unknown>
 
 // One request. `endpoint` is the path under `repos/{owner}/{repo}` (`''` is the repository), `keys`
 // the diff entries it carries out (what the read-back checks). `plan_only` marks a request whose every
-// item needs a public repository or a paid plan, so a 403 / 422 is the plan's answer, not a failure.
+// item needs a public repository or a paid plan, so a 403 / 404 / 422 is the plan's answer, not a
+// failure.
 // `fallback` is the same request without those items, sent when the mixed one is refused.
 interface WriteRequest {
 	method: WriteMethod
@@ -81,9 +82,15 @@ const REQUIRED_STATUS_CHECKS = 'required_status_checks'
 const PUBLIC_OR_PAID = 'public-or-paid'
 const TOGGLE_FIELD = 'enabled'
 const FORBIDDEN_STATUS = 403
+const NOT_FOUND_STATUS = 404
 const CONFLICT_STATUS = 409
 const UNPROCESSABLE_STATUS = 422
-const PLAN_STATUSES: ReadonlySet<number> = new Set([FORBIDDEN_STATUS, UNPROCESSABLE_STATUS])
+// The refusals a plan answers with, the same set the read takes as refused.
+const PLAN_STATUSES: ReadonlySet<number> = new Set([
+	FORBIDDEN_STATUS,
+	NOT_FOUND_STATUS,
+	UNPROCESSABLE_STATUS,
+])
 const CODE_SCANNING_CONFLICT =
 	'an advanced CodeQL workflow is set up, so default setup is left alone (HTTP 409)'
 const PLAN_NOTE = 'not available on this plan'
@@ -101,6 +108,14 @@ const UPDATE_REPOSITORY_MUTATION =
 const checks_schema = z.array(
 	z.looseObject({ context: z.string(), integration_id: z.number().optional() }),
 )
+// A GraphQL error carries `message`; a REST validation error (`resource`, `code`, `field`) may not.
+const graphql_error_schema = z.looseObject({ message: z.string().optional() })
+const refusal_schema = z.looseObject({
+	message: z.string().optional(),
+	errors: z.array(graphql_error_schema).optional(),
+})
+
+type Refusal = z.infer<typeof refusal_schema>
 
 function wire_value(value: SettingValue, words: readonly [string, string]): string {
 	if (typeof value === 'string') return value
@@ -237,14 +252,26 @@ function pending_settings(input: WriteInput): Array<SettingDefinition> {
 	return input.settings.filter((setting) => keys.has(setting.key))
 }
 
+// Each plan-dependent repository field goes alone, so its refusal carries its own reason and holds
+// back no other field; the rest share one request per endpoint.
+function group_of(setting: SettingDefinition): string {
+	if (setting.endpoint !== REPOSITORY_ENDPOINT || is_open(setting)) return setting.endpoint
+
+	return `plan:${setting.key}`
+}
+
 function setting_requests(input: WriteInput): Array<WriteRequest> {
 	const groups = new Map<string, Array<SettingDefinition>>()
 
 	for (const setting of pending_settings(input)) {
-		groups.set(setting.endpoint, [...(groups.get(setting.endpoint) ?? []), setting])
+		const group = group_of(setting)
+
+		groups.set(group, [...(groups.get(group) ?? []), setting])
 	}
 
-	return [...groups].map(([endpoint, items]) => with_fallback(endpoint, items, input.snapshot))
+	return [...groups.values()].map((items) =>
+		with_fallback(items[0]?.endpoint ?? REPOSITORY_ENDPOINT, items, input.snapshot),
+	)
 }
 
 function checks_of(rule: RuleLike | undefined): Array<RequiredCheck> {
@@ -351,18 +378,41 @@ function status_text(status: number | undefined): string {
 	return status === undefined ? 'no answer' : `HTTP ${String(status)}`
 }
 
-// 409 with a stated meaning is `skipped`; 403 / 422 on a plan-only request is `plan`; anything else
-// — a 403 on an admin endpoint, a 5xx, no answer — fails the run.
-function failure_result(request: WriteRequest, status: number | undefined): WriteResult {
+// The message GitHub's refusal carried — a REST error document's `message`, or a GraphQL `errors`
+// entry's — or `undefined` when the body holds neither.
+function said_in(refusal: Refusal): string | undefined {
+	return refusal.message ?? refusal.errors?.[0]?.message
+}
+
+function refusal_message(body = ''): string | undefined {
+	const parsed = refusal_schema.safeParse(json_value.parse_or_undefined(body))
+
+	return parsed.success ? said_in(parsed.data) : undefined
+}
+
+// The status, then GitHub's own words for the refusal, else `note`.
+function reason_of(status: number | undefined, message: string | undefined, note?: string): string {
+	const said = message ?? note
+
+	return said === undefined ? status_text(status) : `${status_text(status)} — ${said}`
+}
+
+// 409 with a stated meaning is `skipped`; 403 / 404 / 422 on a plan-only request is `plan`; anything else
+// — a 403 on an admin endpoint, a 5xx, no answer — fails the run. `message` is GitHub's refusal.
+function failure_result(
+	request: WriteRequest,
+	status: number | undefined,
+	message?: string,
+): WriteResult {
 	if (status === CONFLICT_STATUS && request.on_conflict !== undefined) {
 		return result_of(request, 'skipped', request.on_conflict)
 	}
 
 	if (is_plan_status(status) && request.plan_only) {
-		return result_of(request, 'plan', `${status_text(status)} — ${PLAN_NOTE}`)
+		return result_of(request, 'plan', reason_of(status, message, PLAN_NOTE))
 	}
 
-	return result_of(request, 'failed', status_text(status))
+	return result_of(request, 'failed', reason_of(status, message))
 }
 
 // The open part to resend when a mixed request was refused for its plan-dependent items.
@@ -375,10 +425,11 @@ function plan_remainder(
 	request: WriteRequest,
 	retry: WriteRequest,
 	status: number | undefined,
+	message?: string,
 ): WriteResult {
 	const keys = request.keys.filter((key) => !retry.keys.includes(key))
 
-	return result_of(request, 'plan', `${status_text(status)} — ${PLAN_NOTE}`, keys)
+	return result_of(request, 'plan', reason_of(status, message, PLAN_NOTE), keys)
 }
 
 function is_still_pending(key: string, after: ReadonlyArray<DiffEntry>, mode: ApplyMode): boolean {
@@ -423,6 +474,7 @@ const repo_write_logic = {
 	plan_writes,
 	success_result,
 	failure_result,
+	refusal_message,
 	retry_of,
 	plan_remainder,
 	read_back,

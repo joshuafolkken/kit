@@ -15,7 +15,8 @@ import { repo_write_logic, type WriteRequest, type WriteResult } from './repo-wr
 // it: the `repo-admin` row refuses the command line (`scripts/rules/repo-admin.ts`), `josh start`
 // writes only on an interactive run, and `josh theme:launch` needs the person's npm login first.
 
-type SendOutcome = { ok: true } | { ok: false; status: number | undefined }
+type SendOutcome =
+	{ ok: true } | { ok: false; status: number | undefined; message: string | undefined }
 
 const FAILURE_EXIT_CODE = 1
 
@@ -33,7 +34,9 @@ function execute(repo: string, request: WriteRequest): SendOutcome {
 
 		return { ok: true }
 	} catch (error) {
-		return { ok: false, status: gh_failure.failure_of(error)?.status }
+		const message = repo_write_logic.refusal_message(gh_failure.body_of(error))
+
+		return { ok: false, status: gh_failure.failure_of(error)?.status, message }
 	}
 }
 
@@ -41,10 +44,11 @@ function execute(repo: string, request: WriteRequest): SendOutcome {
 function send(repo: string, request: WriteRequest): Array<WriteResult> {
 	const outcome = execute(repo, request)
 	if (outcome.ok) return [repo_write_logic.success_result(request)]
-	const retry = repo_write_logic.retry_of(request, outcome.status)
-	if (retry === undefined) return [repo_write_logic.failure_result(request, outcome.status)]
+	const { status, message } = outcome
+	const retry = repo_write_logic.retry_of(request, status)
+	if (retry === undefined) return [repo_write_logic.failure_result(request, status, message)]
 
-	return [repo_write_logic.plan_remainder(request, retry, outcome.status), ...send(repo, retry)]
+	return [repo_write_logic.plan_remainder(request, retry, status, message), ...send(repo, retry)]
 }
 
 // Exits non-zero when a write failed or anything is left unreadable; a second run with nothing to
