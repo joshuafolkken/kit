@@ -391,6 +391,32 @@ describe('review:selfcheck in the finish', () => {
 	})
 })
 
+describe('leftovers table at the end of a user turn', () => {
+	it.each([
+		'ユーザーのメッセージで始まった作業を終える返信（完了通知のターンを含む）→ 聞かれなくても締めの段落の上にやり残しの表',
+		'hand-back の未検証・先送りの行と、ユーザーが先送りした件',
+		'列は 番号・やり残し・種類（未検証 / 先送り / 未確認）・持ち主・始める条件',
+		'同じ返信の判断の表・本文・「次の一手:」にある件は載せない',
+		'無い、かつ待ち作業が無い → `やり残し: なし`',
+		'先送りの行だけ → `次の一手: なし` でよい',
+		'作業が残る通知・待ちの返信には `やり残し:` を書かない',
+	])('states it once in principles.md: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('points the completion report at that rule', () => {
+		expect(read_unwrapped(REPORT_FORMAT)).toContain(
+			'残課題: やり残しの表（`principles.md` → "concise-reply"）',
+		)
+	})
+
+	it('has the producer end its final report with that table', () => {
+		expect(read_unwrapped(PRODUCER)).toContain(
+			'The final report lists each unchecked and deferred item one per line',
+		)
+	})
+})
+
 // joshuafolkken/kit#9305: trimming principles.md to its byte ceiling dropped three no-filing points.
 describe('no-filing procedure in its own document', () => {
 	it('leaves principles.md one condition and its pointer', () => {
