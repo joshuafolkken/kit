@@ -43,7 +43,7 @@ function entry(key: string, kind: DiffEntry['kind']): DiffEntry {
 }
 
 // `has_issues` is open on every plan, `allow_auto_merge` needs a public repository or a paid plan.
-function state(entries: ReadonlyArray<DiffEntry>): RepoState {
+function state(entries: Array<DiffEntry>): RepoState {
 	return {
 		settings: [setting(HAS_ISSUES), setting(AUTO_MERGE)],
 		rulesets: [],

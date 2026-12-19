@@ -35,7 +35,10 @@ function setting(key: string): SettingDefinition {
 
 // Every setting at its desired value, then the overrides — a repository in sync but for them.
 function values(overrides: Record<string, unknown>): Map<string, unknown> {
-	const base = repo_definition.SETTINGS.map((definition) => [definition.key, definition.desired])
+	const base = repo_definition.SETTINGS.map((definition): [string, unknown] => [
+		definition.key,
+		definition.desired,
+	])
 
 	return new Map([...base, ...Object.entries(overrides)])
 }
