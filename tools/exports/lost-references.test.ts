@@ -36,14 +36,24 @@ describe('lost_references.lost_names', () => {
 
 		expect(lost(`${IMPORT}take(ns)`, IMPORT)).toStrictEqual(['ns', 'take'])
 	})
+
+	it('adds the original name of an import alias whose escape was dropped', () => {
+		const IMPORT = "import { spare as s } from './spare'\n"
+
+		expect(lost(`${IMPORT}take(s)`, IMPORT)).toStrictEqual(['s', 'spare', 'take'])
+	})
 })
 
-function namespace_file(): string {
-	const file = path.join(make_directory('lost-references-'), 'ns.ts')
+function written_file(name: string, text: string): string {
+	const file = path.join(make_directory('lost-references-'), name)
 
-	writeFileSync(file, 'const ns = { a: 1 }\nexport { ns }')
+	writeFileSync(file, text)
 
 	return file
+}
+
+function namespace_file(): string {
+	return written_file('ns.ts', 'const ns = { a: 1 }\nexport { ns }')
 }
 
 describe('lost_references.declares_any', () => {
@@ -60,5 +70,11 @@ describe('lost_references.declares_any', () => {
 		const missing = path.join(path.dirname(namespace_file()), 'missing.ts')
 
 		expect(lost_references.declares_any(missing, new Set(['a']))).toBe(false)
+	})
+
+	it('answers true for the alias a namespace is exported under', () => {
+		const file = written_file('spare.ts', 'const spare = { a: 1 }\nexport { spare as tools }')
+
+		expect(lost_references.declares_any(file, new Set(['tools']))).toBe(true)
 	})
 })

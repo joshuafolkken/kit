@@ -51,8 +51,11 @@ function collect(node: ts.Node, paths: Set<string>): void {
 	})
 }
 
-function access_paths(file: string, text: string): Set<string> {
-	const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+function parsed(file: string, text: string): ts.SourceFile {
+	return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+}
+
+function access_paths(source: ts.SourceFile): Set<string> {
 	const paths = new Set<string>()
 
 	ts.forEachChild(source, (child) => {
@@ -62,12 +65,55 @@ function access_paths(file: string, text: string): Set<string> {
 	return paths
 }
 
-// Every name on an access path the file had before and no longer has.
-function lost_names(file: string, before: string, after: string): ReadonlySet<string> {
-	const kept = access_paths(file, after)
-	const lost = [...access_paths(file, before)].filter((access) => !kept.has(access))
+function import_specifiers(statement: ts.Statement): ReadonlyArray<ts.ImportSpecifier> {
+	if (!ts.isImportDeclaration(statement)) return []
+	const bindings = statement.importClause?.namedBindings
 
-	return new Set(lost.flatMap((access) => access.split(PATH_SEPARATOR)).filter(Boolean))
+	return bindings !== undefined && ts.isNamedImports(bindings) ? bindings.elements : []
+}
+
+function export_specifiers(statement: ts.Statement): ReadonlyArray<ts.ExportSpecifier> {
+	if (!ts.isExportDeclaration(statement)) return []
+	const clause = statement.exportClause
+
+	return clause !== undefined && ts.isNamedExports(clause) ? clause.elements : []
+}
+
+function specifiers_of(
+	statement: ts.Statement,
+): ReadonlyArray<ts.ImportSpecifier | ts.ExportSpecifier> {
+	return [...import_specifiers(statement), ...export_specifiers(statement)]
+}
+
+// Both names of every renaming import and export specifier (`{ spare as s }`), so a name lost under
+// one is matched under the other.
+function renamed_pairs(source: ts.SourceFile): Array<[string, string]> {
+	return source.statements
+		.flatMap((statement) => specifiers_of(statement))
+		.flatMap((specifier) => {
+			const original = specifier.propertyName?.text
+
+			return original === undefined ? [] : [[original, specifier.name.text] as [string, string]]
+		})
+}
+
+function with_renamed(names: Set<string>, source: ts.SourceFile): ReadonlySet<string> {
+	for (const [original, alias] of renamed_pairs(source)) {
+		if (names.has(alias)) names.add(original)
+	}
+
+	return names
+}
+
+// Every name on an access path the file had before and no longer has, with the name it was imported
+// under where the file renamed it.
+function lost_names(file: string, before: string, after: string): ReadonlySet<string> {
+	const kept = access_paths(parsed(file, after))
+	const source = parsed(file, before)
+	const lost = [...access_paths(source)].filter((access) => !kept.has(access))
+	const names = lost.flatMap((access) => access.split(PATH_SEPARATOR)).filter(Boolean)
+
+	return with_renamed(new Set(names), source)
 }
 
 function read_text(file: string): string {
@@ -78,12 +124,15 @@ function read_text(file: string): string {
 	}
 }
 
+// A name lost under the alias a file exports its namespace as (`export { spare as tools }`) also
+// matches the namespace's own name.
 function declares_any(file: string, names: ReadonlySet<string>): boolean {
 	if (names.size === 0) return false
-	const source = ts.createSourceFile(file, read_text(file), ts.ScriptTarget.Latest, true)
+	const source = parsed(file, read_text(file))
+	const wanted = with_renamed(new Set(names), source)
 	const members = namespace_members.collect_namespaces(source).flatMap((found) => found.members)
 
-	return members.some((found) => names.has(found.namespace) || names.has(found.member))
+	return members.some((found) => wanted.has(found.namespace) || wanted.has(found.member))
 }
 
 const lost_references = { is_parsable, lost_names, declares_any, read_text }
