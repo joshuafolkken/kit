@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
 import { error_text } from '#scripts/lib/error-message'
+import { repo_write } from '#scripts/repo/repo-write'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { self_sync_guard } from '#scripts/self-sync-guard/self-sync-guard-logic'
 import { parseCommandString } from 'execa'
@@ -10,7 +11,13 @@ import { initial_commit } from './initial-commit'
 import { kit_setup_state } from './kit-setup-state'
 import type { ProjectProfile, ProjectShape } from './project-profile'
 import { start_exec } from './start-exec'
-import { start_plan, type GitState, type StartStep, type Visibility } from './start-plan'
+import {
+	start_plan,
+	type GitState,
+	type Interaction,
+	type StartStep,
+	type Visibility,
+} from './start-plan'
 import { start_setup_pr } from './start-setup-pr'
 import { workflow_mark } from './workflow-mark'
 import { working_tree } from './working-tree'
@@ -18,6 +25,7 @@ import { working_tree } from './working-tree'
 interface StepContext {
 	root: string
 	profile: ProjectProfile
+	interaction: Interaction
 	visibility: Visibility
 	init_command: string | undefined
 	push_preflight_command: string | undefined
@@ -33,6 +41,10 @@ const GH_AUTH_HINT =
 	'GitHub CLI is not signed in. Run gh auth login, then run josh start again. Nothing was changed.'
 const GIT_IDENTITY_HINT =
 	'Git has no author identity, which the commit josh start creates needs. Run git config --global user.name "Your Name" and git config --global user.email "you@example.com", then run josh start again. Nothing was changed.'
+
+const SETTINGS_COMMAND = 'pnpm josh repo:apply --apply'
+const SETTINGS_HANDOFF = `Repository settings were not written: an unattended run leaves that write to a person. Run ${SETTINGS_COMMAND} in your own terminal (\`pnpm josh repo:apply\` shows what it adds).`
+const SETTINGS_FAILURE = `A repository-settings write failed (see the report above). Everything before it is done; fix the cause, then run ${SETTINGS_COMMAND}.`
 
 const { git_succeeds, git_read, run_local } = start_exec
 
@@ -159,6 +171,20 @@ function baseline_of(
 	return start_setup_pr.changed_paths(context.root)
 }
 
+// The same additive write `josh repo:apply --apply` makes, on the repository the earlier steps created
+// or found. It is a person's step (`repo-admin`): `josh start --yes` runs without one at the terminal,
+// so an unattended run prints the command instead of writing. A failed write stops the run with a
+// non-zero exit; the report above it names what failed.
+function apply_repository_settings(context: StepContext): void {
+	if (context.interaction === 'unattended') {
+		console.info(SETTINGS_HANDOFF)
+
+		return
+	}
+
+	if (repo_write.apply_here(context.root, 'additive') !== 0) throw new Error(SETTINGS_FAILURE)
+}
+
 // A toolkit's own pre-push hook can need something kit knows nothing about (app-kit's needs a Docker
 // daemon), and a push it refuses lands after `gh repo create` has made the repository. So the caller
 // names a check that runs only when the plan pushes, before the first step: a run that does not push
@@ -188,6 +214,7 @@ const STEP_ACTIONS: Readonly<Record<StartStep, StepAction>> = {
 	repository: create_github_repository,
 	labels: add_missing_labels,
 	setup_pr: open_setup_pull_request,
+	settings: apply_repository_settings,
 }
 
 async function run_step(

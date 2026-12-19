@@ -14,6 +14,9 @@ const TITLE = 'josh start --dry-run — nothing was written. Its setup step woul
 const NONE = '(none)'
 const UNREAD_LABELS =
 	'add the workflow labels it lacks — the repository’s labels could not be read to name them'
+// The settings are not read here: `pnpm josh repo:apply` is that dry run, and names each item.
+const SETTINGS_LINE =
+	'apply the repository settings kit defines, additively, at a terminal — with --yes it prints pnpm josh repo:apply --apply instead; pnpm josh repo:apply lists what it would add'
 
 // The labels are read from the repository when it already exists — the same listing the real step
 // compares against — and a repository this run would create has none.
@@ -31,6 +34,7 @@ function github_lines({ steps, root, options }: Choices): Array<string> {
 		repository: `create the ${options.visibility} repository ${path.basename(root)} as origin, and push main`,
 		labels: steps.includes('labels') ? label_line(steps) : undefined,
 		setup_pr: `open the Issue "${start_setup_pr.SETUP_TITLE}" (or reuse the open one), push a branch named after it, and open a pull request into main`,
+		settings: SETTINGS_LINE,
 	}
 
 	return steps.map((step) => lines[step]).filter((line) => line !== undefined)

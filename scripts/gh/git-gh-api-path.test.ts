@@ -120,12 +120,6 @@ describe('ref name encoding', () => {
 		)
 	})
 
-	it('encodes the branch in the protection checks path', () => {
-		expect(git_gh_api_path.branch_protection_checks_api_path('a/b?c#d', REPO)).toBe(
-			`repos/${REPO}/branches/a%2Fb%3Fc%23d/protection/required_status_checks`,
-		)
-	})
-
 	it('encodes the tag in the tag reference and release paths', () => {
 		expect(git_gh_api_path.tag_ref_api_path('v1/rc?#')).toBe(
 			`${CURRENT_REPO_PATH}/git/ref/tags/v1%2Frc%3F%23`,

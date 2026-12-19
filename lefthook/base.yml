@@ -25,7 +25,7 @@ pre-commit:
       fail_text: *commit-fail-text
 
     # Scans only staged files, so a secret is caught before it ever enters history —
-    # GitHub push protection fires after the fact,
+    # GitHub push protection acts only at push time, once the secret is already in local history,
     # and it covers only known provider patterns.
     # Routed through `josh secretlint-scan` rather than a bare `pnpm exec secretlint`:
     # secretlint resolves from the consumer project, not from kit, so upgrading kit activates
