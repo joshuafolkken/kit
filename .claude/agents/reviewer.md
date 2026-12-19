@@ -41,4 +41,5 @@ its `review:attest` step.
   (its other sites one list of citations), a category with no finding in one proof line, and no
   walkthrough of the diff.
 - Reply within 2,000 characters: the review file's path on the first line, then the finding lines
-  you submitted, one per line (`none` when there is none) — not the review again.
+  you submitted, one per line (`none` when there is none) — not the review again. Any prose beyond
+  those lines is in the session language (`JOSH_SESSION_LANG`, `CLAUDE.md` → "Output language follows").

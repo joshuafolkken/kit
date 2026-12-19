@@ -19,3 +19,4 @@ approaches — and recommend what to do.
   interface the code does not have; say it does not exist.
 - Every recommendation states its tier (A/B/C) and whether it is reversible and in scope, so the
   main line can proceed without re-judging it (`prompts/collaboration-workflow/operating-rules.md` → "decision-autonomy").
+- Write the reply in the session language (`JOSH_SESSION_LANG`, `CLAUDE.md` → "Output language follows").

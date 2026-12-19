@@ -36,3 +36,4 @@ to find out **how the subject currently works**, not what to change.
 - Report what the code does, never a root cause or a fix: deciding that stays in the main line.
 - Keep the reply within 60 lines and 3,000 characters: one bullet per claim with its citations,
   grouped under the brief's questions, with no preamble, recap or list of the files you opened.
+- Write the reply in the session language (`JOSH_SESSION_LANG`, `CLAUDE.md` → "Output language follows").
