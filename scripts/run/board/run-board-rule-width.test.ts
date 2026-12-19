@@ -2,6 +2,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { run_board_render } from './render/run-board-render'
 import { run_board_render_fixture } from './render/run-board-render-fixture'
+import { run_board_render_title } from './render/run-board-render-title'
 import { run_board_fit } from './run-board-fit'
 import type { BoardRow } from './run-board-layout'
 import type { PinnedIssue } from './run-board-pinned-graphql'
@@ -30,6 +31,9 @@ const LANE_COUNT = 4
 const SHORT_TITLE = 'Short'
 const LONG_TITLE = 'A lane title far longer than the title column the board cuts every title to'
 const RULE_MARKS = ['── ', '▾ ', '▸ ']
+const SHORT_LANE = 12
+const LONG_LANE = 10_001
+const { TITLE_LIMIT } = run_board_render_title
 
 function lane(number: number, title: string): BoardRow {
 	return {
@@ -93,6 +97,27 @@ function rule_widths(
 // The column a lane row's cut title ends in, its ellipsis included.
 function title_end(line: string): number {
 	return width_of(line.slice(0, line.indexOf('…') + 1))
+}
+
+function lane_line(lines: ReadonlyArray<string>, number: number): string {
+	return lines.find((line) => line.includes(` ${String(number)} `)) ?? ''
+}
+
+// The column a lane row's number ends in.
+function number_end(lines: ReadonlyArray<string>, number: number): number {
+	const line = lane_line(lines, number)
+	const digits = ` ${String(number)}`
+
+	return width_of(line.slice(0, line.indexOf(digits) + digits.length))
+}
+
+// How many columns a lane's cut long title takes, its ellipsis included.
+function title_width(number: number, is_themed: boolean): number {
+	const line = lane_line(rendered([lane(number, LONG_TITLE)], is_themed, COLUMNS), number)
+
+	const lead = line.slice(0, line.indexOf(LONG_TITLE.slice(0, 1)))
+
+	return title_end(line) - width_of(lead)
 }
 
 describe.each([false, true])('run_board_render rule width (themed: %s)', (is_themed) => {
@@ -170,3 +195,29 @@ describe.each([false, true])(
 		})
 	},
 )
+
+// joshuafolkken/kit#9998: a lane's digit count moves neither the rule nor where its number ends; a number
+// past four digits takes its extra columns from the title.
+describe.each([false, true])('run_board_render number column (themed: %s)', (is_themed) => {
+	it('draws every rule at one width with no lane, lane #12 and lane #10001', () => {
+		const widths = [
+			...rule_widths([], is_themed),
+			...rule_widths([lane(SHORT_LANE, LONG_TITLE)], is_themed),
+			...rule_widths([lane(LONG_LANE, LONG_TITLE)], is_themed),
+		]
+
+		expect(new Set(widths).size).toBe(1)
+	})
+
+	it('cuts a five-digit lane’s title one column shorter than a two-digit lane’s', () => {
+		expect(title_width(LONG_LANE, is_themed)).toBe(TITLE_LIMIT - 1)
+		expect(title_width(SHORT_LANE, is_themed)).toBe(TITLE_LIMIT)
+	})
+
+	it('ends every lane number in one column in a frame drawn before the usage lands', () => {
+		const active = [lane(SHORT_LANE, SHORT_TITLE), lane(LONG_LANE, SHORT_TITLE)]
+		const lines = rendered(active, is_themed, COLUMNS, { is_unsampled: true })
+
+		expect(number_end(lines, SHORT_LANE)).toBe(number_end(lines, LONG_LANE))
+	})
+})
