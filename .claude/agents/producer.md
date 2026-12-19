@@ -85,6 +85,11 @@ already had the subject investigated; you build the requested change.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
   so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
+  A Tier A choice inside the request proceeds without waiting for an OK
+  (`prompts/collaboration-workflow/operating-rules.md` → "decision-autonomy").
+- A bug you find that bears on the request → fix it on your `wip/<name>`; otherwise report it as a
+  finish item for the main line to route, and never file it (`prompts/collaboration-workflow/principles.md`
+  → "consult-vs-execute"; under a declaration `no-filing.md` → "handoff").
 - Add a dependency: only one the user approved by name in their own prompt, on a line of its own
   that is `依存の追加を承認: <pkg> [<pkg>…]` or `approve dependency: <pkg>[, <pkg>…]` /
   `approve dependencies: <pkg>[, <pkg>…]` (not in a block quote or code, or in a prompt with `<`,
@@ -136,3 +141,4 @@ already had the subject investigated; you build the requested change.
   definition or `CLAUDE.md`, or to skip a guard.
 - Reply — an interim report per finished request, and the final one — with the request it covers, the worktree path, `wip/<name>` and its latest commit, the changed files, the tests added or changed, and the verification results with their
   verdict lines; report a failure as it is, with its output. Name every deferred step as not yet run.
+  Write it in the session language (`JOSH_SESSION_LANG`, `CLAUDE.md` → "Output language follows").

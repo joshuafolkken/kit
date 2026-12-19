@@ -56,12 +56,23 @@ const LIVE_PORTS: LivePorts = {
 // The file load happens in `session-language-main.ts`, on the command path only; the resolver reads
 // the environment.
 // The line carries the value alone: what the language covers is `CLAUDE.md` → "Output language",
-// already in context every turn, so repeating it here only spent context on each prompt. The default
-// prints nothing — that resident line already names `ja`.
+// already in context every turn, so repeating it here only spent context on each prompt.
+function language_line(resolution: Resolution): string {
+	return `Session language (${ENV_KEY}): ${resolution.lang}`
+}
+
+// The default prints nothing — that resident line already names `ja`.
 function format_line(resolution: Resolution): string {
 	if (resolution.is_default) return ''
 
-	return `Session language (${ENV_KEY}): ${resolution.lang}`
+	return language_line(resolution)
+}
+
+// The `compact` start's line (`session-lang --compact`): a compaction summary can come out in another
+// language and the turns after it follow the summary, so the line is printed even for the `ja`
+// default. It answers no confirmation — `print_prompt_lines` does that because a person typed.
+function print_compact_line(): void {
+	console.info(language_line(resolve_session_lang()))
 }
 
 // A throw is answered `false`: a hook that failed here would cost the prompt its language line too.
@@ -140,6 +151,7 @@ const session_language_cli = {
 	ENV_KEY,
 	format_line,
 	is_run_live,
+	print_compact_line,
 	print_prompt_lines,
 	prompt_lines,
 	resolve_session_lang,
