@@ -190,7 +190,9 @@ describe('repo_write.apply — a private repository on the Free plan', () => {
 		expect(listed.map((line) => line.slice(PLAN_MARK.length).split(': ', 1)[0])).toStrictEqual(
 			PLAN_DEPENDENT_KEYS.map((key) => key.split(': ', 1)[0]),
 		)
-		expect(dry_run[0]).toContain(`${String(PLAN_DEPENDENT_KEYS.length)} plan-dependent`)
+		expect(dry_run.find((line) => line.includes(`(${REPO}):`))).toContain(
+			`${String(PLAN_DEPENDENT_KEYS.length)} plan-dependent`,
+		)
 		expect(dry_run.join('\n')).not.toContain('needs a public repository')
 	})
 
