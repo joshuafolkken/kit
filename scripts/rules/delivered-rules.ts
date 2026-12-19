@@ -200,7 +200,7 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 		about: {
 			title: 'Early progress report',
 			brief:
-				'`sleep N` / `echo` only to wait → start `pnpm josh run:progress --wait` once in the background',
+				'`sleep N` / `echo` only to wait → start `pnpm josh run:progress --wait --interval <minutes>` in the background',
 			topic:
 				'`.claude/skills/workflow-commands/progress-watcher.md` → "Progress while the run is quiet"',
 			fires:

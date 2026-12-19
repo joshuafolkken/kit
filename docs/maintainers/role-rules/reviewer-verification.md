@@ -4,5 +4,5 @@
 
 - `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool
 - `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
-- `early-heartbeat`: `sleep N` / `echo` only to wait → start `pnpm josh run:progress --wait` once in the background
+- `early-heartbeat`: `sleep N` / `echo` only to wait → start `pnpm josh run:progress --wait --interval <minutes>` in the background
 - `piped-verification`: `pnpm josh gate | tail` (a josh check into a pipe) → run it with no pipe and read its last verdict line

@@ -11,4 +11,4 @@
 - `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
 - `piped-verification`: `pnpm josh gate | tail` (a josh check into a pipe) → run it with no pipe and read its last verdict line
 - `direct-vitest-run`: `vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`
-- `timed-rerun`: `time <cmd>` / `hyperfine` → read `pnpm josh lane:stats` or the Actions jobs; rerun once only when unrecorded
+- `timed-rerun`: `time <cmd>` / `hyperfine` → read `pnpm josh lane:stats --period <days>` or the Actions jobs; rerun only if unrecorded

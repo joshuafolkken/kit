@@ -66,7 +66,7 @@
   - silent: the exit code reaches the caller — a failure reads as a failure
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Early progress report** (`early-heartbeat`, `.claude/skills/workflow-commands/progress-watcher.md` → "Progress while the run is quiet")
-  - instead: `sleep N` / `echo` only to wait → start `pnpm josh run:progress --wait` once in the background
+  - instead: `sleep N` / `echo` only to wait → start `pnpm josh run:progress --wait --interval <minutes>` in the background
   - fires: `pnpm josh pretool:guard` — a `Bash` whose only purpose is waiting (`sleep` alone, or `echo` / `:` / `date`) while a timer is live or before the interval. Every occurrence
   - silent: no hand-made wait timer — `run:progress` holds the one clock; a dispatched lane child, which runs no watcher and waits with the Stop hook's `pnpm josh wait`
   - not automated: the right act is another command, whose arguments the call does not carry
@@ -141,7 +141,7 @@
   - silent: `pnpm josh test:related`, `--project` / `--config` / `-c`, another subcommand (`bench`, `list`, …), `--help` / `--version`, or a run inside `pnpm josh reserved-run`
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Timed re-run** (`timed-rerun`, `measurement.md`)
-  - instead: `time <cmd>` / `hyperfine` → read `pnpm josh lane:stats` or the Actions jobs; rerun once only when unrecorded
+  - instead: `time <cmd>` / `hyperfine` → read `pnpm josh lane:stats --period <days>` or the Actions jobs; rerun only if unrecorded
   - fires: `pnpm josh pretool:guard` — a command timed with `time` / `/usr/bin/time` / `hyperfine`
   - silent: the duration is read from the Actions jobs or `pnpm josh lane:stats`
   - not automated: the right act is another command, whose arguments the call does not carry
