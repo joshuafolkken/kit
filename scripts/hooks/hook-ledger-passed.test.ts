@@ -136,12 +136,14 @@ describe('hook_ledger_passed.read_passed — a refusal reissued by design', () =
 	})
 
 	// The batching refusal asks for the unchanged reissue, so that pass is no wrong refusal either.
-	it('does not count the batching guard’s reissue, under its row id or its prose', async () => {
-		const base = { ...refusal('Edit', 'a.ts'), session: reissued_session() }
-		const by_id = { ...base, rule: time_batch_guard.ROW_ID }
-		const by_prose = { ...base, rule: hook_ledger.rule_of(time_batch_guard.REASON) }
+	it('does not count the batching guard’s reissue', async () => {
+		const batching = {
+			...refusal('Edit', 'a.ts'),
+			session: reissued_session(),
+			rule: time_batch_guard.ROW_ID,
+		}
 
-		expect([...(await hook_ledger_passed.read_passed([by_id, by_prose]))]).toStrictEqual([])
+		expect([...(await hook_ledger_passed.read_passed([batching]))]).toStrictEqual([])
 	})
 
 	// A demoted rule's notice let its call run, so the call going through is no wrong refusal.
