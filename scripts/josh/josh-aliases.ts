@@ -46,6 +46,7 @@ const ALIASES: Record<string, string> = {
 	v: 'version',
 	r: 'ranges',
 	dr: 'doctor',
+	ra: 'repo:apply',
 	pg: 'propagate',
 	ad: 'adopt',
 	ov: 'overrides',
