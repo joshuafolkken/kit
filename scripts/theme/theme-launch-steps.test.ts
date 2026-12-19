@@ -4,6 +4,7 @@ import { start_exec } from '#scripts/init/start-exec'
 import { package_manifest } from '#scripts/lib/package-manifest'
 import { wait_line } from '#scripts/lib/wait-line'
 import { propagate_targets } from '#scripts/propagate/propagate-targets'
+import { repo_write } from '#scripts/repo/repo-write'
 import { npm_registry } from '#scripts/version/npm-registry'
 import { execaSync } from 'execa'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -35,6 +36,7 @@ const STATE: LaunchState = {
 	has_publish_workflow: false,
 	release_count: 0,
 	has_main_merge: false,
+	is_main_protected: false,
 }
 
 const CONTEXT: LaunchContext = { root: ROOT, state: STATE, slug: 'someone/josh-theme-sample' }
@@ -87,15 +89,21 @@ describe('theme_launch_steps.run_steps', () => {
 		])
 	})
 
-	it('enables vulnerability alerts before automated security fixes, then auto-merge', async () => {
-		await theme_launch_steps.run_steps(['settings'], CONTEXT)
-		const sent = vi.mocked(git_gh_exec.exec_gh_api_sync).mock.calls.map(([request]) => request.path)
+	// What the apply writes is `repo-write.test.ts`'s.
+	it('applies the additive repository settings through the shared writer', async () => {
+		vi.spyOn(repo_write, 'apply_here').mockReturnValue(0)
 
-		expect(sent).toEqual([
-			'repos/{owner}/{repo}/vulnerability-alerts',
-			'repos/{owner}/{repo}/automated-security-fixes',
-			'repos/{owner}/{repo}',
-		])
+		await theme_launch_steps.run_steps(['settings'], CONTEXT)
+
+		expect(repo_write.apply_here).toHaveBeenCalledWith(ROOT, 'additive')
+	})
+
+	it('stops at the settings step when a write failed', async () => {
+		vi.spyOn(repo_write, 'apply_here').mockReturnValue(1)
+
+		await expect(theme_launch_steps.run_steps(['settings'], CONTEXT)).rejects.toThrow(
+			/stopped at: Apply the repository settings[\s\S]*repository-settings write failed/u,
+		)
 	})
 })
 

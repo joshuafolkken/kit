@@ -1,14 +1,8 @@
-import { git_gh_exec } from '#scripts/gh/git-gh-exec'
-import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { json_value } from '#scripts/lib/json-value'
 
-// The shared half of every "report a GitHub repository setting kit cannot write" check.
-//
-// Two such checks exist — `automated-security-fixes` and `allow_auto_merge`
-// — and they agree on everything that is not wording: the same bounded
-// `gh api` call, the same rule that an answer which cannot be read is never reported as a negative
-// answer, and the same blank-line-separated report block. That agreement is the contract, so it
-// lives here once rather than being re-derived per setting.
+// The shared pieces of the repository-settings report: the `gh api` timeout, the rule that an
+// answer which cannot be read is never reported as a negative answer, and the blank-line-separated
+// report block.
 type RepoSettingStatus = 'enabled' | 'disabled' | 'unreadable'
 
 // Bounded, unlike the repository lookup: these calls only decide what a report *says*, never what
@@ -20,28 +14,6 @@ const GH_TIMEOUT_MS = 5000
 // it is still the honest rendering when the repository could not be resolved at all.
 const REPO_PLACEHOLDER = '<owner>/<repo>'
 const UNKNOWN_REPOSITORY = 'unknown repository'
-
-interface RepoApiResult {
-	exit_code: number
-	stdout: string
-}
-
-const FAILED_EXIT_CODE = 1
-
-// One `gh api` call. Never throws and never propagates a non-zero exit: an unreadable answer is a
-// reported status, not a command failure. Every failure reads as `FAILED_EXIT_CODE` with no output,
-// which `parse_payload` treats as unreadable whatever gh's own exit code was.
-function query_repo_api(api_path: string): RepoApiResult {
-	const stdout = git_gh_exec.read_gh_api_sync({
-		path: api_path,
-		cwd: PROJECT_ROOT,
-		timeout_ms: GH_TIMEOUT_MS,
-	})
-
-	return stdout === undefined
-		? { exit_code: FAILED_EXIT_CODE, stdout: '' }
-		: { exit_code: 0, stdout }
-}
 
 // The response body as an object, or nothing. A non-zero exit covers every case where the answer
 // cannot be trusted — a 404 on a repository that never had the setting, a token without the scope,
@@ -98,9 +70,7 @@ const repo_setting = {
 	GH_TIMEOUT_MS,
 	REPO_PLACEHOLDER,
 	UNKNOWN_REPOSITORY,
-	query_repo_api,
 	parse_payload,
-	read_field,
 	classify_boolean_setting,
 	command_target,
 	report_target,

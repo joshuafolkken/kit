@@ -1170,32 +1170,26 @@ pnpm josh version:peer-floor @joshuafolkken/kit   # run by version --upgrade in 
 
 ## Maintenance
 
-### `josh ruleset:check`
+### `josh repo:apply`
 
-<!-- usage: ruleset:check -->
+<!-- usage: repo:apply -->
 
-Check that the default branch requires every status check kit's workflows report (--apply adds the missing ones).
+Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition, and write them on --apply.
 
 ```bash
-pnpm josh ruleset:check           # report only
-pnpm josh ruleset:check --apply   # add the missing checks to the existing rule
+pnpm josh repo:apply                     # print the diff; exit 1 on drift or an unreadable item
+pnpm josh repo:apply --apply             # turn on and add what is missing, then read it back
+pnpm josh repo:apply --enforce --apply   # match the definition, turning off too
 ```
 
 **Options:**
 
-- `--apply` — append the missing checks to the ruleset's required-checks rule (or to the branch protection's contexts). It never creates a ruleset: with none, create one under Settings → Rules → Rulesets, then rerun. Writing a repository setting needs admin access, so only this flag writes — `josh sync` and `josh doctor` never do.
+- `--apply` — write — additive: turn on and add what is missing, never turn anything off, then read everything back. Needs admin access; agents are refused, a person runs it.
+- `--enforce` — with `--apply`, also turn off and change values, and clear the bypass actors of kit's own rulesets; alone, print the enforce-mode diff. Extra rulesets, required checks and classic protection are kept and reported.
 
 <!-- /usage -->
 
-A distributed workflow's check gates nothing until the repository requires it. It reads the default branch's rules — rulesets first, classic branch protection when no ruleset requires a check — and compares them with the checks of the distributed workflows the repository has:
-
-- `.github/workflows/ci.yml` — `Checks`, `Detect E2E`, `E2E`, `Secret Scan`, `Security Audit`
-- `.github/workflows/sonar-qube.yml` — `SonarQube`
-- `.github/workflows/pr-classification.yml` — `Release classification`
-
-A workflow the repository does not have contributes nothing. `E2E` is safe to require without an E2E suite: the job is skipped, and a skipped required check passes. Checks required beyond these are left alone.
-
-It exits `0` when every expected check is required and `1` when one is missing, nothing requires checks at all, or the rules could not be read (a failed read is never reported as missing).
+What it compares and what each report line means: [repo-settings.md](repo-settings.md).
 
 ### `josh audit:provision`
 
@@ -1522,4 +1516,4 @@ pnpm josh theme:launch --dry-run   # prints the steps left without running them
 
 <!-- /usage -->
 
-Repository settings (Dependabot security updates, auto-merge) are written only here: the owner approves these Tier C writes by running this command, so they stay in one place, and `josh doctor`, `josh sync` and every other command only print the enabling command.
+Its settings step is the additive [`josh repo:apply --apply`](#josh-repoapply): the owner approves that Tier C write by running this command. `josh doctor`, `josh sync` and `josh init` only print the report.

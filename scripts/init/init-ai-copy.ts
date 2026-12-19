@@ -344,7 +344,7 @@ function did_skip_claude_md_import(shape?: ProjectShape): boolean {
 }
 
 // Returns the repository name resolved for the Sonar config, so `josh init` can reuse it for the
-// security-updates report instead of spawning a second `gh repo view`.
+// repository-settings report instead of spawning a second `gh repo view`.
 // Resolving it here rather than in the caller keeps every AI-file write ahead of the network call.
 function should_copy_git_file(filename: string, shape?: ProjectShape): boolean {
 	if (shape?.has_git !== false) return true

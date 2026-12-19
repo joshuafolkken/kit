@@ -29,9 +29,9 @@ const MAIN_WITH_KIT: GitState = {
 }
 
 describe('the steps josh start plans', () => {
-	it('runs every step from git init to the labels in a directory without Git', () => {
+	it('runs every step from git init to the settings in a directory without Git', () => {
 		expect(start_plan.plan_steps(NO_GIT)).toStrictEqual({
-			steps: ['git_init', 'initialize', 'commit', 'repository', 'labels'],
+			steps: ['git_init', 'initialize', 'commit', 'repository', 'labels', 'settings'],
 			refusal: undefined,
 		})
 	})
@@ -45,7 +45,7 @@ describe('the steps josh start plans', () => {
 			has_commits: true,
 		}
 
-		expect(start_plan.plan_steps(state).steps).toStrictEqual(['initialize', 'labels'])
+		expect(start_plan.plan_steps(state).steps).toStrictEqual(['initialize', 'labels', 'settings'])
 	})
 })
 
@@ -65,13 +65,14 @@ describe('the setup pull request josh start plans (#2816)', () => {
 			'initialize',
 			'labels',
 			'setup_pr',
+			'settings',
 		])
 	})
 
 	it('opens none once main holds kit', () => {
 		const state = { ...ON_GITHUB_MAIN, has_kit_committed: true }
 
-		expect(start_plan.plan_steps(state).steps).toStrictEqual(['initialize', 'labels'])
+		expect(start_plan.plan_steps(state).steps).toStrictEqual(['initialize', 'labels', 'settings'])
 	})
 
 	it('opens the pull request after pushing an existing main to a new repository', () => {
@@ -82,6 +83,7 @@ describe('the setup pull request josh start plans (#2816)', () => {
 			'repository',
 			'labels',
 			'setup_pr',
+			'settings',
 		])
 	})
 })
@@ -115,15 +117,24 @@ describe('the steps josh start plans in an existing Git repository', () => {
 			'commit',
 			'repository',
 			'labels',
+			'settings',
 		])
 	})
 
 	it('pushes an existing main without committing on the user’s behalf', () => {
 		const state = { ...MAIN_WITH_KIT, has_git: true }
 
-		expect(start_plan.plan_steps(state).steps).toStrictEqual(['initialize', 'repository', 'labels'])
+		expect(start_plan.plan_steps(state).steps).toStrictEqual([
+			'initialize',
+			'repository',
+			'labels',
+			'settings',
+		])
 	})
+})
 
+// A refused plan holds no step at all, the settings step included.
+describe('the plans josh start refuses in an existing Git repository', () => {
 	it('refuses an existing history on another branch before changing anything', () => {
 		const plan = start_plan.plan_steps({
 			...NO_GIT,

@@ -50,8 +50,8 @@ prevents it. A new failure → add an entry here and fix that step in the same w
   `pnpm josh sync`. Prevented by: `theme:launch` (its sync step, which also hands `publish.yml`).
 - `gh api -X PUT repos/<o>/<r>/automated-security-fixes` failed with HTTP 422 "Vulnerability alerts
   must be enabled to configure automated security fixes." on a new repository → `PUT
-  …/vulnerability-alerts` first. Prevented by: `scripts/security/security-updates-logic.ts`
-  (`enable_requests`), which `theme:launch` and `josh sync`'s printed command share.
+  …/vulnerability-alerts` first. Prevented by: `scripts/repo/repo-definition.ts`
+  (`DEPENDABOT_ENDPOINTS`, alerts first), the order `josh repo:apply` and `theme:launch` write in.
 - The ghost repository had vulnerability alerts, automated security fixes and auto-merge all off →
   a new repository takes the account's Code security defaults; seen before `theme:launch` had its
   settings step. Prevented by: `theme:launch` (its settings step PUTs all three on every run). The

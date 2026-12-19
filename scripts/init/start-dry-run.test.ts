@@ -71,6 +71,13 @@ describe('start_dry_run.report — GitHub (#3830)', () => {
 		expect(start_dry_run.report(choices([LABELS_STEP]))).toContain('could not be read')
 	})
 
+	it('names the settings step and the command an unattended run prints instead', () => {
+		const report = start_dry_run.report(choices([LABELS_STEP, 'settings']))
+
+		expect(report).toContain('apply the repository settings kit defines, additively')
+		expect(report).toContain('pnpm josh repo:apply --apply')
+	})
+
 	it('says none when no step reaches GitHub', () => {
 		expect(start_dry_run.report(choices([]))).toContain('GitHub:\n  (none)')
 	})
