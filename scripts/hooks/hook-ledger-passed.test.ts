@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { lane_transcript_calls, type ToolCall } from '#scripts/lane/lane-transcript-calls'
 import { implementation_cut } from '#scripts/rules/implementation-cut'
+import { time_batch_guard } from '#scripts/time-runtime/time-batch-guard'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { hook_ledger } from './hook-ledger'
@@ -132,6 +133,17 @@ describe('hook_ledger_passed.read_passed — a refusal reissued by design', () =
 		}
 
 		expect([...(await hook_ledger_passed.read_passed([cut]))]).toStrictEqual([])
+	})
+
+	// The batching refusal asks for the unchanged reissue, so that pass is no wrong refusal either.
+	it('does not count the batching guard’s reissue', async () => {
+		const batching = {
+			...refusal('Edit', 'a.ts'),
+			session: reissued_session(),
+			rule: time_batch_guard.ROW_ID,
+		}
+
+		expect([...(await hook_ledger_passed.read_passed([batching]))]).toStrictEqual([])
 	})
 
 	// A demoted rule's notice let its call run, so the call going through is no wrong refusal.
