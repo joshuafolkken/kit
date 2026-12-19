@@ -4,11 +4,11 @@
 
 - `investigation`: a 3rd file read but not edited, or a 3rd search turn → dispatch `investigator` with `run_in_background: false`
 - `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`
+- `implementation-cut`: a lane `Edit` past its cut horizon → write a handoff JSON, `pnpm josh run:cut --impl <N> --handoff <path>`
 - `direct-issue-read`: `gh issue view <N>` / `gh api …/issues/<N>[/comments]` → `pnpm josh issue:read <N> [--json <fields>]`
 - `direct-vitest-run`: `vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`
 - `direct-issue-comment`: `gh issue comment <N>` / a `gh api …/comments` write → `pnpm josh issue:comment <N> --body-file <path>`
+- `poll-loop-child`: a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read
 - `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
-- `piped-verification`: `pnpm josh gate | tail` (a josh check into a pipe) → run it with no pipe and read its last verdict line
-- `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
-- `lane-stop-park`: a lane child ending its turn unparked with no ship → `pnpm josh run:park <N> …` or `pnpm josh ship --detach`
-- `lane-spilled-read`: a lane `Read` of a whole `tool-results/<id>.txt` → `grep -n <pattern> <path>` or `sed -n <from>,<to>p <path>`
+- `sed-in-place`: `sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool
+- `file-body`: `cat > <existing> <<EOF` / a writing `node -e` / `perl -0pi -e` → Edit for a region, Write for a whole file

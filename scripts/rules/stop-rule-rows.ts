@@ -4,7 +4,8 @@ import type { DeliveredRule } from './delivered-rules'
 // blocks only when that fails; a row that needs judgement blocks the stop while it holds. They have no
 // guard row, so the listing reads their description from here.
 
-type StopRule = Pick<DeliveredRule, 'about' | 'id'>
+// A guard row also carries its `reason`, which the ledger names an older line by (`role-rules.ts`).
+type StopRule = Pick<DeliveredRule, 'about' | 'id'> & Partial<Pick<DeliveredRule, 'reason'>>
 
 const STOP_GUARD = 'pnpm josh stop:guard'
 const CONCISE_REPLY_TOPIC = '`prompts/collaboration-workflow/principles.md` → "concise-reply"'

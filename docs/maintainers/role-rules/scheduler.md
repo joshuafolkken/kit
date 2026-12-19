@@ -5,6 +5,8 @@
 - `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
 - `direct-issue-read`: `gh issue view <N>` / `gh api …/issues/<N>[/comments]` → `pnpm josh issue:read <N> [--json <fields>]`
 - `investigation`: a 3rd file read but not edited, or a 3rd search turn → dispatch `investigator` with `run_in_background: false`
+- `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool
+- `sed-in-place`: `sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool
 - `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`
 - `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
 - `poll-loop-child`: a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read

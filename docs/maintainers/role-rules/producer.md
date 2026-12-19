@@ -4,9 +4,10 @@
 
 - `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
 - `rule-body`: an `Edit` adding a rule to `CLAUDE.md` / `prompts/**` → run `pnpm josh oracle:list` and `pnpm josh run:step` first
+- `sed-in-place`: `sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool
 - `poll-loop`: `until …; do sleep N; done` / `sleep 30 && cat <file>` → `run_in_background` the command and end the turn
 - `file-rewrite`: a `Write` over an existing file keeping over half its lines → change the region with the Edit tool
-- `sed-in-place`: `sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool
+- `file-body`: `cat > <existing> <<EOF` / a writing `node -e` / `perl -0pi -e` → Edit for a region, Write for a whole file
 - `egress`: `curl` / `node -e` / `git push` with no `origin` → `pnpm josh scratch:run <path>`, `pnpm josh http:local <url>`
 - `piped-verification`: `pnpm josh gate | tail` (a josh check into a pipe) → run it with no pipe and read its last verdict line
 - `direct-vitest-run`: `vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`

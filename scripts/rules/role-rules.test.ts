@@ -10,6 +10,9 @@ const NO_ROWS: ReadonlyArray<StopRule> = []
 const OLD_NAME = 'direct git status'
 const STATUS_ID = 'direct-git-status'
 const TOP_COUNT = 10
+const SED_ID = 'sed-in-place'
+const SED_NAME = 'unsafe `sed -i`'
+const SED_REASON = `⛔ ${SED_NAME}: it can rewrite a line you did not mean to. Use the Edit tool.`
 
 function line(rule: string, overrides: Partial<LedgerLine> = {}): LedgerLine {
 	return {
@@ -77,6 +80,14 @@ describe('role_rules.tally', () => {
 			{ key: 'worker', rule: STATUS_ID, first: 1, repeat: 1 },
 		])
 	})
+
+	it('merges the name the ledger derives from the reason and the row id into the id', () => {
+		const lines = [line(SED_NAME), line(SED_ID)]
+
+		expect(role_rules.tally(lines, [{ ...row(SED_ID), reason: SED_REASON }])).toStrictEqual([
+			{ key: 'worker', rule: SED_ID, first: 1, repeat: 1 },
+		])
+	})
 })
 
 describe('role_rules.goals_of', () => {
@@ -140,6 +151,14 @@ describe('role_rules.files_of — rule names', () => {
 
 		expect(file?.text).toContain(`- \`${STATUS_ID}\`: ${STATUS_ID} call → run ${STATUS_ID}`)
 		expect(file?.text).not.toContain(`\`${OLD_NAME}\``)
+	})
+
+	// A line written before #9893 is named by its refusal's opening; the row's reason still opens so.
+	it('lists a line named by the reason opening under its row id', () => {
+		const reasoned = { ...row(SED_ID), reason: SED_REASON }
+		const [file] = role_rules.files_of(role_rules.tally([line(SED_NAME)], [reasoned]), [reasoned])
+
+		expect(file?.text).toContain(`- \`${SED_ID}\`: ${SED_ID} call → run ${SED_ID}`)
 	})
 
 	it('writes no file for a role whose rules rule:list does not name', () => {

@@ -1,3 +1,4 @@
+import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import type { LedgerLine } from '#scripts/hooks/hook-ledger-read'
 import type { StopRule } from './stop-rule-rows'
 
@@ -56,15 +57,23 @@ function by_rank(left: RuleTally, right: RuleTally): number {
 	)
 }
 
+// A line written before joshuafolkken/kit#9893 is named by its refusal's opening, which the ledger
+// derives from the reason the row still sends (e.g. "unsafe `sed -i`").
+function is_reason_name(row: StopRule, name: string): boolean {
+	return row.reason !== undefined && hook_ledger.rule_of(row.reason).toLowerCase() === name
+}
+
 function row_of(rule: string, rows: ReadonlyArray<StopRule>): StopRule | undefined {
 	const name = rule.toLowerCase()
 
-	// A line names its row id since joshuafolkken/kit#9893; older lines carry the spaced id or the title.
+	// A line names its row id since joshuafolkken/kit#9893; older lines carry the spaced id, the title
+	// or the reason's opening.
 	return rows.find(
 		(row) =>
 			row.id === name ||
 			row.id.replaceAll('-', ' ') === name ||
-			row.about.title.toLowerCase() === name,
+			row.about.title.toLowerCase() === name ||
+			is_reason_name(row, name),
 	)
 }
 
