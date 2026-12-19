@@ -134,14 +134,13 @@ describe('repo_write_logic.plan_writes — repository settings', () => {
 	it('sends only turn-ons in additive mode, open repository fields in one PATCH', () => {
 		const drift = values({
 			has_issues: false,
-			has_projects: false,
 			allow_squash_merge: true,
 			merge_commit_title: 'PR_TITLE',
 		})
 		const request = only(plan({ snapshot: snapshot({ values: drift }), mode: 'additive' }))
 
 		expect(request).toMatchObject({ method: 'PATCH', endpoint: '', plan_only: false })
-		expect(request.body).toStrictEqual({ has_issues: true, has_projects: true })
+		expect(request.body).toStrictEqual({ has_issues: true })
 	})
 
 	// Each refusal then carries its own reason and holds back no other field.
@@ -150,8 +149,8 @@ describe('repo_write_logic.plan_writes — repository settings', () => {
 		const requests = plan({ snapshot: snapshot({ values: drift }), mode: 'additive' })
 
 		expect(requests.map((request) => [request.body, request.plan_only])).toStrictEqual([
-			[{ has_issues: true }, false],
 			[{ allow_auto_merge: true }, true],
+			[{ has_issues: true }, false],
 			[{ security_and_analysis: { secret_scanning: { status: 'enabled' } } }, true],
 		])
 		expect(requests.every((request) => request.fallback === undefined)).toBe(true)

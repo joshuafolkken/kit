@@ -89,8 +89,8 @@ describe('repo_write.apply', () => {
 		expect(mocks.inspect).toHaveBeenCalledWith(REPO, ROOT)
 	})
 
-	// The plan refuses the mixed PATCH; the open field still lands.
-	it('sends the open part again when the plan refuses the mixed request', () => {
+	// The plan refuses the plan-dependent field's own PATCH; the open field still lands.
+	it('sends the open field apart from the plan-dependent one the plan refuses', () => {
 		mocks.read_state.mockReturnValue(state(DRIFT))
 		mocks.inspect.mockReturnValue([entry(HAS_ISSUES, 'in-sync'), entry(AUTO_MERGE, 'plan')])
 		vi.mocked(git_gh_exec.exec_gh_api_sync).mockImplementationOnce(() => {
@@ -99,7 +99,7 @@ describe('repo_write.apply', () => {
 
 		expect(repo_write.apply(REPO, ROOT, 'additive')).toBe(0)
 		expect(sent_bodies()).toStrictEqual([
-			JSON.stringify({ [HAS_ISSUES]: true, [AUTO_MERGE]: true }),
+			JSON.stringify({ [AUTO_MERGE]: true }),
 			JSON.stringify({ [HAS_ISSUES]: true }),
 		])
 	})
