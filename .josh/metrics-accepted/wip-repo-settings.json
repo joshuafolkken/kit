@@ -1,8 +1,8 @@
 {
-	"reason": "josh repo:apply (phases 1-4): one definition, diff, snapshot and write path for repository settings replaces the per-setting checks; net code growth is the new write and diff logic, plus 3 lines from the no-array-callback-reference fix in repo-admin; bold spans are the report-line labels in docs/repo-settings.md",
+	"reason": "repo:apply phases 1-4 logic plus round-1 review fixes: Dependabot fixes read off behind alerts, repository-owned ruleset filter, protected-main refusal in theme:launch, wait line on the settings reads (+27 over the earlier record)",
 	"date": "2026-12-19",
 	"growth": {
-		"scripts.code_lines": 884,
+		"scripts.code_lines": 911,
 		"ai_cost.on_demand_bytes": 3,
 		"prose.excess_bold": 11
 	}
