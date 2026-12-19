@@ -165,9 +165,9 @@ const POLL_LOOP_REASON =
 // It waits in the foreground instead.
 const STARTED_CHILD_POLL_LOOP_REASON =
 	'⛔ output poll loop (started child): a loop or `sleep` chain before a read does not know when ' +
-	'the task finished, and nothing re-invokes a started child after its turn. Wait in the ' +
+	'the task ended, and nothing re-invokes a started child after its turn. Wait in the ' +
 	'foreground: `pnpm josh wait --pid|--process|--file`, then read; `pnpm josh run:liveness`; ' +
-	'or re-run it in the foreground with `timeout: 600000`; CI by `pnpm josh followup` ' +
+	'or re-run it in the foreground, `timeout: 600000`; CI by `pnpm josh followup` ' +
 	'(`background-commands.md`). Fires on every occurrence.'
 
 // **The loop is the second act; the first is a josh check the harness moved to the background.** A
