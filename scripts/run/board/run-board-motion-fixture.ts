@@ -109,30 +109,53 @@ function recorded(
 	return { ...spun, marks }
 }
 
+// How many cells differ between `before` and `after`, counted in place: a frame diff runs on every
+// cell of every frame, so it allocates nothing per cell.
+function differing(before: Cells, after: Cells): number {
+	let count = 0
+
+	for (let index = 0; index < after.chars.length; index += 1) {
+		if (
+			after.chars[index] !== before.chars[index] ||
+			after.styles[index] !== before.styles[index]
+		) {
+			count += 1
+		}
+	}
+
+	return count
+}
+
 // How many cells painting `writes` onto `terminal` changes.
 function changed_by(terminal: Cells, writes: ReadonlyArray<string>): number {
 	const before = copy_of(terminal)
 
 	for (const write of writes) run_board_cells_ansi.paint(terminal, write)
 
-	return [...terminal.chars.keys()].filter(
-		(index) =>
-			terminal.chars[index] !== before.chars[index] ||
-			terminal.styles[index] !== before.styles[index],
-	).length
+	return differing(before, terminal)
+}
+
+// The writes split into groups at the marks, one a frame.
+function groups_of(spun: Spun): Array<Spun['writes']> {
+	const ends = [...spun.marks, spun.writes.length]
+
+	return ends.map((end, index) => spun.writes.slice(ends[index - 1] ?? 0, end))
 }
 
 // The writes split into frames at the marks, each with when it was made and the cells it changed.
 function frames_of(spun: Spun): Array<MotionFrame> {
-	const ends = [...spun.marks, spun.writes.length]
 	const terminal = copy_of(spun.base)
 
-	return ends.map((end, index) => {
-		const group = spun.writes.slice(ends[index - 1] ?? 0, end)
+	return groups_of(spun).map((group) => {
 		const writes = group.map(({ raw }) => raw)
 
 		return { at_ms: group[0]?.at_ms ?? 0, writes, changed: changed_by(terminal, writes) }
 	})
+}
+
+// When each frame that wrote anything was made — the due times, which need no cells painted.
+function written_at(spun: Spun): Array<number> {
+	return groups_of(spun).flatMap((group) => group.slice(0, 1).map(({ at_ms }) => at_ms))
 }
 
 function ports_of(
@@ -180,9 +203,9 @@ async function spun_writes(spin: Spin): Promise<Spun> {
 	return { base: cells, writes: spun.writes, marks: spun.marks }
 }
 
-// The frames `SECONDS` seconds of `replay` write, smoothness on as a fresh run starts it.
-async function replay_frames(replay: Replay): Promise<Array<MotionFrame>> {
-	return frames_of(await spun_writes({ ...replay, seconds: SECONDS, is_smooth: true }))
+// What `SECONDS` seconds of `replay` write, smoothness on as a fresh run starts it.
+async function replay_spun(replay: Replay): Promise<Spun> {
+	return await spun_writes({ ...replay, seconds: SECONDS, is_smooth: true })
 }
 
 function label_of(replay: Omit<Replay, 'write_ms'>): string {
@@ -195,15 +218,10 @@ function label_of(replay: Omit<Replay, 'write_ms'>): string {
 // `replay` on a terminal taking `write_ms` a write, labelled, with when each frame was due: when the same
 // replay made it on a terminal taking no time.
 async function motion_run(replay: Omit<Replay, 'write_ms'>, write_ms: number): Promise<MotionRun> {
-	const due = await replay_frames({ ...replay, write_ms: 0 })
-	const frames = await replay_frames({ ...replay, write_ms })
-	const label = label_of(replay)
+	const due = await replay_spun({ ...replay, write_ms: 0 })
+	const frames = frames_of(await replay_spun({ ...replay, write_ms }))
 
-	return {
-		label,
-		frames,
-		due_ms: due.filter(({ writes }) => writes.length > 0).map(({ at_ms }) => at_ms),
-	}
+	return { label: label_of(replay), frames, due_ms: written_at(due) }
 }
 
 const run_board_motion_fixture = { SCENES, START_MS, copy_of, motion_run, run_in, spun_writes }
