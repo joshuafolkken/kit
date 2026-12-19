@@ -257,7 +257,7 @@ function pending_settings(input: WriteInput): Array<SettingDefinition> {
 function group_of(setting: SettingDefinition): string {
 	if (setting.endpoint !== REPOSITORY_ENDPOINT || is_open(setting)) return setting.endpoint
 
-	return `${setting.endpoint}#${setting.key}`
+	return `plan:${setting.key}`
 }
 
 function setting_requests(input: WriteInput): Array<WriteRequest> {
