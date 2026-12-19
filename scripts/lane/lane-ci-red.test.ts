@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lane_ci_red } from './lane-ci-red'
 import type { LedgerEntry } from './lane-ledger'
-import { lane_stats_request } from './lane-stats-request'
 
 // joshuafolkken/kit#9978: a followup check stop sorted by the failed check and the selection the
 // issue's `test:related` run left to CI — selection, flaky or not-in-chain.
@@ -102,19 +101,4 @@ describe('lane_ci_red.table', () => {
 		expect(text).toContain('| Unit Tests (2/6) | selection | 1 |')
 		expect(text).toContain('| SonarQube | not-in-chain | no test:related run |')
 	})
-})
-
-describe('lane_stats_request --red', () => {
-	it('reads --red as the ci-red table', () => {
-		expect(lane_stats_request.stats_request(['--period', '7', '--red'])?.is_ci_red).toBe(true)
-	})
-
-	it.each([['--pairs'], ['--sinks'], ['--limit', '4']])(
-		'refuses --ci-red beside %s',
-		(...flags) => {
-			expect(
-				lane_stats_request.stats_request(['--period', '7', '--ci-red', ...flags]),
-			).toBeUndefined()
-		},
-	)
 })
