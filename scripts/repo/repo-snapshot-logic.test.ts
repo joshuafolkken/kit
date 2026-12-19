@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { repo_definition, type SettingDefinition } from './repo-definition'
 import { repo_snapshot_logic } from './repo-snapshot-logic'
+import type { ApiRead } from './required-checks-logic'
 
 const NOT_FOUND = 404
 const FORBIDDEN = 403
@@ -129,11 +130,11 @@ const CODE_SCANNING: SettingDefinition = {
 describe('repo_snapshot_logic.refused_keys / is_refused', () => {
 	it('names the settings refused or absent, never one whose read failed otherwise', () => {
 		const settings = [SECRET_SCANNING, CODE_SCANNING]
-		const refused = new Map([
+		const refused = new Map<string, ApiRead>([
 			['', body({ security_and_analysis: {} })],
 			[CODE_SCANNING.endpoint, { kind: 'failed' as const, status: FORBIDDEN }],
 		])
-		const failed = new Map([
+		const failed = new Map<string, ApiRead>([
 			['', body({ security_and_analysis: {} })],
 			[CODE_SCANNING.endpoint, { kind: 'failed' as const, status: BAD_GATEWAY }],
 		])

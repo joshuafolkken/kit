@@ -165,10 +165,10 @@ function skip_reason(item: Gated, prerequisites: ReadonlySet<Prerequisite>): str
 // read GitHub refused (403 / 404 / 422, or a field left out) holds no value the repository chose, so the
 // write sets it as an addition, in either mode. One whose read failed otherwise (5xx, no answer) may
 // hold anything, so it stays unreadable and unwritten.
-function pending_of(kind: DiffKind, was_refused: boolean): DiffKind | undefined {
+function pending_of(kind: DiffKind, is_refused: boolean): DiffKind | undefined {
 	if (kind !== 'unreadable') return is_failing(kind) ? kind : undefined
 
-	return was_refused ? 'add' : undefined
+	return is_refused ? 'add' : undefined
 }
 
 // A private repository's `public-or-paid` item that is not in place reads as `plan`, never as drift:
@@ -177,9 +177,9 @@ function settle(
 	entry: DiffEntry,
 	item: Gated,
 	visibility: string | undefined,
-	was_refused: boolean,
+	is_refused: boolean,
 ): DiffEntry {
-	const pending = pending_of(entry.kind, was_refused)
+	const pending = pending_of(entry.kind, is_refused)
 
 	if (pending === undefined || item.needs !== 'public-or-paid' || !is_private(visibility)) {
 		return entry
@@ -205,9 +205,9 @@ function diff_setting(
 	const kind = compare_values(definition.desired, actual)
 	const entry = { ...base, kind, detail: describe(kind, definition.desired, actual) }
 
-	const was_refused = snapshot.refused?.has(definition.key) === true
+	const is_refused = snapshot.refused?.has(definition.key) === true
 
-	return settle(entry, definition, snapshot.visibility, was_refused)
+	return settle(entry, definition, snapshot.visibility, is_refused)
 }
 
 function ruleset_entry(
@@ -428,10 +428,10 @@ function diff_rulesets(
 		reason === undefined ? [] : [skipped_entry(definition.body.name, reason)],
 	)
 	// Only the list read can be refused: an entry unread inside a ruleset that was read stays unreadable.
-	const was_refused = snapshot.rulesets === undefined && snapshot.rulesets_refused === true
+	const is_refused = snapshot.rulesets === undefined && snapshot.rulesets_refused === true
 	const compared = applicable.flatMap((definition) =>
 		diff_definition(definition, snapshot).map((entry) =>
-			settle(entry, definition, snapshot.visibility, was_refused),
+			settle(entry, definition, snapshot.visibility, is_refused),
 		),
 	)
 
