@@ -1,0 +1,8 @@
+{
+	"reason": "Round-1 review fixes on top of the 62 required guard-row briefs: rule:list <id> selection with its unknown-id refusal and tests, the shared code-span reader for the issue:plan refusal, and the poll-loop-child why; on-demand bytes are the longer egress brief in the role-rule docs",
+	"date": "2026-12-19",
+	"growth": {
+		"scripts.code_lines": 227,
+		"ai_cost.on_demand_bytes": 100
+	}
+}

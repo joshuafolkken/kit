@@ -2,8 +2,13 @@
 
 **Rules most often refused on first use (worker)**
 
-- `investigation`: the `Read` / `Bash` that makes the 3rd distinct file read but not yet edited, or the 3rd search turn; fires **again** once reads pile up to the threshold again → `delegation.md`
-- `direct git status`: a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); it points at `pnpm josh tree:status` — a notice where the rule is demoted (this repository), else a refusal. Once per run → `docs/josh-commands-backlog.md` → "`josh tree:status`"
-- `direct issue read`: a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, `--json <fields>`, at most `-R` / `--repo <owner>/<repo>`), only `gh api repos/<o>/<r>/issues/<N>[/comments]`, or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>… [--json <fields>]`; every other form is refused, every occurrence → `issue-comments.md`
-- `direct vitest run`: `vitest run` or bare `vitest` (directly, through `pnpm` / `npx` / `pnpm exec`, or inside `sh -c`); it points at `pnpm josh test:related`. A line that is that one run, with only files and flags `test:related` carries, is rewritten to `pnpm josh test:related <file>…`; every other form is refused, every occurrence → `docs/josh-commands.md` → "`josh test:related`"
-- `batching`: the `Bash` / `Edit` / `Read` after three single-call turns in a row; fires **again** every three more such turns → `turn-batching.md`
+- `investigation`: a 3rd file read but not edited, or a 3rd search turn → dispatch `investigator` with `run_in_background: false`
+- `direct-git-status`: `git status` / `git status -s` → `pnpm josh tree:status`
+- `implementation-cut`: a lane `Edit` past its cut horizon → write a handoff JSON, `pnpm josh run:cut --impl <N> --handoff <path>`
+- `direct-issue-read`: `gh issue view <N>` / `gh api …/issues/<N>[/comments]` → `pnpm josh issue:read <N> [--json <fields>]`
+- `direct-vitest-run`: `vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`
+- `direct-issue-comment`: `gh issue comment <N>` / a `gh api …/comments` write → `pnpm josh issue:comment <N> --body-file <path>`
+- `poll-loop-child`: a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read
+- `batching`: a 3rd single-call turn in a row → send the calls that don't need each other's result in one message
+- `sed-in-place`: `sed -i` with a meta character, `-E`, or not exactly one plain `s` match → change the region with the Edit tool
+- `file-body`: `cat > <existing> <<EOF` / a writing `node -e` / `perl -0pi -e` → Edit for a region, Write for a whole file

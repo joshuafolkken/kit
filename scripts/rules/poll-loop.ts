@@ -1,8 +1,12 @@
 import type { HookContext } from '#scripts/hooks/hook-context'
+import { json_value } from '#scripts/lib/json-value'
 import { run_headless } from '#scripts/run/headless/run-headless'
+import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { bash_triggers } from './bash-triggers'
 import { early_heartbeat } from './early-heartbeat'
+import { lane_background } from './lane-background'
+import { piped_verification } from './piped-verification'
 import { shell_segments } from './shell-segments'
 
 // The trigger and the delivered text behind the `poll-loop` row of `delivered-rules.ts`.
@@ -162,10 +166,52 @@ const POLL_LOOP_REASON =
 // It waits in the foreground instead.
 const STARTED_CHILD_POLL_LOOP_REASON =
 	'⛔ output poll loop (started child): a loop or `sleep` chain before a read does not know when ' +
-	'the task finished, and nothing re-invokes a started child after its turn. Wait in the ' +
+	'the task ended, and nothing re-invokes a started child after its turn. Wait in the ' +
 	'foreground: `pnpm josh wait --pid|--process|--file`, then read; `pnpm josh run:liveness`; ' +
-	'or re-run it in the foreground, timed to fit; CI by `pnpm josh followup` ' +
+	'or re-run it in the foreground, `timeout: 600000`; CI by `pnpm josh followup` ' +
 	'(`background-commands.md`). Fires on every occurrence.'
+
+// **The loop is the second act; the first is a josh check the harness moved to the background.** A
+// started child ran `run:chain` or `lint:related; test:related` in the foreground with no `timeout`,
+// the harness backgrounded it at its 120 s default, and the child then wrote a loop to wait on it
+// (7 of 7 `poll-loop-child` refusals in one day's ledger). So the row also rewrites that first call:
+// a started child's foreground josh check with no `timeout` runs with the harness maximum, and the
+// loop never has a backgrounded check to wait on. A check past the maximum still goes to the
+// background, and the note names the wait for it. A check is what `piped-verification` reads as one,
+// so the two rows cannot disagree about which commands are checks. The timeout and the two input keys
+// are `lane-background.ts`'s, which gives a lane child's `ship` the same maximum.
+const { BACKGROUND_KEY, FOREGROUND_TIMEOUT_MS, TIMEOUT_KEY } = lane_background
+
+const STARTED_CHILD_TIMEOUT_NOTE =
+	'↻ output poll loop (started child): a josh check run in the foreground with no `timeout` is ' +
+	'moved to the background at 120 s and then waited on by a loop, so the call ran with ' +
+	'`timeout: 600000`. One that outlives it still goes to the background — wait with ' +
+	'`pnpm josh wait --process "run:chain <N>"` (the check as typed), then read; never a loop ' +
+	'(`background-commands.md`).'
+
+const is_check_call = bash_triggers.on_bash_command(piped_verification.runs_verification)
+
+function is_untimed_foreground(input: Record<string, unknown>): boolean {
+	return input[TIMEOUT_KEY] === undefined && input[BACKGROUND_KEY] !== true
+}
+
+function is_untimed_child_check(call: GuardedCall, context: HookContext): boolean {
+	if (!json_value.is_record(call.input) || !is_untimed_foreground(call.input)) return false
+
+	return run_headless.is_started_child(context.env) && is_check_call(call)
+}
+
+function timed_check_input(
+	call: GuardedCall,
+	_tail: () => string,
+	context: HookContext,
+): Record<string, unknown> | undefined {
+	const { input } = call
+
+	if (!is_untimed_child_check(call, context) || !json_value.is_record(input)) return undefined
+
+	return { ...input, [TIMEOUT_KEY]: FOREGROUND_TIMEOUT_MS }
+}
 
 const FIRES =
 	"a hand-written `while` / `until` wait loop over a command's output, a marker file or a process, a counted `for` that sleeps, or a `sleep` chain of 10 s or more before a read of a file or process. Every occurrence"
@@ -196,6 +242,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Output poll loop',
+		brief:
+			'`until …; do sleep N; done` / `sleep 30 && cat <file>` → `run_in_background` the command and end the turn',
 		topic: TOPIC,
 		fires: `${FIRES}, outside a started child`,
 		quiet: 'the command started with `run_in_background` — its exit ends the wait',
@@ -207,10 +255,14 @@ const STARTED_CHILD_ROW = {
 	is_trigger: poll_loop_trigger(true),
 	reason: STARTED_CHILD_POLL_LOOP_REASON,
 	decide: (): boolean => true,
+	rewrite: timed_check_input,
+	rewrite_note: STARTED_CHILD_TIMEOUT_NOTE,
 	about: {
 		title: 'Output poll loop in a started child',
+		brief:
+			'a child’s `until …; do sleep` / `sleep 30 && cat` → `pnpm josh wait --pid|--process|--file`, then read',
 		topic: TOPIC,
-		fires: `${FIRES}, in a started lane, hand-off or beside child`,
+		fires: `${FIRES}, in a started lane, hand-off or beside child; that child's foreground josh check with no \`timeout\` is rewritten with \`timeout: 600000\`, every occurrence`,
 		quiet: '`pnpm josh wait` before the read, or the command run in the foreground',
 	},
 }
@@ -218,9 +270,11 @@ const STARTED_CHILD_ROW = {
 const poll_loop = {
 	POLL_LOOP_REASON,
 	STARTED_CHILD_POLL_LOOP_REASON,
+	STARTED_CHILD_TIMEOUT_NOTE,
 	ROW,
 	STARTED_CHILD_ROW,
 	is_poll_loop,
+	timed_check_input,
 }
 
 export { poll_loop }

@@ -63,6 +63,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Index mutation',
+		brief:
+			'`git add` / `git commit` / `git reset` → commit with `pnpm josh git -y`; other staging only on the user’s word',
 		topic: '`operating-rules.md`',
 		fires:
 			'`git add` / `commit` / `reset` / `rm` / `mv` / `restore --staged` in any spelling. Every occurrence',

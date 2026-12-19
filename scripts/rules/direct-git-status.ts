@@ -67,6 +67,7 @@ const ROW = {
 	reaches: bash_triggers.on_bash_command(is_any_status),
 	about: {
 		title: 'Direct git status',
+		brief: '`git status` / `git status -s` → `pnpm josh tree:status`',
 		topic: '`docs/josh-commands-backlog.md` → "`josh tree:status`"',
 		fires:
 			'a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); it points at `pnpm josh tree:status` — a notice where the rule is demoted (this repository), else a refusal. Once per run',

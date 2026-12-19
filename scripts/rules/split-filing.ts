@@ -160,6 +160,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Split filing',
+		brief:
+			'`run:handoff … new` with a briefed `wip/<name>` unmerged → `pnpm josh git:checkpoint <kept> "<what>" --merge <name>`',
 		topic: '`prompts/collaboration-workflow/no-filing.md` → "work-branches"',
 		fires:
 			'`pnpm josh run:handoff <keyword> new` while a `wip/<name>` this session ran `producer:brief` on is not the `--wip` branch, merged into it, landed on `origin/main` or under `--held`. Every occurrence',

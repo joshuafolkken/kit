@@ -86,6 +86,16 @@ describe('lane_plan_auto.run_from_plan', () => {
 	})
 })
 
+describe('lane_plan_auto.spans_of', () => {
+	it('lists a backticked file paths_of skips, and leaves the consumers section out', () => {
+		const edited = ['.gitignore']
+		const plan = plan_naming(edited)
+
+		expect(lane_plan_auto.paths_of(plan)).toStrictEqual([])
+		expect(lane_plan_auto.spans_of(plan)).toStrictEqual(edited)
+	})
+})
+
 describe('lane_plan_auto.command_of', () => {
 	it('quotes a path the shell would read as syntax', () => {
 		expect(lane_plan_auto.command_of(ISSUE, ['src/routes/(app)/+layout.svelte'])).toBe(

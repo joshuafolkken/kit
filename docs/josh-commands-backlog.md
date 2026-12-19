@@ -427,6 +427,8 @@ pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned 
 
 A plan without `### 影響を受ける既存の利用者` (entries, or `なし（<reason>）`) is refused.
 
+A plan from this checkout with no backtick code span outside `### 影響を受ける既存の利用者` is refused before any write; a plan from another checkout (`--repo`) is exempt.
+
 A plan with `### 方式の選択` is refused in a Claude session that has not dispatched `design-consultant` on `JOSH_DESIGN_MODEL` (default `fable`), or without a `相談: …` line; a recorded one ends with a `josh:design-consultation plan calls=<N>` marker (`scripts/agent/design-consultation.ts`).
 
 Before any write, the plan's files are counted against the estimate in force (the plan's `- 規模見積もり:` line, else the issue body's):
@@ -450,7 +452,7 @@ When a dispatched lane child plans its own issue, without `--repo`, the recorded
 
 Run both with Bash `timeout` 600000: a bounded wait blocks up to 4.5 minutes per ask (`docs/josh-commands-lane.md` → "`josh lane:plan`").
 
-A plan naming no path prints `pnpm josh lane:plan <N> <path>...` for the child to finish (`scripts/lane/lane-plan-auto.ts`). Outside a lane child, `kickoff`'s plan records no lane plan.
+A plan naming no path `lane:plan` reads (recorded before that refusal, or one whose only backticked files are like `.gitignore`) prints `pnpm josh lane:plan <N> <path>...` for the child to finish (`scripts/lane/lane-plan-auto.ts`). Outside a lane child, `kickoff`'s plan records no lane plan.
 
 ### `josh plan:consumers`
 

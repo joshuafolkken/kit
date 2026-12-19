@@ -156,6 +156,8 @@ const ROW = {
 	reaches: is_push_step_call,
 	about: {
 		title: 'Idle run tail',
+		brief:
+			'`pnpm josh git -y` in the foreground → reissue it with `run_in_background`, then `pnpm josh followup`',
 		topic: '`.claude/skills/workflow-commands/background-commands.md`',
 		fires:
 			'`pnpm josh git -y` (`josh g`, `--yes` alike) issued in the **foreground**. Every occurrence',

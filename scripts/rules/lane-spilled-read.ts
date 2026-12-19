@@ -97,6 +97,8 @@ const ROW = {
 	rewrite_note: LANE_SPILLED_READ_NOTE,
 	about: {
 		title: 'Lane child reading a spilled Bash result whole',
+		brief:
+			'a lane `Read` of a whole `tool-results/<id>.txt` → `grep -n <pattern> <path>` or `sed -n <from>,<to>p <path>`',
 		topic: '`prompts/collaboration-workflow/output-bounds.md`',
 		fires:
 			"a dispatched lane child's `Read` of a `tool-results/<id>.txt` file with no `offset` or `limit` — rewritten with a `limit`. Every occurrence",

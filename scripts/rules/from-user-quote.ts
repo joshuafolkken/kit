@@ -132,6 +132,8 @@ const ROW: DeliveredRule = {
 	decide: (): boolean => true,
 	about: {
 		title: 'From-user comment quotes the person',
+		brief:
+			'`issue:comment --from-user` quoting none of the person’s words → quote them verbatim in 「…」 or a `> ` line',
 		topic: '`prompts/collaboration-workflow/shell-body.md`',
 		fires:
 			'an interactive session’s `pnpm josh issue:comment … --from-user` whose body quotes (「…」, 『…』, “…”, "…", a `> ` line) no span of the person’s prompts this session. Every occurrence',

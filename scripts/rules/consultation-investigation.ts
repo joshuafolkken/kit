@@ -103,6 +103,8 @@ function row(
 
 const ROW = row('consultation-investigation', ANTHROPIC_PROVIDER, 'an `investigator`', {
 	title: 'Consultation main line delegates investigation (Claude)',
+	brief:
+		'`Glob` / a tree `Grep` / a `Read` over 200 lines on the consultation main line → dispatch an `investigator`',
 	topic: TOPIC,
 	fires:
 		'a broad investigation call — `Glob`, `WebFetch`, a `Read` past the line cap, a tree `Grep` or shell search, an investigation dispatch inheriting the model — on the consultation main line on Opus or Fable. Every occurrence',
@@ -111,6 +113,8 @@ const ROW = row('consultation-investigation', ANTHROPIC_PROVIDER, 'an `investiga
 
 const CODEX_ROW = row('consultation-investigation-codex', OPENAI_PROVIDER, 'a Codex subagent', {
 	title: 'Consultation main line delegates investigation (Codex)',
+	brief:
+		'a broad shell search on the Codex consultation main line → hand it to a Codex subagent that cites `file:line`',
 	topic: TOPIC,
 	fires:
 		'a broad shell investigation on the consultation main line on Codex Astra. Every occurrence',

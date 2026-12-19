@@ -2,6 +2,7 @@ import { read_unwrapped } from '#scripts/document/ai-document-fixture'
 import type { HookContext } from '#scripts/hooks/hook-context'
 import { describe, expect, it } from 'vitest'
 import { early_heartbeat } from './early-heartbeat'
+import { lane_background } from './lane-background'
 import { poll_loop } from './poll-loop'
 
 // joshuafolkken/kit#2371: the hand-written wait loop a lane child improvises over a backgrounded
@@ -174,6 +175,84 @@ describe('poll_loop rows — the refusal fits the runner', () => {
 
 	it('keeps the interactive advice to background the task and end the turn', () => {
 		expect(poll_loop.POLL_LOOP_REASON).toContain('`run_in_background` and end the turn')
+	})
+})
+
+// The loop's first act: a started child's foreground josh check with no `timeout`, which the harness
+// backgrounded at 120 s and the child then waited on with a loop. It runs with the harness maximum.
+const LONG_CHECK = 'pnpm josh lint:related a.ts; pnpm josh test:related a.ts'
+const LANE_ENV = { JOSH_LANE_CHILD: '9958' }
+
+function timed(
+	input: Record<string, unknown>,
+	environment: HookContext['env'] = LANE_ENV,
+	name = 'Bash',
+): Record<string, unknown> | undefined {
+	const context: HookContext = { cwd: '/tmp', env: environment, ancestry: () => new Set<number>() }
+
+	return poll_loop.timed_check_input({ name, input }, () => '', context)
+}
+
+describe('poll_loop.timed_check_input — a started child’s untimed josh check', () => {
+	it.each([LONG_CHECK, 'pnpm josh run:chain 9958', 'pnpm josh gate'])(
+		'gives %j the harness maximum timeout',
+		(command) => {
+			expect(timed({ command })).toStrictEqual({
+				command,
+				timeout: lane_background.FOREGROUND_TIMEOUT_MS,
+			})
+		},
+	)
+
+	it('keeps the other fields of the call', () => {
+		expect(timed({ command: LONG_CHECK, description: 'checks' })).toStrictEqual({
+			command: LONG_CHECK,
+			description: 'checks',
+			timeout: lane_background.FOREGROUND_TIMEOUT_MS,
+		})
+	})
+
+	it('rewrites a hand-off child as it does a lane child', () => {
+		expect(timed({ command: LONG_CHECK }, HANDOFF_ENV)?.['timeout']).toBe(
+			lane_background.FOREGROUND_TIMEOUT_MS,
+		)
+	})
+})
+
+describe('poll_loop.timed_check_input — what it leaves as typed', () => {
+	it.each([
+		['an interactive session', { command: LONG_CHECK }, {}, 'Bash'],
+		[
+			'a call that sets its own timeout',
+			{ command: LONG_CHECK, timeout: 30_000 },
+			LANE_ENV,
+			'Bash',
+		],
+		[
+			'a call already in the background',
+			{ command: LONG_CHECK, run_in_background: true },
+			LANE_ENV,
+			'Bash',
+		],
+		['a command that is not a josh check', { command: 'ls -la' }, LANE_ENV, 'Bash'],
+		['a josh check quoted in a body', { command: 'echo "pnpm josh gate"' }, LANE_ENV, 'Bash'],
+		['another tool', { command: LONG_CHECK }, LANE_ENV, 'Read'],
+	])('leaves %s as typed', (_label, input, environment, name) => {
+		expect(timed(input, environment, name)).toBeUndefined()
+	})
+})
+
+describe('poll_loop.STARTED_CHILD_ROW — the timeout rewrite', () => {
+	it('names the wait for a check that outlives the maximum', () => {
+		expect(poll_loop.STARTED_CHILD_TIMEOUT_NOTE).toContain(
+			'`pnpm josh wait --process "run:chain <N>"`',
+		)
+		expect(poll_loop.STARTED_CHILD_TIMEOUT_NOTE).toContain('`timeout: 600000`')
+	})
+
+	it('is the started-child row’s rewrite, so the hook makes it before any guard', () => {
+		expect(poll_loop.STARTED_CHILD_ROW.rewrite).toBe(poll_loop.timed_check_input)
+		expect(poll_loop.STARTED_CHILD_ROW.rewrite_note).toBe(poll_loop.STARTED_CHILD_TIMEOUT_NOTE)
 	})
 })
 

@@ -72,6 +72,8 @@ const ROW: MeasuredRule = {
 	reason: REASON_OPENING,
 	about: {
 		title: 'Concise reply',
+		brief:
+			'reply prose outside code, tables and lists over 400 letters → conclusion, one table or list, next step',
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires: `a reply whose narrative outside code, tables and lists is over ${String(PROSE_LIMIT)} letters. Blocks the stop`,

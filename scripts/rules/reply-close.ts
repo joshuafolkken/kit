@@ -372,6 +372,8 @@ const ROW: MeasuredRule = {
 	stop_reasons: [PENDING_OPENING, WAITING_OPENING, TABLE_OPENING],
 	about: {
 		title: 'Reply close',
+		brief:
+			'a reply ending with no `次の一手:` / `Next:` line → close the last paragraph with `次の一手: <action>`',
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
