@@ -1,3 +1,4 @@
+import { issue_auto_ok } from '#scripts/issue/issue-auto-ok'
 import {
 	AUTO_OK_LABEL,
 	DEFERRED_LABEL,
@@ -17,6 +18,8 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 		issue_get_labels_and_body: vi.fn(),
 		issue_apply_label: vi.fn(),
 		issue_comment: vi.fn(),
+		issue_list_comments: vi.fn(),
+		issue_remove_label: vi.fn(),
 	},
 }))
 
@@ -24,6 +27,7 @@ const { git_gh_command } = await import('#scripts/gh/git-gh-command')
 const read_issue = vi.mocked(git_gh_command.issue_get_labels_and_body)
 const apply_label = vi.mocked(git_gh_command.issue_apply_label)
 const post_comment = vi.mocked(git_gh_command.issue_comment)
+const remove_label = vi.mocked(git_gh_command.issue_remove_label)
 const emit = vi.spyOn(run_event_stream_emit, 'emit')
 const ISSUE = String(OWED_NUMBER)
 const { labels_and_body } = auto_ok_judge_fixture
@@ -34,6 +38,8 @@ vi.spyOn(console, 'error').mockImplementation(() => undefined)
 beforeEach(() => {
 	apply_label.mockResolvedValue({ is_applied: true })
 	post_comment.mockResolvedValue('')
+	vi.mocked(git_gh_command.issue_list_comments).mockResolvedValue('[]')
+	remove_label.mockResolvedValue()
 	emit.mockResolvedValue()
 })
 
@@ -65,16 +71,13 @@ describe('auto_ok_judge_write.apply', () => {
 		expect(post_comment.mock.calls[0]?.[1]).toContain(`(${RUN_LANE_LABEL})`)
 	})
 
-	it.each([DEFERRED_LABEL, RUN_MANUAL_LABEL])(
-		'refuses an issue that gained %s since the listing',
-		async (label) => {
-			read_issue.mockResolvedValueOnce(labels_and_body([label]))
+	it('refuses an issue that gained deferred since the listing', async () => {
+		read_issue.mockResolvedValueOnce(labels_and_body([DEFERRED_LABEL]))
 
-			expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(FAILURE_EXIT_CODE)
-			expect(apply_label).not.toHaveBeenCalled()
-			expect(post_comment).not.toHaveBeenCalled()
-		},
-	)
+		expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(FAILURE_EXIT_CODE)
+		expect(apply_label).not.toHaveBeenCalled()
+		expect(post_comment).not.toHaveBeenCalled()
+	})
 
 	it('refuses an issue it cannot read', async () => {
 		read_issue.mockResolvedValueOnce(undefined)
@@ -141,6 +144,56 @@ describe('auto_ok_judge_write.apply on a settled issue', () => {
 		expect(apply_label).not.toHaveBeenCalled()
 		expect(post_comment).not.toHaveBeenCalled()
 		expect(emit).not.toHaveBeenCalled()
+	})
+})
+
+function constraint_body(): string {
+	return `Fix the thing.\n\n${issue_auto_ok.constraint_heading()}\n\n- 出所: user\n`
+}
+
+// joshuafolkken/kit#9997: a filing's run:manual had no josh command to lift it.
+describe('auto_ok_judge_write.apply lifting run:manual', () => {
+	it('writes no judgement when run:manual cannot be removed', async () => {
+		read_issue.mockResolvedValueOnce(labels_and_body([RUN_MANUAL_LABEL]))
+		remove_label.mockRejectedValueOnce(new Error('offline'))
+
+		expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(FAILURE_EXIT_CODE)
+		expect(post_comment).not.toHaveBeenCalled()
+		expect(apply_label).not.toHaveBeenCalled()
+	})
+
+	it('lifts run:manual before the judgement and applies run:lane and auto-ok', async () => {
+		read_issue.mockResolvedValueOnce(labels_and_body([RUN_MANUAL_LABEL]))
+
+		expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(SUCCESS_EXIT_CODE)
+		expect(remove_label).toHaveBeenCalledWith(ISSUE, RUN_MANUAL_LABEL)
+		expect(remove_label.mock.invocationCallOrder[0]).toBeLessThan(
+			post_comment.mock.invocationCallOrder[0] ?? 0,
+		)
+		expect(apply_label.mock.calls.map(([, label]) => label)).toStrictEqual([
+			RUN_LANE_LABEL,
+			AUTO_OK_LABEL,
+		])
+	})
+})
+
+describe('auto_ok_judge_write.apply keeping run:manual', () => {
+	it('refuses and writes nothing while the body keeps the constraint section', async () => {
+		read_issue.mockResolvedValueOnce(labels_and_body([RUN_MANUAL_LABEL], constraint_body()))
+
+		expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(FAILURE_EXIT_CODE)
+		expect(vi.mocked(console.error).mock.lastCall?.[0]).toContain('pnpm josh issue:body')
+		expect(remove_label).not.toHaveBeenCalled()
+		expect(apply_label).not.toHaveBeenCalled()
+		expect(post_comment).not.toHaveBeenCalled()
+	})
+
+	it('keeps run:manual when another exclusion holds', async () => {
+		read_issue.mockResolvedValueOnce(labels_and_body([RUN_MANUAL_LABEL, DEFERRED_LABEL]))
+
+		expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(FAILURE_EXIT_CODE)
+		expect(remove_label).not.toHaveBeenCalled()
+		expect(apply_label).not.toHaveBeenCalled()
 	})
 })
 

@@ -140,6 +140,12 @@ function manual_comment(why: string): string {
 	].join('\n')
 }
 
+// Whether a comment is the park `manual_comment` writes, in either language: the comment is the only
+// record that tells this `run:manual` from the one `issue:file` applies (joshuafolkken/kit#9997).
+function is_manual_park(comment: string): boolean {
+	return [ENGLISH_PROSE, JAPANESE_PROSE].some((prose) => comment.includes(prose.manual_head))
+}
+
 function kept_lane_comment(directory: string): string {
 	return `${prose_of().kept_lane} — ${directory}`
 }
@@ -219,6 +225,7 @@ function counters_comment(carry: RunCarry): string {
 const run_merge_prose = {
 	counters_comment,
 	decision_comment,
+	is_manual_park,
 	kept_lane_comment,
 	manual_comment,
 	park_comment,

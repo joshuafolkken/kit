@@ -108,6 +108,12 @@ function user_constraint_of(body: string): AutoOkDecision | undefined {
 	return has_fields && lines.includes(constraint_source()) ? USER_CONSTRAINT : undefined
 }
 
+// Whether the body still holds the constraint section at all, complete or not: only its removal
+// lifts the `run:manual` a filing applied from it (joshuafolkken/kit#9997).
+function has_constraint_section(body: string): boolean {
+	return markdown_section.section_lines(body, constraint_heading()).length > 0
+}
+
 // The labels that keep a person in the loop, each with the reason it withholds `auto-ok`. A
 // `breaking-change` declared in the body arrives here as its label, added before the decision.
 const EXCLUDED_LABELS: ReadonlyArray<readonly [string, string]> = [
@@ -221,11 +227,13 @@ function line_of(decision: AutoOkDecision): string {
 }
 
 const issue_auto_ok = {
+	constraint_heading,
 	declaration_problem,
 	declares_judgement_needed,
 	decide,
 	decision_problem,
 	exclusion_of,
+	has_constraint_section,
 	judgement_reason,
 	line_of,
 	opt_out_problem,

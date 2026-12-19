@@ -47,10 +47,11 @@ describe('issue_pickup_refusal reasons', () => {
 		)
 	})
 
-	it('offers the removal of run:manual only, which a person owns', () => {
-		expect(issue_pickup_refusal.refusal_text([RUN_MANUAL_LABEL], ISSUE)).toContain(
-			'remove `run:manual` to hand it to backlogrun',
-		)
+	it('offers the josh command that lifts run:manual, and the hand removal for a run:merge park', () => {
+		const text = issue_pickup_refusal.refusal_text([RUN_MANUAL_LABEL], ISSUE)
+
+		expect(text).toContain(`pnpm josh auto-ok:judge --apply ${String(ISSUE)} --lane`)
+		expect(text).toContain('remove `run:manual` by hand')
 		expect(issue_pickup_refusal.refusal_text([HANDOFF_IMPLEMENTING_LABEL], ISSUE)).not.toContain(
 			'remove',
 		)

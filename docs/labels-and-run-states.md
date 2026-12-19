@@ -20,13 +20,15 @@ Issue labels and entry states. Procedures: [`workflow-commands`](../.claude/skil
 
 A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pickup takes it, even with `auto-ok`: the pool, an epic's children, `backlogrun #N`, `run:add #N` (with `--retry` too) and `lane:dispatch`.
 
-- No command adds `auto-ok` to it.
+- No command adds `auto-ok` to it while it holds the label.
 - `lane:restart`, and `lane:dispatch` on a lane an outage cut off, continue a started run, so they do not ask. backlogrun does not offer the Issue again after an outage: a person continues it.
 - An epic holding such a child finishes only after a person runs it.
 - It sits beside `run:lane` or `run:solo`: those say what may run next to the Issue, this one who starts it.
 - `issue:file` applies it when `--no-auto-ok` comes with the body's `## 自動実行の制約`.
 - `run:merge` applies it when a child stops with only a person's work left (`人の作業`, `人が確かめるしかない`): a retry would stop at the same place, so it is not `run:stalled`.
-- Only a person removes it, which hands the Issue back to the backlog; it stays through a stopped run, a merge and a close.
+- It stays through a stopped run, a merge and a close. Removing it hands the Issue back to the backlog:
+  - `issue:file`'s: remove `## 自動実行の制約` with `pnpm josh issue:body <N> --body-file <path>`, then `pnpm josh auto-ok:judge --apply <N> --lane` lifts it and applies `run:lane` and `auto-ok`. The judge refuses while the section remains.
+  - `run:merge`'s: only a person removes it, once the person's work is done; the judge reads the park comment and keeps it.
 
 `handoff:implementing` is refused by the same pickups, but runs apply and lift it themselves ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
 A `new` hand-off naming unlanded `wip/*` branches with `--held` files blocked by each branch's taker, with `auto-ok` withheld while a branch has none (same page).
