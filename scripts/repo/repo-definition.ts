@@ -259,12 +259,7 @@ function ruleset_definitions(checks: ReadonlyArray<string>): ReadonlyArray<Rules
 
 const repo_definition = {
 	GITHUB_ACTIONS_APP_ID,
-	DEFAULT_BRANCH_REF,
-	REPO_FIELDS,
-	SECURITY_ANALYSIS,
 	TOGGLES,
-	ACTIONS,
-	RELEASES,
 	SETTINGS,
 	ruleset_definitions,
 }
