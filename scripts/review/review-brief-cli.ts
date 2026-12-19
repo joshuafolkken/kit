@@ -34,6 +34,7 @@ import { review_spec_refusal } from './review-spec-refusal'
 import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
 import { review_untouched_readers, type ReadersRead } from './review-untouched-readers'
+import { selfcheck_dismiss } from './selfcheck-dismiss'
 
 // `josh review:brief` — print the whole `/code-review` invocation, not just the level.
 //
@@ -239,6 +240,18 @@ async function read_removed_tests(): Promise<Removal | undefined> {
 	}
 }
 
+// **Swallowed, and the brief omits the list**: a dismissal it cannot read leaves the stale line for
+// the reviewer's own `prose:stale` run (joshuafolkken/kit#9993).
+async function read_dismissed(root: string): Promise<Array<string> | undefined> {
+	try {
+		const issue = git_branch.issue_from_branch(await git_command.branch())
+
+		return issue === undefined ? undefined : await selfcheck_dismiss.recorded(root, issue)
+	} catch {
+		return undefined
+	}
+}
+
 // **A failure is marked, and the brief says the list could not be read** — never an empty list,
 // which would read as a change with no reader outside it.
 async function read_readers(
@@ -255,13 +268,8 @@ async function read_readers(
 
 async function compose_brief(request: ComposeRequest): Promise<string> {
 	const { round, paths, tree, base, profile, interaction } = request
-	const contract = await open_contract(slot_of(interaction))
 	// The interaction review reads the whole change, never a resume's narrowing (joshuafolkken/kit#4276).
-	const stamps = {
-		gate: review_stamps.gate_stamp.read(),
-		in_flight: review_stamps.in_flight_stamp.read(),
-		round_one: review_stamps.round_one_stamp.read(),
-	}
+	const contract = await open_contract(slot_of(interaction))
 
 	return review_brief.compose({
 		is_full_change: request.is_full_change,
@@ -269,7 +277,11 @@ async function compose_brief(request: ComposeRequest): Promise<string> {
 		profile,
 		round,
 		tree,
-		stamps,
+		stamps: {
+			gate: review_stamps.gate_stamp.read(),
+			in_flight: review_stamps.in_flight_stamp.read(),
+			round_one: review_stamps.round_one_stamp.read(),
+		},
 		// Resolved by the caller rather than printed as a `$(…)` the forked agent would expand: a
 		// subshell that fails expands to nothing, and the bare `git diff` left behind lists only the
 		// unstaged working tree — a review silently narrowed to a fraction of the change.
@@ -281,6 +293,7 @@ async function compose_brief(request: ComposeRequest): Promise<string> {
 		diff: await read_diff(contract.checkout.root, base, paths),
 		readers: await read_readers(contract.checkout.root, base, paths),
 		removed_tests: await read_removed_tests(),
+		dismissed: await read_dismissed(contract.checkout.root),
 		interaction,
 		high_cited: review_reviewed_tree.high_cited(),
 	})

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { change_base } from '#scripts/git/change-base'
 import { git_command } from '#scripts/git/git-command'
@@ -9,9 +10,20 @@ import { review_level_here } from './review-level-here'
 import { review_record_store } from './review-record-store'
 import { review_record_store_fixture } from './review-record-store-fixture'
 import { selfcheck_cli } from './selfcheck-cli'
-import { selfcheck_report } from './selfcheck-report'
+import { selfcheck_report, type Sections } from './selfcheck-report'
 
-const USAGE_LINE = 'Usage: josh review:selfcheck [--interaction-answered]'
+const USAGE_LINE =
+	'Usage: josh review:selfcheck [--interaction-answered] [--dismiss <path>:<line>=<reason>]...'
+const STALE_TARGET = 'README.md:1'
+const STALE_SECTIONS: Sections = {
+	stale: { text: `${STALE_TARGET} name repos (renamed to targets)`, exit_code: 1 },
+	readers: { readers: [], omitted: 0, has_failed: false },
+	interaction: [],
+	commands: { lines: [], failed: 0 },
+}
+const REASON = 'names the local-repos check'
+const ANSWERED = '--interaction-answered'
+const DISMISS = '--dismiss'
 const DUE = ['scripts/run/ship/x.ts']
 const ISSUE = 5832
 const make_directory = temporary_directory('suite')
@@ -55,9 +67,7 @@ describe('selfcheck_cli.run', () => {
 	it('refuses another argument beside --interaction-answered', async () => {
 		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
 
-		expect(await selfcheck_cli.run(['--interaction-answered', '--all'])).toBe(
-			selfcheck_report.FAILED_EXIT,
-		)
+		expect(await selfcheck_cli.run([ANSWERED, '--all'])).toBe(selfcheck_report.FAILED_EXIT)
 		expect(error).toHaveBeenCalledWith(USAGE_LINE)
 	})
 
@@ -122,6 +132,54 @@ describe('selfcheck_cli.record_answer', () => {
 
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('the branch names no issue'))
+	})
+})
+
+describe('selfcheck_cli.run reading --dismiss', () => {
+	it.each([
+		['a blank reason', [DISMISS, `${STALE_TARGET}=  `]],
+		['a missing value', [DISMISS]],
+		['a repeated --interaction-answered', [ANSWERED, ANSWERED]],
+	])('refuses %s with the usage line and exit 2', async (_name, argv) => {
+		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
+
+		expect(await selfcheck_cli.run(argv)).toBe(selfcheck_report.FAILED_EXIT)
+		expect(error).toHaveBeenCalledWith(USAGE_LINE)
+	})
+})
+
+// joshuafolkken/kit#9993: `--dismiss` takes a false-positive q2 line out of the verdict and records it.
+describe('selfcheck_cli.finish', () => {
+	it('passes once its only stale line is dismissed, recording the dismissal on the issue', async () => {
+		const root = await code_round_only('dismissed')
+		const dismissals = [{ target: STALE_TARGET, reason: REASON }]
+
+		expect(
+			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals }),
+		).toBe(0)
+		expect(await readFile(review_record_store.file_path(ISSUE), 'utf8')).toContain(
+			`${STALE_TARGET} ${REASON}`,
+		)
+	})
+
+	it('exits 1 while the stale line is not dismissed', async () => {
+		const root = await code_round_only('standing')
+
+		expect(
+			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals: [] }),
+		).toBe(1)
+	})
+
+	it('refuses with exit 2 a dismissal no stale line matches', async () => {
+		const root = await code_round_only('unmatched')
+		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
+		const stray = 'docs/a.md:9'
+		const dismissals = [{ target: stray, reason: REASON }]
+
+		expect(
+			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals }),
+		).toBe(selfcheck_report.FAILED_EXIT)
+		expect(error).toHaveBeenCalledWith(expect.stringContaining(stray))
 	})
 })
 
