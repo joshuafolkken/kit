@@ -134,7 +134,10 @@ function is_repo_admin_write(command: string): boolean {
 		.commands_of(command)
 		.some((segment) => is_admin_segment(command, segment))
 
-	return is_gh_write || shell_segments.segments_of(command).some(is_josh_admin_write)
+	return (
+		is_gh_write ||
+		shell_segments.segments_of(command).some((segment) => is_josh_admin_write(segment))
+	)
 }
 
 const REPO_ADMIN_REASON =

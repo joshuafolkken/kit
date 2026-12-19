@@ -269,8 +269,8 @@ function ruleset_request(definition: RulesetDefinition, input: WriteInput): Arra
 		.filter((entry) => repo_diff_logic.writes_in(entry, mode))
 		.map((entry) => entry.key)
 	if (keys.length === 0) return []
-	const isPlan_only = definition.needs === PUBLIC_OR_PAID
-	const base = { keys, plan_only: isPlan_only, label: `ruleset ${definition.body.name}` }
+	const is_plan_only = definition.needs === PUBLIC_OR_PAID
+	const base = { keys, plan_only: is_plan_only, label: `ruleset ${definition.body.name}` }
 
 	if (existing === undefined) {
 		return [{ ...base, method: 'POST', endpoint: RULESETS_ENDPOINT, body: { ...definition.body } }]
