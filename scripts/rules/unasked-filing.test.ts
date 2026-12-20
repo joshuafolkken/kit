@@ -569,13 +569,31 @@ describe('unasked_filing.ROW.already_satisfied — a table answer beside a task 
 		'',
 		'| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由（運用） | 選んだ場合の作業 |',
 		'| --- | --- | --- | --- | --- | --- |',
-		'| 5 | 遅いテスト | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査してから起票 / b: なし |',
-		'| 6 | 遅い起動 | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査してから起票 / b: なし |',
+		'| 5 | 遅いテスト | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査する。起票: あり / b: 起票: なし |',
+		'| 6 | 遅い起動 | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査する。起票: あり / b: 起票: なし |',
 	].join('\n')
 	const NOTICE_BLOCK = '<task-notification>\ntask b1 done\n</task-notification>\n'
 
 	it('stands down on the answer that follows the notification block', () => {
 		expect(is_satisfied(`${NOTICE_BLOCK}5,6 推奨で`, TABLE_REPLY)).toBe(true)
+	})
+
+	// joshuafolkken/kit#10004: filing is read from the fixed mark only; a cell that names filing in prose
+	// without the mark fails closed.
+	it('holds on a work cell that names filing without the fixed mark', () => {
+		const prose_reply = TABLE_REPLY.replaceAll('調査する。起票: あり', '調査してから起票')
+
+		expect(is_satisfied('5 推奨で', prose_reply)).toBe(false)
+	})
+
+	it('stands down on a mark written with a full-width colon', () => {
+		const full_width_reply = TABLE_REPLY.replaceAll('起票: あり', '起票：あり')
+
+		expect(is_satisfied('5 推奨で', full_width_reply)).toBe(true)
+	})
+
+	it('holds on an answer that picks the option marked with no filing', () => {
+		expect(is_satisfied('5 b', TABLE_REPLY)).toBe(false)
 	})
 
 	it('holds when the sentence after the notification block asks no filing', () => {

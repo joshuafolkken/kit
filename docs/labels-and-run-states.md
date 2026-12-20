@@ -25,7 +25,7 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 - An epic holding such a child finishes only after a person runs it.
 - It sits beside `run:lane` or `run:solo`: those say what may run next to the Issue, this one who starts it.
 - `issue:file` applies it when `--no-auto-ok` comes with the body's `## 自動実行の制約`.
-- `run:merge` applies it when a child stops with only a person's work left (`人の作業`, `人が確かめるしかない`): a retry would stop at the same place, so it is not `run:stalled`.
+- `run:merge` applies it when a child stops with only a person's work left (a line of its own `停止: 人の作業`): a retry would stop at the same place, so it is not `run:stalled`.
 - It stays through a stopped run, a merge and a close. Removing it hands the Issue back to the backlog:
   - `issue:file`'s: remove `## 自動実行の制約` with `pnpm josh issue:body <N> --body-file <path>`, then `pnpm josh auto-ok:judge --apply <N> --lane` lifts it and applies `run:lane` and `auto-ok`. The judge refuses while the section remains.
   - `run:merge`'s: only a person removes it, once the person's work is done; the judge reads the park comment and keeps it.

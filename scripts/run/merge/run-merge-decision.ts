@@ -25,10 +25,16 @@ import { run_merge_prose, type ParkReason } from './run-merge-prose'
 
 const HOOK_CONFIRMATION = '📱 stop:guard sent the confirmation notify ('
 const INPUT_SCHEMA = z.object({ command: z.string() })
-const AWAITING_CONFIRMATION =
-	/(?:確認|回答|返答|承認)(?:[をの]?待っています|待ちです|後に(?:続行|再開)します)/u
-const PERSON_WORK =
-	/人の作業(?:として|が)残(?!っていな|っていません|ってな|ってません|らな|りません)|人が(?:確かめる|確認する)しかない/u
+// joshuafolkken/kit#10004: the child marks why it stopped on a line of its own (`fullrun-lane.md`), not
+// in free prose; a message without the mark is a mechanical stop — retried, never merged. The message is
+// NFKC-normalized first, so a full-width colon or space still reads as the mark.
+const AWAITING_CONFIRMATION = /^停止:[ \t]*確認待ち[ \t]*$/mu
+const PERSON_WORK = /^停止:[ \t]*人の作業[ \t]*$/mu
+
+function has_mark(mark: RegExp, message: string): boolean {
+	return mark.test(message.normalize('NFKC'))
+}
+
 const COMMAND_SCHEMA = z.looseObject({
 	type: z.literal('item.completed'),
 	item: z.looseObject({
@@ -47,7 +53,7 @@ function confirms(line: string): boolean {
 }
 
 function asks(message: string): boolean {
-	return AWAITING_CONFIRMATION.test(message) || stop_decision.contains_question(message)
+	return has_mark(AWAITING_CONFIRMATION, message) || stop_decision.contains_question(message)
 }
 
 function successful_last(command: string): string | undefined {
@@ -137,7 +143,7 @@ function unfinished(latest: string, message: string): StallCause {
 function unasked(latest: string, message: string): StallCause {
 	const ended = unfinished(latest, message)
 
-	if (ended === run_stalled.STALE_HANDOFF || !PERSON_WORK.test(message)) return ended
+	if (ended === run_stalled.STALE_HANDOFF || !has_mark(PERSON_WORK, message)) return ended
 
 	return { short: RUN_MANUAL_LABEL, why: message }
 }
