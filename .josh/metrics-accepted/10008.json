@@ -1,0 +1,7 @@
+{
+	"reason": "Single heading predicate shared by every consumers-section reader (#10008)",
+	"date": "2026-12-20",
+	"growth": {
+		"scripts.code_lines": 4
+	}
+}
