@@ -136,6 +136,22 @@ describe('run_board_scroll.refolded', () => {
 		expect(holder.current.active).toBe('queued')
 	})
 
+	it('releases the active section once it is folded, the arrows left to the target', () => {
+		const { holder } = holder_with({ active: 'queued', offsets: { queued: 2 } })
+
+		refolded(holder, new Set(), new Set(['queued']))
+
+		expect(holder.current).toStrictEqual({ active: undefined, offsets: {} })
+	})
+
+	it('keeps the active section once it is opened', () => {
+		const { holder } = holder_with({ active: 'queued', offsets: {} })
+
+		refolded(holder, new Set(['queued']), new Set())
+
+		expect(holder.current.active).toBe('queued')
+	})
+
 	it('does nothing on a board that scrolls none', () => {
 		expect(() => {
 			refolded(undefined, new Set(), new Set(['done']))

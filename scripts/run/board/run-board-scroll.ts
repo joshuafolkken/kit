@@ -45,20 +45,32 @@ function scrolled(holder: ScrollHolder | undefined, chunk: string): string {
 	return [...keys].filter((key) => !ARROW_KEYS.has(key)).join('')
 }
 
-// The sections a fold flipped put back at the top.
+// The active section, released once it is folded: the arrows then move the target.
+function still_active(
+	active: SectionKey | undefined,
+	before: ReadonlySet<SectionKey>,
+	after: ReadonlySet<SectionKey>,
+): SectionKey | undefined {
+	if (active === undefined) return undefined
+
+	return after.has(active) && !before.has(active) ? undefined : active
+}
+
+// The sections a fold flipped put back at the top, and a folded active section released.
 function refolded(
 	holder: ScrollHolder | undefined,
 	before: ReadonlySet<SectionKey>,
 	after: ReadonlySet<SectionKey>,
 ): void {
 	if (holder === undefined) return
-	const { offsets } = holder.current
+	const { active, offsets } = holder.current
 	const kept = SECTIONS.filter(
 		(key) => offsets[key] !== undefined && before.has(key) === after.has(key),
 	)
 
 	holder.current = {
 		...holder.current,
+		active: still_active(active, before, after),
 		offsets: Object.fromEntries(kept.map((key) => [key, offsets[key]])),
 	}
 }

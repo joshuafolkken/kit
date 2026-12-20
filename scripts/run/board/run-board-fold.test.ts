@@ -151,6 +151,22 @@ describe('run_board_fold.fold_parts open', () => {
 	})
 })
 
+// The section the arrows scroll: its open ▾ drawn ▼; a folded one has no rows to scroll and keeps ▸.
+describe('run_board_fold.fold_parts active', () => {
+	it('leads the active open section with ▼, every other with ▾', () => {
+		const below = fold_parts(below_parts(), NONE, false, 'queued').below ?? []
+		const leads = below.map((part) => part.head.at(-1)?.slice(0, 2))
+
+		expect(leads).toStrictEqual(['▼ ', '▾ '])
+	})
+
+	it('keeps the ▸ of an active section that is folded', () => {
+		const [queued] = fold_parts(below_parts(), new Set(['queued']), false, 'queued').below ?? []
+
+		expect(queued?.head).toStrictEqual(['', shut(QUEUED, '6')])
+	})
+})
+
 describe('run_board_fold.fold_parts folded', () => {
 	it('folds a section to one ▸ line counting its rows', () => {
 		const [queued] = fold_parts(below_parts(), new Set(['queued'])).below ?? []

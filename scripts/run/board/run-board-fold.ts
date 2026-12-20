@@ -44,11 +44,6 @@ const KEY_OF_SECTION: ReadonlyMap<SectionKey, string> = new Map(
 )
 const { HEAD_MARKS } = run_board_label_pair
 const OPEN_MARK = HEAD_MARKS.open
-// The section the arrows scroll has its mark drawn as the larger triangle (`run-board-label-pair.ts`).
-const ACTIVE_MARKS: ReadonlyMap<string, string> = new Map([
-	[HEAD_MARKS.open, HEAD_MARKS.open_active],
-	[HEAD_MARKS.folded, HEAD_MARKS.folded_active],
-])
 const SOUND_ITEM = `${SOUND_KEY}: sound`
 const SCROLL_ITEM = '↑↓/wheel: scroll'
 
@@ -139,16 +134,18 @@ function clickable(head: ReadonlyArray<string>, at: Heading): Array<string> {
 	return [...head.slice(0, -1), `${marked}${last.slice(title)}`]
 }
 
-// The heading of the section the arrows scroll, its ▾ or ▸ drawn as the larger ▼ or ▶.
+// The heading of the open section the arrows scroll, its ▾ drawn as the larger ▼
+// (`run-board-label-pair.ts`); a folded one's ▸ as it was, with no rows to scroll.
 function activated(head: ReadonlyArray<string>): Array<string> {
 	const last = head.at(-1) ?? ''
-	const mark = ACTIVE_MARKS.get(last.slice(0, 1))
 
-	return mark === undefined ? [...head] : [...head.slice(0, -1), `${mark}${last.slice(1)}`]
+	if (!last.startsWith(OPEN_MARK)) return [...head]
+
+	return [...head.slice(0, -1), `${HEAD_MARKS.open_active}${last.slice(OPEN_MARK.length)}`]
 }
 
 // A part's heading: ▾ while it is open, empty when nothing is under it, its one ▸ line saying
-// `summary` once it is folded; the active section's ▼ or ▶.
+// `summary` once it is folded; the active open section's ▼.
 function headed<Part extends Headed>(part: Part, at: Heading, fold: Fold, summary?: string): Part {
 	const drawn =
 		summary === undefined ? open_head(part.head, at.label) : folded_head(at.label, summary)

@@ -36,6 +36,10 @@ describe('run_board_label_pair.heading_lead', () => {
 		expect(run_board_label_pair.heading_lead('▼ lanes ──')).toBe('▼ ')
 	})
 
+	it('is nothing on the header’s ▶, which no heading draws', () => {
+		expect(run_board_label_pair.heading_lead('▶ josh-board     ET --:--')).toBeUndefined()
+	})
+
 	it('is nothing on a line that does not open on a heading lead', () => {
 		const { heading_lead } = run_board_label_pair
 
