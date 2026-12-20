@@ -26,7 +26,7 @@ import { run_board_render_title, type RowCut, type RowFit } from './run-board-re
 const { FILED_KIND_ICONS, KIND_BLANK } = run_board_labels
 const { net_of, stops_length, time_of } = run_board_render_time
 const { state_icon } = run_board_render_icon
-const { number_text } = run_board_render_lanes
+const { NUMBER_FLOOR, number_text } = run_board_render_lanes
 const { indent_of, lead_of: lane_lead_of, running_fresh } = run_board_render_lead
 const { ELLIPSIS, fitted, row_overrun, title_of } = run_board_render_title
 const { width_of } = run_board_fit
@@ -53,6 +53,9 @@ interface RowFrame {
 	title_limit: number
 	// The columns cut off the end of a row's reason, where its title alone could not give up enough.
 	reason_cut: number
+	// The number column's width, one over every section (`run_board_render_lanes.number_column_of`);
+	// `NUMBER_FLOOR` where a frame gives none.
+	number_width?: number | undefined
 	// The pane's width where the frame is kept within one.
 	columns: number | undefined
 	// The issues the run filed, whose rows lead their title with ✚.
@@ -205,7 +208,7 @@ function icon_text(row: BoardRow, frame: RowFrame): string {
 function lead_of(row: BoardRow, frame: RowFrame, title: string): string {
 	const { header } = frame
 	const kind = row.kind === undefined ? KIND_BLANK : FILED_KIND_ICONS[row.kind]
-	const number = number_text(row, frame.cells, header.link)
+	const number = number_text(row, frame.cells, header.link, frame.number_width ?? NUMBER_FLOOR)
 	const lead = `${icon_text(row, frame)} ${number} ${run_board_priority.cell_of(row)} ${kind}`
 
 	return title === ''

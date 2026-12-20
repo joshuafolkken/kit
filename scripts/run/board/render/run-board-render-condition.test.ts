@@ -121,11 +121,11 @@ describe('run_board_render.render — the condition column across sections', () 
 	const layout = { ...EMPTY_LAYOUT, queued: [queued], unreached: [waiting] }
 	const lines = lines_of(header({ layout }))
 
-	it('starts every queued and waiting row’s number in one column', () => {
+	it('ends every queued and waiting row’s number in one column', () => {
 		const queued_line = lines.find((line) => line.startsWith(`     ${WAIT_ICONS.lane} `)) ?? ''
 		const waiting_line = lines.find((line) => line.startsWith(`     ${WAIT_ICONS.blocker} `)) ?? ''
 
-		expect(queued_line.indexOf(' 5')).toBe(waiting_line.indexOf(' 1234'))
+		expect(queued_line.indexOf('    5')).toBe(waiting_line.indexOf(' 1234'))
 		expect(queued_line).not.toBe('')
 	})
 
@@ -168,9 +168,9 @@ describe('run_board_render.render — a waiting row held by another repository�
 		const width = run_board_render_condition.width_for([short, long])
 
 		expect(width).toBe(CROSS_REPO.length)
-		expect(line_of('321')).toContain(`${CROSS_REPO} 321`)
-		expect(line_of('320')).toContain(`kit#7691${' '.repeat(width - 'kit#7691'.length)} 320`)
-		expect(line_of('5').indexOf(' 5')).toBe(line_of('320').indexOf(' 320'))
+		expect(line_of('321')).toContain(`${CROSS_REPO}  321`)
+		expect(line_of('320')).toContain(`kit#7691${' '.repeat(width - 'kit#7691'.length)}  320`)
+		expect(line_of('5').indexOf('   5')).toBe(line_of('320').indexOf(' 320'))
 	})
 })
 

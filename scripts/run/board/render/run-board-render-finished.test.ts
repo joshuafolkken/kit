@@ -127,3 +127,50 @@ describe('run_board_render — already done finishes as done does (ac-932de729)'
 		expect(lines.findIndex((line) => line.includes(String(ISSUE)))).toBeGreaterThan(heading)
 	})
 })
+
+// joshuafolkken/kit#9998: done rows right-align their numbers, so what follows starts in one column.
+function title_column(lines: ReadonlyArray<string>, title: string): number {
+	const line = lines.find((text) => text.includes(title)) ?? ''
+
+	return run_board_fit.width_of(line.slice(0, line.indexOf(title)))
+}
+
+describe('run_board_render — finished rows’ number column', () => {
+	const SHORT = 5
+	const LONG = 34
+	const SHORT_TITLE = 'Short done'
+	const LONG_TITLE = 'Long done'
+	const plan: BoardPlan = {
+		...PLAN,
+		context: {
+			...PLAN.context,
+			titles: new Map([
+				[SHORT, SHORT_TITLE],
+				[LONG, LONG_TITLE],
+			]),
+		},
+	}
+
+	function done_lines(): Array<string> {
+		const status: ItemStatus = { state: 'done', started_ms: STARTED, ended_ms: NOW - MINUTE }
+		const statuses = new Map([
+			[SHORT, status],
+			[LONG, status],
+		])
+		const layout = run_board_layout.layout_of(plan, statuses)
+		const lines = run_board_render.render({
+			header: header({ layout }),
+			notes: [],
+			size: { columns: WIDTH, rows: WIDTH },
+		})
+
+		return lines.map((line) => stripVTControlCharacters(line))
+	}
+
+	it('starts #5’s and #34’s titles in one column', () => {
+		const lines = done_lines()
+
+		expect(title_column(lines, SHORT_TITLE)).toBe(title_column(lines, LONG_TITLE))
+		expect(lines.some((line) => line.includes(`   ${String(SHORT)} `))).toBe(true)
+	})
+})
