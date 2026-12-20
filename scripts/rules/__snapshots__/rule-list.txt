@@ -110,6 +110,11 @@
   - fires: `pnpm josh pretool:guard` — a dispatched lane child’s `Agent` / `Task` call of the `reviewer` or `reviewer-verification` type without `run_in_background: false` — rewritten with it, every occurrence
   - silent: not a lane child, another agent type, or `run_in_background: false` set
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
+- **Design consultant dispatched in the foreground** (`design-foreground`, `.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model")
+  - instead: a `design-consultant` Agent without `run_in_background: false` → set `run_in_background: false`
+  - fires: `pnpm josh pretool:guard` — an `Agent` / `Task` call of the `design-consultant` type on the design model without `run_in_background: false` — rewritten with it, every occurrence
+  - silent: a launched session, another agent type, or `run_in_background: false` set
+  - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Consultation main line delegates investigation (Claude)** (`consultation-investigation`, `.claude/skills/workflow-commands/delegation.md` → "A consultation main line hands its investigation to a unit")
   - instead: `Glob` / a tree `Grep` / a `Read` over 200 lines on the consultation main line → dispatch an `investigator`
   - fires: `pnpm josh pretool:guard` — a broad investigation call — `Glob`, `WebFetch`, a `Read` past the line cap, a tree `Grep` or shell search, an investigation dispatch inheriting the model — on the consultation main line on Opus or Fable. Every occurrence

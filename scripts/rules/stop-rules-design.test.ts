@@ -268,6 +268,60 @@ describe('design_stop.is_consulted across a Stop-hook send-back', () => {
 	})
 })
 
+// The result a foreground dispatch gets: the unit's report itself, not a launch receipt.
+const ANSWERED = JSON.stringify({
+	type: 'user',
+	timestamp: TIMESTAMP,
+	message: {
+		role: 'user',
+		content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: hand_back_text(AGENT_ID) }],
+	},
+})
+
+describe('design_stop.is_answered', () => {
+	it('holds after a foreground result, or a background dispatch whose hand-back opened the turn', () => {
+		const foreground = [ASKED, DISPATCH, ANSWERED, TABLE_REPLY].join('\n')
+		const reported = [ASKED, DISPATCH, LAUNCHED, HAND_BACK, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_answered(foreground, {})).toBe(true)
+		expect(design_stop.is_answered(reported, {})).toBe(true)
+	})
+
+	it('does not hold for a dispatch with no result yet, or one whose result is a background launch', () => {
+		const pending = [ASKED, DISPATCH, TABLE_REPLY].join('\n')
+		const launched = [ASKED, DISPATCH, LAUNCHED, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_answered(pending, {})).toBe(false)
+		expect(design_stop.is_answered(launched, {})).toBe(false)
+		expect(design_stop.is_consulted(launched, {})).toBe(true)
+	})
+
+	it('holds in a launched session, which owes no hand-off', () => {
+		const launched = [ASKED, DISPATCH, LAUNCHED, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_answered(launched, { JOSH_AGENT_ROLE: 'worker' })).toBe(true)
+	})
+})
+
+const OPERATIONAL_TABLE = '| 案 | 推奨と理由（運用） |\n| --- | --- |\n| A | 推奨 |'
+
+// The stop for a turn that dispatched the unit, which has answered it or not.
+function dispatched_reason(message: string, design_returned: boolean): string {
+	return stop_rules.stop_outcome(context({ design_returned, message })).reason ?? ''
+}
+
+describe('stop_outcome on a decision table before the unit answered', () => {
+	it('refuses a new decision table while the dispatched unit has not answered', () => {
+		expect(dispatched_reason(TABLE_AB, false)).toContain(design_stop.reason())
+	})
+
+	it('does not refuse once the unit answered, an operational table, or a reply with no table', () => {
+		expect(dispatched_reason(TABLE_AB, true)).not.toContain(design_stop.reason())
+		expect(dispatched_reason(OPERATIONAL_TABLE, false)).not.toContain(design_stop.reason())
+		expect(dispatched_reason('done', false)).not.toContain(design_stop.reason())
+	})
+})
+
 // Past the tail the stop guard reads (`transcript-tail.ts`), so the dispatch and its launch fall off it.
 const PAST_TAIL_BYTES = 300_000
 const make_directory = temporary_directory()

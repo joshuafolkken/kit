@@ -10,6 +10,7 @@ import { consultation_handoff } from './consultation-handoff'
 import { consultation_investigation } from './consultation-investigation'
 import { credential_body } from './credential-body'
 import { delivered_rules_guard } from './delivered-rules-guard'
+import { design_foreground } from './design-foreground'
 import { direct_filing } from './direct-filing'
 import { direct_git_status } from './direct-git-status'
 import { direct_issue_comment } from './direct-issue-comment'
@@ -238,6 +239,7 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	agent_model.ROW,
 	investigator_foreground.ROW,
 	reviewer_foreground.ROW,
+	design_foreground.ROW,
 	// After `agent-model`, its one overlap (an unnamed `general-purpose` on Fable): `model` fixes both.
 	consultation_investigation.ROW,
 	consultation_investigation.CODEX_ROW,

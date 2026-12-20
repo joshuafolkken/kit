@@ -54,6 +54,8 @@ const DELEGATION = '.claude/skills/workflow-commands/delegation.md'
 const HAND_BACK_FROM = /<agent-message from="([^"]+)">/u
 const NOTICE_CALL = /<tool-use-id>([^<]+)<\/tool-use-id>/u
 const AGENT_ID_LABEL = 'agentId: '
+// A background launch's result opens with this; a foreground result is the unit's report.
+const ASYNC_LAUNCH = 'Async agent launched'
 const OPENER_SCHEMA = z.object({ message: z.object({ content: z.unknown() }) })
 const QUEUED_SCHEMA = z.object({
 	attachment: z.object({ type: z.literal('queued_command'), prompt: z.unknown() }),
@@ -185,11 +187,15 @@ function is_decision_repeated(message: string, tail: string): boolean {
 	return rows.every((row) => shown.has(row))
 }
 
-function is_decision_reply(message: string, is_repeated: boolean): boolean {
-	const lines = message.split('\n')
-	if (lines.some((line) => is_auto_decided_line(line))) return true
+// The reply lays out a `DECISION_COLUMN` table no earlier turn showed.
+function has_new_table(message: string, is_repeated: boolean): boolean {
+	return !is_repeated && message.split('\n').some((line) => is_decision_row(line))
+}
 
-	return !is_repeated && lines.some((line) => is_decision_row(line))
+function is_decision_reply(message: string, is_repeated: boolean): boolean {
+	if (message.split('\n').some((line) => is_auto_decided_line(line))) return true
+
+	return has_new_table(message, is_repeated)
 }
 
 // The reply or the prompt carries a design decision. A notice-opened turn's prompt is an earlier
@@ -275,6 +281,17 @@ function prompt_reach(transcript_path: string): string {
 	return transcript_tail.read_tail(transcript_path, last_prompt.prompt_reach_bytes)
 }
 
+// A design dispatch's report reached this turn — opening it or queued into it (`is_dispatched`).
+function is_reported(turn: string, tail: string, design: string, transcript_path: string): boolean {
+	const relays = relays_of(turn)
+	if (relays.length === 0) return false
+
+	return (
+		is_relayed_dispatch(tail, relays, design) ||
+		is_relayed_dispatch(prompt_reach(transcript_path), relays, design)
+	)
+}
+
 // A dispatch counts for the turn it is made in, and for the turn its own report reaches — opening it
 // or queued into it, found anywhere in the tail, since the report may arrive after a later prompt from
 // the person, and past it within the prompt reach when the transcript grew while the unit ran (#9747)
@@ -284,13 +301,32 @@ function prompt_reach(transcript_path: string): string {
 function is_dispatched(tail: string, design: string, transcript_path: string): boolean {
 	const turn = last_prompt.person_turn(tail)
 	if (blocks_of(turn).some((block) => is_design_dispatch(block, design))) return true
-	const relays = relays_of(turn)
-	if (relays.length === 0) return false
 
-	return (
-		is_relayed_dispatch(tail, relays, design) ||
-		is_relayed_dispatch(prompt_reach(transcript_path), relays, design)
-	)
+	return is_reported(turn, tail, design, transcript_path)
+}
+
+// The calls whose result on the line is the unit's answer, not a background launch's receipt.
+function answered_calls(line: string): ReadonlyArray<string> {
+	const record = transcript_record.parse(line)
+	if (record === undefined) return []
+
+	return transcript_record
+		.blocks_of(record)
+		.filter((block) => !time_reported_failure.result_text(block.content).includes(ASYNC_LAUNCH))
+		.map((block) => block.tool_use_id ?? '')
+		.filter((id) => id !== '')
+}
+
+// The unit has answered this turn: a dispatch whose result is its report (a foreground call), or a
+// background dispatch whose report reached the turn. A background launch alone has not answered, so a
+// `DECISION_COLUMN` table waits for it (joshuafolkken/kit#10014).
+function is_returned(tail: string, design: string, transcript_path: string): boolean {
+	const turn = last_prompt.person_turn(tail)
+	const answered = new Set(turn.split('\n').flatMap((line) => answered_calls(line)))
+	const dispatches = blocks_of(turn).filter((block) => is_design_dispatch(block, design))
+	if (dispatches.some((block) => answered.has(block.id))) return true
+
+	return is_reported(turn, tail, design, transcript_path)
 }
 
 // No `Agent` call can name the design model, or the main line is on it already, or is not a Claude
@@ -304,6 +340,13 @@ function needs_no_dispatch(tail: string, design: string): boolean {
 	return main === design || !is_dispatchable(main)
 }
 
+// A launched session, or no dispatch possible or needed.
+function owes_no_hand_off(tail: string, environment: NodeJS.ProcessEnv): boolean {
+	if (agent_session_role.is_launched(environment)) return true
+
+	return needs_no_dispatch(tail, design_model(environment))
+}
+
 // The turn owes no hand-off: a launched session, no dispatch possible or needed, or the unit
 // dispatched on the design model this turn. `transcript_path` ('' for none) widens the search for a
 // relayed call past the tail.
@@ -312,11 +355,20 @@ function is_consulted(
 	environment: NodeJS.ProcessEnv = process.env,
 	transcript_path = '',
 ): boolean {
-	if (agent_session_role.is_launched(environment)) return true
-	const design = design_model(environment)
-	if (needs_no_dispatch(tail, design)) return true
+	if (owes_no_hand_off(tail, environment)) return true
 
-	return is_dispatched(tail, design, transcript_path)
+	return is_dispatched(tail, design_model(environment), transcript_path)
+}
+
+// The turn owes no hand-off, or the unit dispatched this turn has answered it (`is_returned`).
+function is_answered(
+	tail: string,
+	environment: NodeJS.ProcessEnv = process.env,
+	transcript_path = '',
+): boolean {
+	if (owes_no_hand_off(tail, environment)) return true
+
+	return is_returned(tail, design_model(environment), transcript_path)
 }
 
 // Read at delivery, not import: the hook loads `.env`, which may name the design model.
@@ -328,6 +380,7 @@ function reason(environment: NodeJS.ProcessEnv = process.env): string {
 		`or a \`${PROMPT_WORDS_KEY}\` request word in the prompt) without the \`${UNIT_TYPE}\`. Dispatch it ` +
 		`with \`model: "${model}"\` (\`${DESIGN_MODEL_KEY}\`) and \`run_in_background: false\`, then write the ` +
 		`decision from its recommendation (\`${DELEGATION}\` → "A design decision goes to the design model"). ` +
+		`Hold a \`${DECISION_COLUMN}\` table until the unit has returned: a background launch whose report has not arrived does not count. ` +
 		`An operational choice (park release, retry, ordering) is logged as \`Auto-decided（運用）:\` instead; ` +
 		`an operational-only table names its column \`${DECISION_COLUMN}（運用）\`.`
 	)
@@ -355,7 +408,9 @@ function prompt_hint(raw_payload: string, environment: NodeJS.ProcessEnv = proce
 
 const design_stop = {
 	assistant_text,
+	has_new_table,
 	has_signal,
+	is_answered,
 	is_consulted,
 	is_decision_repeated,
 	prompt_hint,
