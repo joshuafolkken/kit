@@ -30,8 +30,8 @@ import { turn_filings } from './turn-filings'
 //
 // **The instruction is the person's last prompt**, not the prompt that opened this turn: a subagent's
 // hand-back or a task notice opens a turn the person asked for earlier (`last_prompt.person_prompt`).
-// An earlier prompt counts only with a standing finish-and-file instruction no newer prompt revokes
-// (`STANDING`, `REVOKES`).
+// An earlier prompt counts only with a filing instruction no newer prompt revokes and no filing since
+// has used up (`stands_in`, `REVOKES`).
 
 // A typed run command: its procedure files (a split, a prerequisite, an upstream interrupt, a `new`
 // form) and stops what it started itself (`unordered-stop.ts`).
@@ -59,8 +59,8 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 
 // **A standing finish-and-file instruction** (finish, then file) holds across the requests the person
 // adds after it: each added one is finished, then everything is finished and filed
-// (`observation-filing.md`). Only this phrase carries to a later prompt — a one-shot filing word (file
-// this one, a run command) does not. Read per sentence after NO_FILING_PHRASES are removed, and only in
+// (`observation-filing.md`). As the newest prompt it is used up by one filing, where a one-shot filing
+// word (file this one, a run command) is not. Read per sentence after NO_FILING_PHRASES are removed, and only in
 // the imperative ("finish, then file"; "once done, file"): a past-tense mention, a question or a
 // consultation names the instruction without giving it — a question needs no mark: a sentence ending
 // in a question or permission form ("may I?", "is that OK?") asks too. One filing uses it up
@@ -271,13 +271,25 @@ function prompt_of(line: string): string {
 	return last_prompt.person_prompt(line) ?? ''
 }
 
+// joshuafolkken/kit#10010: a one-shot filing word ("20 file", sent mid-turn or not) carries to a later
+// unrelated prompt as an instruction, unless it is asked as a question or mentions a past filing.
+const PAST_FILING = /起票(?:し(?:た|てた|ました)|済み?)(?![いら])/u
+const NOT_CARRIED: ReadonlyArray<RegExp> = [NOT_IMPERATIVE, QUESTION_END, PAST_FILING]
+
+function is_carried_instruction(prompt: string): boolean {
+	const words = own_words(prompt)
+	if (NOT_CARRIED.some((pattern) => pattern.test(words))) return false
+
+	return is_instructed(prompt)
+}
+
 function is_decisive(line: string): boolean {
 	const prompt = prompt_of(line)
 
-	return is_revoked(prompt) || is_standing(prompt)
+	return is_revoked(prompt) || is_standing(prompt) || is_carried_instruction(prompt)
 }
 
-// The newest prompt that stands or revokes decides: a standing instruction holds across the requests
+// The newest prompt that instructs, stands or revokes decides: an instruction holds across the requests
 // added after it, until a revoke newer than it or the first filing after it, which files every open
 // item at once. A filing still in hand, or one that failed, does not use it up.
 function stands_in(text: string): boolean {
@@ -369,7 +381,7 @@ const ROW = {
 		fires:
 			'an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence',
 		quiet:
-			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked finish-and-file instruction',
+			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked, unused filing instruction',
 	},
 }
 

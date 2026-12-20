@@ -315,37 +315,42 @@ describe('unasked_filing — quoted instructions', () => {
 	])('does not authorize quoted instructions: %s', (content) => {
 		expect(is_satisfied(content)).toBe(false)
 	})
-
-	it('does not reuse an earlier authorization after a newer prompt', () => {
-		const tail = [prompt_line('起票してください'), prompt_line('調査だけ続けて')].join('\n')
-
-		expect(is_tail_satisfied(tail)).toBe(false)
-	})
 })
 
-// A standing finish-and-file instruction holds across the requests added after it, until revoked; a
-// one-shot filing word in an earlier prompt does not carry.
+// A filing instruction holds across the requests added after it, until revoked or used up by one
+// filing; as the newest prompt only a standing finish-and-file instruction is used up.
 const STANDING = '仕上げて起票して'
 const ADDED_REQUEST = '原因を調べて'
 const HANDOFF_NEW = 'pnpm josh run:handoff kickoff new --brief-file /tmp/standing-brief.md'
+const USED_ID = 'used-1'
+const ONE_SHOTS = ['fullrun #12', 'これ起票して', '差し戻しを直して']
 
 // A tail of the person's prompts, oldest first.
 function is_after(...contents: ReadonlyArray<string>): boolean {
 	return is_tail_satisfied(contents.map((content) => prompt_line(content)).join('\n'))
 }
 
+// The prompt is the newest, and one filing has come back since — only a standing instruction is used up.
+function is_after_newest_filing(content: string): boolean {
+	const { BRANCH, josh_call_line, result_line } = time_transcript_fixture
+	const filing = josh_call_line(1, BRANCH, FILING_CALL.input.command, USED_ID)
+	const lines = [prompt_line(content), filing, result_line(1, BRANCH, USED_ID)]
+
+	return is_tail_satisfied(lines.join('\n'))
+}
+
 describe('unasked_filing.ROW.already_satisfied — a half-width sentence end', () => {
 	// NFKC reads the half-width `｡` as `。`, so the filing word stands in a sentence of its own.
-	it('does not carry a filing word a half-width full stop parts from the finish', () => {
-		expect(is_after('仕上げの話は後で｡起票して', ADDED_REQUEST)).toBe(false)
+	it('does not read a filing word a half-width full stop parts from the finish as standing', () => {
+		expect(is_after_newest_filing('仕上げの話は後で｡起票して')).toBe(true)
 	})
 })
 
 describe('unasked_filing.ROW.already_satisfied — no standing instruction', () => {
-	it.each(['fullrun #12', 'これ起票して', '差し戻しを直して'])(
-		'does not carry the one-shot %s to a later prompt',
+	it.each(ONE_SHOTS)(
+		'is not used up by a filing while the one-shot %s is the newest prompt',
 		(content) => {
-			expect(is_after(content, ADDED_REQUEST)).toBe(false)
+			expect(is_after_newest_filing(content)).toBe(true)
 		},
 	)
 
@@ -362,8 +367,66 @@ describe('unasked_filing.ROW.already_satisfied — no standing instruction', () 
 		'終わったら起票して、いいですか',
 		'仕上げたら起票してって言ったっけ',
 		'終わったら起票してだっけ',
-	])('does not carry the mention %s, which gives no instruction', (content) => {
-		expect(is_after(content, ADDED_REQUEST)).toBe(false)
+	])('does not read the mention %s as a standing instruction', (content) => {
+		expect(is_after_newest_filing(content)).toBe(true)
+	})
+})
+
+// joshuafolkken/kit#10010: a one-shot instruction stays valid past a later unrelated prompt.
+const INSTRUCTION = '20 起票'
+const UNRELATED = '8-1 a'
+const NOT_CARRIED = [
+	'起票する？',
+	'これ起票すべきか',
+	'これも起票だっけ',
+	'仕上げて起票した',
+	'昨日起票しました',
+]
+
+// A message the person sent mid-turn, as the harness records it (`last-prompt.ts` → `queued_prompt`).
+function queued_line(prompt: string): string {
+	const attachment = { type: 'queued_command', prompt, origin: { kind: 'human' } }
+
+	return JSON.stringify({ type: 'attachment', timestamp: TIMESTAMP, attachment })
+}
+
+describe('unasked_filing.ROW.already_satisfied — a one-shot instruction before an unrelated prompt', () => {
+	const { BRANCH, josh_call_line, result_line } = time_transcript_fixture
+
+	function filed_once(): ReadonlyArray<string> {
+		return [josh_call_line(1, BRANCH, HANDOFF_NEW, USED_ID), result_line(1, BRANCH, USED_ID)]
+	}
+
+	it.each([INSTRUCTION, ...ONE_SHOTS])('carries %s past an unrelated prompt', (content) => {
+		expect(is_after(content, UNRELATED)).toBe(true)
+	})
+
+	it('carries an instruction sent mid-turn past an unrelated prompt', () => {
+		const lines = [queued_line(INSTRUCTION), prompt_line(UNRELATED)]
+
+		expect(is_tail_satisfied(lines.join('\n'))).toBe(true)
+	})
+
+	it('holds a second filing once the instruction has filed once', () => {
+		const lines = [queued_line(INSTRUCTION), prompt_line(UNRELATED), ...filed_once()]
+
+		expect(is_tail_satisfied(lines.join('\n'))).toBe(false)
+	})
+
+	it.each(['起票は不要', '起票は取り消して'])(
+		'holds once %s revokes the one-shot instruction',
+		(revoke) => {
+			expect(is_after(INSTRUCTION, revoke)).toBe(false)
+			expect(is_after(INSTRUCTION, revoke, UNRELATED)).toBe(false)
+		},
+	)
+
+	it.each(NOT_CARRIED)('does not carry the question or past-tense mention %s', (content) => {
+		expect(is_after(content, UNRELATED)).toBe(false)
+	})
+
+	it('holds a filing in a session with no instruction', () => {
+		expect(is_after(ADDED_REQUEST, UNRELATED)).toBe(false)
 	})
 })
 

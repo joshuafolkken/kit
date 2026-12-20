@@ -46,10 +46,6 @@ describe('Codex native filing authorization through the hook adapter', () => {
 		{ name: 'AGENTS context', tail: [line(INSTRUCTION, 'user', 'agents_md')] },
 		{ name: 'harness context', tail: [line(INSTRUCTION, 'user', 'harness')] },
 		{ name: 'quoted instruction', tail: [line('> 起票してください')] },
-		{ name: 'newer non-filing prompt', tail: [line(INSTRUCTION), line('調査だけ続けて')] },
-		{ name: 'newer empty prompt', tail: [line(INSTRUCTION), line('')] },
-		{ name: 'newer image prompt', tail: [line(INSTRUCTION), image_line('調査だけ続けて')] },
-		{ name: 'newer image-only prompt', tail: [line(INSTRUCTION), image_line('')] },
 		{
 			name: 'nested unlike fences',
 			tail: [line('Example:\n~~~~\n```\n起票してください\n```\n~~~~')],
@@ -69,6 +65,18 @@ describe('Codex native filing authorization through the hook adapter', () => {
 
 	it('keeps the read-only check available without approval', () => {
 		expect(reason_for([line('調査して')], `${FILING} --check`)).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#10010: an unused instruction stays valid past a newer prompt.
+describe('Codex native filing authorization past a newer prompt', () => {
+	it.each([
+		{ name: 'non-filing prompt', tail: [line(INSTRUCTION), line('調査だけ続けて')] },
+		{ name: 'empty prompt', tail: [line(INSTRUCTION), line('')] },
+		{ name: 'image prompt', tail: [line(INSTRUCTION), image_line('調査だけ続けて')] },
+		{ name: 'image-only prompt', tail: [line(INSTRUCTION), image_line('')] },
+	])('carries an earlier instruction past a newer $name', ({ tail }) => {
+		expect(reason_for(tail)).toBeUndefined()
 	})
 })
 
