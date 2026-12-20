@@ -18,7 +18,7 @@
 - **Unasked filing** (`unasked-filing`, `.claude/skills/workflow-commands/observation-filing.md`)
   - instead: `pnpm josh issue:file` / `run:handoff … new` the person did not ask for → propose it; file once they confirm
   - fires: `pnpm josh pretool:guard` — an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence
-  - silent: an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked finish-and-file instruction
+  - silent: an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked, unused filing instruction
   - not automated: the call must not run at all, or only on a person's word — refusing is the remedy
 - **Split filing** (`split-filing`, `prompts/collaboration-workflow/no-filing.md` → "work-branches")
   - instead: `run:handoff … new` with a briefed `wip/<name>` unmerged → `pnpm josh git:checkpoint <kept> "<what>" --merge <name>`

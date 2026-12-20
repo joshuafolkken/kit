@@ -375,6 +375,13 @@ describe('unasked_filing.ROW.already_satisfied — no standing instruction', () 
 // joshuafolkken/kit#10010: a one-shot instruction stays valid past a later unrelated prompt.
 const INSTRUCTION = '20 起票'
 const UNRELATED = '8-1 a'
+const NOT_CARRIED = [
+	'起票する？',
+	'これ起票すべきか',
+	'これも起票だっけ',
+	'仕上げて起票した',
+	'昨日起票しました',
+]
 
 // A message the person sent mid-turn, as the harness records it (`last-prompt.ts` → `queued_prompt`).
 function queued_line(prompt: string): string {
@@ -414,7 +421,7 @@ describe('unasked_filing.ROW.already_satisfied — a one-shot instruction before
 		},
 	)
 
-	it.each(['起票する？', 'これ起票すべきか'])('does not carry the question %s', (content) => {
+	it.each(NOT_CARRIED)('does not carry the question or past-tense mention %s', (content) => {
 		expect(is_after(content, UNRELATED)).toBe(false)
 	})
 

@@ -1,7 +1,8 @@
 {
-	"reason": "Adds is_carried_instruction so a one-shot filing instruction survives later unrelated prompts (#10010)",
+	"reason": "observation-filing.md now states that a one-shot filing word carries past later unrelated prompts until used or revoked, and that questions and past-tense mentions do not (#10010)",
 	"date": "2026-12-20",
 	"growth": {
-		"scripts.code_lines": 5
+		"scripts.code_lines": 7,
+		"ai_cost.on_demand_bytes": 97
 	}
 }

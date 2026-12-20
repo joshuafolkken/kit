@@ -272,10 +272,13 @@ function prompt_of(line: string): string {
 }
 
 // joshuafolkken/kit#10010: a one-shot filing word ("20 file", sent mid-turn or not) carries to a later
-// unrelated prompt as an instruction, unless it is asked as a question.
+// unrelated prompt as an instruction, unless it is asked as a question or mentions a past filing.
+const PAST_FILING = /起票(?:し(?:た|てた|ました)|済み?)(?![いら])/u
+const NOT_CARRIED: ReadonlyArray<RegExp> = [NOT_IMPERATIVE, QUESTION_END, PAST_FILING]
+
 function is_carried_instruction(prompt: string): boolean {
 	const words = own_words(prompt)
-	if (NOT_IMPERATIVE.test(words) || QUESTION_END.test(words)) return false
+	if (NOT_CARRIED.some((pattern) => pattern.test(words))) return false
 
 	return is_instructed(prompt)
 }
@@ -378,7 +381,7 @@ const ROW = {
 		fires:
 			'an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence',
 		quiet:
-			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked finish-and-file instruction',
+			'an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked, unused filing instruction',
 	},
 }
 
