@@ -88,6 +88,8 @@ interface StopContext {
 	filed: boolean
 	// This turn owes no design hand-off — `design_stop.is_consulted`.
 	design_consulted: boolean
+	// The unit dispatched this turn has answered it, or none is owed — `design_stop.is_answered`.
+	design_returned: boolean
 	// The reply's decision table repeats one an earlier turn showed — `design_stop.is_decision_repeated`.
 	decision_repeated: boolean
 	// The decisions the reply lists that the person already answered this session —
@@ -427,10 +429,21 @@ function reply_reason(context: StopContext): string | undefined {
 	return prose_reason(context)
 }
 
+// A new decision table while the dispatched unit has not answered (joshuafolkken/kit#10014): a prompt
+// word alone asks for no answer before the stop.
+function unanswered_reason(context: StopContext): string | undefined {
+	if (context.design_returned) return undefined
+
+	return design_stop.has_new_table(context.message, context.decision_repeated)
+		? design_stop.reason()
+		: undefined
+}
+
 // A design decision with no `design-consultant` dispatch on the design model this turn
-// (joshuafolkken/kit#9533) — `design-consultation.ts`.
+// (joshuafolkken/kit#9533), or a table written before it answered — `design-consultation.ts`.
 function design_reason(context: StopContext): string | undefined {
-	if (context.design_consulted) return undefined
+	if (context.design_consulted) return unanswered_reason(context)
+
 	const { message, prompt } = context
 
 	const turn = {

@@ -85,8 +85,12 @@ function keeps_foreground(call: GuardedCall): boolean {
 	return is_investigator(call) && is_foreground(call)
 }
 
+function is_vscode_environment(environment: NodeJS.ProcessEnv): boolean {
+	return environment['CLAUDE_CODE_ENTRYPOINT'] === 'claude-vscode'
+}
+
 function is_vscode(context: HookContext): boolean {
-	return context.env['CLAUDE_CODE_ENTRYPOINT'] === 'claude-vscode'
+	return is_vscode_environment(context.env)
 }
 
 const INVESTIGATOR_FOREGROUND_NOTE =
@@ -268,6 +272,7 @@ const investigator_foreground = {
 	ROW,
 	foreground_input,
 	is_background_investigator,
+	is_vscode_environment,
 	lacks_background_field,
 }
 

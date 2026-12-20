@@ -64,6 +64,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'issue-comments': rewrite(), // the same Issue's comments read on the same line
 	'lane-background': rewrite(), // a lane child's `ship` run in the foreground (`pretool-guard.ts`)
 	'reviewer-foreground': rewrite(), // a lane child's `reviewer` given `run_in_background: false`
+	'design-foreground': rewrite(), // a `design-consultant` given `run_in_background: false`
 	'file-body': judgment(ANOTHER_TOOL), // Edit or Write
 	'file-rewrite': judgment(ANOTHER_TOOL), // Edit
 	'sed-in-place': judgment(ANOTHER_TOOL), // Edit
