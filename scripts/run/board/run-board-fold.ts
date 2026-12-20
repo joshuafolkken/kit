@@ -206,7 +206,7 @@ function fold_parts(
 	parts: FrameParts,
 	folded: ReadonlySet<SectionKey>,
 	is_clickable = false,
-	active?: SectionKey | undefined,
+	active?: SectionKey,
 ): FrameParts {
 	const fold: Fold = { folded, is_clickable, active }
 
