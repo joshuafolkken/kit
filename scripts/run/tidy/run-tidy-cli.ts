@@ -61,8 +61,6 @@ async function noted(work: () => Promise<number>, note: string): Promise<void> {
 	}
 }
 
-// The lane ledger's old records moved to its archive (joshuafolkken/kit#7038), then the archive's
-// old non-merge records dropped (joshuafolkken/kit#9358); a failed rotation still trims.
 // Claude Code removes a clean agent work tree when its subagent ends, but not one whose session was
 // cut off first, and no hook runs then either; `tree:sweep --apply` reclaims those — clean, in the
 // default branch, untouched for a day — and reports the ones it keeps (joshuafolkken/kit#10019).
@@ -70,6 +68,8 @@ async function sweep_agent_trees(): Promise<number> {
 	return await tree_sweep_repo.sweep(true)
 }
 
+// The lane ledger's old records moved to its archive (joshuafolkken/kit#7038), then the archive's
+// old non-merge records dropped (joshuafolkken/kit#9358); a failed rotation still trims.
 async function sweep_all(): Promise<void> {
 	await sweep_residue()
 	await noted(lane_ledger_archive.rotate_target, ROTATE_FAILURE_NOTE)
