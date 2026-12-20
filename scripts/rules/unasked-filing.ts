@@ -292,11 +292,12 @@ function stands_in(text: string): boolean {
 // joshuafolkken/kit#9954: an answer to the reply's decision table (`46 a`, the recommendation) asks for
 // filing when the work cell of an option it picks carries the fixed filing mark (joshuafolkken/kit#10004,
 // `report-format.md`, the awaiting-answer table). A question about the table asks nothing, and a cell
-// without the mark does not file — it fails closed.
-const FILING_MARK = '起票: あり'
+// without the mark does not file — it fails closed. The cell is NFKC-normalized first, so a full-width
+// colon still reads as the mark.
+const FILING_MARK = /起票:[ \t]*あり/u
 
 function is_filing_work(cell: string): boolean {
-	return cell.includes(FILING_MARK)
+	return FILING_MARK.test(cell.normalize('NFKC'))
 }
 
 function is_table_answer(prompt: string, text: string): boolean {

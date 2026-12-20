@@ -66,7 +66,7 @@ const ENTRY_READ_BUDGET: ReadonlyArray<EntryBudget> = [
 	{ entry: 'backlogrun', bytes: 73_728 },
 	// joshuafolkken/kit#5953 charged pre-gate-cut.md at the two sections run:cut prints, not whole;
 	// joshuafolkken/kit#5958 dropped the seam's pointer to the cut, lowering it by a block.
-	// joshuafolkken/kit#10004 added the fixed stop-mark line to the park section, raising it by a block.
+	// joshuafolkken/kit#10004 added the fixed stop-mark line to fullrun-lane.md, raising it by a block.
 	{ entry: LANE_CHILD, bytes: 28_672 },
 ]
 

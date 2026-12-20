@@ -586,6 +586,12 @@ describe('unasked_filing.ROW.already_satisfied — a table answer beside a task 
 		expect(is_satisfied('5 推奨で', prose_reply)).toBe(false)
 	})
 
+	it('stands down on a mark written with a full-width colon', () => {
+		const full_width_reply = TABLE_REPLY.replaceAll('起票: あり', '起票：あり')
+
+		expect(is_satisfied('5 推奨で', full_width_reply)).toBe(true)
+	})
+
 	it('holds on an answer that picks the option marked with no filing', () => {
 		expect(is_satisfied('5 b', TABLE_REPLY)).toBe(false)
 	})

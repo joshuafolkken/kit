@@ -109,6 +109,7 @@ describe('run_merge_steps — questions park as decisions', () => {
 const PERSON_WORK_MESSAGES = [
 	'実装は完了しました。受け入れ条件はリリース後に人が確かめます。\n停止: 人の作業',
 	'停止: 人の作業\n受け入れ条件 1 が残っています。',
+	'受け入れ条件 1 が残っています。\n停止：人の作業 ',
 ]
 // Prose without the mark, even prose that names a person's work, is a mechanical stop.
 const MECHANICAL_MESSAGES = [
@@ -149,19 +150,22 @@ describe('run_merge_steps — a person’s work parks as run:manual', () => {
 
 // joshuafolkken/kit#10004: a wait on a person's answer is read from the fixed stop mark, not from prose.
 describe('run_merge_steps — the confirmation stop mark', () => {
-	it('parks needs-decision on the mark with no question in the message', async () => {
-		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
-			run_merge_decision_fixture.transcript('方式の判断をもらうまで止めます。\n停止: 確認待ち'),
-		)
+	it.each(['停止: 確認待ち', '停止：確認待ち\u{3000}'])(
+		'parks needs-decision on the mark with no question: %s',
+		async (mark) => {
+			vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+				run_merge_decision_fixture.transcript(`方式の判断をもらうまで止めます。\n${mark}`),
+			)
 
-		await run_merge_steps.do_failed(CONTEXT)
+			await run_merge_steps.do_failed(CONTEXT)
 
-		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
-			CHILD,
-			NEEDS_DECISION,
-			expect.any(String),
-		)
-	})
+			expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
+				CHILD,
+				NEEDS_DECISION,
+				expect.any(String),
+			)
+		},
+	)
 
 	it('keeps prose that names a wait without the mark on run:stalled', async () => {
 		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(

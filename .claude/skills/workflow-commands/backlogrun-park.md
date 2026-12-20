@@ -37,8 +37,6 @@ pnpm josh run:park <N> --body-file <path> --outcome "<next action>"   # body sch
 
 Return to step 1.
 
-- A lane child stopping without `run:park` while waiting on a person → last line `停止: 確認待ち` / `停止: 人の作業` (`scripts/run/merge/run-merge-decision.ts`).
-
 A finding that meets the body's declared `- 中止条件:` is not a park —
 `issue-comments.md` → "When a declared close condition holds".
 

@@ -1,8 +1,9 @@
 {
-	"reason": "Fixed filing mark and stop-mark rules documented in report-format.md and backlogrun-park.md replace regex-matched free text #10004",
+	"reason": "Fixed filing and stop marks documented, plus a normalizing stop-mark reader so a full-width colon still reads as the fixed mark #10004",
 	"date": "2026-12-20",
 	"growth": {
 		"rules.lines": 1,
-		"ai_cost.on_demand_bytes": 464
+		"ai_cost.on_demand_bytes": 464,
+		"scripts.code_lines": 1
 	}
 }
