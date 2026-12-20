@@ -1,7 +1,0 @@
-{
-	"reason": "New auto-ok-judge-lift module: auto-ok:judge --apply lifts a filing's run:manual (#9997)",
-	"date": "2026-12-20",
-	"growth": {
-		"scripts.code_lines": 111
-	}
-}

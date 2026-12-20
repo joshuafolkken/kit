@@ -1,7 +1,0 @@
-{
-	"reason": "one added regression test line for the おすすめ answer word (#9975)",
-	"date": "2026-12-19",
-	"growth": {
-		"scripts.code_lines": 1
-	}
-}

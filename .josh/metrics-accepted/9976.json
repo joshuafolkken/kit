@@ -1,7 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 1
-	},
-	"reason": "own-words.ts gains one NOTICE_BLOCK regex line so a task notification in the prompt is not read as the person's words",
-	"date": "2026-12-19"
-}
