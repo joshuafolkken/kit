@@ -86,6 +86,13 @@ describe('backlog_plan_comment.plan_of', () => {
 		expect(backlog_plan_comment.plan_of(comments)).toBe(changes(OLD_FILE))
 	})
 
+	it('takes a plan whose consumers section is a `##` heading (joshuafolkken/kit#10008)', () => {
+		const h2 = `${changes(SHARED)}\n## 影響を受ける既存の利用者\n\n- なし（新しい関数だけ）\n`
+		const comments = [comment(plan(OLD_FILE)), comment(h2)]
+
+		expect(backlog_plan_comment.plan_of(comments)).toBe(changes(SHARED))
+	})
+
 	it('answers undefined when no comment is a plan', () => {
 		expect(backlog_plan_comment.plan_of([comment('## 計画\n- 利用者の節が無い')])).toBeUndefined()
 	})
