@@ -35,6 +35,14 @@ interface ScrollPart {
 
 type Counted = Omit<ScrollPart, 'offset'>
 
+// The sections drawn whole or not at all, never windowed (`counted_parts` counts none of them).
+const FIXED: ReadonlySet<SectionKey> = new Set(['throughput', 'usage', 'processes'])
+
+// Whether `key`'s section scrolls: a fixed one is never the one the arrows move.
+function scrolls(key: SectionKey): boolean {
+	return !FIXED.has(key)
+}
+
 // The section's rows in the order they give way.
 function give_of(section: PlanSection, place: ReadonlyMap<unknown, number>): Array<PlanLine> {
 	return section.lines
@@ -139,7 +147,7 @@ function holder_of(): ScrollHolder {
 	return { current: { offsets: {} } }
 }
 
-const run_board_fit_scroll = { holder_of, shifted }
+const run_board_fit_scroll = { holder_of, scrolls, shifted }
 
 export { run_board_fit_scroll }
 export type { ScrollHolder, ScrollState }

@@ -1,6 +1,6 @@
 import { run_board_arrows } from './run-board-arrows'
 import type { SectionKey } from './run-board-fit'
-import type { ScrollHolder, ScrollState } from './run-board-fit-scroll'
+import { run_board_fit_scroll, type ScrollHolder, type ScrollState } from './run-board-fit-scroll'
 import { run_board_fold } from './run-board-fold'
 import type { Cell, HitMap } from './run-board-hit'
 
@@ -61,12 +61,14 @@ function refolded(
 	}
 }
 
-// The section whose heading stands on `row` or the nearest above it, none above every heading.
+// The section whose heading stands on `row` or the nearest above it; none above every heading or in a
+// section that never scrolls (`run-board-fit-scroll.ts` → `scrolls`).
 function section_at(map: HitMap, row: number): SectionKey | undefined {
 	const heads = map.hits.filter((hit) => hit.row <= row && section_of(hit.action) !== undefined)
 	const [nearest] = heads.toSorted((left, right) => right.row - left.row)
+	const section = nearest === undefined ? undefined : section_of(nearest.action)
 
-	return nearest === undefined ? undefined : section_of(nearest.action)
+	return section !== undefined && run_board_fit_scroll.scrolls(section) ? section : undefined
 }
 
 // The section under `cell` made the one the arrows scroll, its heading redrawn marked.

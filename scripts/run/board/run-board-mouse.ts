@@ -1,3 +1,4 @@
+import { run_board_arrows } from './run-board-arrows'
 import { run_board_fit_scroll, type ScrollHolder } from './run-board-fit-scroll'
 import { run_board_hit, type Cell, type HitHolder } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
@@ -9,8 +10,8 @@ import type { BoardPorts } from './run-board-state'
 // joshuafolkken/kit#9191: the clicks a live `run:board` reads while the terminal reports its mouse
 // (`run-board-screen.ts`). Each SGR report — `ESC [ < button ; column ; row M`, `m` for a release — is
 // taken out of the keys before they are read, a report cut at a chunk's end held for the next. A left
-// press acts as the key under it is typed, or opens the link under it; a wheel's turn up or down is
-// handed on as ↑ or ↓, scrolling the section under it; every other report is dropped.
+// press acts as the key under it is typed, or opens the link under it; a wheel's turn up or down
+// scrolls the section under it as ↑ or ↓ does; every other report is dropped.
 
 // eslint-disable-next-line no-control-regex -- a report opens with escape
 const REPORT = /\u{1B}\[<[\d;]*[Mm]/gu
@@ -18,13 +19,15 @@ const REPORT = /\u{1B}\[<[\d;]*[Mm]/gu
 const CUT_REPORT = /\u{1B}(?:\[(?:<[\d;]*)?)?$/u
 // eslint-disable-next-line no-control-regex -- a left button's press or a wheel's turn
 const PRESS = /^\u{1B}\[<(?<button>0|64|65);(?<column>\d+);(?<row>\d+)M$/u
-// What a wheel turned up or down hands on: the arrow that scrolls the same way (`run-board-scroll.ts`).
-const WHEEL_KEYS: ReadonlyMap<string, string> = new Map([
-	['64', '\u{1B}[A'],
-	['65', '\u{1B}[B'],
+const { ARROW } = run_board_arrows
+// The arrow a wheel turned up or down scrolls as (`run-board-scroll.ts`); never handed on as a key, so
+// no key taker (an opening's skip, the ending, demo mode) reads it.
+const WHEEL_ARROWS: ReadonlyMap<string, string> = new Map([
+	['64', ARROW.up],
+	['65', ARROW.down],
 ])
 
-// A press read off a report: the cell, and the arrow a wheel's turn hands on — none for a left press.
+// A press read off a report: the cell, and the arrow a wheel's turn scrolls as — none for a left press.
 interface Click extends Cell {
 	wheel?: string | undefined
 }
@@ -52,7 +55,7 @@ function pressed(report: string): Click | undefined {
 	if (cell === undefined) return undefined
 	const at = { column: Number(cell['column']), row: Number(cell['row']) }
 
-	return { ...at, wheel: WHEEL_KEYS.get(cell['button'] ?? '') }
+	return { ...at, wheel: WHEEL_ARROWS.get(cell['button'] ?? '') }
 }
 
 function clicks_in(text: string): Array<Click> {
@@ -77,13 +80,13 @@ function act_press(cell: Cell, mouse: MousePorts, on_data: (chunk: string) => vo
 	else on_data(action)
 }
 
-// A click's action: the section under it made the one the arrows scroll, then a wheel's arrow handed
-// on, or a left press acted on.
+// A click's action: the section under it made the one the arrows scroll, then that section scrolled by
+// a wheel's turn, or a left press acted on.
 function act(cell: Click, mouse: MousePorts, on_data: (chunk: string) => void): void {
 	if (mouse.scroll !== undefined) run_board_scroll.pointed(mouse.scroll, mouse.hits.current, cell)
 
 	if (cell.wheel === undefined) act_press(cell, mouse, on_data)
-	else on_data(cell.wheel)
+	else run_board_scroll.scrolled(mouse.scroll, cell.wheel)
 }
 
 // The keys with each click read off them before they reach `on_data`.
