@@ -16,7 +16,7 @@ import { run_board_render_title } from './run-board-render-title'
 const { FILED_KIND_ICONS, KIND_WORDS, NOTES_ICON, NOTE_ICONS, WORDS, minute_of } = run_board_labels
 const NOTE_LIMIT = 6
 const { ROW_INDENT } = run_board_render_section
-const { columns_cut } = run_board_render_title
+const { columns_cut, right_aligned } = run_board_render_title
 const { width_of } = run_board_fit
 const { keyed } = run_board_row_key
 const GAP = '  '
@@ -113,16 +113,16 @@ function id_of(note: BoardNote): string {
 	return `${note.kind}:${note.issue ?? ''}:${String(note.at_ms)}`
 }
 
-// A note's Issue number padded to the section's widest, blanks where it carries none, so every note's
-// text starts in one column (joshuafolkken/kit#8257); none where no note carries one.
+// A note's Issue number right-aligned to the section's widest, blanks where it carries none, so every
+// note's text starts in one column (joshuafolkken/kit#8257) and its number ends in one as the other
+// sections' do (joshuafolkken/kit#10001); none where no note carries one.
 function issue_column(note: BoardNote, view: ItemsView): string | undefined {
 	const width = view.issue_width ?? 0
 
 	if (width === 0) return undefined
+	if (note.issue === undefined || note.issue === '') return ' '.repeat(width)
 
-	const issue = note.issue ?? ''
-
-	return `${issue === '' ? '' : view.link(issue)}${' '.repeat(Math.max(0, width - issue.length))}`
+	return right_aligned(note.issue, width, view.link)
 }
 
 // The widest Issue number among `notes`.

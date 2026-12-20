@@ -48,6 +48,12 @@ function title_of(title = '', limit = TITLE_LIMIT): string {
 	return title.length > limit ? `${title.slice(0, limit - 1)}${ELLIPSIS}` : title
 }
 
+// A number right-aligned in a column `width` wide, the blanks outside its link so only the text is
+// underlined — the number column's and the findings' (joshuafolkken/kit#10001).
+function right_aligned(text: string, width: number, link: (text: string) => string): string {
+	return `${' '.repeat(Math.max(0, width - text.length))}${link(text)}`
+}
+
 const GRAPHEMES = new Intl.Segmenter()
 
 // The text cut to `columns` terminal columns — a wide character takes two — ending on an ellipsis.
@@ -105,8 +111,9 @@ interface RowFit {
 	// A waiting row whose title is padded to the title column all the same — a queued row's, so its
 	// path starts where a waiting row's reason does (joshuafolkken/kit#8257).
 	is_title_padded?: boolean
-	// The title column's width, where a section draws it narrower than `TITLE_LIMIT` — the decision
-	// rows', as wide as their widest title (joshuafolkken/kit#8590).
+	// The title column's width, where a frame draws it other than `TITLE_LIMIT` — the decision rows', as
+	// wide as their widest title (joshuafolkken/kit#8590), or wider where the number column is under
+	// `NUMBER_BASE` (joshuafolkken/kit#10001).
 	limit?: number | undefined
 }
 
@@ -212,6 +219,7 @@ const run_board_render_title = {
 	fitted,
 	fitted_limit,
 	reason_text,
+	right_aligned,
 	row_overrun,
 	title_of,
 }

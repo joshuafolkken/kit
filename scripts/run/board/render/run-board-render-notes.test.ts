@@ -196,10 +196,21 @@ describe('run_board_render.render findings links', () => {
 		expect(lines).toContain(
 			`${ROW_INDENT}🆕 ${minute_of(NOW)} [other/repo#12]  Lead (found during [3415])`,
 		)
-		// The number is padded to the section's widest before it is linked (joshuafolkken/kit#8257).
+		// The number is right-aligned in the section's widest, its blanks before the link
+		// (joshuafolkken/kit#8257, joshuafolkken/kit#10001).
 		const pad = ' '.repeat(CROSS_REPO.length - '3415'.length)
 
-		expect(lines).toContain(`${ROW_INDENT}💬 ${minute_of(NOW)} [3415]${pad}  seen`)
+		expect(lines).toContain(`${ROW_INDENT}💬 ${minute_of(NOW)} ${pad}[3415]  seen`)
+	})
+
+	// joshuafolkken/kit#10001: a note with no issue keeps the column's blanks, outside any link.
+	it('draws a note with no issue as blanks of the column’s width', () => {
+		const bare: BoardNote = { ...note(NOW, 'bare'), issue: undefined }
+		const lines = lines_of(header({ link: bracketed }), [found, bare])
+
+		expect(lines).toContain(
+			`${ROW_INDENT}💬 ${minute_of(NOW)} ${' '.repeat(CROSS_REPO.length)}  bare`,
+		)
 	})
 
 	it('draws the numbers unchanged where the terminal gets no link', () => {
