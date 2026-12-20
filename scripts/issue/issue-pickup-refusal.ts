@@ -1,3 +1,4 @@
+import { issue_auto_ok } from './issue-auto-ok'
 import { issue_cite } from './issue-cite'
 import { HANDOFF_IMPLEMENTING_LABEL, has_label_name, RUN_MANUAL_LABEL } from './issue-labels'
 
@@ -9,15 +10,17 @@ interface Refusal {
 	why: string
 	// What hands the issue to backlogrun instead. A run manages `handoff:implementing` itself, so
 	// nobody is told to remove it.
-	release?: string
+	release?: (issue: number) => string
+}
+
+// `auto-ok:judge` lifts a filing's `run:manual` once the constraint section is gone; the one
+// `run:merge` parks with and a hand-applied one stay for a person (joshuafolkken/kit#9997).
+function manual_release(issue: number): string {
+	return `, or remove \`${issue_auto_ok.constraint_heading()}\` from the body and run \`pnpm josh auto-ok:judge --apply ${String(issue)} --lane\` to hand it to backlogrun (a \`run:merge\` park or a hand-applied label: remove \`${RUN_MANUAL_LABEL}\` by hand)`
 }
 
 const REFUSALS: ReadonlyArray<Refusal> = [
-	{
-		label: RUN_MANUAL_LABEL,
-		why: 'a person starts it',
-		release: `, or remove \`${RUN_MANUAL_LABEL}\` to hand it to backlogrun`,
-	},
+	{ label: RUN_MANUAL_LABEL, why: 'a person starts it', release: manual_release },
 	{ label: HANDOFF_IMPLEMENTING_LABEL, why: 'the run that filed it implements it' },
 ]
 
@@ -44,7 +47,7 @@ function reason_of(labels: ReadonlyArray<string>, issue: number | string): strin
 function refusal_text(labels: ReadonlyArray<string>, issue: number): string | undefined {
 	const reason = reason_of(labels, issue)
 
-	return reason && `${reason}${refusal_of(labels)?.release ?? ''}`
+	return reason && `${reason}${refusal_of(labels)?.release?.(issue) ?? ''}`
 }
 
 /** The same refusal for a listing row, which carries its labels as objects. */

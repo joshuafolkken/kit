@@ -51,8 +51,8 @@ function row(
 	}
 }
 
-function labels_and_body(labels: ReadonlyArray<string>): string {
-	return JSON.stringify({ labels: labels.map((name) => ({ name })), body: BODY })
+function labels_and_body(labels: ReadonlyArray<string>, body = BODY): string {
+	return JSON.stringify({ labels: labels.map((name) => ({ name })), body })
 }
 
 const auto_ok_judge_fixture = { comments_of, labels_and_body, needs_judgement_body, row }

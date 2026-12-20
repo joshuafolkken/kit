@@ -63,11 +63,11 @@ describe('an issue a label keeps from the pickup', () => {
 		expect(ports.clear_label).not.toHaveBeenCalled()
 	})
 
-	it('offers the removal of run:manual as the other way out', async () => {
+	it('offers the josh command that lifts run:manual as the other way out', async () => {
 		const outcomes = await run_add.add_all([ISSUE], true, ports_for([RUN_MANUAL_LABEL]), CONTEXT)
 
 		expect(outcomes.map((outcome) => run_add.describe(outcome, true)).join('\n')).toContain(
-			'remove `run:manual` to hand it to backlogrun',
+			'pnpm josh auto-ok:judge --apply',
 		)
 	})
 })
