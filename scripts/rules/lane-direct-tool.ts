@@ -229,6 +229,8 @@ const ROW = {
 	rewrite_note: RESERVED_NOTE,
 	about: {
 		title: 'Lane child running a heavy tool directly',
+		brief:
+			'lane `eslint` / `vitest` / `cspell` / `tsc` → `pnpm josh lint:related` / `test:related` / `cspell:dot` / `reserved-run`',
 		topic: '`docs/josh-commands-automation.md` → `josh reserved-run`',
 		fires:
 			"a dispatched lane child launching `eslint` / `vitest` / `cspell` / `tsc` (bare, `pnpm exec`, `npx`, inside `sh -c`), or eslint with `--concurrency` other than `off` / `1` by any path, `reserved-run` included. A one-command line is rewritten: a vitest run `test:related` can carry to `pnpm josh test:related <file>… [-u]`, anything else behind `pnpm josh reserved-run <weight> --` at the gate's weight; a chained, piped, redirected or env-prefixed line and a multi-worker eslint are refused, every occurrence",

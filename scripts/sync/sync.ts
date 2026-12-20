@@ -7,10 +7,9 @@ import { init_logic } from '#scripts/init/init-logic'
 import { PACKAGE_DIR, PROJECT_ROOT } from '#scripts/init/init-paths'
 import { project_profile } from '#scripts/init/project-profile'
 import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
-import { auto_merge_setting } from '#scripts/repo/auto-merge-setting'
+import { repo_apply } from '#scripts/repo/repo-apply'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { project_config } from '#scripts/safe-chain/project-config'
-import { security_updates } from '#scripts/security/security-updates'
 import { sonar_file } from '#scripts/security/sonar-file'
 import { did_refuse_self_run } from '#scripts/self-sync-guard/self-sync-refusal'
 import { package_manager_version } from '#scripts/version/package-manager-version'
@@ -236,9 +235,10 @@ function sync_package_json_migrations(destination_path: string): void {
 // The labels are the same kind of GitHub-side prerequisite, and one kit *can* write: the synced
 // `pr-classification.yml` requires one of the release classification labels, so the missing ones are
 // created here rather than reported.
+//
+// The settings report is the one diff `josh repo:apply` prints, read only here.
 function report_repository_settings(name_with_owner: string | undefined): void {
-	security_updates.report_security_updates_section(name_with_owner)
-	auto_merge_setting.report_auto_merge_section(name_with_owner)
+	repo_apply.report_repo_settings_section(name_with_owner, PROJECT_ROOT)
 	repository_labels.ensure_labels(name_with_owner)
 }
 

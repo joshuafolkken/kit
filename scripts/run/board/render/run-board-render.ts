@@ -51,9 +51,9 @@ const { QUEUED_HEADING_ICON, WAITING_HEADING_ICON } = run_board_heading_icons
 const { pair, titled } = run_board_label_pair
 const { stops_width, time_width } = run_board_render_time
 const { NOTE_LIMIT } = run_board_render_notes
-const { lane_cells_of, lane_stage, lanes_section } = run_board_render_lanes
+const { lane_cells_of, lane_stage, lanes_section, number_column_of } = run_board_render_lanes
 const { indent_of } = run_board_render_lead
-const { TITLE_LIMIT, WHOLE, title_of } = run_board_render_title
+const { TITLE_LIMIT, title_of } = run_board_render_title
 const { width_for } = run_board_render_condition
 const { legend_lines, resume_lines, thanks_part } = run_board_render_foot
 const { ROW_INDENT, done_section, kept_section, keyed, plan_section } = run_board_render_section
@@ -152,7 +152,9 @@ function frame_of(
 		header,
 		time_width: time_width(header),
 		stops_width: stops_width(header),
-		...WHOLE,
+		...number_column_of(
+			header.layout === undefined ? [] : run_board_layout_rows.drawn_rows(header.layout),
+		),
 		columns: size?.columns,
 		filed: run_board_note_filed.filed_numbers(notes),
 	}

@@ -127,7 +127,7 @@ async function run_steps({ steps, interaction, choices }: Prepared): Promise<voi
 	const { root, options } = choices
 	const { visibility, init_command, push_preflight_command } = options
 	const profile = await resolve_profile(choices, interaction)
-	const context = { root, profile, visibility, init_command, push_preflight_command }
+	const context = { root, profile, interaction, visibility, init_command, push_preflight_command }
 
 	await start_steps.run_steps(steps, context)
 	console.info(`\n${READY_MESSAGE}`)

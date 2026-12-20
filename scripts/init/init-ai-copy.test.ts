@@ -441,7 +441,7 @@ describe('init_ai_copy.run_ai_copies — .claude/settings.json merge when exists
 })
 
 // `run_ai_copies` resolves the repository name once for the Sonar config and hands it back so
-// `josh init` can reuse it for the security-updates report instead of spawning a second
+// `josh init` can reuse it for the repository-settings report instead of spawning a second
 // `gh repo view` (joshuafolkken/kit#805).
 describe('init_ai_copy.run_ai_copies — repository name', () => {
 	beforeEach(() => {

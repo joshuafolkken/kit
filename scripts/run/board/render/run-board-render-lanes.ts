@@ -16,7 +16,7 @@ import type { LaneUsages, UsageFigure, UsageScale } from '#scripts/run/board/run
 import { run_board_usage_text, type CellLimits } from '#scripts/run/board/run-board-usage-text'
 import { run_board_render_lead } from './run-board-render-lead'
 import { run_board_render_section, type RuleColumn } from './run-board-render-section'
-import { run_board_render_title } from './run-board-render-title'
+import { run_board_render_title, type RowCut } from './run-board-render-title'
 
 // The run's own rows' CPU, MEM and CMPRS cells, right after each row's lead and before its number,
 // under a rule whose labels stand over them and over the run's time: `── 🧵 lanes ── ⏰ ── 💪 CPU ─
@@ -32,7 +32,9 @@ const { ROW_INDENT, columns_rule } = run_board_render_section
 const { ELAPSED_START, LANES_LABEL, SINGLE_RUNS_LABEL, USAGE_START, column_offset, lane_label } =
 	run_board_render_lead
 const { width_of } = run_board_fit
-const { columns_cut } = run_board_render_title
+const { TITLE_LIMIT, WHOLE, columns_cut } = run_board_render_title
+// The fewest columns the number column takes, as wide as the board's issue numbers are.
+const NUMBER_FLOOR = 4
 const { reasons_of } = run_board_seat_lines
 const { keyed } = run_board_row_key
 // A seat line's lead up to its icon: as wide as a lane row's indent, progress column and the blank
@@ -64,7 +66,12 @@ interface LaneCells {
 	// frame.
 	limits: CellLimits
 	gauge: number
-	// The widest row number of the section, so the kind icon and title after it start in one column.
+}
+
+// The number column's width and the title column it leaves: as wide as the widest number drawn in any
+// section, never under `NUMBER_FLOOR`, the title column giving up each column past it so a row ends
+// where the rule does whatever its number's digit count (joshuafolkken/kit#9998).
+interface NumberColumn extends RowCut {
 	number_width: number
 }
 
@@ -110,24 +117,32 @@ function lane_cells_of(header: BoardHeader, rows: ReadonlyArray<BoardRow>): Lane
 		scale: usages.scale,
 		limits: lane_limits(running),
 		gauge: gauge_of(header),
-		number_width: Math.max(0, ...rows.map((row) => String(row.number).length)),
 	}
 }
 
-// A row's number as linked — where cells are drawn, after them and padded to the section's widest.
+// The number column every section's rows are drawn with, measured once over all of them.
+function number_column_of(rows: ReadonlyArray<BoardRow>): NumberColumn {
+	const number_width = Math.max(NUMBER_FLOOR, ...rows.map((row) => String(row.number).length))
+
+	return { ...WHOLE, title_limit: TITLE_LIMIT - (number_width - NUMBER_FLOOR), number_width }
+}
+
+// A row's number right-aligned in the number column, the blanks outside its link so only the digits
+// are underlined — where cells are drawn, after them.
 function number_text(
 	row: BoardRow,
 	cells: LaneCells | undefined,
 	link: (text: string) => string,
+	width: number,
 ): string {
 	const number = String(row.number)
+	const aligned = `${' '.repeat(Math.max(0, width - number.length))}${link(number)}`
 
-	if (cells === undefined) return link(number)
+	if (cells === undefined) return aligned
 
 	const figure = run_board_earlier_marks.is_live(row) ? cells.usages.get(row.number) : undefined
-	const drawn = column_cells(figure, cells.scale, cells.gauge, cells.limits)
 
-	return `${drawn} ${link(number)}${' '.repeat(cells.number_width - number.length)}`
+	return `${column_cells(figure, cells.scale, cells.gauge, cells.limits)} ${aligned}`
 }
 
 // Each column's label, placed at the column its cells start at, the first at `first`.
@@ -238,13 +253,15 @@ function lanes_section(
 const run_board_render_lanes = {
 	COLUMN_LABELS,
 	LANES_LABEL,
+	NUMBER_FLOOR,
 	column_cells,
 	label_columns,
 	lane_cells_of,
 	lane_stage,
 	lanes_section,
+	number_column_of,
 	number_text,
 }
 
 export { run_board_render_lanes }
-export type { LaneCells }
+export type { LaneCells, NumberColumn }

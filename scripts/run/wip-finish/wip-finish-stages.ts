@@ -197,7 +197,7 @@ function after_go(mode: FinishMode, print: Print): ReadonlyArray<ChainStage> {
 			name: SELFCHECK,
 			argv: [SELFCHECK],
 			next: () =>
-				`fix each hit and checkpoint, ${rerun(mode, false)}; a false positive that cannot pass goes in the finish report`,
+				`fix each hit and checkpoint, ${rerun(mode, false)}; a q2 false positive: dismiss it with \`review:selfcheck --dismiss <path>:<line>=<reason>\`, then rerun`,
 		},
 		{
 			name: BRIEF,

@@ -95,6 +95,7 @@ const ROW = {
 	reaches: bash_triggers.on_bash_command(is_any_test_run),
 	about: {
 		title: 'Direct vitest run',
+		brief: '`vitest run` / `pnpm vitest <file>` → `pnpm josh test:related [<file>…]`',
 		topic: '`docs/josh-commands.md` → "`josh test:related`"',
 		fires:
 			'`vitest run` or bare `vitest` (directly, through `pnpm` / `npx` / `pnpm exec`, or inside `sh -c`); it points at `pnpm josh test:related`. A line that is that one run, with only files and flags `test:related` carries, is rewritten to `pnpm josh test:related <file>…`; every other form is refused, every occurrence',

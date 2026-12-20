@@ -251,6 +251,8 @@ const ROW = {
 	rewrite_note: INVESTIGATOR_FOREGROUND_NOTE,
 	about: {
 		title: 'Investigator dispatched in the foreground',
+		brief:
+			'an `investigator` Agent without `run_in_background: false` → set `run_in_background: false`',
 		topic:
 			'`.claude/skills/workflow-commands/delegation.md` → "The pre-implementation reading — what goes to a unit, and from which file"',
 		fires:

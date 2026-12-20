@@ -10,12 +10,14 @@ import { session_cite } from '#scripts/issue/session-cite'
 import { session_language } from '#scripts/josh/session-language'
 import { z } from 'zod'
 import { auto_ok_judge } from './auto-ok-judge'
+import { auto_ok_judge_lift } from './auto-ok-judge-lift'
 
 // The writing half of `josh auto-ok:judge`: the agent's judgement of one open issue, recorded on it.
 //
 // **An applied judgement still passes the mechanical exclusions** — `issue_auto_ok.exclusion_of` is
 // re-read against the labels as they stand, so a label added since the listing refuses the write
-// rather than racing it. **The judgement comment lands before the labels**: a re-run skips an issue
+// rather than racing it — bar a filing's `run:manual` whose constraint section is gone, which is
+// lifted (`auto-ok-judge-lift.ts`). **The judgement comment lands before the labels**: a re-run skips an issue
 // that already carries `auto-ok`, so a comment failing after the labels would never be retried, while
 // a label failing after the comment leaves `auto-ok` off and the issue open to an explicit
 // `--apply <N>` — the refusal names it, since the listing reads the comment as judged. **The
@@ -121,13 +123,27 @@ function refusal_of(read: IssueRead): string | undefined {
 	return issue_auto_ok.declares_judgement_needed(read.body) ? judgement_needed_problem() : undefined
 }
 
+// The refusal, judged with a filing's `run:manual` lifted; the label comes off only once nothing else
+// refuses, and before any other write, so a failure leaves the issue as it was read.
+async function opt_in_problem(issue: string, read: IssueRead): Promise<string | undefined> {
+	const lift = await auto_ok_judge_lift.lift_of(issue, read.labels, read.body)
+
+	if (lift.problem !== undefined) return lift.problem
+
+	const refusal = refusal_of({ ...read, labels: lift.labels })
+
+	if (refusal !== undefined || !lift.is_lifted) return refusal
+
+	return await auto_ok_judge_lift.remove(issue)
+}
+
 async function apply_to(
 	issue: string,
 	run_label: string,
 	read: IssueRead,
 	answers: RunLabelFlags,
 ): Promise<number> {
-	const refusal = refusal_of(read)
+	const refusal = await opt_in_problem(issue, read)
 
 	if (refusal !== undefined) return refused(issue, refusal)
 

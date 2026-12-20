@@ -31,6 +31,11 @@ const STOPS_BEFORE_FILING = [
 		reason: 'A `devEngines` / overrides edit is Tier C; only that issue parks.',
 	},
 	{
+		key: 'repo-settings-write',
+		reason:
+			'A repository-settings write (`josh repo:apply --apply`, a raw admin `gh api` call) moves the boundary an unattended run relies on, so it is Tier C; a person runs it.',
+	},
+	{
 		key: 'irreversible-op',
 		reason:
 			'Force push, branch delete and destructive ops are never done; the run takes the reversible way instead.',

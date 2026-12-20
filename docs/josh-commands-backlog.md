@@ -427,6 +427,8 @@ pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned 
 
 A plan without `### 影響を受ける既存の利用者` (entries, or `なし（<reason>）`) is refused.
 
+A plan from this checkout with no backtick code span outside `### 影響を受ける既存の利用者` is refused before any write; a plan from another checkout (`--repo`) is exempt.
+
 A plan with `### 方式の選択` is refused in a Claude session that has not dispatched `design-consultant` on `JOSH_DESIGN_MODEL` (default `fable`), or without a `相談: …` line; a recorded one ends with a `josh:design-consultation plan calls=<N>` marker (`scripts/agent/design-consultation.ts`).
 
 Before any write, the plan's files are counted against the estimate in force (the plan's `- 規模見積もり:` line, else the issue body's):
@@ -450,7 +452,7 @@ When a dispatched lane child plans its own issue, without `--repo`, the recorded
 
 Run both with Bash `timeout` 600000: a bounded wait blocks up to 4.5 minutes per ask (`docs/josh-commands-lane.md` → "`josh lane:plan`").
 
-A plan naming no path prints `pnpm josh lane:plan <N> <path>...` for the child to finish (`scripts/lane/lane-plan-auto.ts`). Outside a lane child, `kickoff`'s plan records no lane plan.
+A plan naming no path `lane:plan` reads (recorded before that refusal, or one whose only backticked files are like `.gitignore`) prints `pnpm josh lane:plan <N> <path>...` for the child to finish (`scripts/lane/lane-plan-auto.ts`). Outside a lane child, `kickoff`'s plan records no lane plan.
 
 ### `josh plan:consumers`
 
@@ -1415,7 +1417,7 @@ pnpm josh acceptance:check   # → a line per draft or Issue edit, then `accepta
 
 <!-- /usage -->
 
-`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`. No body yet passes: ship writes every row.
+`josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it first, alone, before the self-check, `check:related` and `run:review`: it reads only the Issue and the draft. No body yet passes: ship writes every row.
 
 It writes before it asks (`acceptance-settle.ts`): a criterion the draft has no row for gets a pending row in the draft, and an open criterion a met row claims is ticked in the Issue body, as `josh issue:tick` would. What is left — a stale row, a deferral row the Issue has not marked — stops it.
 
@@ -1431,7 +1433,7 @@ pnpm josh preflight:check   # → `preflight:check: pass`, or each unmet ship pr
 
 <!-- /usage -->
 
-Ship's preflight judgments read off the Issue, the ship body draft and the tree (`run_ship_preflight.chain_problems`, the calls ship's preflight makes). `run:chain` runs it after `acceptance:check`, then `exports:unused` and the guard tests with the pre-detach's argv; the type check, `cspell:dot` and the scoped pair are `check:related`'s. An `unplanned` file passes once `lane:plan` lists it.
+Ship's preflight judgments read off the Issue, the ship body draft and the tree (`run_ship_preflight.chain_problems`, the calls ship's preflight makes). `run:chain` runs it beside `check:related`, then `exports:unused` and the guard tests with the pre-detach's argv; the type check, `cspell:dot` and the scoped pair are `check:related`'s. An `unplanned` file passes once `lane:plan` lists it.
 
 ### `josh review:selfcheck`
 
@@ -1440,8 +1442,9 @@ Ship's preflight judgments read off the Issue, the ship body draft and the tree 
 Answer the pre-commit self-check questions 2, 4 and 10 — stale prose, untouched readers, new command examples run — in one command.
 
 ```bash
-pnpm josh review:selfcheck                          # → `file:line` per finding, then one `selfcheck: pass|fail` line (exit 0 / 1; 2 on a failure)
-pnpm josh review:selfcheck --interaction-answered   # → a passing, due run also records the issue's interaction round
+pnpm josh review:selfcheck                                                        # → `file:line` per finding, then one `selfcheck: pass|fail` line (exit 0 / 1; 2 on a failure)
+pnpm josh review:selfcheck --interaction-answered                                 # → a passing, due run also records the issue's interaction round
+pnpm josh review:selfcheck --dismiss README.md:17="names the local-repos check"   # → takes a q2 false positive out of the verdict and records it on the issue's review record; `review:brief` lists it for the reviewer and a bare rerun honours it while the file is unchanged; `:<word>` names one of two stale terms on a line
 ```
 
 <!-- /usage -->

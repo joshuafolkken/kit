@@ -95,3 +95,102 @@ describe('delivered_rules.delivery — an issue:file call reaches the command', 
 		expect(delivered_rules.delivery(payload, NOW_MS)).toBeUndefined()
 	})
 })
+
+// joshuafolkken/kit#9954: an interactive session's answer to the reply's decision table is the filing
+// instruction when an option it picks files.
+const HANDOFF_NEW = 'pnpm josh run:handoff kickoff new --brief-file /tmp/table-answer-brief.md'
+const TIMESTAMP = '2026-12-19T00:00:00.000Z'
+const FILING_WORK = '調査してから起票'
+
+function reply_line(text: string): string {
+	return JSON.stringify({
+		type: 'assistant',
+		message: { role: 'assistant', content: [{ type: 'text', text }] },
+	})
+}
+
+function user_line(content: string, kind?: string): string {
+	const origin = kind === undefined ? {} : { origin: { kind } }
+
+	return JSON.stringify({
+		type: 'user',
+		timestamp: TIMESTAMP,
+		...origin,
+		message: { role: 'user', content },
+	})
+}
+
+function decision_reply(recommended_work: string): string {
+	return [
+		'判断をお願いします。',
+		'',
+		'| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由（運用） | 選んだ場合の作業 |',
+		'| --- | --- | --- | --- | --- | --- |',
+		`| 44 | 遅いテスト | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: ${recommended_work} / b: なし |`,
+		`| 46 | 遅い起動 | 未調査 | a: 調べる / b: 見送る | b — 頻度が低い | a: ${FILING_WORK} / b: なし |`,
+	].join('\n')
+}
+
+function is_unasked(name: string, lines: ReadonlyArray<string>): boolean {
+	const payload = payload_of(`table-answer-${name}`, HANDOFF_NEW, 'Bash', lines.join('\n'))
+
+	return refusal_rule_id.of(delivered_rules.delivery(payload, NOW_MS) ?? '') === 'unasked-filing'
+}
+
+describe('delivered_rules.delivery — an answer to a decision table', () => {
+	beforeEach(() => {
+		Reflect.deleteProperty(process.env, agent_headless.KEY)
+	})
+
+	it.each([
+		['number-letter', '46 a'],
+		['recommendation', 'どちらも推奨で'],
+		['おすすめ', '全ておすすめで'],
+	])('lets a %s answer whose option files through', (name, answer) => {
+		const lines = [reply_line(decision_reply(FILING_WORK)), user_line(answer)]
+
+		expect(is_unasked(name, lines)).toBe(false)
+	})
+
+	it('refuses a recommendation answer whose recommended work does not file', () => {
+		const lines = [reply_line(decision_reply('テストを速くする')), user_line('推奨で')]
+
+		expect(is_unasked('not-filing', lines)).toBe(true)
+	})
+
+	it('refuses the recommended-word answer on a turn with no decision table', () => {
+		const lines = [reply_line('どうしますか。'), user_line('全ておすすめで')]
+
+		expect(is_unasked('no-table', lines)).toBe(true)
+	})
+
+	it('lets the filing through on the notice turn a delegated investigation opens after the answer', () => {
+		const lines = [
+			reply_line(decision_reply(FILING_WORK)),
+			user_line('どちらも推奨で'),
+			reply_line('調査を委譲しました。'),
+			user_line('<task-notification>done</task-notification>', 'task-notification'),
+		]
+
+		expect(is_unasked('notice-turn', lines)).toBe(false)
+	})
+})
+
+describe('delivered_rules.delivery — a decision-table answer that does not ask for filing', () => {
+	beforeEach(() => {
+		Reflect.deleteProperty(process.env, agent_headless.KEY)
+	})
+
+	it.each([
+		['a declining work cell', '起票しない', '44 a'],
+		['a work cell that files nothing', '調査のみ（起票なし）', '44 a'],
+		['a polite declining work cell', '起票しません', '44 a'],
+		['a question about the recommendation', FILING_WORK, '推奨の理由を教えて'],
+		['a declined recommendation', FILING_WORK, '推奨じゃなく 44 b で'],
+		['a row number under another letter', FILING_WORK, 'F44 a'],
+	])('refuses an answer picking %s', (name, work, answer) => {
+		const lines = [reply_line(decision_reply(work)), user_line(answer)]
+
+		expect(is_unasked(name, lines)).toBe(true)
+	})
+})

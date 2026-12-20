@@ -11,6 +11,7 @@ import { time_reported_failure } from '#scripts/time-runtime/time-reported-failu
 import { z } from 'zod'
 import { bash_triggers } from './bash-triggers'
 import { codex_prompt } from './codex-prompt'
+import { decision_table } from './decision-table'
 import { last_prompt } from './last-prompt'
 import { no_filing_declared } from './no-filing-declared'
 import { own_words as words_of } from './own-words'
@@ -114,8 +115,8 @@ const NO_CREATE_FLAG = /\s--(?:check|publish)\b/u
 const QUOTED = /"[^"]*"|'[^']*'/gu
 
 const UNASKED_FILING_REASON =
-	'⛔ unasked filing: this interactive session files an Issue only on the person’s explicit ' +
-	'instruction (「起票」, “file an issue”, or a command whose procedure files, such as `kickoff new`). ' +
+	'⛔ unasked filing: file only on the person’s instruction (「起票」, “file an issue”, ' +
+	'`kickoff new`, or a decision-table answer such as `46 a` / 「推奨」 picking work that files). ' +
 	'Propose it; once confirmed, hand it to ' +
 	'`pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`. ' +
 	'Fires on every call (`.claude/skills/workflow-commands/observation-filing.md`).'
@@ -288,12 +289,29 @@ function stands_in(text: string): boolean {
 	return turn_filings.settled_count(since, is_writing_filing) === 0
 }
 
+// joshuafolkken/kit#9954: an answer to the reply's decision table (`46 a`, the recommendation) asks for
+// filing when the work cell of an option it picks files. A question about the table asks nothing, and a
+// work cell that declines filing anywhere (`DECLINED_FILING`) does not file — it fails closed.
+const DECLINED_FILING = /起票[はを]?(?:し(?:ない|ません)|せず|不要|なし|無し|見送|保留)/u
+
+function is_filing_work(cell: string): boolean {
+	return !DECLINED_FILING.test(cell) && has_filing_word(cell)
+}
+
+function is_table_answer(prompt: string, text: string): boolean {
+	const words = own_words(prompt)
+	if (NOT_IMPERATIVE.test(words)) return false
+	const work = decision_table.chosen_work(reply_before_prompt(text), words)
+
+	return work.some((cell) => is_filing_work(cell))
+}
+
 // A standing instruction is read by `stands_in` even when it is the newest prompt, so one filing uses
 // it up there too.
 function is_newest_asked(prompt: string, text: string): boolean {
 	if (is_revoked(prompt) || is_standing(prompt)) return false
 
-	return is_instructed(prompt) || is_confirmed(prompt, text)
+	return is_instructed(prompt) || is_confirmed(prompt, text) || is_table_answer(prompt, text)
 }
 
 // The person's last prompt asks for filing, or says yes to a proposed Issue — the stand-down that lets
@@ -343,6 +361,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Unasked filing',
+		brief:
+			'`pnpm josh issue:file` / `run:handoff … new` the person did not ask for → propose it; file once they confirm',
 		topic: '`.claude/skills/workflow-commands/observation-filing.md`',
 		fires:
 			'an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence',

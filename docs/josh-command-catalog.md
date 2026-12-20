@@ -127,7 +127,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh notices` · `josh nt` · **kit only** | `[--check]` | developer | files | Write THIRD-PARTY-NOTICES from the installed packages: every package installed with kit or beside it as a peer, with the license and notice files each ships |
 | `josh overrides` · `josh ov` | `[--save] [--diff <base>[...<head>]]` | developer | files | Check pnpm overrides for drift |
 | `josh reconcile-templates` · `josh rt` | — | maintainer | files | Record template source hashes (--check to verify drift) |
-| `josh ruleset:check` · `josh rc` | `[--apply]` | maintainer | network | Check that the default branch requires every status check kit's workflows report (--apply adds the missing ones) |
+| `josh repo:apply` · `josh ra` | `[--enforce] [--apply]` | maintainer | network | Compare the repository's GitHub settings, security toggles, Actions permissions and rulesets with kit's definition, and write them on --apply |
 
 ## Git hooks
 
@@ -248,9 +248,9 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh review:brief` | `[--round <1\|2\|3\|4\|5> \| --full-change] \| --interaction \| --level-only [--staged] [--json]` | automation | files, check-records | Print the whole /code-review invocation: level, what the gate already proved, target (--level-only for the level alone) |
 | `josh review:pair` | `--issue <N> --opus-agent <id> --sonnet-agent <id> \| --stats` | automation | files | Record a paired comparison under JOSH_REVIEWER_PAIRED=1: the Opus and Sonnet round-1 findings with severity and each agent cost; never gates |
 | `josh review:round2` | `[--record <N>] [--json]` | automation | network | Say whether the second /code-review round is due, or may be skipped entirely |
-| `josh review:selfcheck` | `[--interaction-answered]` | automation | files, processes | Answer the pre-commit self-check questions 2, 4 and 10 — stale prose, untouched readers, new command examples run — in one command |
+| `josh review:selfcheck` | `[--interaction-answered] [--dismiss <path>:<line>[:<word>]=<reason>]...` | automation | files, processes | Answer the pre-commit self-check questions 2, 4 and 10 — stale prose, untouched readers, new command examples run — in one command |
 | `josh review:submit` | `[--interaction] [--review <absolute-path> [--round <1\|2\|3\|4\|5>]] < findings \| … --none` | automation | files | Write a reviewer's findings, read from stdin, where the ship or review:record --from-slot reads them; --review lints the review in the same call |
-| `josh rule:list` | — | automation | none | Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows |
+| `josh rule:list` | `[<id>...]` | automation | none | Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows |
 | `josh rule:value` · `josh ruv` | `[--fresh \| --refresh \| --period <days> \| --weekly <rule-id>... \| --prose]` | developer | files | Print each delivered rule's unaided compliance — runs reached, kept rate, refusals — and its verdict: retire, demote, condense, automate or keep |
 | `josh run:add` | `<issue...> [--no-priority] [--retry] [--withdrawn]` | automation | network, files | Add issues to a live backlogrun in rank order, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew |
 | `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>] \| --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr\|trace\|flux\|codec\|skynet\|rk800] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |

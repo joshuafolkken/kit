@@ -10,7 +10,7 @@ const AUTOMATION_PAGE = 'docs/josh-commands-automation.md'
 const AUTOMATION: CommandEntry['reference'][1] = 'automation'
 const AI_TOOLS: CommandEntry['category'] = 'AI tools'
 const STASH_PUSH = 'stash:push'
-const RULESET_CHECK = 'ruleset:check'
+const REPO_APPLY = 'repo:apply'
 const RESERVED_RUN = 'reserved-run'
 
 function section(name: string): string {
@@ -26,7 +26,7 @@ function pages(): ReadonlyMap<string, string> {
 		],
 		[
 			AUTOMATION_PAGE,
-			`## Maintenance\n\n${section(RULESET_CHECK)}\n## Git hooks\n\n${section(RESERVED_RUN)}`,
+			`## Maintenance\n\n${section(REPO_APPLY)}\n## Git hooks\n\n${section(RESERVED_RUN)}`,
 		],
 	])
 }
@@ -43,7 +43,7 @@ function maintenance_entry(): PlacedEntry {
 }
 
 const FRESH_NEW = 'fresh:new'
-const ENDS_MAINTENANCE = `${section(RULESET_CHECK)}\n${section(FRESH_NEW)}\n## Git hooks`
+const ENDS_MAINTENANCE = `${section(REPO_APPLY)}\n${section(FRESH_NEW)}\n## Git hooks`
 
 function placed(name: string, placed_entry: PlacedEntry): ReadonlyMap<string, string> {
 	return usage_span_placement.place_missing_spans(pages(), { [name]: placed_entry })
@@ -107,7 +107,7 @@ describe('naming the spans no command owns', () => {
 	it('names each span whose command is gone, with its page', () => {
 		const commands = {
 			lint: entry('Development', 'developer'),
-			[RULESET_CHECK]: maintenance_entry(),
+			[REPO_APPLY]: maintenance_entry(),
 		}
 
 		expect(usage_span_placement.stale_spans(pages(), commands)).toStrictEqual([

@@ -592,6 +592,10 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{ arguments: '--period 1 --why 40', note: 'cause groups of lanes over 40 net min' },
 				{ arguments: '--period 7 --pairs', note: "a 7-day period's scoped pair runs" },
+				{
+					arguments: '--period 7 --red',
+					note: "a 7-day period's post-ship CI-red stops by cause (selection, flaky, not-in-chain)",
+				},
 				{ arguments: '--since 2026-11-10T01:00Z --why 40', note: 'cause groups since an instant' },
 			],
 		},

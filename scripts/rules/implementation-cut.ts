@@ -333,6 +333,8 @@ const ROW = {
 	],
 	about: {
 		title: 'The implementation-phase cut',
+		brief:
+			'a lane `Edit` past its cut horizon → write a handoff JSON, `pnpm josh run:cut --impl <N> --handoff <path>`',
 		topic:
 			'`.claude/skills/workflow-commands/pre-gate-cut.md` → "It is a guard, fired at the edit that crosses the threshold"',
 		fires:

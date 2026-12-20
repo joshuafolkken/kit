@@ -76,6 +76,30 @@ describe('question about running work', () => {
 
 		expect(text).toContain('可逆でも Tier A ではない。Tier A は指示された作業の中の選択だけ')
 	})
+
+	// 2026-12-19: a bug found mid-work is fixed in that work when it bears on it, else filed.
+	it('routes a bug found mid-work by how much it bears on the work', () => {
+		expect(read_unwrapped(PRINCIPLES)).toContain('今の作業に響く・妨げる → その作業の中で直す')
+	})
+})
+
+// 2026-12-19: a Tier A recommendation in no-filing or bug-fix work waited for the user's OK.
+describe('Tier A recommendation in no-filing and bug-fix work', () => {
+	it.each([
+		'Tier A の件も表に載せ、「今の状態」を「進行中」にして実行する',
+		'Issue のワークフローの `Auto-decided:` の Issue コメントはそのまま',
+		'「今の状態」が「進行中」の Tier A の行（上の層の判定の例外）は OK を待たない',
+		'直し・改善を求める問い（「改善策を考えて」「直して」「どうすればいい」）が推奨 1 つに絞れた',
+		'変更を求めない説明の問い（なぜ・どう動く）は下の「セッションの動き方への問い」の行のまま',
+	])('proceeds on a Tier A recommendation in principles.md: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('proceeds on a Tier A recommendation in operating-rules.md', () => {
+		expect(read_unwrapped(OPERATING_RULES)).toContain(
+			'可逆で範囲内の推奨 → 表を出して実行し、OK を待たない',
+		)
+	})
 })
 
 // 2026-12-05: re-shown tables dropped columns, and unanswered proposals fell out of progress reports.
@@ -220,7 +244,9 @@ describe('no-filing finish before the hand-off', () => {
 		'同じ `wip/<name>` に作業を足しうる未決の判断を残らず洗い出し、仕上げの了承と一緒に聞く（仕上げは 1 回）',
 		// 2026-12-15: a root cause found in a declared session was proposed as a separate filing.
 		// 2026-12-17: generalized to any found or proposed item; filing is recommended only where it fits better.
-		'宣言中に見つけた・提案する改善・修正・候補（相談で見つかった根本原因も） → 別の起票でなく、このセッションの作業として提案する',
+		'宣言中に見つけた・提案する改善・修正・候補（相談で見つかった根本原因も） → 別の起票でなく、このセッションの作業にする',
+		// 2026-12-19: a Tier A recommendation waited for the user's OK after the table.
+		'推奨が Tier A なら同じターンで `investigator` → 同じ `wip/<name>` の `producer` に渡す',
 		'起票を勧める → このセッションで行わず起票した方がよいものだけ',
 	])('defines the finish in no-filing.md: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
@@ -353,7 +379,7 @@ describe('review:selfcheck in the finish', () => {
 	it.each([
 		'run `pnpm josh wip:finish <name> --after-go`: `pnpm josh lane:limit`, `pnpm josh gate --whole-tree`, `pnpm josh review:selfcheck`',
 		'A red selfcheck does not go on to step 6',
-		'it is not carried to the run that takes the branch in',
+		'A q2 false positive → `pnpm josh review:selfcheck --dismiss <path>:<line>=<reason>`, then rerun',
 	])('states it once in land-a-wip-branch.md: %s', (requirement) => {
 		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
 	})
@@ -361,6 +387,32 @@ describe('review:selfcheck in the finish', () => {
 	it('points the producer at that step', () => {
 		expect(read_unwrapped(PRODUCER)).toContain(
 			'`pnpm josh review:selfcheck`, `review:brief`; its step 4',
+		)
+	})
+})
+
+describe('leftovers table at the end of a user turn', () => {
+	it.each([
+		'ユーザーのメッセージで始まった作業を終える返信（完了通知のターンを含む）→ 聞かれなくても締めの段落の上にやり残しの表',
+		'hand-back の未検証・先送りの行と、ユーザーが先送りした件',
+		'列は 番号・やり残し・種類（未検証 / 先送り / 未確認）・持ち主・始める条件',
+		'同じ返信の判断の表・本文・「次の一手:」にある件は載せない',
+		'無い、かつ待ち作業が無い → `やり残し: なし`',
+		'先送りの行だけ → `次の一手: なし` でよい',
+		'作業が残る通知・待ちの返信には `やり残し:` を書かない',
+	])('states it once in principles.md: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('points the completion report at that rule', () => {
+		expect(read_unwrapped(REPORT_FORMAT)).toContain(
+			'残課題: やり残しの表（`principles.md` → "concise-reply"）',
+		)
+	})
+
+	it('has the producer end its final report with that table', () => {
+		expect(read_unwrapped(PRODUCER)).toContain(
+			'The final report lists each unchecked and deferred item one per line',
 		)
 	})
 })

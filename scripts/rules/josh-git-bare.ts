@@ -68,6 +68,7 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Bare `pnpm josh git`',
+		brief: '`pnpm josh git` without `-y` → `pnpm josh git -y "<title> #<N>"`',
 		topic: '`operating-rules.md` → "git-rules"',
 		fires:
 			'`pnpm josh git` without `-y`, whose staging prompt cancels with no TTY. Every occurrence',

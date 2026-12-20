@@ -84,14 +84,14 @@ toward it", so an advisory still opens an npm PR — provided Dependabot securit
 
 **`josh init`, `josh sync` and `josh doctor` therefore report that setting.** With it off a consumer
 receives no npm PRs at all, and the absence of a PR is indistinguishable from the absence of an
-advisory. All three query `GET /repos/{owner}/{repo}/automated-security-fixes` and print `enabled`,
-`paused`, `disabled` or `could not be read`. `sync` always reports, because it always writes the
-file; `init` and `doctor` report only where kit's config is present, since `init` skips a file the
-consumer already has and `doctor` is often run outside any consumer. An unreadable result is
-reported as unchecked rather than as off — a 404 or a token without the scope is not evidence — and
-never fails the command. kit prints the enabling command but never runs it: a repository setting is
-the maintainer's call. A paused repository is already `enabled: true`, so it is resumed from
-Security → Dependabot instead.
+advisory. All three print the repository-settings report of
+[`josh repo:apply`](../repo-settings.md), which holds Dependabot alerts and security updates among
+the rest, and none of them writes. `sync` always reports, because it always writes the file; `init`
+reports on a GitHub repository and `doctor` only where kit's distributed files are present, since it
+is often run outside any consumer. An unreadable answer is reported as `unreadable`, never as off — a
+404 or a token without the scope is not evidence — and never fails the command. The write is a
+person's step: `josh start` at a terminal and `josh theme:launch` apply the additive settings as
+their last step; `josh start --yes` / `--dry-run` print `pnpm josh repo:apply --apply` instead.
 
 ## The auto-merge workflow and what it never merges
 
@@ -205,13 +205,13 @@ whose branch moved before its arming refuses to arm; a push after the arming lea
 
 **`josh init`, `josh sync` and `josh doctor` report that workflow's prerequisite too.**
 `gh pr merge --auto` fails with `Auto-merge is not allowed for this repository` unless the
-repository's **Allow auto-merge** setting is on, and it is off by default. All three read
-`allow_auto_merge` from the whole `GET /repos/{owner}/{repo}` object — a `--jq` projection cannot
-tell `false` from a field a non-admin token never receives — and print `enabled`, `disabled` or
-`could not be read`. `sync` always reports; `init` and `doctor` report only where a workflow calling
-`gh pr merge --auto` is present, a consumer's own included. kit prints the enabling command and never
-runs it, `josh doctor --fix` included: the setting is outward-facing, needs admin scope, and is the
-maintainer's call.
+repository's **Allow auto-merge** setting is on, and it is off by default. The same
+repository-settings report carries it: `allow_auto_merge` is read from the whole
+`GET /repos/{owner}/{repo}` object — a `--jq` projection cannot tell `false` from a field a non-admin
+token never receives — and an unreadable answer stays `unreadable`. Without
+`dependabot-auto-merge.yml` the item is reported as skipped. The setting is outward-facing and needs
+admin scope, so only the person's write turns it on (`josh repo:apply --apply`, or `josh start` at a
+terminal and `josh theme:launch`); `josh doctor --fix` does not.
 
 ## Action pins are resolved at write time
 

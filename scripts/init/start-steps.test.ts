@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { repo_write } from '#scripts/repo/repo-write'
 import { repository_labels } from '#scripts/repo/repository-labels'
 import { execaSync } from 'execa'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +19,7 @@ vi.mock('#scripts/repo/repository-labels', () => ({
 	repository_labels: { ensure_labels: vi.fn() },
 }))
 vi.mock('./start-setup-pr', () => ({ start_setup_pr: { open: vi.fn(), changed_paths: vi.fn() } }))
+vi.mock('#scripts/repo/repo-write', () => ({ repo_write: { apply_here: vi.fn() } }))
 
 const mocked_execa = vi.mocked(execaSync)
 const GIT_ADD_ALL = 'git add --all'
@@ -25,6 +27,7 @@ const ROOT = path.join(path.sep, 'work', 'my-site')
 const CONTEXT: StepContext = {
 	root: ROOT,
 	profile: 'basic',
+	interaction: 'interactive',
 	visibility: 'private',
 	init_command: undefined,
 	push_preflight_command: undefined,
@@ -333,6 +336,34 @@ describe('the labels and failures of josh start', () => {
 
 		await expect(start_steps.run_steps(['git_init', 'repository'], CONTEXT)).rejects.toThrow(
 			/stopped at: Create the GitHub repository[\s\S]*Completed: Create a Git repository[\s\S]*name already exists/u,
+		)
+	})
+})
+
+describe('the repository settings step of josh start', () => {
+	it('applies the additive settings in the root on an interactive run', async () => {
+		vi.mocked(repo_write.apply_here).mockReturnValue(0)
+
+		await start_steps.run_steps(['settings'], CONTEXT)
+
+		expect(repo_write.apply_here).toHaveBeenCalledWith(ROOT, 'additive')
+	})
+
+	// `josh start --yes` runs without a person at the terminal, and the write is a person's step.
+	it('prints the repo:apply command instead of writing on an unattended run', async () => {
+		await start_steps.run_steps(['settings'], { ...CONTEXT, interaction: 'unattended' })
+
+		expect(repo_write.apply_here).not.toHaveBeenCalled()
+		expect(console.info).toHaveBeenCalledWith(
+			expect.stringContaining('pnpm josh repo:apply --apply'),
+		)
+	})
+
+	it('stops with the command to rerun when a write failed', async () => {
+		vi.mocked(repo_write.apply_here).mockReturnValue(1)
+
+		await expect(start_steps.run_steps(['labels', 'settings'], CONTEXT)).rejects.toThrow(
+			/stopped at: Apply the repository settings[\s\S]*Completed: Add the workflow[\s\S]*pnpm josh repo:apply --apply/u,
 		)
 	})
 })

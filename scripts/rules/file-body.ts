@@ -197,6 +197,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'No file body on the shell',
+		brief:
+			'`cat > <existing> <<EOF` / a writing `node -e` / `perl -0pi -e` → Edit for a region, Write for a whole file',
 		topic: '`file-edits.md`',
 		fires:
 			'a heredoc write to an existing file, a writing `node -e` / interpreter heredoc, or `perl -0pi -e`. Every occurrence',

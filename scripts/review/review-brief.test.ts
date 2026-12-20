@@ -130,6 +130,35 @@ describe('review_brief.compose — the level stays first', () => {
 	})
 })
 
+// joshuafolkken/kit#9993: an author's `review:selfcheck --dismiss` is listed for the reviewer.
+const DISMISSED = 'README.md:17 — names the local-repos check'
+
+function with_dismissed(dismissed: ReadonlyArray<string>): string {
+	return review_brief.compose({
+		level: LEVEL,
+		round: 1,
+		tree: {},
+		stamps: { gate: undefined, in_flight: undefined, round_one: undefined },
+		checkout: CHECKOUT,
+		nonce: NONCE,
+		base: BASE,
+		rubric_path: RUBRIC_PATH,
+		dismissed,
+	})
+}
+
+describe('review_brief.compose — the q2 dismissals', () => {
+	it('lists each dismissal under the prose:stale line', () => {
+		expect(with_dismissed([DISMISSED])).toContain(
+			`${review_brief.PROSE_STALE_LINE}\n  - Dismissed by the author — check each is a false positive:\n    - ${DISMISSED}\n`,
+		)
+	})
+
+	it('prints no dismissal heading when there is none', () => {
+		expect(with_dismissed([])).not.toContain('Dismissed by the author')
+	})
+})
+
 describe('review_brief.gate_line — never claims a gate that did not run on this tree', () => {
 	const tree = { [FILE_A]: 'x', [FILE_B]: 'y' }
 

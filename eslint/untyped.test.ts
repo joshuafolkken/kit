@@ -183,6 +183,21 @@ describe('create_base_config — the typed rules the untyped switch drops', () =
 		}
 	})
 
+	// joshuafolkken/kit#9958: `includes(value)` on a `readonly Language[]` with a `string` fails tsc.
+	it('leaves a type guard over a narrower array as it is', async () => {
+		const guard = [
+			"type Language = 'en' | 'ja'",
+			"const LANGUAGES: ReadonlyArray<Language> = ['en', 'ja']",
+			'',
+			'export function is_language(value: string): value is Language {',
+			'\treturn LANGUAGES.some((language) => language === value)',
+			'}',
+			'',
+		].join('\n')
+
+		expect(await fixed_output(true, guard)).toBeUndefined()
+	})
+
 	// SonarCloud S7780 flags an escaped `\` in a `const` string, which the typed rule passes.
 	it('reports an escaped backslash in a const string as SonarCloud S7780 does', async () => {
 		const source = String.raw`export const PATTERN = 'a\\b'`

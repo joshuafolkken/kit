@@ -176,6 +176,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Unauthorized work-tree mutation',
+		brief:
+			'`git checkout -- <path>` / `git restore` / bare `git stash` → `git diff -- <path> | git apply -R`; `josh stash:push`',
 		topic: '`operating-rules.md`',
 		fires:
 			'`git checkout -- <path>` / `git restore <path>` / forced `git clean -f` / an unauthorized `git stash` (bare, push without a message, positional pop, apply, a store other than the printed restore). Every occurrence',

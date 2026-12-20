@@ -10,9 +10,9 @@ import { run_board_render_fixture } from './run-board-render-fixture'
 // joshuafolkken/kit#3489: each running lane's CPU and memory at the end of its row, on no row where the pane is too narrow for it on any.
 
 const { EMPTY_LAYOUT, GB, MINUTE, NOW, board_usage, header, lines_of } = run_board_render_fixture
-const USAGE = /🔨 +0″ +0″ +20\.0 +1\.6 +0\.2 1 +Issue 1/u
+const USAGE = /🔨 +0″ +0″ +20\.0 +1\.6 +0\.2 {4}1 +Issue 1/u
 // The running row's cells, with no title after them where a narrow pane cuts it to nothing.
-const CELLS = /🔨 +0″ +0″ +20\.0 +1\.6 +0\.2 1 /u
+const CELLS = /🔨 +0″ +0″ +20\.0 +1\.6 +0\.2 {4}1 /u
 // The running row's phase, which finds its line where its title is cut to nothing.
 const PHASE_ICON = '🔨'
 const FIGURE = /\d\.\d/u
@@ -201,7 +201,7 @@ describe('run_board_render.render usage column on every row', () => {
 	it('draws no usage on a finished row', () => {
 		const lines = mixed_lines()
 
-		expect(row_line(lines, 'Issue 3')).toMatch(/^ {5}✅ \d{2}-\d{2} \d{2}:\d{2} 3 {7}Issue 3/u)
+		expect(row_line(lines, 'Issue 3')).toMatch(/^ {5}✅ \d{2}-\d{2} \d{2}:\d{2} {4}3 {7}Issue 3/u)
 		expect(row_line(lines, 'Issue 5')).not.toMatch(FIGURE)
 	})
 

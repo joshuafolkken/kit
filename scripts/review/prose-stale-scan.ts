@@ -254,12 +254,14 @@ function code_shape(word: string): RegExp {
 	return new RegExp(shapes.join('|'), 'u')
 }
 
-// A plain name is written as code: inside a backtick span, or in one of `code_shape`'s shapes.
+// A plain name is written as code: inside a backtick span, or in one of `code_shape`'s shapes. In a
+// span, a word joined by `-` or `/` is part of another name or a path (`local-repos`,
+// `src/repos.ts`), not the name (joshuafolkken/kit#9993).
 function is_name_use(term: Term, excerpt: string): boolean {
 	if (!PLAIN_WORD_KINDS.has(term.kind) || IDENTIFIER_SHAPE.test(term.word)) return true
 
 	const word = term.word.replaceAll(REGEXP_SPECIAL, String.raw`\$&`)
-	const whole = new RegExp(String.raw`(?<![\w$])${word}(?![\w$])`, 'u')
+	const whole = new RegExp(String.raw`(?<![\w$/-])${word}(?![\w$/-])`, 'u')
 
 	return code_spans(excerpt).some((span) => whole.test(span)) || code_shape(word).test(excerpt)
 }

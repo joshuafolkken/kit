@@ -169,6 +169,8 @@ const ROW = {
 	former_reasons: ["⛔ an Issue's comments are part of the Issue: read them before implementing"],
 	about: {
 		title: 'Reading Issue comments',
+		brief:
+			'reading only an Issue body (`gh issue view <N>`) → `pnpm josh issue:read <N>`, the body with its comments',
 		topic: '`issue-comments.md`',
 		fires:
 			'a `Bash` that reads only the Issue body (`gh issue view <N>`, or a GET ending in `…/issues/<N>`). Refused until it is re-read with the comments',

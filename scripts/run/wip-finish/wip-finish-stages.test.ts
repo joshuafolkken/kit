@@ -14,7 +14,8 @@ const MAIN_MERGE = 'main:merge'
 const METRICS = 'metrics-totals'
 const FIRST_HALF = [MAIN_MERGE, METRICS, CHECK_RELATED, CHECKPOINT]
 const LANE_LIMIT = 'lane:limit'
-const SECOND_HALF = [LANE_LIMIT, GATE, 'review:selfcheck', BRIEF]
+const SELFCHECK = 'review:selfcheck'
+const SECOND_HALF = [LANE_LIMIT, GATE, SELFCHECK, BRIEF]
 const COMMAND = `pnpm josh wip:finish ${NAME}`
 const GROWN_OUTPUT = 'josh metrics: 1 total(s) grew'
 
@@ -99,6 +100,13 @@ describe('wip_finish_stages — the next actions', () => {
 		const mode = mode_of({ is_after_go: true, round: 2 })
 
 		expect(stage_of(mode, BRIEF).next(NAME)).toContain(`${COMMAND} --after-go --round 2`)
+	})
+
+	// joshuafolkken/kit#9993: a q2 false positive is dismissed, no longer carried to the finish report.
+	it('names the --dismiss way out of a red selfcheck', () => {
+		expect(stage_of(mode_of({ is_after_go: true }), SELFCHECK).next(NAME)).toContain(
+			'`review:selfcheck --dismiss <path>:<line>=<reason>`',
+		)
 	})
 
 	it('sends a red gate back to the first half, whose checks the fix stales', () => {

@@ -9,6 +9,7 @@ import { run_board_theme_wopr } from '#scripts/run/board/theme/wopr/run-board-th
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
+import type { DemoKey } from './run-board-theme-host-sample'
 import { run_board_theme_host_snap_fixture } from './run-board-theme-host-snap-fixture'
 import type { ThemeFactory, ThemeModule } from './run-board-theme-host-types'
 
@@ -48,29 +49,54 @@ const BUDGETS: ReadonlyArray<Budget> = [
 	{ name: 'skynet', factory: run_board_theme_skynet.theme, demo_total: 5_649_115 },
 ]
 
+// What one pass over every frame of a theme yields: the style ids its frames use, over every frame of
+// every demo event, opening and ending; and the UTF-16 length kit writes for each frame of its NOTICE.
+// Both tests read the one pass, so no frame is built twice (joshuafolkken/kit#9979).
+interface Scan {
+	styles: Set<number>
+	writes: Array<number>
+}
+
+const scans = new Map<string, Scan>()
+
 function add_styles(styles: Set<number>, cells: Cells): void {
 	for (const style of cells.styles) styles.add(style)
 }
 
-// Every style id the theme's frames use, over every frame of every demo event, opening and ending.
-function styles_of(theme: ThemeModule, styles: Set<number>): void {
-	for (const event of CHECK_EVENTS) {
-		for (const tick of check_ticks(theme, event)) {
-			add_styles(styles, cells_of_frame(frame_at(theme, event, tick), SIZE))
-		}
+// The UTF-16 length kit writes for `cells` over `front`, the screen the NOTICE's earlier frames left (one
+// that knew nothing before the first): the cells that changed, in one synchronized write, nothing where
+// none did.
+function write_length(cells: Cells, front: Cells): number {
+	const bytes = diff(cells, front)
+
+	return bytes === '' ? 0 : run_board_screen.synced(bytes).length
+}
+
+// `event`'s frames into `scan`: each one's style ids, and for the NOTICE's own ticks — the first
+// `last_of` of its check ticks, the normal display after them — its write.
+function scan_event(theme: ThemeModule, event: DemoKey, scan: Scan, front: Cells): void {
+	const notice_ticks = event === 'n' ? last_of(theme, 'n') : 0
+
+	for (const [index, tick] of check_ticks(theme, event).entries()) {
+		const cells = cells_of_frame(frame_at(theme, event, tick), SIZE)
+
+		add_styles(scan.styles, cells)
+		if (index < notice_ticks) scan.writes.push(write_length(cells, front))
 	}
 }
 
-// The UTF-16 length kit writes for each frame of the theme's NOTICE, from a screen it knows nothing of:
-// the cells that changed, in one synchronized write, nothing where none did.
-function notice_writes(theme: ThemeModule): Array<number> {
+function scan_of({ name, factory }: Budget): Scan {
+	const known = scans.get(name)
+
+	if (known !== undefined) return known
+	const theme = theme_of(factory)
+	const scan: Scan = { styles: new Set(), writes: [] }
 	const front = cells_of(SIZE, UNSET)
 
-	return Array.from({ length: last_of(theme, 'n') }, (_, tick) => {
-		const bytes = diff(cells_of_frame(frame_at(theme, 'n', tick), SIZE), front)
+	for (const event of CHECK_EVENTS) scan_event(theme, event, scan, front)
+	scans.set(name, scan)
 
-		return bytes === '' ? 0 : run_board_screen.synced(bytes).length
-	})
+	return scan
 }
 
 function sum(values: ReadonlyArray<number>): number {
@@ -83,7 +109,7 @@ describe('run_board_theme ports on the style id table', () => {
 		() => {
 			const styles = new Set<number>()
 
-			for (const { factory } of BUDGETS) styles_of(theme_of(factory), styles)
+			for (const budget of BUDGETS) for (const style of scan_of(budget).styles) styles.add(style)
 
 			expect(styles.size).toBeLessThan(MAX_STYLE / STYLE_SHARE)
 		},
@@ -94,8 +120,9 @@ describe('run_board_theme ports on the style id table', () => {
 describe('run_board_theme ports written by the diff writer', () => {
 	it.each(BUDGETS)(
 		'write $name NOTICE in no more than the demo did',
-		({ factory, demo_total }) => {
-			const writes = notice_writes(theme_of(factory))
+		(budget) => {
+			const { writes } = scan_of(budget)
+			const { demo_total } = budget
 
 			expect(sum(writes)).toBeLessThanOrEqual(demo_total)
 			expect(sum(writes) / writes.length).toBeLessThan(AVERAGE_LIMIT)

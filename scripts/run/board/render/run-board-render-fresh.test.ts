@@ -72,7 +72,7 @@ describe('run_board_render.render fresh rows', () => {
 		const finish = run_board_labels.day_minute_of(ENDED)
 
 		expect(merged).toContain(paint(finish, 'bold'))
-		expect(merged).toContain(`${STATE_ICONS.merged} ${paint(finish, 'bold')} 2`)
+		expect(merged).toContain(`${STATE_ICONS.merged} ${paint(finish, 'bold')}    2`)
 		expect(merged).not.toContain(paint(span_of(ENDED - SETTLED_START), 'bold'))
 	})
 

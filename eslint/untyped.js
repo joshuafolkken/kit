@@ -20,6 +20,7 @@ const TYPE_GUESSING_RULES = [
 	'unicorn/no-return-array-push',
 	'unicorn/prefer-await',
 	'unicorn/prefer-default-parameters',
+	'unicorn/prefer-includes',
 	'unicorn/prefer-includes-over-repeated-comparisons',
 	'unicorn/prefer-minimal-ternary',
 	'unicorn/prefer-top-level-await',

@@ -6,16 +6,12 @@ import { required_checks_logic } from './required-checks-logic'
 const CI_WORKFLOW = '.github/workflows/ci.yml'
 const SONAR_WORKFLOW = '.github/workflows/sonar-qube.yml'
 const CLASSIFICATION_WORKFLOW = '.github/workflows/pr-classification.yml'
-const RULESET_ID = 15_220_506
 const ACTIONS_INTEGRATION_ID = 15_368
 const CHECKS = 'Checks'
 const E2E = 'E2E'
 const SONAR_QUBE = 'SonarQube'
 const RELEASE_CLASSIFICATION = 'Release classification'
 const REQUIRED_STATUS_CHECKS = 'required_status_checks'
-const NOT_FOUND = 404
-const FORBIDDEN = 403
-const SERVER_ERROR = 502
 
 // Where each distributed workflow's text comes from in this package: consumers receive the ci.yml
 // template, kit runs its own `.github` copy, and the other two are distributed byte for byte.
@@ -32,7 +28,6 @@ const REQUIRED_RULE = {
 		required_status_checks: [{ context: CHECKS, integration_id: ACTIONS_INTEGRATION_ID }],
 	},
 }
-const RULESET = JSON.stringify({ id: RULESET_ID, rules: [{ type: 'deletion' }, REQUIRED_RULE] })
 
 function job_names(relative_path: string): Array<string> {
 	return Object.values(ci_yml_fixture.load_workflow(relative_path).jobs).flatMap(
@@ -54,17 +49,6 @@ function read_distributed_workflow(workflow: string): string | undefined {
 
 function read_without_ci(workflow: string): string | undefined {
 	return workflow === CI_WORKFLOW ? undefined : read_distributed_workflow(workflow)
-}
-
-function branch_rules(contexts: ReadonlyArray<string>): string {
-	return JSON.stringify([
-		{ type: 'deletion', ruleset_id: RULESET_ID },
-		{
-			type: REQUIRED_STATUS_CHECKS,
-			ruleset_id: RULESET_ID,
-			parameters: { required_status_checks: contexts.map((context) => ({ context })) },
-		},
-	])
 }
 
 describe('DISTRIBUTED_CHECKS', () => {
@@ -131,125 +115,22 @@ describe('expected_checks', () => {
 	})
 })
 
-describe('parse_branch_rules', () => {
-	it('reads the required contexts and the ruleset they belong to', () => {
-		expect(required_checks_logic.parse_branch_rules(branch_rules([CHECKS, E2E]))).toEqual({
-			kind: 'ruleset',
-			ruleset_id: RULESET_ID,
-			contexts: [CHECKS, E2E],
+describe('with_added_checks', () => {
+	it('appends the checks to the required-checks rule and keeps the ones it holds', () => {
+		const added = [{ context: E2E, integration_id: ACTIONS_INTEGRATION_ID }]
+
+		expect(required_checks_logic.with_added_checks(REQUIRED_RULE, added)).toEqual({
+			...REQUIRED_RULE,
+			parameters: {
+				...REQUIRED_RULE.parameters,
+				required_status_checks: [...REQUIRED_RULE.parameters.required_status_checks, ...added],
+			},
 		})
 	})
 
-	it('reads a branch with rules but no required checks as none', () => {
-		const rules = JSON.stringify([{ type: 'deletion', ruleset_id: RULESET_ID }])
+	it('leaves every other rule as read', () => {
+		const deletion = { type: 'deletion' }
 
-		expect(required_checks_logic.parse_branch_rules(rules)).toEqual({ kind: 'none' })
-	})
-
-	it.each([[undefined], ['not json'], ['{"message":"Not Found"}']])(
-		'reads %s as unreadable rather than as missing',
-		(stdout) => {
-			expect(required_checks_logic.parse_branch_rules(stdout)).toEqual({ kind: 'unreadable' })
-		},
-	)
-})
-
-describe('parse_protection', () => {
-	it('reads the classic protection contexts', () => {
-		const read = { kind: 'body', stdout: '{"contexts":["Checks"]}' } as const
-
-		expect(required_checks_logic.parse_protection(read)).toEqual({
-			kind: 'protection',
-			contexts: [CHECKS],
-		})
-	})
-
-	it('reads a 404 (an unprotected branch) as none', () => {
-		const read = { kind: 'failed', status: NOT_FOUND } as const
-
-		expect(required_checks_logic.parse_protection(read)).toEqual({ kind: 'none' })
-	})
-
-	// A 403 for a caller without admin access, a 5xx or a timeout must never pass for "no checks".
-	it.each([[FORBIDDEN], [SERVER_ERROR], [undefined]])(
-		'reads a failure with status %s as unreadable',
-		(status) => {
-			const read = { kind: 'failed', status } as const
-
-			expect(required_checks_logic.parse_protection(read)).toEqual({ kind: 'unreadable' })
-		},
-	)
-
-	it('reads a body that is not the protection document as unreadable', () => {
-		const read = { kind: 'body', stdout: 'not json' } as const
-
-		expect(required_checks_logic.parse_protection(read)).toEqual({ kind: 'unreadable' })
-	})
-})
-
-describe('combine_sources', () => {
-	const ruleset = { kind: 'ruleset', ruleset_id: RULESET_ID, contexts: [CHECKS] } as const
-
-	it('adds the contexts classic protection requires to the ruleset, once each', () => {
-		const protection = { kind: 'protection', contexts: [CHECKS, SONAR_QUBE] } as const
-
-		expect(required_checks_logic.combine_sources(ruleset, protection)).toEqual({
-			...ruleset,
-			contexts: [CHECKS, SONAR_QUBE],
-		})
-	})
-
-	it('keeps the ruleset alone on a branch without protection', () => {
-		expect(required_checks_logic.combine_sources(ruleset, { kind: 'none' })).toEqual(ruleset)
-	})
-
-	it('reads an unreadable protection beside a ruleset as unreadable', () => {
-		const combined = required_checks_logic.combine_sources(ruleset, { kind: 'unreadable' })
-
-		expect(combined).toEqual({ kind: 'unreadable' })
-	})
-
-	it('answers with protection when no ruleset requires a check', () => {
-		const protection = { kind: 'protection', contexts: [E2E] } as const
-
-		expect(required_checks_logic.combine_sources({ kind: 'none' }, protection)).toEqual(protection)
-	})
-})
-
-describe('missing_checks', () => {
-	it('lists the expected checks the repository does not require, in expected order', () => {
-		const expected = [CHECKS, E2E, SONAR_QUBE, RELEASE_CLASSIFICATION]
-		const required = [CHECKS, 'SonarCloud Code Analysis', RELEASE_CLASSIFICATION]
-
-		expect(required_checks_logic.missing_checks(expected, required)).toEqual([E2E, SONAR_QUBE])
-	})
-})
-
-describe('ruleset_update_body', () => {
-	it('appends the missing checks and keeps every other rule as read', () => {
-		const body = required_checks_logic.ruleset_update_body(RULESET, [E2E])
-		const added = [...REQUIRED_RULE.parameters.required_status_checks, { context: E2E }]
-
-		expect(JSON.parse(body ?? '')).toEqual({
-			rules: [
-				{ type: 'deletion' },
-				{
-					...REQUIRED_RULE,
-					parameters: { ...REQUIRED_RULE.parameters, required_status_checks: added },
-				},
-			],
-		})
-	})
-
-	it('refuses a response that is not a ruleset', () => {
-		expect(required_checks_logic.ruleset_update_body('{}', [E2E])).toBeUndefined()
-	})
-})
-
-describe('protection_update_body', () => {
-	it('carries only the contexts to append', () => {
-		expect(JSON.parse(required_checks_logic.protection_update_body([E2E]))).toEqual({
-			contexts: [E2E],
-		})
+		expect(required_checks_logic.with_added_checks(deletion, [{ context: E2E }])).toBe(deletion)
 	})
 })

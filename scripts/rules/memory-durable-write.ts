@@ -89,6 +89,8 @@ const ROW = {
 	decide: (): boolean => true,
 	about: {
 		title: 'Durable rule in MEMORY',
+		brief:
+			'a `Write` of a `type: feedback` memory → propose the prompt/doc change instead; MEMORY keeps machine-local facts',
 		topic: '`principles.md`',
 		fires:
 			'a `Write` or `Edit` under `~/.claude/projects/<slug>/memory/` that leaves a `type: feedback` frontmatter. Every occurrence',

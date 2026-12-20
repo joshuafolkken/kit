@@ -19,7 +19,13 @@ function rule_of(overrides: Partial<DeliveredRule> = {}): DeliveredRule {
 		id: RULE_ID,
 		is_trigger: (_call, context) => context.env['MARK'] === 'lane',
 		reason: 'reason',
-		about: { title: 'Example', topic: '`example.md`', fires: 'fires', quiet: 'quiet' },
+		about: {
+			title: 'Example',
+			topic: '`example.md`',
+			fires: 'fires',
+			brief: 'call → route',
+			quiet: 'quiet',
+		},
 		...overrides,
 	}
 }
