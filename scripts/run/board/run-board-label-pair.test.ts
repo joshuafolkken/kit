@@ -32,6 +32,10 @@ describe('run_board_label_pair.heading_lead', () => {
 		expect(heading_lead('─ usage ──')).toBe('─ ')
 	})
 
+	it('is the active open arrow of the section the arrows scroll', () => {
+		expect(run_board_label_pair.heading_lead('▼ lanes ──')).toBe('▼ ')
+	})
+
 	it('is nothing on a line that does not open on a heading lead', () => {
 		const { heading_lead } = run_board_label_pair
 

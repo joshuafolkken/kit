@@ -53,7 +53,9 @@ function refolded(
 ): void {
 	if (holder === undefined) return
 	const { offsets } = holder.current
-	const kept = SECTIONS.filter((key) => before.has(key) === after.has(key))
+	const kept = SECTIONS.filter(
+		(key) => offsets[key] !== undefined && before.has(key) === after.has(key),
+	)
 
 	holder.current = {
 		...holder.current,

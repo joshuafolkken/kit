@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_fit_scroll, type ScrollHolder } from './run-board-fit-scroll'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_hit, type HitHolder } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
@@ -58,9 +59,18 @@ describe('run_board_mouse.read_mouse', () => {
 	it('takes a press out of the keys it came with', () => {
 		expect(read_mouse('', `a${press(3, 2)}b`)).toStrictEqual({
 			keys: 'ab',
-			clicks: [{ column: 3, row: 2 }],
+			clicks: [{ column: 3, row: 2, wheel: undefined }],
 			held: '',
 		})
+	})
+
+	it('reads a wheel turned up or down as the arrow it scrolls by', () => {
+		const turns = `${ESCAPE}[<64;3;2M${ESCAPE}[<65;4;5M`
+
+		expect(read_mouse('', turns).clicks).toStrictEqual([
+			{ column: 3, row: 2, wheel: '↑' },
+			{ column: 4, row: 5, wheel: '↓' },
+		])
 	})
 
 	it('holds a report a chunk ended within and reads it whole with the next', () => {
@@ -68,7 +78,7 @@ describe('run_board_mouse.read_mouse', () => {
 
 		expect([first, read_mouse(first.held, ';2My')]).toStrictEqual([
 			{ keys: 'x', clicks: [], held: `${ESCAPE}[<0;3` },
-			{ keys: 'y', clicks: [{ column: 3, row: 2 }], held: '' },
+			{ keys: 'y', clicks: [{ column: 3, row: 2, wheel: undefined }], held: '' },
 		])
 	})
 
@@ -104,6 +114,64 @@ describe('run_board_mouse.clicking', () => {
 		board.type(';5M')
 
 		expect([board.typed, board.opened]).toStrictEqual([[], []])
+	})
+})
+
+interface Wheeled {
+	scroll: ScrollHolder
+	typed: Array<string>
+	type: (chunk: string) => void
+}
+
+// Keys a wheel is read off over a frame with the queued head at row 1 and the processes head at row 4.
+function wheeled(): Wheeled {
+	const typed: Array<string> = []
+	let on_data: ((chunk: string) => void) | undefined
+	const keys: KeyInput = {
+		is_tty: true,
+		raw: () => undefined,
+		listen: (listener) => {
+			on_data = listener
+		},
+		close: () => undefined,
+		interrupt: () => undefined,
+	}
+	const lines = [
+		run_board_hit_mark.marked('q', 'queued'),
+		'',
+		'',
+		run_board_hit_mark.marked('p', 'p'),
+	]
+	const hits: HitHolder = {
+		current: { hits: run_board_hit.hits_in(lines, [1, 2, 3, 4]), columns: 80 },
+	}
+	const scroll = run_board_fit_scroll.holder_of()
+
+	clicking(keys, { hits, open_url: async () => undefined, scroll }).listen((chunk) => {
+		typed.push(chunk)
+	})
+
+	return { scroll, typed, type: (chunk) => on_data?.(chunk) }
+}
+
+describe('run_board_mouse.clicking — the wheel', () => {
+	it('scrolls the section under it, handing no key on to the key takers', () => {
+		const board = wheeled()
+
+		board.type(`${ESCAPE}[<65;2;2M${ESCAPE}[<65;2;2M${ESCAPE}[<64;2;2M`)
+
+		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 1 } })
+		expect(board.typed).toStrictEqual([])
+	})
+
+	it('leaves the active section as it was over a section that never scrolls', () => {
+		const board = wheeled()
+
+		board.type(`${ESCAPE}[<65;2;2M`)
+		board.type(`${ESCAPE}[<65;2;5M`)
+
+		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 2 } })
+		expect(board.typed).toStrictEqual([])
 	})
 })
 

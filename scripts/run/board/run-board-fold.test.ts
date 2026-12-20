@@ -341,7 +341,9 @@ describe('run_board_fold.fold_parts clickable', () => {
 
 describe('run_board_fold.KEYS_LINE', () => {
 	it('names every key once', () => {
-		expect(KEYS_LINE).toBe(' t u l h p f q w d: fold · a: all · s: sound · Ctrl-C: quit')
+		expect(KEYS_LINE).toBe(
+			' t u l h p f q w d: fold · a: all · ↑↓/wheel: scroll · s: sound · Ctrl-C: quit',
+		)
 	})
 })
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { run_board_fit_scroll } from './run-board-fit-scroll'
 import { run_board_keys, type KeyInput } from './run-board-keys'
 import { run_board_sound_prepare_book, type Link } from './sound/run-board-sound-prepare-book'
 
@@ -63,6 +64,41 @@ describe('run_board_keys.read_keys', () => {
 		expect(reading.folded?.().size).toBe(0)
 		reading.stop?.()
 		expect(keys.calls).toStrictEqual(['raw true', 'interrupt', 'raw false', 'close'])
+	})
+})
+
+// ↑ and ↓ scroll the arrows' section and are taken out before the folds read the chunk; a fold puts
+// the section it flips back at the top.
+describe('run_board_keys.read_keys scroll', () => {
+	it('scrolls by the arrows, folding only by the keys left, and redraws for each', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+		let redraws = 0
+
+		scroll.current = { active: 'queued', offsets: {} }
+		const reading = read_keys(keys.input, {
+			scroll,
+			redraw: () => {
+				redraws += 1
+			},
+		})
+
+		keys.type('\u{1B}[B\u{1B}OBw')
+
+		expect(scroll.current.offsets).toStrictEqual({ queued: 2 })
+		expect([...(reading.folded?.() ?? [])]).toStrictEqual(['waiting'])
+		expect(redraws).toBe(2)
+	})
+
+	it('puts a section back at the top once it is folded', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+
+		scroll.current = { active: 'queued', offsets: { queued: 2 } }
+		read_keys(keys.input, { scroll })
+		keys.type('q')
+
+		expect(scroll.current.offsets).toStrictEqual({})
 	})
 })
 
