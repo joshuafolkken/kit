@@ -22,6 +22,10 @@ interface ImplementSignals {
 	// The planned files the lane never edited — a declaration wider than the edit holds other lanes back
 	// for nothing (joshuafolkken/kit#9424). Recorded, never a cause key.
 	untouched: number
+	// The files the edit hook added to the plan once their overlap probe found no holder
+	// (joshuafolkken/kit#7640) — the plan's own path for a file it missed, not a divergence
+	// (joshuafolkken/kit#10006). Recorded, never a cause key.
+	widened: number
 }
 
 const LABEL = 'signals'
@@ -37,6 +41,7 @@ const FIELDS = {
 	investigations: 'investigations',
 	unplanned: 'unplanned',
 	untouched: 'untouched',
+	widened: 'widened',
 } as const satisfies Record<keyof ImplementSignals, string>
 // Outside the repository, and its untracked scratch (`.josh/tmp/` bodies), are not the lane's edits.
 const OUTSIDE_PREFIXES = ['..', '.josh/']
@@ -56,6 +61,7 @@ const FIELD_ORDER: ReadonlyArray<keyof ImplementSignals> = [
 	'investigations',
 	'unplanned',
 	'untouched',
+	'widened',
 ]
 
 interface CauseBar {
@@ -115,11 +121,13 @@ function unplanned_count(claims: ReadonlyArray<string>, edits: ReadonlyArray<str
 	).length
 }
 
-// `planned` are the repository-relative paths the lane's plan holds; a test file is never planned.
+// `planned` are the repository-relative paths the lane's plan holds, the widened files among them; a test
+// file is never planned. `widened` is how many of them the edit hook added.
 function counts_of(
 	calls: ReadonlyArray<ToolCall>,
 	planned: ReadonlyArray<string>,
 	root: string,
+	widened = 0,
 ): ImplementSignals {
 	const edits = edited_files(calls, root)
 	const claims = claims_of(planned, edits)
@@ -131,6 +139,7 @@ function counts_of(
 		investigations: calls.filter((call) => is_investigator(call)).length,
 		unplanned: unplanned_count(claims, edits),
 		untouched: untouched_count(claims, edits),
+		widened,
 	}
 }
 
@@ -170,6 +179,7 @@ function parse(text: string): ImplementSignals {
 		investigations: read('investigations'),
 		unplanned: read('unplanned'),
 		untouched: read('untouched'),
+		widened: read('widened'),
 	}
 }
 

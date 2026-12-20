@@ -16,6 +16,7 @@ const QUIET: ImplementSignals = {
 	investigations: 1,
 	unplanned: 0,
 	untouched: 0,
+	widened: 0,
 }
 const PAST_BARS: ImplementSignals = {
 	edits: 9,
@@ -24,6 +25,7 @@ const PAST_BARS: ImplementSignals = {
 	investigations: 2,
 	unplanned: 1,
 	untouched: 0,
+	widened: 0,
 }
 const PLANNED_FILE = 'scripts/a.ts'
 const LANE_DIR = 'scripts/lane/'
@@ -71,6 +73,7 @@ describe('lane_implement_signals.counts_of', () => {
 			investigations: 1,
 			unplanned: 1,
 			untouched: 0,
+			widened: 0,
 		})
 	})
 })
@@ -88,6 +91,21 @@ describe('lane_implement_signals.counts_of unplanned edits', () => {
 		const planned = [LANE_DIR, RUN_GLOB, 'theme-names.ts']
 
 		expect(lane_implement_signals.counts_of(calls, planned, ROOT).unplanned).toBe(1)
+	})
+
+	// joshuafolkken/kit#10006: the files a widening added are planned and counted apart; a code edit no
+	// claim meets stays unplanned.
+	it('records the widened count and counts only the code edit no claim meets', () => {
+		const calls = [
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/widened.ts` }),
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/stray.ts` }),
+		]
+		const planned = [PLANNED_FILE, 'scripts/widened.ts']
+
+		expect(lane_implement_signals.counts_of(calls, planned, ROOT, 1)).toMatchObject({
+			unplanned: 1,
+			widened: 1,
+		})
 	})
 })
 
@@ -129,7 +147,7 @@ describe('lane_implement_signals.counts_of related commands', () => {
 })
 
 describe('lane_implement_signals.signals_of', () => {
-	const signals = { ...QUIET, test_related: 4, unplanned: 2, untouched: 3 }
+	const signals = { ...QUIET, test_related: 4, unplanned: 2, untouched: 3, widened: 2 }
 
 	it('reads back the newest signals the issue recorded', () => {
 		const events = [
@@ -149,6 +167,12 @@ describe('lane_implement_signals.signals_of', () => {
 
 		expect(lane_implement_signals.signals_of(events, ISSUE)).toBeUndefined()
 	})
+
+	it('reads a widened count a signal written before it lacks as 0', () => {
+		const text = `#${String(ISSUE)} signals edits=1 test-related=0 lint-related=0 investigations=0 unplanned=0 untouched=0`
+
+		expect(lane_implement_signals.signals_of([event_of(text)], ISSUE)?.widened).toBe(0)
+	})
 })
 
 describe('lane_implement_signals.keys_of', () => {
@@ -165,7 +189,14 @@ describe('lane_implement_signals.keys_of', () => {
 	})
 
 	it('names nothing at every bar', () => {
-		const at_bars = { ...QUIET, edits: 8, test_related: 2, lint_related: 2, untouched: 3 }
+		const at_bars = {
+			...QUIET,
+			edits: 8,
+			test_related: 2,
+			lint_related: 2,
+			untouched: 3,
+			widened: 3,
+		}
 
 		expect(lane_implement_signals.keys_of(at_bars)).toEqual([])
 	})
