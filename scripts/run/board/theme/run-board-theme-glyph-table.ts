@@ -132,6 +132,7 @@ const SYMBOL_ROWS = `
 ↻,@,info
 ▸,>,info
 ▾,V,info
+▼,V,info
 ✚,+,done
 ✓,+,done
 ✗,X,alert

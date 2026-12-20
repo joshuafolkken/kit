@@ -20,7 +20,13 @@ const PAIRED = new RegExp(`${MARK}([^${MARK}]*)${MARK}${BLANK}`, 'u')
 // of a screen that folds, the rule of one that does not, and the one rule character a screen that
 // folds leads a section no key folds with (joshuafolkken/kit#8257).
 const RULE_GAP = `${RULE}${BLANK}`
-const HEADING_LEAD = /^(?:[▸▾]|──?)\s$/u
+// The one place a section heading's marks are named: ▾ open, ▸ folded, and the section the arrows
+// scroll led by ▼ or ▶ in their place (`run-board-fold.ts`); every one reads as a heading here.
+const HEAD_MARKS = { open: '▾', folded: '▸', open_active: '▼', folded_active: '▶' } as const
+const HEADING_LEAD = new RegExp(
+	String.raw`^(?:[${Object.values(HEAD_MARKS).join('')}]|──?)\s$`,
+	'u',
+)
 // The blanks a row's label is padded with before its cells.
 const LABEL_END = `${BLANK}${BLANK}`
 
@@ -111,8 +117,8 @@ function dropped(frame: string): string {
 		.join('\n')
 }
 
-// What opens a section heading's line — `── `, the open `▾ `, the folded `▸ ` or a lone `─ ` — when its
-// first word is a heading lead.
+// What opens a section heading's line — `── `, the open `▾ `, the folded `▸ `, either one's active
+// `▼ ` or `▶ `, or a lone `─ ` — when its first word is a heading lead.
 function heading_lead(line: string): string | undefined {
 	const lead = line.slice(0, line.indexOf(BLANK) + 1)
 
@@ -120,6 +126,7 @@ function heading_lead(line: string): string | undefined {
 }
 
 const run_board_label_pair = {
+	HEAD_MARKS,
 	MARK,
 	TITLE_MARK,
 	bare,

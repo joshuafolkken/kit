@@ -11,6 +11,7 @@ import {
 } from './run-board-fit'
 import type { ScrollHolder } from './run-board-fit-scroll'
 import { run_board_hit_mark } from './run-board-hit-mark'
+import { run_board_label_pair } from './run-board-label-pair'
 import { run_board_lamps, type PanelSpan } from './run-board-lamps'
 import { run_board_pinned_footer } from './run-board-pinned-footer'
 import { run_board_spot } from './run-board-spot'
@@ -41,11 +42,12 @@ const SECTIONS: ReadonlyArray<SectionKey> = [...SECTION_KEYS.values()]
 const KEY_OF_SECTION: ReadonlyMap<SectionKey, string> = new Map(
 	Array.from(SECTION_KEYS, ([key, section]) => [section, key] as const),
 )
-const { FOLDED_MARK, OPEN_MARK } = run_board_render_section
-// The section the arrows scroll has its mark drawn filled.
+const { HEAD_MARKS } = run_board_label_pair
+const OPEN_MARK = HEAD_MARKS.open
+// The section the arrows scroll has its mark drawn as the larger triangle (`run-board-label-pair.ts`).
 const ACTIVE_MARKS: ReadonlyMap<string, string> = new Map([
-	[OPEN_MARK, '▼'],
-	[FOLDED_MARK, '▶'],
+	[HEAD_MARKS.open, HEAD_MARKS.open_active],
+	[HEAD_MARKS.folded, HEAD_MARKS.folded_active],
 ])
 const SOUND_ITEM = `${SOUND_KEY}: sound`
 const SCROLL_ITEM = '↑↓/wheel: scroll'
@@ -137,7 +139,7 @@ function clickable(head: ReadonlyArray<string>, at: Heading): Array<string> {
 	return [...head.slice(0, -1), `${marked}${last.slice(title)}`]
 }
 
-// The heading of the section the arrows scroll, its ▾ or ▸ drawn filled: ▼ or ▶.
+// The heading of the section the arrows scroll, its ▾ or ▸ drawn as the larger ▼ or ▶.
 function activated(head: ReadonlyArray<string>): Array<string> {
 	const last = head.at(-1) ?? ''
 	const mark = ACTIVE_MARKS.get(last.slice(0, 1))
@@ -146,7 +148,7 @@ function activated(head: ReadonlyArray<string>): Array<string> {
 }
 
 // A part's heading: ▾ while it is open, empty when nothing is under it, its one ▸ line saying
-// `summary` once it is folded; the active section's filled.
+// `summary` once it is folded; the active section's ▼ or ▶.
 function headed<Part extends Headed>(part: Part, at: Heading, fold: Fold, summary?: string): Part {
 	const drawn =
 		summary === undefined ? open_head(part.head, at.label) : folded_head(at.label, summary)
