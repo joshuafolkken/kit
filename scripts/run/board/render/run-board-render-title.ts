@@ -111,8 +111,9 @@ interface RowFit {
 	// A waiting row whose title is padded to the title column all the same — a queued row's, so its
 	// path starts where a waiting row's reason does (joshuafolkken/kit#8257).
 	is_title_padded?: boolean
-	// The title column's width, where a section draws it narrower than `TITLE_LIMIT` — the decision
-	// rows', as wide as their widest title (joshuafolkken/kit#8590).
+	// The title column's width, where a frame draws it other than `TITLE_LIMIT` — the decision rows', as
+	// wide as their widest title (joshuafolkken/kit#8590), or wider where the number column is under
+	// `NUMBER_BASE` (joshuafolkken/kit#10001).
 	limit?: number | undefined
 }
 
