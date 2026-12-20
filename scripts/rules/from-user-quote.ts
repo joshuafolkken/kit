@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { HookContext } from '#scripts/hooks/hook-context'
+import { cli_body } from '#scripts/josh/cli-body'
 import type { GuardRun } from '#scripts/josh/hook-decision'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { time_shell } from '#scripts/time-runtime/time-shell'
@@ -87,12 +88,16 @@ function read_body_file(file: string, cwd: string): string | undefined {
 	}
 }
 
-// The comment body the call posts, or `undefined` when it cannot be read here.
+// The comment body the call posts, or `undefined` when it cannot be read here. An inline `--body`
+// is judged after the `\n` expansion `issue:comment` applies before posting, so a `> ` line
+// written there starts a line; a body file is posted as written and is not expanded.
 function body_of(words: ReadonlyArray<string>, cwd: string): string | undefined {
 	const file = flag_value(words, BODY_FILE_FLAG)
 	if (file !== undefined) return read_body_file(file, cwd)
 
-	return flag_value(words, BODY_FLAG)
+	const inline = flag_value(words, BODY_FLAG)
+
+	return inline === undefined ? undefined : cli_body.expand_escaped_newlines(inline)
 }
 
 function normalized(text: string): string {

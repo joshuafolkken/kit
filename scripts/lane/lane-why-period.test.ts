@@ -248,6 +248,7 @@ describe('lane_why_period.table — recorded implement signals', () => {
 			investigations: 0,
 			unplanned: 0,
 			untouched: 0,
+			widened: 0,
 		}
 		const records: SinkRecords = {
 			entries: entries_of(ISSUE, 60),

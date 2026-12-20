@@ -72,6 +72,7 @@ const LANE_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	'agent-model': [],
 	'investigator-foreground': [],
 	'reviewer-foreground': [],
+	'design-foreground': [],
 	'consultation-investigation': [],
 	'consultation-investigation-codex': [],
 	'consultation-handoff': [],

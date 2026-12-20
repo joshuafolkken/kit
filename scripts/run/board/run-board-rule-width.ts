@@ -9,11 +9,11 @@ import { run_board_usage } from './run-board-usage'
 // The column every rule runs on to (joshuafolkken/kit#5520): where a running lane row's head ends when
 // its title fills the title column, kept within the pane. It measures that row rather than the drawn ones,
 // so the rules keep one width with no lane row, with any number of them and whatever their titles
-// (joshuafolkken/kit#8247) or their numbers' digit counts — a number past the number column's floor takes
-// its columns from the title column (joshuafolkken/kit#9998). A pane narrower than that row's head runs
-// every rule to its edge (joshuafolkken/kit#8663).
+// (joshuafolkken/kit#8247) or their numbers' digit counts — the number column's columns under or past its
+// base go to or come from the title column (joshuafolkken/kit#9998, joshuafolkken/kit#10001). A pane
+// narrower than that row's head runs every rule to its edge (joshuafolkken/kit#8663).
 
-const { NUMBER_FLOOR, lane_cells_of, number_column_of } = run_board_render_lanes
+const { NUMBER_BASE, lane_cells_of, number_column_of } = run_board_render_lanes
 const { head_text } = run_board_render_row
 // The sum of no figures is the zero figure.
 const NO_FIGURE = run_board_usage.sum_of([])
@@ -33,11 +33,12 @@ const PROBE_USAGE: BoardUsage = {
 	scale: { cores: 1, total_bytes: 1 },
 }
 
-// The number column with no number past its floor: the whole title column.
-const PROBE_COLUMN = number_column_of([])
-// The probe's number fills the number column's floor, all nines.
+// The probe's number fills the number column's base, all nines, so the probe's title column is the
+// whole one — not `number_column_of([])`'s, which a one-column number widens (joshuafolkken/kit#10001).
+const PROBE_NUMBER = Number('9'.repeat(NUMBER_BASE))
+const PROBE_COLUMN = number_column_of([{ number: PROBE_NUMBER }])
 const PROBE: BoardRow = {
-	number: Number('9'.repeat(NUMBER_FLOOR)),
+	number: PROBE_NUMBER,
 	title: 'x'.repeat(PROBE_COLUMN.title_limit),
 	kind: undefined,
 	state: 'running',

@@ -18,7 +18,7 @@
 - **Unasked filing** (`unasked-filing`, `.claude/skills/workflow-commands/observation-filing.md`)
   - instead: `pnpm josh issue:file` / `run:handoff … new` the person did not ask for → propose it; file once they confirm
   - fires: `pnpm josh pretool:guard` — an interactive session’s `pnpm josh issue:file`, or `pnpm josh run:handoff <keyword> new`, when the person’s last prompt asks for no filing; it hands over propose-then-file. Every occurrence
-  - silent: an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked finish-and-file instruction
+  - silent: an unattended run (a kit-launched or headless session, a lane child, the `backlogrun` parent), `--check`, `--publish`, a `run:handoff` of a numbered Issue, a prompt that asks for filing, or an earlier unrevoked, unused filing instruction
   - not automated: the call must not run at all, or only on a person's word — refusing is the remedy
 - **Split filing** (`split-filing`, `prompts/collaboration-workflow/no-filing.md` → "work-branches")
   - instead: `run:handoff … new` with a briefed `wip/<name>` unmerged → `pnpm josh git:checkpoint <kept> "<what>" --merge <name>`
@@ -109,6 +109,11 @@
   - instead: a lane `reviewer` Agent without `run_in_background: false` → set `run_in_background: false`
   - fires: `pnpm josh pretool:guard` — a dispatched lane child’s `Agent` / `Task` call of the `reviewer` or `reviewer-verification` type without `run_in_background: false` — rewritten with it, every occurrence
   - silent: not a lane child, another agent type, or `run_in_background: false` set
+  - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
+- **Design consultant dispatched in the foreground** (`design-foreground`, `.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model")
+  - instead: a `design-consultant` Agent without `run_in_background: false` → set `run_in_background: false`
+  - fires: `pnpm josh pretool:guard` — an `Agent` / `Task` call of the `design-consultant` type on the design model without `run_in_background: false` — rewritten with it, every occurrence
+  - silent: a launched session, another agent type, or `run_in_background: false` set
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Consultation main line delegates investigation (Claude)** (`consultation-investigation`, `.claude/skills/workflow-commands/delegation.md` → "A consultation main line hands its investigation to a unit")
   - instead: `Glob` / a tree `Grep` / a `Read` over 200 lines on the consultation main line → dispatch an `investigator`

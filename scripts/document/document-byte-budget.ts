@@ -129,7 +129,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude/skills/workflow-commands/issue-comments.md', bytes: 8192 },
 	{ path: '.claude/skills/workflow-commands/issue-fold-existing.md', bytes: 4096 },
 	{ path: '.claude/skills/workflow-commands/needs-human-review.md', bytes: 4096 },
-	{ path: '.claude/skills/workflow-commands/observation-filing.md', bytes: 8192 },
+	// Crossed the 8192 block with the one-shot filing word's carry past unrelated prompts (joshuafolkken/kit#10010).
+	{ path: '.claude/skills/workflow-commands/observation-filing.md', bytes: 12_288 },
 	{ path: '.claude/skills/workflow-commands/observation-ledger.md', bytes: 8192 },
 	{ path: '.claude/skills/workflow-commands/prerequisite.md', bytes: 8192 },
 	{ path: '.claude/skills/workflow-commands/target-repository.md', bytes: 4096 },

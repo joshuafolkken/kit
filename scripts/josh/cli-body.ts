@@ -137,6 +137,13 @@ function resolve(input: {
 	return read_file_or_stdin(file_path)
 }
 
-const cli_body = { STDIN_PATH, read_file_or_stdin, read_result, has_value, resolve }
+const cli_body = {
+	STDIN_PATH,
+	read_file_or_stdin,
+	read_result,
+	has_value,
+	resolve,
+	expand_escaped_newlines,
+}
 
 export { cli_body }

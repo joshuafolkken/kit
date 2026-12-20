@@ -11,7 +11,8 @@ once the user confirms. A current-turn instruction to file, or a typed command w
 split, a prerequisite, an upstream interrupt), is that confirmation already, and so is an answer to your
 decision table (「46 a」, 「推奨」) that picks an option whose 「選んだ場合の作業」 files
 (`scripts/rules/unasked-filing.ts` → `is_table_answer`). A one-shot filing word in
-an earlier prompt (「これ起票して」, a run command) does not carry to a later one. A standing
+an earlier prompt (「20 起票」, a run command) carries past later unrelated prompts until one filing uses
+it up or a revoke ends it; a question or a past-tense mention does not carry. A standing
 「仕上げて起票して」 / 「仕上げたら起票して」 / 「終わったら起票して」 holds across the requests the person
 adds after it: finish each added request too, then finish every open item and file once, without
 asking; that filing uses it up. A defect found meanwhile joins the same `wip/<name>`, never a filing of

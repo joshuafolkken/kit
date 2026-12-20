@@ -89,6 +89,7 @@ const reviewer_foreground = {
 	ROW,
 	foreground_input,
 	is_background_reviewer,
+	is_foreground,
 }
 
 export { reviewer_foreground }

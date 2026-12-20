@@ -1,6 +1,6 @@
 // **The no-filing declaration's phrase** (joshuafolkken/kit#9076), shared by the hook that records the
-// declaration (`no-filing-declaration.ts`) and the filing guard a newer declaration revokes a standing
-// finish-and-file instruction for (`unasked-filing.ts`). A leaf, because the recording hook imports
+// declaration (`no-filing-declaration.ts`) and the filing guard a newer declaration revokes an earlier
+// filing instruction for (`unasked-filing.ts`). A leaf, because the recording hook imports
 // the guard.
 //
 // The documents show the phrase with the particle `wa`; the same phrase with `de-wa` declares too — on

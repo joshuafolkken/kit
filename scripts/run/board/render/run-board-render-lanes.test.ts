@@ -18,7 +18,7 @@ import { run_board_render_title } from './run-board-render-title'
 const {
 	COLUMN_LABELS,
 	LANES_LABEL,
-	NUMBER_FLOOR,
+	NUMBER_BASE,
 	lane_cells_of,
 	lanes_section,
 	number_column_of,
@@ -59,20 +59,20 @@ function bracketed(text: string): string {
 
 describe('run_board_render_lanes.number_text', () => {
 	it('draws the running row its figures and the number, each right-aligned in its column', () => {
-		expect(number_text(row_of(LANE, 'running'), CELLS, plain, NUMBER_FLOOR)).toBe(
+		expect(number_text(row_of(LANE, 'running'), CELLS, plain, NUMBER_BASE)).toBe(
 			'    18.0      0.7        0.6   42',
 		)
 	})
 
 	it('draws blanks of the same width before the number for a row that is not running', () => {
-		const running = number_text(row_of(LANE, 'running'), CELLS, plain, NUMBER_FLOOR)
-		const waiting = number_text(row_of(LANE, 'waiting'), CELLS, plain, NUMBER_FLOOR)
+		const running = number_text(row_of(LANE, 'running'), CELLS, plain, NUMBER_BASE)
+		const waiting = number_text(row_of(LANE, 'waiting'), CELLS, plain, NUMBER_BASE)
 
 		expect(waiting).toBe(`${' '.repeat(running.length - '  42'.length)}  42`)
 	})
 
 	it('right-aligns the number alone, its blanks outside the link, where no cells are drawn', () => {
-		expect(number_text(row_of(LANE, 'running'), undefined, bracketed, NUMBER_FLOOR)).toBe('  <42>')
+		expect(number_text(row_of(LANE, 'running'), undefined, bracketed, NUMBER_BASE)).toBe('  <42>')
 	})
 })
 
@@ -90,7 +90,7 @@ describe('run_board_render_lanes.number_text lane share colors', () => {
 			row_of(LANE, 'running'),
 			{ ...cells, scale: CELLS.scale },
 			plain,
-			NUMBER_FLOOR,
+			NUMBER_BASE,
 		)
 	}
 
@@ -229,15 +229,17 @@ describe('run_board_render_lanes.lane_cells_of', () => {
 	})
 })
 
-// joshuafolkken/kit#9998: a section's number column is as wide as its widest number, never under four
-// columns, the title column giving up each column past four.
+// joshuafolkken/kit#9998, #10001: a section's number column is as wide as its widest number, the title
+// column taking each column under four and giving up each column past it.
 describe('run_board_render_lanes.number_column_of', () => {
-	it('keeps the column at four and the whole title where every number is shorter', () => {
+	it('gives a shorter number the column of its own width and the title the columns left', () => {
+		const width = String(LANE).length
+
 		expect(number_column_of([row_of(LANE, 'running')])).toMatchObject({
-			number_width: NUMBER_FLOOR,
-			title_limit: TITLE_LIMIT,
+			number_width: width,
+			title_limit: TITLE_LIMIT + NUMBER_BASE - width,
 		})
-		expect(number_column_of([]).number_width).toBe(NUMBER_FLOOR)
+		expect(number_column_of([]).number_width).toBe(1)
 	})
 
 	it('widens the column to the widest number', () => {
@@ -249,4 +251,14 @@ describe('run_board_render_lanes.number_column_of', () => {
 	it('cuts the title column by one for a five-digit number', () => {
 		expect(number_column_of([row_of(10_001, 'running')]).title_limit).toBe(TITLE_LIMIT - 1)
 	})
+
+	it.each([9, 42, 999, 8240, 10_001])(
+		'keeps the number and title columns one width together for #%i',
+		(number) => {
+			const column = number_column_of([row_of(number, 'running')])
+
+			expect(column.number_width).toBe(String(number).length)
+			expect(column.number_width + column.title_limit).toBe(TITLE_LIMIT + NUMBER_BASE)
+		},
+	)
 })
