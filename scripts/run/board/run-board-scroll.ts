@@ -15,7 +15,7 @@ const STEPS: ReadonlyMap<string, number> = new Map([
 	[ARROW.up, -1],
 	[ARROW.down, 1],
 ])
-const ARROW_KEYS: ReadonlySet<string> = new Set(Object.values(ARROW))
+const ARROW_KEYS = new RegExp(`[${Object.values(ARROW).join('')}]`, 'gu')
 
 // The scroll with the arrows' section moved `step` rows, never above its top; the frame clamps its
 // bottom (`run-board-fit-scroll.ts`).
@@ -29,7 +29,7 @@ function stepped(state: ScrollState, step: number): ScrollState {
 }
 
 function steps_in(keys: string): Array<number> {
-	return [...keys].flatMap((key) => STEPS.get(key) ?? [])
+	return Array.from(keys.matchAll(ARROW_KEYS), ([key]) => STEPS.get(key) ?? 0)
 }
 
 // A chunk's ↑ and ↓ scrolled, the board redrawn where any was, and the keys left for the folds: every
@@ -42,7 +42,7 @@ function scrolled(holder: ScrollHolder | undefined, chunk: string): string {
 	for (const step of steps) holder.current = stepped(holder.current, step)
 	if (steps.length > 0) holder.redraw?.()
 
-	return [...keys].filter((key) => !ARROW_KEYS.has(key)).join('')
+	return keys.replaceAll(ARROW_KEYS, '')
 }
 
 // The active section, released once it is folded: the arrows then move the target.
