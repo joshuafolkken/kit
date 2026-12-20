@@ -1,0 +1,7 @@
+{
+	"reason": "Adds is_carried_instruction so a one-shot filing instruction survives later unrelated prompts (#10010)",
+	"date": "2026-12-20",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}
