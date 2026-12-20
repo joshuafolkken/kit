@@ -90,6 +90,33 @@ describe('from_user_quote.ROW.already_satisfied', () => {
 	it('passes a body file it cannot read', () => {
 		expect(is_quoted('pnpm josh issue:comment 12 --body-file missing.md --from-user')).toBe(true)
 	})
+
+	it('passes a call that names no body', () => {
+		expect(is_quoted('pnpm josh issue:comment 12 --from-user', [])).toBe(true)
+	})
+})
+
+// joshuafolkken/kit#10011: `issue:comment` expands an inline `\n` before posting, so a `> ` line
+// written after one starts a line of the posted body.
+describe('from_user_quote.ROW.already_satisfied on escaped newlines', () => {
+	it.each([
+		['a > line before an escaped newline', String.raw`"> ${PERSON_WORDS}\n\n補足です。"`],
+		[
+			'a > line after an escaped newline',
+			String.raw`'利用者の指示:\n\n> ${PERSON_WORDS}\n\n補足です。'`,
+		],
+		['a 「」 quote beside an escaped newline', String.raw`"「${PERSON_WORDS}」\n\n補足です。"`],
+	])('stands down on an inline --body with %s', (_name, body) => {
+		expect(is_quoted(`pnpm josh issue:comment 12 --from-user --body ${body}`)).toBe(true)
+	})
+
+	it('does not expand an escaped newline in a body file', () => {
+		const body = String.raw`> ${PERSON_WORDS}\n\n補足です。`
+
+		expect(is_quoted(`pnpm josh issue:comment 12 --body-file ${body_file(body)} --from-user`)).toBe(
+			false,
+		)
+	})
 })
 
 describe('from_user_quote.quoted_spans', () => {

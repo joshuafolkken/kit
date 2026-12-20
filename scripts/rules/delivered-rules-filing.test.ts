@@ -100,7 +100,8 @@ describe('delivered_rules.delivery — an issue:file call reaches the command', 
 // instruction when an option it picks files.
 const HANDOFF_NEW = 'pnpm josh run:handoff kickoff new --brief-file /tmp/table-answer-brief.md'
 const TIMESTAMP = '2026-12-19T00:00:00.000Z'
-const FILING_WORK = '調査してから起票'
+// joshuafolkken/kit#10004: a work cell files only through the fixed filing mark.
+const FILING_WORK = '調査する。起票: あり'
 
 function reply_line(text: string): string {
 	return JSON.stringify({
@@ -182,6 +183,8 @@ describe('delivered_rules.delivery — a decision-table answer that does not ask
 	})
 
 	it.each([
+		['a work cell marked with no filing', '調査する。起票: なし', '44 a'],
+		['a work cell naming filing without the mark', '調査してから起票', '44 a'],
 		['a declining work cell', '起票しない', '44 a'],
 		['a work cell that files nothing', '調査のみ（起票なし）', '44 a'],
 		['a polite declining work cell', '起票しません', '44 a'],
