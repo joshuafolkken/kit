@@ -3,7 +3,6 @@ import { working_tree } from '#scripts/init/working-tree'
 import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { has_any_label, PLANNED_LABEL } from '#scripts/issue/issue-labels'
 import { issue_read, type IssueComment } from '#scripts/issue/issue-read'
-import { markdown_section } from '#scripts/issue/markdown-section'
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
 import { lane_plan } from '#scripts/lane/lane-plan'
 import { bounded_pool } from '#scripts/lib/bounded-pool'
@@ -39,10 +38,7 @@ interface PoolIssue {
 }
 
 function is_plan(comment: IssueComment): boolean {
-	return (
-		comment.is_trusted === true &&
-		markdown_section.has_line(comment.body, plan_consumers_section.HEADING)
-	)
+	return comment.is_trusted === true && plan_consumers_section.has_section(comment.body)
 }
 
 // A planned issue with its plan comment's posting time, which a recorded plan yields to when later
