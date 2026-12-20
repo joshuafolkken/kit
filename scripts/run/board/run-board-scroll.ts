@@ -1,0 +1,83 @@
+import { run_board_arrows } from './run-board-arrows'
+import type { SectionKey } from './run-board-fit'
+import type { ScrollHolder, ScrollState } from './run-board-fit-scroll'
+import { run_board_fold } from './run-board-fold'
+import type { Cell, HitMap } from './run-board-hit'
+
+// What scrolls a live `run:board`'s sections (`run-board-fit-scroll.ts` draws them): ↑ and ↓ move the
+// section the arrows scroll by one row, and a wheel or a click over a section makes it that section —
+// the one whose heading stands on or above the cell (`run-board-mouse.ts`). A fold or an unfold puts its
+// section back at the top. The scroll is kept while the board is open, never saved.
+
+const { ARROW, arrows_read } = run_board_arrows
+const { SECTIONS, section_of } = run_board_fold
+const STEPS: ReadonlyMap<string, number> = new Map([
+	[ARROW.up, -1],
+	[ARROW.down, 1],
+])
+const ARROW_KEYS: ReadonlySet<string> = new Set(Object.values(ARROW))
+
+// The scroll with the arrows' section moved `step` rows, never above its top; the frame clamps its
+// bottom (`run-board-fit-scroll.ts`).
+function stepped(state: ScrollState, step: number): ScrollState {
+	const section = state.active ?? state.target
+
+	if (section === undefined) return state
+	const offset = Math.max(0, (state.offsets[section] ?? 0) + step)
+
+	return { ...state, offsets: { ...state.offsets, [section]: offset } }
+}
+
+function steps_in(keys: string): Array<number> {
+	return [...keys].flatMap((key) => STEPS.get(key) ?? [])
+}
+
+// A chunk's ↑ and ↓ scrolled, the board redrawn where any was, and the keys left for the folds: every
+// arrow taken out. A board that scrolls none hands the chunk on as it came.
+function scrolled(holder: ScrollHolder | undefined, chunk: string): string {
+	if (holder === undefined) return chunk
+	const keys = arrows_read(chunk)
+	const steps = steps_in(keys)
+
+	for (const step of steps) holder.current = stepped(holder.current, step)
+	if (steps.length > 0) holder.redraw?.()
+
+	return [...keys].filter((key) => !ARROW_KEYS.has(key)).join('')
+}
+
+// The sections a fold flipped put back at the top.
+function refolded(
+	holder: ScrollHolder | undefined,
+	before: ReadonlySet<SectionKey>,
+	after: ReadonlySet<SectionKey>,
+): void {
+	if (holder === undefined) return
+	const { offsets } = holder.current
+	const kept = SECTIONS.filter((key) => before.has(key) === after.has(key))
+
+	holder.current = {
+		...holder.current,
+		offsets: Object.fromEntries(kept.map((key) => [key, offsets[key]])),
+	}
+}
+
+// The section whose heading stands on `row` or the nearest above it, none above every heading.
+function section_at(map: HitMap, row: number): SectionKey | undefined {
+	const heads = map.hits.filter((hit) => hit.row <= row && section_of(hit.action) !== undefined)
+	const [nearest] = heads.toSorted((left, right) => right.row - left.row)
+
+	return nearest === undefined ? undefined : section_of(nearest.action)
+}
+
+// The section under `cell` made the one the arrows scroll, its heading redrawn marked.
+function pointed(holder: ScrollHolder, map: HitMap, cell: Cell): void {
+	const active = section_at(map, cell.row)
+
+	if (active === undefined || active === holder.current.active) return
+	holder.current = { ...holder.current, active }
+	holder.redraw?.()
+}
+
+const run_board_scroll = { pointed, refolded, scrolled, section_at }
+
+export { run_board_scroll }
