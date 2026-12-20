@@ -20,11 +20,27 @@ const MISSING = `The plan has no \`${HEADING}\` section: list, for each state, c
 const EMPTY = `The plan's \`${HEADING}\` section is empty: list the existing consumers, or write \`なし（<reason>）\`.`
 const BARE_NONE = `The plan's \`${HEADING}\` section says \`なし\` without a reason: write \`なし（<reason>）\`.`
 
-// The section runs to the next heading of any level, since the plan's own sections are `###`. Fenced
-// lines are blanked first, so a `# comment` in a code block neither ends the section nor is an entry.
+const HEADING_TEXT = HEADING.replace(ANY_HEADING, '')
+
+// The section's heading at any level: a plan opening with a `##` heading writes it as `##`, the template as
+// `###`, and an exact match refused the former (joshuafolkken/kit#10008). Every reader goes through it.
+function is_heading(line: string): boolean {
+	const trimmed = line.trim()
+
+	return ANY_HEADING.test(trimmed) && trimmed.replace(ANY_HEADING, '').trim() === HEADING_TEXT
+}
+
+// Whether `text` carries the section's heading outside a code block.
+function has_section(text: string): boolean {
+	return markdown_section.unfenced_lines(text).some((line) => is_heading(line))
+}
+
+// The section runs to the next heading of any level, whatever level the plan's own sections use.
+// Fenced lines are blanked first, so a `# comment` in a code block neither ends the section nor is an
+// entry.
 function section_entries(plan: string): ReadonlyArray<string> | undefined {
-	if (!markdown_section.has_line(plan, HEADING)) return undefined
-	const raw = markdown_section.section_lines(plan, HEADING).join('\n')
+	if (!has_section(plan)) return undefined
+	const raw = markdown_section.section_lines_matching(plan, is_heading).join('\n')
 	const lines = markdown_section.fence_free_lines(raw)
 	const end = lines.findIndex((line) => ANY_HEADING.test(line.trim()))
 	const body = end === -1 ? lines : lines.slice(0, end)
@@ -54,7 +70,7 @@ function refusal_of(plan: string): string | undefined {
 
 // The lines `[start, end)` the section spans in `visible`, or `undefined` when the plan has none.
 function section_range(visible: ReadonlyArray<string>): [number, number] | undefined {
-	const start = visible.findIndex((line) => line.trim() === HEADING)
+	const start = visible.findIndex((line) => is_heading(line))
 
 	if (start === -1) return undefined
 	const end = visible.slice(start + 1).findIndex((line) => ANY_HEADING.test(line.trim()))
@@ -84,6 +100,6 @@ function fixed_rows(plan: string): ReadonlyArray<string> {
 	})
 }
 
-const plan_consumers_section = { HEADING, fixed_rows, refusal_of, without }
+const plan_consumers_section = { HEADING, fixed_rows, has_section, refusal_of, without }
 
 export { plan_consumers_section }

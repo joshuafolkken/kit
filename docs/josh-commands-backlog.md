@@ -425,7 +425,7 @@ pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned 
 
 <!-- /usage -->
 
-A plan without `### 影響を受ける既存の利用者` (entries, or `なし（<reason>）`) is refused.
+A plan without a `影響を受ける既存の利用者` heading, any level `#`–`######` (entries, or `なし（<reason>）`) is refused.
 
 A plan from this checkout with no backtick code span outside `### 影響を受ける既存の利用者` is refused before any write; a plan from another checkout (`--repo`) is exempt.
 
