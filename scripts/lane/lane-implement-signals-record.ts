@@ -15,6 +15,7 @@ interface SignalsIo {
 	emit: (kind: string, text: string) => Promise<void>
 	calls: (issue: number) => ReadonlyArray<ToolCall>
 	planned: (issue: number) => ReadonlyArray<string>
+	widened: (issue: number) => number
 	root: string
 }
 
@@ -25,12 +26,12 @@ function lane_calls(issue: number): ReadonlyArray<ToolCall> {
 	return lane_transcript_stats.read_calls(directories, { since_ms: 0, until_ms: Date.now() })
 }
 
-// A widening runs from the edit hook before the gate (joshuafolkken/kit#7640), so the files it added
-// are left out: they stay unplanned for the signals.
+// The plan and its cleared history, the files the edit hook widened it by (joshuafolkken/kit#7640)
+// among them: a widening is the plan's own path for a file it missed, cleared by an overlap probe,
+// so counting it as unplanned named `plan divergence` on nearly every lane (joshuafolkken/kit#10006).
+// An edit no probe cleared — a clash, an unread answer, a lane without the hook — stays unplanned.
 function declared_paths(plan: LanePlan): ReadonlyArray<string> {
-	const widened = new Set(plan.widened_paths)
-
-	return [...plan.paths, ...(plan.cleared_paths ?? [])].filter((file) => !widened.has(file))
+	return [...plan.paths, ...(plan.cleared_paths ?? [])]
 }
 
 function planned_paths(issue: number): ReadonlyArray<string> {
@@ -39,11 +40,16 @@ function planned_paths(issue: number): ReadonlyArray<string> {
 	return plan === undefined ? [] : declared_paths(plan)
 }
 
+function widened_count(issue: number): number {
+	return new Set(lane_plan.read(issue, process.cwd())?.widened_paths).size
+}
+
 const STREAM_IO: SignalsIo = {
 	read: run_event_stream_emit.all_events,
 	emit: run_event_stream_emit.emit,
 	calls: lane_calls,
 	planned: planned_paths,
+	widened: widened_count,
 	root: process.cwd(),
 }
 
@@ -53,7 +59,12 @@ async function record(issue: string, io: SignalsIo = STREAM_IO): Promise<void> {
 
 	if (events.some((event) => lane_implement_signals.is_signals_of(event, number))) return
 
-	const signals = lane_implement_signals.counts_of(io.calls(number), io.planned(number), io.root)
+	const signals = lane_implement_signals.counts_of(
+		io.calls(number),
+		io.planned(number),
+		io.root,
+		io.widened(number),
+	)
 
 	await io.emit(lane_implement_signals.KIND, lane_implement_signals.text_of(issue, signals))
 }

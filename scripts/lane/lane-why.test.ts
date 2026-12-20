@@ -151,6 +151,7 @@ describe('lane_why.table implement cause cells', () => {
 		investigations: 1,
 		unplanned: 1,
 		untouched: 0,
+		widened: 0,
 	}
 	const text = lane_implement_signals.text_of(String(ISSUE), signals)
 	const events = [{ pos: 2, at: at(30), kind: lane_implement_signals.KIND, text }]
@@ -165,14 +166,7 @@ describe('lane_why.table implement cause cells', () => {
 	})
 
 	it('falls back to the Issues naming the stage when no signal passed its bar', () => {
-		const quiet = {
-			edits: 1,
-			test_related: 1,
-			lint_related: 0,
-			investigations: 0,
-			unplanned: 0,
-			untouched: 0,
-		}
+		const quiet = { ...signals, edits: 1, test_related: 1, investigations: 0, unplanned: 0 }
 		const quiet_text = lane_implement_signals.text_of(String(ISSUE), quiet)
 		const quiet_events = [
 			{ pos: 2, at: at(30), kind: lane_implement_signals.KIND, text: quiet_text },
