@@ -1,7 +1,0 @@
-{
-	"reason": "#9998 adds number_column_of and the NumberColumn type so every section right-aligns its numbers; the fixed rule probe removed most of the old scan",
-	"date": "2026-12-19",
-	"growth": {
-		"scripts.code_lines": 2
-	}
-}

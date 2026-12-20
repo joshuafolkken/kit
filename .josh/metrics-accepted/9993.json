@@ -1,9 +1,0 @@
-{
-	"reason": "the selfcheck dismiss flag, its record/brief listing and the prose-stale boundary fix add the code (kit#9993)",
-	"date": "2026-12-19",
-	"growth": {
-		"scripts.code_lines": 201,
-		"rules.lines": 1,
-		"ai_cost.on_demand_bytes": 82
-	}
-}

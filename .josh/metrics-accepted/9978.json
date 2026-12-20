@@ -1,7 +1,0 @@
-{
-	"reason": "new lane:stats --red table (lane-ci-red.ts, +116 code lines) is the Issue's deliverable",
-	"date": "2026-12-19",
-	"growth": {
-		"scripts.code_lines": 116
-	}
-}

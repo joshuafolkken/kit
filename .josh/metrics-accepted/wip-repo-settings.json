@@ -1,9 +1,0 @@
-{
-	"reason": "repo:apply phases 1-4 logic, round-1 review fixes, and Sponsorships read and written through GraphQL (+61 over the earlier record)",
-	"date": "2026-12-19",
-	"growth": {
-		"scripts.code_lines": 972,
-		"ai_cost.on_demand_bytes": 3,
-		"prose.excess_bold": 11
-	}
-}
