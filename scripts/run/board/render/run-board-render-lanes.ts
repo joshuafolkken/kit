@@ -32,9 +32,11 @@ const { ROW_INDENT, columns_rule } = run_board_render_section
 const { ELAPSED_START, LANES_LABEL, SINGLE_RUNS_LABEL, USAGE_START, column_offset, lane_label } =
 	run_board_render_lead
 const { width_of } = run_board_fit
-const { TITLE_LIMIT, WHOLE, columns_cut } = run_board_render_title
-// The fewest columns the number column takes, as wide as the board's issue numbers are.
-const NUMBER_FLOOR = 4
+const { TITLE_LIMIT, WHOLE, columns_cut, right_aligned } = run_board_render_title
+// The number column's width at which the title column is `TITLE_LIMIT` wide: every column the number
+// column takes under it goes to the title column, every column past it comes from there, so a row ends
+// at one column whatever its number's digit count (joshuafolkken/kit#10001).
+const NUMBER_BASE = 4
 const { reasons_of } = run_board_seat_lines
 const { keyed } = run_board_row_key
 // A seat line's lead up to its icon: as wide as a lane row's indent, progress column and the blank
@@ -69,8 +71,9 @@ interface LaneCells {
 }
 
 // The number column's width and the title column it leaves: as wide as the widest number drawn in any
-// section, never under `NUMBER_FLOOR`, the title column giving up each column past it so a row ends
-// where the rule does whatever its number's digit count (joshuafolkken/kit#9998).
+// section, the title column taking each column under `NUMBER_BASE` and giving up each column past it,
+// so a row ends where the rule does whatever its number's digit count (joshuafolkken/kit#9998,
+// joshuafolkken/kit#10001).
 interface NumberColumn extends RowCut {
 	number_width: number
 }
@@ -121,22 +124,20 @@ function lane_cells_of(header: BoardHeader, rows: ReadonlyArray<BoardRow>): Lane
 }
 
 // The number column every section's rows are drawn with, measured once over all of them.
-function number_column_of(rows: ReadonlyArray<BoardRow>): NumberColumn {
-	const number_width = Math.max(NUMBER_FLOOR, ...rows.map((row) => String(row.number).length))
+function number_column_of(rows: ReadonlyArray<Pick<BoardRow, 'number'>>): NumberColumn {
+	const number_width = Math.max(1, ...rows.map((row) => String(row.number).length))
 
-	return { ...WHOLE, title_limit: TITLE_LIMIT - (number_width - NUMBER_FLOOR), number_width }
+	return { ...WHOLE, title_limit: TITLE_LIMIT + NUMBER_BASE - number_width, number_width }
 }
 
-// A row's number right-aligned in the number column, the blanks outside its link so only the digits
-// are underlined — where cells are drawn, after them.
+// A row's number right-aligned in the number column — where cells are drawn, after them.
 function number_text(
 	row: BoardRow,
 	cells: LaneCells | undefined,
 	link: (text: string) => string,
 	width: number,
 ): string {
-	const number = String(row.number)
-	const aligned = `${' '.repeat(Math.max(0, width - number.length))}${link(number)}`
+	const aligned = right_aligned(String(row.number), width, link)
 
 	if (cells === undefined) return aligned
 
@@ -253,7 +254,7 @@ function lanes_section(
 const run_board_render_lanes = {
 	COLUMN_LABELS,
 	LANES_LABEL,
-	NUMBER_FLOOR,
+	NUMBER_BASE,
 	column_cells,
 	label_columns,
 	lane_cells_of,

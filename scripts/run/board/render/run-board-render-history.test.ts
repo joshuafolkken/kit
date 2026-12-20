@@ -5,6 +5,8 @@ import type { Phase } from '#scripts/run/board/run-board-phase'
 import type { ItemState } from '#scripts/run/board/run-board-status'
 import { describe, expect, it } from 'vitest'
 import { run_board_render_fixture } from './run-board-render-fixture'
+import { run_board_render_lanes } from './run-board-render-lanes'
+import { run_board_render_title } from './run-board-render-title'
 
 // joshuafolkken/kit#3526: a running row led by the phase it reached last, the lane's CPU and memory in
 // one column. joshuafolkken/kit#3769: no phase track after them — a running row ends on how long it has
@@ -18,7 +20,11 @@ const { day_minute_of } = run_board_labels
 const CELLS = '     5.0      0.5        0.0'
 // The width of a time column in a lane row's lead.
 const TIME_WIDTH = 8
-const TITLE_WIDTH = 48
+// The title column where every number is one digit: the number column's other columns go to it
+// (joshuafolkken/kit#10001).
+const NUMBER_WIDTH = 1
+const TITLE_WIDTH =
+	run_board_render_title.TITLE_LIMIT + run_board_render_lanes.NUMBER_BASE - NUMBER_WIDTH
 
 const PLANNED: ReadonlyArray<Phase> = ['investigate', 'plan']
 const RETRIED: ReadonlyArray<Phase> = [
@@ -105,7 +111,7 @@ describe('run_board_render.render running rows', () => {
 		const title = 'Sample 2'.padEnd(TITLE_WIDTH)
 
 		expect(row_line(board_lines(), 2)).toBe(
-			`     🚦    2′00″    5′00″ ${CELLS}    2       ${title}  ${UNKNOWN_FINISH}  🚦 1′00″`,
+			`     🚦    2′00″    5′00″ ${CELLS} 2       ${title}  ${UNKNOWN_FINISH}  🚦 1′00″`,
 		)
 	})
 })
@@ -132,7 +138,7 @@ describe('run_board_render.render settled rows', () => {
 	])('leads a %s row with its finish time and ends it on its duration', (state, icon) => {
 		const finish = day_minute_of(NOW)
 
-		expect(settled_line(state, FAILED)).toBe(`     ${icon} ${finish}    1       ${title}  5′00″`)
+		expect(settled_line(state, FAILED)).toBe(`     ${icon} ${finish} 1       ${title}  5′00″`)
 	})
 
 	// joshuafolkken/kit#4171: a lane no child works in blanks its CPU, MEM and CMPRS.
@@ -144,6 +150,6 @@ describe('run_board_render.render settled rows', () => {
 		const lead = `     ${icon} ${' '.repeat(TIME_WIDTH)} ${'5′00″'.padStart(TIME_WIDTH)}`
 
 		// A parked row ends on `🎯 —` after it (joshuafolkken/kit#7920).
-		expect(unfinished(settled_line(state, FAILED))).toBe(`${lead} ${blank}    1       Sample 1`)
+		expect(unfinished(settled_line(state, FAILED))).toBe(`${lead} ${blank} 1       Sample 1`)
 	})
 })

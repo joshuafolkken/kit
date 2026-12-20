@@ -48,6 +48,12 @@ function title_of(title = '', limit = TITLE_LIMIT): string {
 	return title.length > limit ? `${title.slice(0, limit - 1)}${ELLIPSIS}` : title
 }
 
+// A number right-aligned in a column `width` wide, the blanks outside its link so only the text is
+// underlined — the number column's and the findings' (joshuafolkken/kit#10001).
+function right_aligned(text: string, width: number, link: (text: string) => string): string {
+	return `${' '.repeat(Math.max(0, width - text.length))}${link(text)}`
+}
+
 const GRAPHEMES = new Intl.Segmenter()
 
 // The text cut to `columns` terminal columns — a wide character takes two — ending on an ellipsis.
@@ -212,6 +218,7 @@ const run_board_render_title = {
 	fitted,
 	fitted_limit,
 	reason_text,
+	right_aligned,
 	row_overrun,
 	title_of,
 }

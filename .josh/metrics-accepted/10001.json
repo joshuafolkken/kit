@@ -1,0 +1,7 @@
+{
+	"reason": "#10001: shared right_aligned helper and the findings blank-row branch add 4 code lines",
+	"date": "2026-12-20",
+	"growth": {
+		"scripts.code_lines": 4
+	}
+}

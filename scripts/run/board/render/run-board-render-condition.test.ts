@@ -168,9 +168,9 @@ describe('run_board_render.render â€” a waiting row held by another repositoryâ€
 		const width = run_board_render_condition.width_for([short, long])
 
 		expect(width).toBe(CROSS_REPO.length)
-		expect(line_of('321')).toContain(`${CROSS_REPO}  321`)
-		expect(line_of('320')).toContain(`kit#7691${' '.repeat(width - 'kit#7691'.length)}  320`)
-		expect(line_of('5').indexOf('   5')).toBe(line_of('320').indexOf(' 320'))
+		expect(line_of('321')).toContain(`${CROSS_REPO} 321`)
+		expect(line_of('320')).toContain(`kit#7691${' '.repeat(width - 'kit#7691'.length)} 320`)
+		expect(line_of('5')).toHaveLength(line_of('320').length)
 	})
 })
 

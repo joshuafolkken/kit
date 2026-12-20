@@ -135,6 +135,9 @@ function title_column(lines: ReadonlyArray<string>, title: string): number {
 	return run_board_fit.width_of(line.slice(0, line.indexOf(title)))
 }
 
+// #5 right-aligned in the two-digit column #34 sets, a blank either side of it (joshuafolkken/kit#10001).
+const SHORT_CELL = '  5 '
+
 describe('run_board_render — finished rows’ number column', () => {
 	const SHORT = 5
 	const LONG = 34
@@ -171,6 +174,6 @@ describe('run_board_render — finished rows’ number column', () => {
 		const lines = done_lines()
 
 		expect(title_column(lines, SHORT_TITLE)).toBe(title_column(lines, LONG_TITLE))
-		expect(lines.some((line) => line.includes(`   ${String(SHORT)} `))).toBe(true)
+		expect(lines.some((line) => line.includes(SHORT_CELL))).toBe(true)
 	})
 })

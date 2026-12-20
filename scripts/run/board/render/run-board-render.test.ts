@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render } from './run-board-render'
 import { run_board_render_condition } from './run-board-render-condition'
 import { run_board_render_fixture } from './run-board-render-fixture'
+import { run_board_render_lanes } from './run-board-render-lanes'
 import { run_board_render_lead } from './run-board-render-lead'
 
 // joshuafolkken/kit#3430: the board as a person reads it. joshuafolkken/kit#3444: a row carries its
@@ -35,13 +36,21 @@ const PROGRESS_WIDTH = 2
 const LANE_LEAD = ' '.repeat(run_board_render_lead.LANE_INDENT.length + PROGRESS_WIDTH + 1)
 const { TIME_WIDTH } = run_board_render_lead
 const ZERO = '0″'
-const ISSUE_1 = '   1       Issue 1'
-const ISSUE_2 = '   2       Issue 2'
+const { NUMBER_BASE } = run_board_render_lanes
+const WIDTH_2 = 2
+const ISSUE_1 = '1       Issue 1'
+const ISSUE_2 = '2       Issue 2'
 const ENDED_AT_30 = run_board_labels.day_minute_of(STARTED + 30 * MINUTE)
 const ENDED_AT_1 = run_board_labels.day_minute_of(STARTED + MINUTE)
 
 // A lane row with no phase time or spinner: its icon, the elapsed time right-aligned in its column,
 // then what follows (the number, kind, title).
+// The title column's width where the widest number drawn is `number_width` digits wide: the columns
+// the number column does not take under `NUMBER_BASE` go to the title (joshuafolkken/kit#10001).
+function title_limit_of(number_width: number): number {
+	return run_board_render.TITLE_LIMIT + NUMBER_BASE - number_width
+}
+
 function lane_of(icon: string, elapsed: string, rest: string): string {
 	return `${LANE_LEAD}${icon} ${''.padStart(TIME_WIDTH)} ${elapsed.padStart(TIME_WIDTH)} ${rest}`
 }
@@ -70,8 +79,9 @@ function running(number: number, started_ms: number, phase: Phase | ItemStatus['
 	return row(number, { state: 'running', status: { state: 'running', started_ms, track } })
 }
 
-function padded(title: string): string {
-	return title.padEnd(run_board_render.TITLE_LIMIT)
+// A title padded to the title column of a board whose widest number is `number_width` digits wide.
+function padded(title: string, number_width = 1): string {
+	return title.padEnd(title_limit_of(number_width))
 }
 
 const ESTIMATE = '🎯 estimated finish'
@@ -112,7 +122,7 @@ describe('run_board_render.render done rows', () => {
 		const layout = { ...EMPTY_LAYOUT, active: [row(2, { state: 'merged', status })] }
 
 		expect(lines_of(header({ layout }))).toContain(
-			`${ROW_INDENT}✅ ${ENDED_AT_30}    2       ${padded('Issue 2')}  30′00″`,
+			`${ROW_INDENT}✅ ${ENDED_AT_30} 2       ${padded('Issue 2')}  30′00″`,
 		)
 	})
 
@@ -121,7 +131,7 @@ describe('run_board_render.render done rows', () => {
 		const layout = { ...EMPTY_LAYOUT, active: [row(3, { state: 'done', status })] }
 
 		expect(lines_of(header({ layout }))).toContain(
-			`${ROW_INDENT}🏁 ${BLANK_CONDITION}    3       Issue 3`,
+			`${ROW_INDENT}🏁 ${BLANK_CONDITION} 3       Issue 3`,
 		)
 	})
 })
@@ -139,10 +149,10 @@ describe('run_board_render.render release kinds', () => {
 		]
 		const lines = lines_of(header({ layout: { ...EMPTY_LAYOUT, active: kinds } }))
 
-		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1}    1    🧨 ${padded('Issue 1')}  1′00″`)
-		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1}    2    ✨ ${padded('Issue 2')}  1′00″`)
-		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1}    3    🐛 ${padded('Issue 3')}  1′00″`)
-		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1}    4       ${padded('Issue 4')}  1′00″`)
+		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1} 1    🧨 ${padded('Issue 1')}  1′00″`)
+		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1} 2    ✨ ${padded('Issue 2')}  1′00″`)
+		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1} 3    🐛 ${padded('Issue 3')}  1′00″`)
+		expect(lines).toContain(`${ROW_INDENT}✅ ${ENDED_AT_1} 4       ${padded('Issue 4')}  1′00″`)
 	})
 
 	// joshuafolkken/kit#4026: a waiting row's title is not padded, so what it waits on follows it.
@@ -173,7 +183,7 @@ describe('run_board_render.render a row waiting on its start time', () => {
 		const dated = { kind: 'row' as const, row: row(14, { reason }) }
 		const lines = lines_of(header({ layout: { ...EMPTY_LAYOUT, queued: [dated] } }))
 
-		expect(lines).toContain(`${ROW_INDENT}📅 01-01 09:00   14       Issue 14`)
+		expect(lines).toContain(`${ROW_INDENT}📅 01-01 09:00 14       Issue 14`)
 		expect(lines.at(-1)).toBe('📅 not before')
 	})
 })
@@ -183,8 +193,7 @@ describe('run_board_render.render sections', () => {
 		const long_title = 'x'.repeat(run_board_render.TITLE_LIMIT + 5)
 		const reason = { icon: '🔗', issues: ['3409', '3410'] }
 		const long = row(5, { title: long_title, waits: ['3409', '3410'], reason })
-		const children = [row(11), row(12)]
-		const epic = { kind: 'epic' as const, epic: 10, title: 'Epic ten', rows: children }
+		const epic = { kind: 'epic' as const, epic: 10, title: 'Epic ten', rows: [row(11), row(12)] }
 		const layout = { ...EMPTY_LAYOUT, queued: [epic, { kind: 'row' as const, row: long }] }
 		const lines = lines_of(header({ layout }))
 		const queued_rule = rule('⌛ queued 3')
@@ -192,18 +201,19 @@ describe('run_board_render.render sections', () => {
 		expect(lines.slice(lines.indexOf(queued_rule), -2)).toStrictEqual([
 			queued_rule,
 			`${ROW_INDENT}📁 10  Epic ten`,
-			`${ROW_INDENT}   ├ ⏳ ${BLANK_CONDITION}   11       Issue 11`,
-			`${ROW_INDENT}   └ ⏳ ${BLANK_CONDITION}   12       Issue 12`,
-			`${ROW_INDENT}🔗 3409+1         5       ${'x'.repeat(run_board_render.TITLE_LIMIT - 1)}…  3410`,
+			`${ROW_INDENT}   ├ ⏳ ${BLANK_CONDITION} 11       Issue 11`,
+			`${ROW_INDENT}   └ ⏳ ${BLANK_CONDITION} 12       Issue 12`,
+			`${ROW_INDENT}🔗 3409+1       5       ${'x'.repeat(title_limit_of(WIDTH_2) - 1)}…  3410`,
 		])
 	})
 
-	it('keeps a title at the limit whole, so a forty-eight column title is not cut', () => {
-		const title = 'y'.repeat(run_board_render.TITLE_LIMIT)
+	it('keeps a title as wide as its title column whole, past the forty-eight column base', () => {
+		const title = 'y'.repeat(title_limit_of(1))
 		const layout = { ...EMPTY_LAYOUT, active: [row(7, { title })] }
 
 		expect(run_board_render.TITLE_LIMIT).toBe(48)
-		expect(lines_of(header({ layout }))).toContain(lane_of('⏳', '', `   7       ${title}`))
+		expect(title.length).toBeGreaterThan(run_board_render.TITLE_LIMIT)
+		expect(lines_of(header({ layout }))).toContain(lane_of('⏳', '', `7       ${title}`))
 	})
 
 	// joshuafolkken/kit#4173: the rule names 🙋 in place of the legend; a decision row's end draws no 🎯,
@@ -212,7 +222,7 @@ describe('run_board_render.render sections', () => {
 		const layout = { ...EMPTY_LAYOUT, people: [row(6, { state: 'human' })] }
 		const lines = lines_of(header({ layout }))
 		const decision_rule = rule('🙋 decision')
-		const decision_row = `${ROW_INDENT}🙋    6       Issue 6`
+		const decision_row = `${ROW_INDENT}🙋 6       Issue 6`
 		const start = lines.indexOf(decision_rule)
 
 		expect(lines.slice(start, start + 2)).toStrictEqual([decision_rule, decision_row])
@@ -247,7 +257,7 @@ describe('run_board_render.render chat', () => {
 		const layout = { ...EMPTY_LAYOUT, active: [row(1, { state: 'merged', status })] }
 		const text = lines_of(header({ layout, form: 'chat' })).join('\n')
 
-		expect(text).toContain(`✅ ${run_board_labels.day_minute_of(NOW - MINUTE)}    1 `)
+		expect(text).toContain(`✅ ${run_board_labels.day_minute_of(NOW - MINUTE)} 1 `)
 		expect(text).not.toContain('🔚')
 	})
 })
@@ -300,9 +310,9 @@ describe('run_board_render.render running row lead', () => {
 		const lines = lines_of(header({ layout: { ...EMPTY_LAYOUT, queued }, spinner: '⠙' }))
 
 		expect(lines.join('\n')).toContain(
-			`⠙${ROW_INDENT.slice(1)}   ├ 🚦 ${BLANK_CONDITION}    4       Issue 4`,
+			`⠙${ROW_INDENT.slice(1)}   ├ 🚦 ${BLANK_CONDITION} 4       Issue 4`,
 		)
-		expect(lines).toContain(`${ROW_INDENT}   └ ⏳ ${BLANK_CONDITION}    5       Issue 5`)
+		expect(lines).toContain(`${ROW_INDENT}   └ ⏳ ${BLANK_CONDITION} 5       Issue 5`)
 	})
 
 	it('leads a running row with its newest phase’s icon, and 🔄 before it reaches one', () => {
@@ -346,7 +356,7 @@ describe('run_board_render.render links', () => {
 		const lines = lines_of(header({ layout, link: bracketed }))
 
 		expect(lines).toContain(`${ROW_INDENT}📁 [10]`)
-		expect(lines).toContain(`${ROW_INDENT}   └ ⏳ ${BLANK_CONDITION}   [11]       Issue 11`)
+		expect(lines).toContain(`${ROW_INDENT}   └ ⏳ ${BLANK_CONDITION} [11]       Issue 11`)
 		expect(lines.join('\n')).toContain('🔗 [other/repo#7]')
 	})
 
@@ -355,10 +365,10 @@ describe('run_board_render.render links', () => {
 		const plain = lines_of(header({ layout }))
 
 		expect(linked).toContain(
-			`${ROW_INDENT}✅ ${ENDED_AT_1}    [2]       ${padded('Issue 2')}  1′00″  🔗 [other/repo#7]`,
+			`${ROW_INDENT}✅ ${ENDED_AT_1}  [2]       ${padded('Issue 2', WIDTH_2)}  1′00″  🔗 [other/repo#7]`,
 		)
 		expect(plain).toContain(
-			`${ROW_INDENT}✅ ${ENDED_AT_1}    2       ${padded('Issue 2')}  1′00″  🔗 other/repo#7`,
+			`${ROW_INDENT}✅ ${ENDED_AT_1}  2       ${padded('Issue 2', WIDTH_2)}  1′00″  🔗 other/repo#7`,
 		)
 	})
 })

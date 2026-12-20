@@ -32,6 +32,7 @@ const SHORT_TITLE = 'Short'
 const LONG_TITLE = 'A lane title far longer than the title column the board cuts every title to'
 const RULE_MARKS = ['── ', '▾ ', '▸ ']
 const SHORT_LANE = 12
+const ONE_DIGIT_LANE = 9
 const LONG_LANE = 10_001
 const { TITLE_LIMIT } = run_board_render_title
 
@@ -50,10 +51,16 @@ function lanes(count: number, title = SHORT_TITLE): Array<BoardRow> {
 	return Array.from({ length: count }, (_, index) => lane(FIRST_LANE + index, title))
 }
 
-// The watch panel's pins, and a frame drawn before the first usage lands.
+// The watch panel's pins, a frame drawn before the first usage lands, and the rows not yet reached —
+// a four-digit one where none is given.
 interface Extra {
 	pinned?: ReadonlyArray<PinnedIssue>
 	is_unsampled?: boolean
+	unreached?: Array<BoardRow>
+}
+
+function unreached_of(extra: Extra): Array<BoardRow> {
+	return extra.unreached ?? [lane(FIRST_LANE - 1, SHORT_TITLE)]
 }
 
 function rendered(
@@ -63,7 +70,7 @@ function rendered(
 	extra: Extra = {},
 ): Array<string> {
 	const board = header({
-		layout: { ...EMPTY_LAYOUT, active, unreached: [lane(FIRST_LANE - 1, SHORT_TITLE)] },
+		layout: { ...EMPTY_LAYOUT, active, unreached: unreached_of(extra) },
 		occupied_count: active.length,
 		lane_limit: LANE_COUNT,
 		usages: extra.is_unsampled === true ? undefined : board_usage(new Map()),
@@ -109,6 +116,12 @@ function number_end(lines: ReadonlyArray<string>, number: number): number {
 	const digits = ` ${String(number)}`
 
 	return width_of(line.slice(0, line.indexOf(digits) + digits.length))
+}
+
+// The column a lane row's number starts in: where a four-digit number starts, its column holding no
+// blank before a shorter one.
+function number_start(lines: ReadonlyArray<string>, number: number): number {
+	return number_end(lines, number) - String(number).length
 }
 
 // How many columns a lane's cut long title takes, its ellipsis included.
@@ -219,5 +232,48 @@ describe.each([false, true])('run_board_render number column (themed: %s)', (is_
 		const lines = rendered(active, is_themed, COLUMNS, { is_unsampled: true })
 
 		expect(number_end(lines, SHORT_LANE)).toBe(number_end(lines, LONG_LANE))
+	})
+})
+
+// joshuafolkken/kit#10001: the number column is as wide as the widest number shown, so a board of
+// short numbers draws no blank before them; its title column takes the columns left, so rows, rules
+// and the theme's effects keep their columns whatever the widest number's digit count.
+describe.each([false, true])('run_board_render short number column (themed: %s)', (is_themed) => {
+	function only(active: Array<BoardRow>): Array<string> {
+		return rendered(active, is_themed, COLUMNS, { unreached: [] })
+	}
+
+	it.each([ONE_DIGIT_LANE, SHORT_LANE])(
+		'draws lane #%i with no blank before its number, its row ending where the rules do',
+		(number) => {
+			const lines = only([lane(number, LONG_TITLE)])
+			const base = only([lane(FIRST_LANE, LONG_TITLE)])
+
+			expect(number_start(lines, number)).toBe(number_start(base, FIRST_LANE))
+			const end = title_end(lane_line(lines, number))
+
+			expect(new Set(rules_of(lines))).toStrictEqual(new Set([end]))
+		},
+	)
+
+	it('draws every rule at one width with no numbered row and one-, four- and five-digit lanes', () => {
+		const widths = [
+			...rules_of(only([])),
+			...rules_of(only([lane(ONE_DIGIT_LANE, LONG_TITLE)])),
+			...rules_of(only([lane(FIRST_LANE, LONG_TITLE)])),
+			...rules_of(only([lane(LONG_LANE, LONG_TITLE)])),
+		]
+
+		expect(new Set(widths).size).toBe(1)
+	})
+
+	it('keeps the row end and the rules where a two-digit lane joins a one-digit one', () => {
+		const before = only([lane(ONE_DIGIT_LANE, LONG_TITLE)])
+		const after = only([lane(ONE_DIGIT_LANE, LONG_TITLE), lane(SHORT_LANE, LONG_TITLE)])
+		const end = title_end(lane_line(before, ONE_DIGIT_LANE))
+
+		expect(title_end(lane_line(after, ONE_DIGIT_LANE))).toBe(end)
+		expect(title_end(lane_line(after, SHORT_LANE))).toBe(end)
+		expect(rules_of(after)).toStrictEqual(rules_of(before))
 	})
 })
