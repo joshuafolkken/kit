@@ -1,7 +1,0 @@
-{
-	"reason": "widened signal field and its record input (#10006)",
-	"date": "2026-12-20",
-	"growth": {
-		"scripts.code_lines": 15
-	}
-}

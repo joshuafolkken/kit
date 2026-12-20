@@ -1,7 +1,0 @@
-{
-	"reason": "Exposing expand_escaped_newlines on cli_body and expanding the inline --body in from-user-quote (+9 lines, fix for #10011)",
-	"date": "2026-12-20",
-	"growth": {
-		"scripts.code_lines": 9
-	}
-}
