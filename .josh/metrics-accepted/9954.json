@@ -1,8 +1,0 @@
-{
-	"reason": "decision-table answers as filing instructions: chosen_work resolver, is_table_answer and its docs line are the feature itself",
-	"date": "2026-12-19",
-	"growth": {
-		"scripts.code_lines": 68,
-		"ai_cost.on_demand_bytes": 193
-	}
-}
