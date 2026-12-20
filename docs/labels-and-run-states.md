@@ -29,6 +29,7 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 - It stays through a stopped run, a merge and a close. Removing it hands the Issue back to the backlog:
   - `issue:file`'s: remove `## 自動実行の制約` with `pnpm josh issue:body <N> --body-file <path>`, then `pnpm josh auto-ok:judge --apply <N> --lane` lifts it and applies `run:lane` and `auto-ok`. The judge refuses while the section remains.
   - `run:merge`'s: only a person removes it, once the person's work is done; the judge reads the park comment and keeps it.
+  - A typed (`issue:file --label run:manual`) or hand-added one: only a person removes it; the judge reads the body's edit history and keeps a label no revision's `## 自動実行の制約` explains.
 
 `handoff:implementing` is refused by the same pickups, but runs apply and lift it themselves ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
 A `new` hand-off naming unlanded `wip/*` branches with `--held` files blocked by each branch's taker, with `auto-ok` withheld while a branch has none (same page).

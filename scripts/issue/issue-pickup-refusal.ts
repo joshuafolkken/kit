@@ -14,9 +14,9 @@ interface Refusal {
 }
 
 // `auto-ok:judge` lifts a filing's `run:manual` once the constraint section is gone; the one
-// `run:merge` parks with stays for a person (joshuafolkken/kit#9997).
+// `run:merge` parks with and a hand-applied one stay for a person (joshuafolkken/kit#9997).
 function manual_release(issue: number): string {
-	return `, or remove \`${issue_auto_ok.constraint_heading()}\` from the body and run \`pnpm josh auto-ok:judge --apply ${String(issue)} --lane\` to hand it to backlogrun (a \`run:merge\` park: remove \`${RUN_MANUAL_LABEL}\` by hand)`
+	return `, or remove \`${issue_auto_ok.constraint_heading()}\` from the body and run \`pnpm josh auto-ok:judge --apply ${String(issue)} --lane\` to hand it to backlogrun (a \`run:merge\` park or a hand-applied label: remove \`${RUN_MANUAL_LABEL}\` by hand)`
 }
 
 const REFUSALS: ReadonlyArray<Refusal> = [

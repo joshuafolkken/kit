@@ -23,7 +23,12 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 	},
 }))
 
+vi.mock('#scripts/gh/git-gh-issue-edits', () => ({
+	git_gh_issue_edits: { body_revisions: vi.fn() },
+}))
+
 const { git_gh_command } = await import('#scripts/gh/git-gh-command')
+const { git_gh_issue_edits } = await import('#scripts/gh/git-gh-issue-edits')
 const read_issue = vi.mocked(git_gh_command.issue_get_labels_and_body)
 const apply_label = vi.mocked(git_gh_command.issue_apply_label)
 const post_comment = vi.mocked(git_gh_command.issue_comment)
@@ -39,6 +44,9 @@ beforeEach(() => {
 	apply_label.mockResolvedValue({ is_applied: true })
 	post_comment.mockResolvedValue('')
 	vi.mocked(git_gh_command.issue_list_comments).mockResolvedValue('[]')
+	vi.mocked(git_gh_issue_edits.body_revisions).mockResolvedValue([
+		`${issue_auto_ok.constraint_heading()}\n\n- note\n`,
+	])
 	remove_label.mockResolvedValue()
 	emit.mockResolvedValue()
 })
