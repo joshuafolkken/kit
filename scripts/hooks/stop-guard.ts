@@ -156,9 +156,13 @@ function design_facts(
 	message: string,
 	tail: string,
 	transcript_path: string,
-): Pick<StopContext, 'decision_repeated' | 'design_consulted' | 'repeated_asks'> {
+): Pick<
+	StopContext,
+	'decision_repeated' | 'design_consulted' | 'design_returned' | 'repeated_asks'
+> {
 	return {
 		design_consulted: design_stop.is_consulted(tail, process.env, transcript_path),
+		design_returned: design_stop.is_answered(tail, process.env, transcript_path),
 		decision_repeated: design_stop.is_decision_repeated(message, tail),
 		repeated_asks: answered_decision.repeated_asks(message, tail),
 	}
