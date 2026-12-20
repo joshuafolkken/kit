@@ -452,7 +452,10 @@ function keys_cue(holder: KeyHolder): (name: CueName) => void {
 	}
 }
 
-type ThemePorts = Pick<BoardPorts, 'keys' | 'cue' | 'typing_sound' | 'now' | 'sleep' | 'player'>
+type ThemePorts = Pick<
+	BoardPorts,
+	'keys' | 'cue' | 'typing_sound' | 'now' | 'sleep' | 'player' | 'scroll'
+>
 
 // Where a switched theme is saved: the keyboard's store — a terminal's writes `.env`
 // (`run-board-theme-environment.ts`), a browser's its own storage; a board with no store keeps none.
@@ -486,6 +489,7 @@ function read_theme_keys<Ports extends ThemePorts>(
 	holder.keys = run_board_keys.read_keys(input, {
 		cue: ports.cue,
 		trill: ports.typing_sound,
+		scroll: ports.scroll,
 		claim: claim_of(run, holder, key_ports),
 		redraw: () => {
 			run_board_repaint.request(run.repaint)

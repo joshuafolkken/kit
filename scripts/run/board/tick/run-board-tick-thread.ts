@@ -194,8 +194,12 @@ function ask_ahead(asking: Asking, moment: Moment): void {
 	void landed(ahead, ask(asking, body_of(moment, at_ms)))
 }
 
+// The click spans and the clamped scroll the base drew, taken as the board's own.
 function hit(ports: BoardPorts, answer: DrawAnswer): void {
 	if (answer.hits !== undefined && ports.hits !== undefined) ports.hits.current = answer.hits
+	const { scroll } = answer
+
+	if (scroll !== undefined && ports.scroll !== undefined) ports.scroll.current = scroll
 }
 
 function look_ports(ports: BoardPorts, answer: DrawAnswer): BoardPorts {

@@ -1,5 +1,6 @@
 import type { DemoShown } from './run-board-demo-footer'
 import type { SectionKey, TerminalSize } from './run-board-fit'
+import type { ScrollHolder, ScrollState } from './run-board-fit-scroll'
 import type { HitHolder, HitMap } from './run-board-hit'
 import type { Link } from './run-board-link'
 import { run_board_mouse } from './run-board-mouse'
@@ -37,6 +38,9 @@ interface DrawSetting {
 	// board's thread, whose holder the switches step; a switch draws its base here at once, the worker's
 	// ahead being for another key.
 	ceiling_fps: number
+	// The scroll a person asked for (`run-board-fit-scroll.ts`): a base drawn before a wheel or an arrow
+	// moved it is redrawn, its key no longer the board's; none where the board scrolls none.
+	scroll?: Omit<ScrollState, 'target'> | undefined
 }
 
 // What the frame keeps between redraws, and the run it was drawn for, which the next is compared with.
@@ -73,6 +77,8 @@ interface DrawAnswer {
 	fed: number
 	written?: Written | undefined
 	hits?: HitMap | undefined
+	// The scroll as the draw clamped it, with the section the arrows move.
+	scroll?: ScrollState | undefined
 	view: DrawnView
 	draws: Partial<Record<DrawKind, ReadonlyArray<number>>>
 }
@@ -91,10 +97,11 @@ interface DrawFailed {
 
 type DrawReply = DrawAnswer | DrawSkipped | DrawFailed
 
-// Where a rebuilt draw writes: the base and the click spans its frame drew.
+// Where a rebuilt draw writes: the base, the click spans its frame drew and the scroll it clamped.
 interface DrawSink {
 	written?: Written | undefined
 	hits: HitHolder
+	scroll?: ScrollHolder | undefined
 }
 
 // The view a state keeps, alone: the rest of a board's state is the data, which stays on the worker.
@@ -139,6 +146,18 @@ function folds_of(ports: Pick<DrawPorts, 'folded'>): ReadonlyArray<SectionKey> |
 	return folded === undefined ? undefined : [...folded]
 }
 
+// The scroll a person asked for, the target the last frame found left to the next.
+function scroll_of(ports: Pick<DrawPorts, 'scroll'>): DrawSetting['scroll'] {
+	const current = ports.scroll?.current
+
+	return current === undefined ? undefined : { active: current.active, offsets: current.offsets }
+}
+
+// Where a rebuilt draw clamps the scroll `setting` asks for; none where it asks for none.
+function sink_scroll(setting: DrawSetting): ScrollHolder | undefined {
+	return setting.scroll === undefined ? undefined : { current: { ...setting.scroll } }
+}
+
 // What `ports` read this moment.
 function setting_of(ports: DrawPorts): DrawSetting {
 	return {
@@ -154,6 +173,7 @@ function setting_of(ports: DrawPorts): DrawSetting {
 		is_clickable: ports.hits !== undefined,
 		demo: run_board_tick_draw.demo_of(ports),
 		ceiling_fps: run_board_tick_draw.ceiling_of(ports),
+		scroll: scroll_of(ports),
 	}
 }
 
@@ -178,6 +198,7 @@ function shared_of(setting: DrawSetting, sink: DrawSink, link: Link): Omit<DrawP
 	return {
 		link: setting.is_clickable ? run_board_mouse.marking(link) : link,
 		hits: setting.is_clickable ? sink.hits : undefined,
+		scroll: sink.scroll,
 		is_tty: setting.is_tty,
 		is_live: setting.is_live,
 		form: setting.form,
@@ -220,7 +241,16 @@ function is_reply(value: unknown): value is DrawReply {
 	return is_object(value) && 'answer' in value && typeof value.answer === 'number'
 }
 
-const run_board_draw_ask = { LEAD_MS, is_ask, is_reply, key_of, rebuilt, setting_of, view_of }
+const run_board_draw_ask = {
+	LEAD_MS,
+	is_ask,
+	is_reply,
+	key_of,
+	rebuilt,
+	setting_of,
+	sink_scroll,
+	view_of,
+}
 
 export { run_board_draw_ask }
 export type { DrawAnswer, DrawAsk, DrawReply, DrawSetting, DrawSink, DrawnView, Look }

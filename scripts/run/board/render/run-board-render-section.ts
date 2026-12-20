@@ -242,6 +242,7 @@ function done_section(
 }
 
 const run_board_render_section = {
+	FOLDED_MARK,
 	OPEN_MARK,
 	ROW_INDENT,
 	RULE_LEAD,
