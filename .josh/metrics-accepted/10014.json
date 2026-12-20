@@ -2,7 +2,7 @@
 	"reason": "New design-foreground PreToolUse row and the answered-vs-dispatched split in the design stop (#10014)",
 	"date": "2026-12-20",
 	"growth": {
-		"scripts.code_lines": 113,
-		"ai_cost.on_demand_bytes": 117
+		"scripts.code_lines": 129,
+		"ai_cost.on_demand_bytes": 135
 	}
 }

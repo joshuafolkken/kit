@@ -36,10 +36,12 @@ describe('design_foreground.is_background_design', () => {
 		expect(design_foreground.is_background_design(call, MAIN_LINE)).toBe(false)
 	})
 
-	it('is quiet in a launched session', () => {
+	it('is quiet in a launched session and in VS Code, whose tool drops the field', () => {
 		const call = agent_call({ subagent_type: UNIT })
+		const vscode: NodeJS.ProcessEnv = { CLAUDE_CODE_ENTRYPOINT: 'claude-vscode' }
 
 		expect(design_foreground.is_background_design(call, LAUNCHED)).toBe(false)
+		expect(design_foreground.is_background_design(call, vscode)).toBe(false)
 	})
 })
 

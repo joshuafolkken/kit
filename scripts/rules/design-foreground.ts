@@ -3,6 +3,7 @@ import { design_consultation as design_unit } from '#scripts/agent/design-consul
 import type { HookContext } from '#scripts/hooks/hook-context'
 import { json_value } from '#scripts/lib/json-value'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
+import { investigator_foreground } from './investigator-foreground'
 import { reviewer_foreground } from './reviewer-foreground'
 
 // A `design-consultant` dispatched without `run_in_background: false` is run in the foreground instead
@@ -32,8 +33,17 @@ function is_design_call(call: GuardedCall, environment: NodeJS.ProcessEnv = proc
 	return design_unit.is_consultation(call, design_unit.design_model(environment))
 }
 
+// VS Code's subagent tool declares no `run_in_background` and drops the field (joshuafolkken/kit#6240),
+// so the row stands down there as `investigator-foreground.ts` does; the stop still holds the table.
+function is_quiet_session(environment: NodeJS.ProcessEnv): boolean {
+	return (
+		agent_session_role.is_launched(environment) ||
+		investigator_foreground.is_vscode_environment(environment)
+	)
+}
+
 function is_background_design(call: GuardedCall, environment: NodeJS.ProcessEnv): boolean {
-	if (agent_session_role.is_launched(environment)) return false
+	if (is_quiet_session(environment)) return false
 
 	return is_design_call(call, environment) && !reviewer_foreground.is_foreground(call)
 }

@@ -269,14 +269,18 @@ describe('design_stop.is_consulted across a Stop-hook send-back', () => {
 })
 
 // The result a foreground dispatch gets: the unit's report itself, not a launch receipt.
-const ANSWERED = JSON.stringify({
-	type: 'user',
-	timestamp: TIMESTAMP,
-	message: {
-		role: 'user',
-		content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: hand_back_text(AGENT_ID) }],
-	},
-})
+function result_line(content: string, is_error?: boolean): string {
+	const result = { type: 'tool_result', tool_use_id: 'toolu_1', content, is_error }
+	const message = { role: 'user', content: [result] }
+
+	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message })
+}
+
+const ANSWERED = result_line(hand_back_text(AGENT_ID))
+// A report that quotes a launch receipt mid-text is still the unit's answer.
+const QUOTING = result_line('recommend A; the earlier Async agent launched receipt was a retry')
+// A call a hook refused: its result is the refusal, not an answer.
+const REFUSED = result_line('⛔ refused by a PreToolUse hook', true)
 
 describe('design_stop.is_answered', () => {
 	it('holds after a foreground result, or a background dispatch whose hand-back opened the turn', () => {
@@ -285,6 +289,14 @@ describe('design_stop.is_answered', () => {
 
 		expect(design_stop.is_answered(foreground, {})).toBe(true)
 		expect(design_stop.is_answered(reported, {})).toBe(true)
+	})
+
+	it('reads a report quoting the launch receipt as an answer, and a refused call as none', () => {
+		const quoting = [ASKED, DISPATCH, QUOTING, TABLE_REPLY].join('\n')
+		const refused = [ASKED, DISPATCH, REFUSED, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_answered(quoting, {})).toBe(true)
+		expect(design_stop.is_answered(refused, {})).toBe(false)
 	})
 
 	it('does not hold for a dispatch with no result yet, or one whose result is a background launch', () => {

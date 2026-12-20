@@ -3,7 +3,8 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { design_consultation as design_unit } from '#scripts/agent/design-consultation'
 import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { json_value } from '#scripts/lib/json-value'
-import { transcript_record } from '#scripts/lib/transcript-record'
+import { transcript_record, type TranscriptBlock } from '#scripts/lib/transcript-record'
+import { time_background } from '#scripts/time-runtime/time-background'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
@@ -54,8 +55,6 @@ const DELEGATION = '.claude/skills/workflow-commands/delegation.md'
 const HAND_BACK_FROM = /<agent-message from="([^"]+)">/u
 const NOTICE_CALL = /<tool-use-id>([^<]+)<\/tool-use-id>/u
 const AGENT_ID_LABEL = 'agentId: '
-// A background launch's result opens with this; a foreground result is the unit's report.
-const ASYNC_LAUNCH = 'Async agent launched'
 const OPENER_SCHEMA = z.object({ message: z.object({ content: z.unknown() }) })
 const QUEUED_SCHEMA = z.object({
 	attachment: z.object({ type: z.literal('queued_command'), prompt: z.unknown() }),
@@ -305,14 +304,23 @@ function is_dispatched(tail: string, design: string, transcript_path: string): b
 	return is_reported(turn, tail, design, transcript_path)
 }
 
-// The calls whose result on the line is the unit's answer, not a background launch's receipt.
+// A result that is the unit's report: neither a background launch's receipt (matched anchored, so a
+// report quoting the receipt still counts) nor a refused call's error.
+function is_answer(block: TranscriptBlock): boolean {
+	if (block.is_error === true) return false
+	const text = time_reported_failure.result_text(block.content)
+
+	return time_background.agent_launch_id(text) === ''
+}
+
+// The calls whose result on the line is the unit's answer (`is_answer`).
 function answered_calls(line: string): ReadonlyArray<string> {
 	const record = transcript_record.parse(line)
 	if (record === undefined) return []
 
 	return transcript_record
 		.blocks_of(record)
-		.filter((block) => !time_reported_failure.result_text(block.content).includes(ASYNC_LAUNCH))
+		.filter((block) => is_answer(block))
 		.map((block) => block.tool_use_id ?? '')
 		.filter((id) => id !== '')
 }
