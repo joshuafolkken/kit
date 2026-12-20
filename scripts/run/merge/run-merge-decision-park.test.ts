@@ -14,6 +14,7 @@ import { run_merge_steps } from './run-merge-steps'
 
 const CHILD = '6268'
 const NEEDS_DECISION = 'needs-decision'
+const STALLED = 'run:stalled'
 const MANUAL = 'run:manual'
 const CARRY = {
 	invocation: 'backlogrun',
@@ -104,17 +105,17 @@ describe('run_merge_steps — questions park as decisions', () => {
 	})
 })
 
-// joshuafolkken/kit#9807: final replies shaped like the live #5510 and #5085 stops.
+// joshuafolkken/kit#9807, #10004: a person's work is read from the fixed stop mark on its own line.
 const PERSON_WORK_MESSAGES = [
-	'実装は完了しました。受け入れ条件はリリース後に人が確かめるしかないため、ここで止めます。',
-	'受け入れ条件 1 が人の作業として残っています。',
+	'実装は完了しました。受け入れ条件はリリース後に人が確かめます。\n停止: 人の作業',
+	'停止: 人の作業\n受け入れ条件 1 が残っています。',
 ]
-// A negated mention of a person's work is still a mechanical stop.
+// Prose without the mark, even prose that names a person's work, is a mechanical stop.
 const MECHANICAL_MESSAGES = [
 	'The gate failed on lint.',
 	'lint で止まりました。人の作業は残っていません。',
-	'lint で止まりました。人の作業が残っていません。',
-	'lint で止まりました。人の作業が残らないので再試行できます。',
+	'受け入れ条件 1 が人の作業として残っています。',
+	'この行は 停止: 人の作業 を文中で触れるだけです。',
 ]
 
 describe('run_merge_steps — a person’s work parks as run:manual', () => {
@@ -142,11 +143,34 @@ describe('run_merge_steps — a person’s work parks as run:manual', () => {
 
 		await run_merge_steps.do_failed(CONTEXT)
 
+		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(CHILD, STALLED, expect.any(String))
+	})
+})
+
+// joshuafolkken/kit#10004: a wait on a person's answer is read from the fixed stop mark, not from prose.
+describe('run_merge_steps — the confirmation stop mark', () => {
+	it('parks needs-decision on the mark with no question in the message', async () => {
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript('方式の判断をもらうまで止めます。\n停止: 確認待ち'),
+		)
+
+		await run_merge_steps.do_failed(CONTEXT)
+
 		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(
 			CHILD,
-			'run:stalled',
+			NEEDS_DECISION,
 			expect.any(String),
 		)
+	})
+
+	it('keeps prose that names a wait without the mark on run:stalled', async () => {
+		vi.spyOn(run_ending, 'read_transcript').mockReturnValue(
+			run_merge_decision_fixture.transcript('承認を待っています。'),
+		)
+
+		await run_merge_steps.do_failed(CONTEXT)
+
+		expect(issue_park.apply).toHaveBeenCalledExactlyOnceWith(CHILD, STALLED, expect.any(String))
 	})
 })
 

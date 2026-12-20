@@ -290,12 +290,13 @@ function stands_in(text: string): boolean {
 }
 
 // joshuafolkken/kit#9954: an answer to the reply's decision table (`46 a`, the recommendation) asks for
-// filing when the work cell of an option it picks files. A question about the table asks nothing, and a
-// work cell that declines filing anywhere (`DECLINED_FILING`) does not file — it fails closed.
-const DECLINED_FILING = /起票[はを]?(?:し(?:ない|ません)|せず|不要|なし|無し|見送|保留)/u
+// filing when the work cell of an option it picks carries the fixed filing mark (joshuafolkken/kit#10004,
+// `report-format.md`, the awaiting-answer table). A question about the table asks nothing, and a cell
+// without the mark does not file — it fails closed.
+const FILING_MARK = '起票: あり'
 
 function is_filing_work(cell: string): boolean {
-	return !DECLINED_FILING.test(cell) && has_filing_word(cell)
+	return cell.includes(FILING_MARK)
 }
 
 function is_table_answer(prompt: string, text: string): boolean {
