@@ -4,6 +4,7 @@ import { lane_ledger_archive } from '#scripts/lane/lane-ledger-archive'
 import { lane_ledger_archive_trim } from '#scripts/lane/lane-ledger-archive-trim'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_ship_lap } from '#scripts/run/ship/run-ship-lap'
+import { tree_sweep_repo } from '#scripts/run/tree-sweep-repo'
 import { run_tidy } from './run-tidy'
 import { run_tidy_lanes, type IsMerged } from './run-tidy-lanes'
 import { run_tidy_stashes } from './run-tidy-stashes'
@@ -21,6 +22,7 @@ import { run_tidy_stashes } from './run-tidy-stashes'
 const FAILURE_NOTE = 'run:tidy could not finish; merged lanes and stashes may remain:'
 const ROTATE_FAILURE_NOTE = 'run:tidy could not rotate the lane ledger:'
 const TRIM_FAILURE_NOTE = 'run:tidy could not trim the lane ledger archive:'
+const TREE_FAILURE_NOTE = 'run:tidy could not sweep the agent work trees:'
 
 // One read per issue across both halves — a lane and its stash usually name the same one.
 function memoized(read: IsMerged): IsMerged {
@@ -59,12 +61,20 @@ async function noted(work: () => Promise<number>, note: string): Promise<void> {
 	}
 }
 
+// Claude Code removes a clean agent work tree when its subagent ends, but not one whose session was
+// cut off first, and no hook runs then either; `tree:sweep --apply` reclaims those — clean, in the
+// default branch, untouched for a day — and reports the ones it keeps (joshuafolkken/kit#10019).
+async function sweep_agent_trees(): Promise<number> {
+	return await tree_sweep_repo.sweep(true)
+}
+
 // The lane ledger's old records moved to its archive (joshuafolkken/kit#7038), then the archive's
 // old non-merge records dropped (joshuafolkken/kit#9358); a failed rotation still trims.
 async function sweep_all(): Promise<void> {
 	await sweep_residue()
 	await noted(lane_ledger_archive.rotate_target, ROTATE_FAILURE_NOTE)
 	await noted(lane_ledger_archive_trim.trim_target, TRIM_FAILURE_NOTE)
+	await noted(sweep_agent_trees, TREE_FAILURE_NOTE)
 }
 
 async function sweep(): Promise<void> {
