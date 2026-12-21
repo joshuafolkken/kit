@@ -30,6 +30,12 @@ describe('figure_source_lint.warnings', () => {
 		expect(found).toHaveLength(1)
 	})
 
+	it('still warns about a measured figure with no source', () => {
+		const found = figure_source_lint.warnings(`${BACKGROUND}- 所要 42 分\n`)
+
+		expect(found).toStrictEqual([expect.stringContaining('所要 42 分')])
+	})
+
 	it('warns about an expected-effect figure with no source', () => {
 		const found = figure_source_lint.warnings(`${EFFECT}- 1 回あたりの得: 約 6 分 → 約 1 分\n`)
 
@@ -85,6 +91,11 @@ describe('figure_source_lint.warnings — sourced or not a figure', () => {
 		['a figure in a fenced output', `${BACKGROUND}\`\`\`\n| 177 | 16.9 |\n\`\`\`\n`],
 		['a figure under another heading', `## 現象\n\n約 35 分\n`],
 		['an ordered-list marker', `${BACKGROUND}1. 予算を守る\n`],
+		['a file:line range', `${BACKGROUND}- scripts/lane/worktree-seed.ts:11-18 — seed する側。\n`],
+		['a file:line comma list', `${BACKGROUND}- scripts/a/b.ts:11,20-25 — 参照\n`],
+		['a round label', `${BACKGROUND}round-2 で直した\n`],
+		['a bare code span number', `${BACKGROUND}\`step2\` を使う\n`],
+		['a no-split reason', `${BACKGROUND}- 分割しない理由: 分けられない — 3 か所の変更。\n`],
 		['an adopt-branch declaration', `${BACKGROUND}- 取り込むブランチ: wip/demo @ 0ef07e8ba\n`],
 	])(NO_WARNING, (_case, body) => {
 		expect(figure_source_lint.warnings(body)).toStrictEqual([])
