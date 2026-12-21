@@ -200,7 +200,7 @@ Below the header: the `📈 throughput` section, `24h` in hourly cells and `7d` 
 
 A fold persists across launches, saved to `~/.claude/josh/board.json` (under `$CLAUDE_CONFIG_DIR` if set), shared by every repository; the next live board starts from it. Several boards open at once leave the last fold. `s` turns the live board's sound cues on or off; on by default, saved there as `sound`; a launch with `--sound` neither reads nor saves it.
 
-On a live terminal board a section the frame cut rows from scrolls: the wheel over it moves it a row a turn; `↑` / `↓` move the section last wheeled or clicked (its head `▼`, released once folded), else the topmost with rows cut. Home / End, or `↑` / `↓` with Ctrl, jump it to its top / bottom. The key line names them `↑↓/wheel: scroll · Home/End: top/bottom`.
+On a live terminal board a section the frame cut rows from scrolls: the wheel over it moves it a row a turn; `↑` / `↓` move the section last wheeled or clicked (its head `▼`, released once folded), else the topmost with rows cut. Home / End, or `↑` / `↓` with a modifier (Ctrl, Option, Shift), jump it to its top / bottom. The key line shows only `↑↓/wheel: scroll`.
 
 The frame's height and each `more N` stay; the findings shift from the newest note to older ones. A fold puts the section back at the top. The scroll is never saved; processes, usage and throughput do not scroll.
 

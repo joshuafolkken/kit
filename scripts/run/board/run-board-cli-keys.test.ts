@@ -10,8 +10,7 @@ import { run_board_screen } from './run-board-screen'
 
 const { STOPPED, harness } = run_board_fixture
 const { lines_of, terminal_of } = run_board_frame_fixture
-const KEYS_LINE =
-	' u l h p f q w d: fold · a: all · ↑↓/wheel: scroll · Home/End: top/bottom · s: sound · Ctrl-C: quit'
+const KEYS_LINE = ' u l h p f q w d: fold · a: all · ↑↓/wheel: scroll · s: sound · Ctrl-C: quit'
 
 function keyboard(calls: Array<string>): KeyInput {
 	return {
@@ -37,8 +36,7 @@ describe('run_board_cli.run keys', () => {
 		const { ports, frames, leaves } = harness(undefined, [])
 
 		await expect(run_board_cli.run([], { ...ports, keys: keyboard(calls) })).rejects.toBe(STOPPED)
-		// The key line wraps onto a second row on the 80-column pane.
-		expect(lines_of(terminal_of(frames)).slice(-2).join('').endsWith(KEYS_LINE)).toBe(true)
+		expect(lines_of(terminal_of(frames)).at(-1)?.endsWith(KEYS_LINE)).toBe(true)
 		expect(calls).toStrictEqual(['raw true', 'listen', 'raw false', 'close'])
 		// joshuafolkken/kit#9191: a board read from a keyboard takes clicks, so it turns the mouse off too.
 		expect(frames.at(-1)).toBe(run_board_screen.screen_of('live', true).leave)
