@@ -35,8 +35,14 @@ import type { MeasureContext } from './lane-sampler'
 // `lane:breakdown` / `cost:audit` — read the archive before the ledger (`read_history`). **The archive
 // keeps a non-merge record for 30 days** (`lane-ledger-archive-trim.ts`): a per-issue read of an older
 // issue, or a `lane:stats --since` reaching past it, sees its merges only.
+//
+// **A startup span leaves after a day** (joshuafolkken/kit#10021): the spans were three quarters of the
+// ledger every josh process parses, and no reader of the repository ledger looks back at them — the
+// startup measurement reads a ledger of its own (`backlog-measure-worker.ts`). The rotation and the
+// trim apply the same day, so the archive does not fill with them either.
 
 const RETENTION_DAYS = 14
+const STARTUP_RETENTION_DAYS = 1
 const MS_PER_DAY = 86_400_000
 const LEDGER_SUFFIX_PATTERN = /\.jsonl$/u
 const ARCHIVE_SUFFIX = '-archive.jsonl'
@@ -57,6 +63,12 @@ const record_schema = z.looseObject({ kind: z.string(), at: z.string() })
 
 type ReadContext = Pick<MeasureContext, 'ledger_path'>
 
+// A startup span's own cutoff beside every other non-merge record's.
+interface Cutoff {
+	readonly record_ms: number
+	readonly startup_ms: number
+}
+
 interface Partition {
 	readonly archived: string
 	readonly count: number
@@ -72,23 +84,32 @@ function archive_of(ledger: string): string {
 	return `${ledger.replace(LEDGER_SUFFIX_PATTERN, '')}${ARCHIVE_SUFFIX}`
 }
 
+function cutoff_at(now_ms: number, retention_days: number): Cutoff {
+	return {
+		record_ms: now_ms - retention_days * MS_PER_DAY,
+		startup_ms: now_ms - STARTUP_RETENTION_DAYS * MS_PER_DAY,
+	}
+}
+
 // Whether a line holds a record past the cutoff; a malformed line stays, as the reader skips it anyway.
-function is_past(line: string, cutoff_ms: number): boolean {
+function is_past(line: string, cutoff: Cutoff): boolean {
 	const record = record_schema.safeParse(json_value.parse_or_undefined(line)).data
 
 	if (record === undefined || record.kind === KIND.MERGE) return false
 
-	return Date.parse(record.at) < cutoff_ms
+	const limit_ms = record.kind === KIND.STARTUP ? cutoff.startup_ms : cutoff.record_ms
+
+	return Date.parse(record.at) < limit_ms
 }
 
 // `text` is complete lines only.
-function partition(text: string, cutoff_ms: number): Partition {
+function partition(text: string, cutoff: Cutoff): Partition {
 	const archived: Array<string> = []
 	const kept: Array<string> = []
 	const lines = text.split(LINE_SEPARATOR).slice(0, -1)
 
 	for (const line of lines) {
-		const side = is_past(line, cutoff_ms) ? archived : kept
+		const side = is_past(line, cutoff) ? archived : kept
 
 		side.push(`${line}${LINE_SEPARATOR}`)
 	}
@@ -144,10 +165,10 @@ function move(ledger: string, moved: Move): number {
 	}
 }
 
-function rotate_open(ledger: string, descriptor: number, cutoff_ms: number): number {
+function rotate_open(ledger: string, descriptor: number, cutoff: Cutoff): number {
 	const read = bytes_past(descriptor, 0)
 	const end = read.lastIndexOf(LINE_SEPARATOR) + 1
-	const split = partition(read.toString('utf8', 0, end), cutoff_ms)
+	const split = partition(read.toString('utf8', 0, end), cutoff)
 
 	if (split.count === 0) return 0
 
@@ -165,11 +186,11 @@ function with_rotation_lock(ledger: string, work: () => number): number {
 	return repository_lock.with_lock_sync(work, `${ledger}${LOCK_SUFFIX}`, NO_WAIT_MS) ?? 0
 }
 
-function rotate_held(ledger: string, cutoff_ms: number): number {
+function rotate_held(ledger: string, cutoff: Cutoff): number {
 	const descriptor = openSync(ledger, READ_FLAGS)
 
 	try {
-		return rotate_open(ledger, descriptor, cutoff_ms)
+		return rotate_open(ledger, descriptor, cutoff)
 	} finally {
 		closeSync(descriptor)
 	}
@@ -180,9 +201,9 @@ function rotate_held(ledger: string, cutoff_ms: number): number {
 function rotate(ledger: string, now_ms: number = Date.now()): number {
 	if (!existsSync(ledger) || !stamp_file.is_own_regular_file(ledger)) return 0
 
-	const cutoff_ms = now_ms - RETENTION_DAYS * MS_PER_DAY
+	const cutoff = cutoff_at(now_ms, RETENTION_DAYS)
 
-	return with_rotation_lock(ledger, () => rotate_held(ledger, cutoff_ms))
+	return with_rotation_lock(ledger, () => rotate_held(ledger, cutoff))
 }
 
 // This repository's ledger rotated; a test run has no ledger (`lane_ledger.target`).
@@ -243,8 +264,9 @@ async function read_history(
 
 const lane_ledger_archive = {
 	LEDGER_FILE_MODE,
-	MS_PER_DAY,
+	STARTUP_RETENTION_DAYS,
 	archive_of,
+	cutoff_at,
 	history_at,
 	partition,
 	read_history,
@@ -253,4 +275,5 @@ const lane_ledger_archive = {
 	with_rotation_lock,
 }
 
+export type { Cutoff }
 export { lane_ledger_archive }

@@ -14,6 +14,7 @@ const NOW_MS = Date.parse('2026-12-03T00:00:00Z')
 const DAY_MS = 86_400_000
 const OLD_DAYS = lane_ledger_archive_trim.ARCHIVE_RETENTION_DAYS + 1
 const NEW_DAYS = lane_ledger_archive_trim.ARCHIVE_RETENTION_DAYS - 1
+const STARTUP_OLD_DAYS = lane_ledger_archive.STARTUP_RETENTION_DAYS + 1
 const MALFORMED = 'not json'
 const PARTIAL = '{"kind":"load"'
 
@@ -70,6 +71,18 @@ describe('lane_ledger_archive_trim.trim', () => {
 
 	it('answers 0 for a ledger with no archive', () => {
 		expect(lane_ledger_archive_trim.trim(path.join(scratch, 'none.jsonl'), NOW_MS)).toBe(0)
+	})
+})
+
+describe('lane_ledger_archive_trim.trim of startup spans', () => {
+	it('drops a startup span past its one-day retention long before 30 days (#10021)', () => {
+		const ledger = ledger_with(
+			'startup',
+			[line('startup', STARTUP_OLD_DAYS), line('load', STARTUP_OLD_DAYS)].join(''),
+		)
+
+		expect(lane_ledger_archive_trim.trim(ledger, NOW_MS)).toBe(1)
+		expect(archive_text(ledger)).toBe(line('load', STARTUP_OLD_DAYS))
 	})
 })
 
