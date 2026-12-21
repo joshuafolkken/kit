@@ -68,6 +68,9 @@ interface Cut extends Record<HeadStage, boolean> {
 	legend: boolean
 	details: boolean
 	notes: number
+	// The newest notes a person scrolled past, as many older ones drawn in their place
+	// (`run-board-fit-scroll.ts`).
+	notes_shift: number
 	rows: ReadonlySet<PlanLine>
 	folds: ReadonlySet<Foldable>
 }
@@ -194,6 +197,7 @@ function cut_of(order: ReadonlyArray<Yielder>, count: number): Cut {
 		legend: gone.includes('legend'),
 		details: gone.includes('details'),
 		notes: gone.filter((item) => is_note(item)).length,
+		notes_shift: 0,
 		rows: new Set(gone.filter((item) => is_line(item))),
 		folds: new Set(gone.filter((item) => is_fold(item)).map((item) => item.folded)),
 	}

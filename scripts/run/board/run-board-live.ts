@@ -353,6 +353,7 @@ function keys_of(ports: BoardPorts, run: ThemeRun | undefined): KeyReading {
 	return run_board_keys.read_keys(ports.keys, {
 		cue: ports.cue,
 		trill: ports.typing_sound,
+		scroll: ports.scroll,
 		redraw: () => {
 			run_board_repaint.request(ports.repaint)
 		},

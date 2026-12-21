@@ -151,6 +151,22 @@ describe('run_board_fold.fold_parts open', () => {
 	})
 })
 
+// The section the arrows scroll: its open ▾ drawn ▼; a folded one has no rows to scroll and keeps ▸.
+describe('run_board_fold.fold_parts active', () => {
+	it('leads the active open section with ▼, every other with ▾', () => {
+		const below = fold_parts(below_parts(), NONE, false, 'queued').below ?? []
+		const leads = below.map((part) => part.head.at(-1)?.slice(0, 2))
+
+		expect(leads).toStrictEqual(['▼ ', '▾ '])
+	})
+
+	it('keeps the ▸ of an active section that is folded', () => {
+		const [queued] = fold_parts(below_parts(), new Set(['queued']), false, 'queued').below ?? []
+
+		expect(queued?.head).toStrictEqual(['', shut(QUEUED, '6')])
+	})
+})
+
 describe('run_board_fold.fold_parts folded', () => {
 	it('folds a section to one ▸ line counting its rows', () => {
 		const [queued] = fold_parts(below_parts(), new Set(['queued'])).below ?? []
@@ -331,7 +347,9 @@ describe('run_board_fold.fold_parts clickable', () => {
 		const [head = ''] = heads(true)
 
 		expect(run_board_hit_mark.unmarked(head)).toBe(heads(false)[0])
-		expect(run_board_hit.hits_in([head], [1]).map((hit) => hit.action)).toStrictEqual(['l'])
+		expect(
+			run_board_hit.hits_in([head], [1]).map((hit) => [hit.action, hit.is_head]),
+		).toStrictEqual([['l', true]])
 	})
 
 	it('marks no head of a section no key folds', () => {
@@ -341,7 +359,9 @@ describe('run_board_fold.fold_parts clickable', () => {
 
 describe('run_board_fold.KEYS_LINE', () => {
 	it('names every key once', () => {
-		expect(KEYS_LINE).toBe(' t u l h p f q w d: fold · a: all · s: sound · Ctrl-C: quit')
+		expect(KEYS_LINE).toBe(
+			' t u l h p f q w d: fold · a: all · ↑↓/wheel: scroll · s: sound · Ctrl-C: quit',
+		)
 	})
 })
 
