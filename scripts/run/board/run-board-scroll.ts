@@ -23,13 +23,15 @@ const ARROW_KEYS = new RegExp(
 	'gu',
 )
 
-// The scroll with the arrows' section moved `step` rows, never above its top; the frame clamps its
-// bottom (`run-board-fit-scroll.ts`).
+// The scroll with the arrows' section moved `step` rows, never above its top nor past the jump's
+// bottom, so jumps in one chunk never stack; the frame clamps it to its cut rows
+// (`run-board-fit-scroll.ts`).
 function stepped(state: ScrollState, step: number): ScrollState {
 	const section = state.active ?? state.target
 
 	if (section === undefined) return state
-	const offset = Math.max(0, (state.offsets[section] ?? 0) + step)
+	const sum = (state.offsets[section] ?? 0) + step
+	const offset = Math.min(Math.max(0, sum), Number.MAX_SAFE_INTEGER)
 
 	return { ...state, offsets: { ...state.offsets, [section]: offset } }
 }

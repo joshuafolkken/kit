@@ -127,7 +127,15 @@ describe('run_board_keys.read_keys jump', () => {
 	it.each(['\u{1B}[F', '\u{1B}[1;5B', '\u{1B}[4~'])(
 		'jumps past the bottom by %j, folding nothing',
 		(chunk) => {
-			expect(jumped(chunk)).toStrictEqual([Number.MAX_SAFE_INTEGER + 2, 0])
+			expect(jumped(chunk)).toStrictEqual([Number.MAX_SAFE_INTEGER, 0])
+		},
+	)
+
+	// Jumps in one chunk land before the frame clamps them, so each starts from a clamped offset.
+	it.each(['\u{1B}[F\u{1B}[H', '\u{1B}[F\u{1B}[F\u{1B}[H'])(
+		'ends at the top for %j, the last jump Home',
+		(chunk) => {
+			expect(jumped(chunk)).toStrictEqual([0, 0])
 		},
 	)
 })
