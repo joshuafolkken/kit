@@ -89,3 +89,14 @@ describe('run_board_fit.fit with a scroll', () => {
 		expect(lines.reduce((sum, line) => sum + height_of(line, columns), 0)).toBeLessThanOrEqual(ROWS)
 	})
 })
+
+// Home, End or ↑ / ↓ with Ctrl jump past either end (`run-board-scroll.ts`); the frame clamps it.
+describe('run_board_fit.fit with a jump', () => {
+	it('draws a jump to the bottom as the section’s last rows, its offset clamped to the cut', () => {
+		const scroll = holder({ queued: Number.MAX_SAFE_INTEGER })
+		const lines = fit(parts_of([queued()]), { rows: ROWS, columns: WIDE }, scroll)
+
+		expect(lines).toStrictEqual([...HEADER, '', '  8', '  9', '  10', more(7)])
+		expect(scroll.current.offsets).toStrictEqual({ queued: 7 })
+	})
+})

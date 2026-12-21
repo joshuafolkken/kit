@@ -45,7 +45,7 @@ const KEY_OF_SECTION: ReadonlyMap<SectionKey, string> = new Map(
 const { HEAD_MARKS } = run_board_label_pair
 const OPEN_MARK = HEAD_MARKS.open
 const SOUND_ITEM = `${SOUND_KEY}: sound`
-const SCROLL_ITEM = '↑↓/wheel: scroll'
+const SCROLL_ITEM = '↑↓/wheel: scroll · Home/End: top/bottom'
 
 // The key line with its sound item drawn as `sound`.
 function keys_line(sound: string): string {

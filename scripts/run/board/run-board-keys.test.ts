@@ -102,6 +102,36 @@ describe('run_board_keys.read_keys scroll', () => {
 	})
 })
 
+// The queued section's offset, from 2, after `chunk`, and the sections it folded.
+function jumped(chunk: string): [number | undefined, number | undefined] {
+	const keys = fake_keys()
+	const scroll = run_board_fit_scroll.holder_of()
+
+	scroll.current = { active: 'queued', offsets: { queued: 2 } }
+	const reading = read_keys(keys.input, { scroll })
+
+	keys.type(chunk)
+
+	return [scroll.current.offsets.queued, reading.folded?.().size]
+}
+
+// A jump steps past the end; the frame clamps it to the section's cut rows (`run-board-fit-scroll.ts`).
+describe('run_board_keys.read_keys jump', () => {
+	it.each(['\u{1B}[H', '\u{1B}[1;5A', '\u{1B}[1~'])(
+		'jumps to the top by %j, folding nothing',
+		(chunk) => {
+			expect(jumped(chunk)).toStrictEqual([0, 0])
+		},
+	)
+
+	it.each(['\u{1B}[F', '\u{1B}[1;5B', '\u{1B}[4~'])(
+		'jumps past the bottom by %j, folding nothing',
+		(chunk) => {
+			expect(jumped(chunk)).toStrictEqual([Number.MAX_SAFE_INTEGER + 2, 0])
+		},
+	)
+})
+
 // A served page's power button: the controls are handed Ctrl-C's own interrupt, once, before listening.
 describe('run_board_keys.read_keys quit', () => {
 	it('hands the controls the interrupt Ctrl-C calls as the quit switch', () => {

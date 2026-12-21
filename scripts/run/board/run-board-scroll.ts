@@ -9,13 +9,19 @@ import type { Cell, HitMap } from './run-board-hit'
 // the one whose heading stands on or above the cell (`run-board-mouse.ts`). A fold or an unfold puts its
 // section back at the top. The scroll is kept while the board is open, never saved.
 
-const { ARROW, arrows_read } = run_board_arrows
+const { ARROW, JUMP, arrows_read } = run_board_arrows
 const { SECTIONS, section_of } = run_board_fold
+// A jump steps past either end: `stepped` stops it at the top, the frame at the bottom.
 const STEPS: ReadonlyMap<string, number> = new Map([
 	[ARROW.up, -1],
 	[ARROW.down, 1],
+	[JUMP.top, -Number.MAX_SAFE_INTEGER],
+	[JUMP.bottom, Number.MAX_SAFE_INTEGER],
 ])
-const ARROW_KEYS = new RegExp(`[${Object.values(ARROW).join('')}]`, 'gu')
+const ARROW_KEYS = new RegExp(
+	`[${[...Object.values(ARROW), ...Object.values(JUMP)].join('')}]`,
+	'gu',
+)
 
 // The scroll with the arrows' section moved `step` rows, never above its top; the frame clamps its
 // bottom (`run-board-fit-scroll.ts`).
