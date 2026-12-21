@@ -602,7 +602,7 @@ const UNDECIDED_CLOSE = [
 	'- 未決 D1: 上のテストを追加するかどうか。追加するなら「テスト追加」と書いてください。',
 ]
 const UNDECIDED_ROW =
-	'| D1 | テスト追加 | 未追加 | (a) 追加 (b) 見送り | (a)。回帰を防ぐため | テストを足す |'
+	'| D1 | テスト追加 | 未追加 | (a) 追加 (b) 見送り | (a)。回帰を防ぐため | テストを足す。起票: なし |'
 const NEXT_REVIEW_JA = '次の一手: レビュー待ち'
 
 describe('reply_close.reason_of — an undecided item asked without a decision table', () => {
@@ -648,7 +648,10 @@ describe('reply_close.reason_of — an undecided item asked without a decision t
 
 // The incident: a progress report put proposals awaiting the user (D4, D5) in the 3-column "undecided"
 // table and listed them under the close; an F decision table elsewhere hid the gap.
-const F_TABLE = [...FULL_HEADER, '| F1 Q5 | 上限 | 固定 | (a) (b) | (a)。一つのため | 設定を足す |']
+const F_TABLE = [
+	...FULL_HEADER,
+	'| F1 Q5 | 上限 | 固定 | (a) (b) | (a)。一つのため | 設定を足す。起票: なし |',
+]
 const D_TABLE = [
 	'| 番号 | 未確定のこと | 推奨の扱いと理由 |',
 	'|---|---|---|',
@@ -657,6 +660,7 @@ const D_TABLE = [
 ]
 const LABEL_CLOSE = ['次の一手: 回答を待つ', '- D4・D5: あなたが判断']
 const D_GAP = '(its table lacks 何の話か｜今の状態｜選択肢｜推奨と理由｜選んだ場合の作業)'
+const LABEL_ROWS = ['| D4 | a | b | c | d | 起票: なし |', '| D5 | a | b | c | d | 起票: あり |']
 
 describe('reply_close.reason_of — a listed label with no row in a full decision table', () => {
 	it('refuses labels only the 3-column undecided table shows, naming each and its missing columns', () => {
@@ -684,7 +688,7 @@ describe('reply_close.reason_of — a listed label with no row in a full decisio
 			[FULL_HEADER[0]?.replace('推奨と理由 ', '推奨と理由（運用） ') ?? '', FULL_HEADER[1] ?? ''],
 		],
 	])('passes labels that are rows of a table with %s', (_name, header) => {
-		const table = [...header, '| D4 | a | b | c | d | e |', '| D5 | a | b | c | d | e |']
+		const table = [...header, ...LABEL_ROWS]
 
 		expect(
 			reply_close.reason_of(decision_reply(table, LABEL_CLOSE), '', 'ja', SETTLED),
@@ -695,6 +699,61 @@ describe('reply_close.reason_of — a listed label with no row in a full decisio
 		const note = reply_close.note_of(decision_reply(D_TABLE, LABEL_CLOSE), '', 'ja', SETTLED)
 
 		expect(note).toContain(`D5 ${D_GAP}`)
+	})
+})
+
+// joshuafolkken/kit#10026: an option's work in a decision table carries the filing mark when the reply is
+// sent, not only when the person's answer files it.
+const UNMARKED_WORK = '起票します。'
+
+function marked_table(work: string, column = RECOMMENDATION): ReadonlyArray<string> {
+	return [
+		`| 番号 | 何の話か | 今の状態 | 選択肢 | ${column} | 選んだ場合の作業 |`,
+		FULL_HEADER[1] ?? '',
+		`| 35 | 続き | 未起票 | (a) 起票 (b) 見送り | (a)。続きのため | ${work} |`,
+	]
+}
+
+describe('reply_close.reason_of — a decision-table option with no filing mark', () => {
+	it.each([
+		['a whole cell', '後続の Issue を起票します。'],
+		['one option of a per-option cell', 'a: 起票します。起票: あり / b: 見送る'],
+	])('refuses %s without the mark, naming the row', (_name, work) => {
+		const reason = reply_close.reason_of(decision_reply(marked_table(work)), '', 'ja', SETTLED)
+
+		expect(reason).toBe(reply_close.build_mark_reason(['35']))
+		expect(reason?.startsWith(reply_close.MARK_OPENING)).toBe(true)
+	})
+
+	it.each([
+		['the yes mark', marked_table('Issue を起票します。起票: あり')],
+		['the no mark in full width', marked_table('見送る。起票：なし')],
+		['each option marked', marked_table('a: 起票する。起票: あり / b: 見送る。起票: なし')],
+		['the operational table', marked_table('着手する', OPERATIONAL)],
+	])('passes a table with %s', (_name, table) => {
+		expect(reply_close.reason_of(decision_reply(table), '', 'ja', SETTLED)).toBeUndefined()
+	})
+
+	it('passes an unmarked table on a notice turn', () => {
+		const message = decision_reply(marked_table(UNMARKED_WORK))
+
+		expect(reply_close.reason_of(message, '', 'ja', NOTICE)).toBeUndefined()
+	})
+
+	it('carries the mark request in the note another refusal carries', () => {
+		const message = decision_reply(marked_table(UNMARKED_WORK))
+		const note = reply_close.note_of(message, '', 'ja', SETTLED)
+
+		expect(note).toContain('Rows: 35.')
+		expect(note).toMatch(/above the close paragraph\.$/u)
+	})
+
+	it('credits the mark refusal to the reply-close row', () => {
+		expect(reply_close.ROW.stop_reasons).toContain(reply_close.MARK_OPENING)
+	})
+
+	it('keeps the mark refusal within the hook-brevity limit', () => {
+		expect(reply_close.build_mark_reason(['35']).length).toBeLessThanOrEqual(HOOK_BREVITY_LIMIT)
 	})
 })
 

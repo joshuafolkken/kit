@@ -180,6 +180,44 @@ function option_work(work: string, option: string): string {
 	return group_of(chosen, 'work').trim()
 }
 
+// joshuafolkken/kit#10004: each option's work carries a fixed filing mark — the yes mark files on an
+// answer picking it, the no mark does not (`report-format.md`). The cell is NFKC-normalized first, so a
+// full-width colon still reads as the mark.
+const FILING_MARK_PATTERN = /起票:[ \t]*(?<mark>あり|なし)/u
+// The suffix of the operational recommendation column: approvals and whether to start, whose rows
+// carry no filing mark.
+const OPERATIONAL_SUFFIX = '運用'
+
+// The filing mark of a work cell (its yes or no word); empty when it carries none.
+function filing_mark(cell: string): string {
+	return group_of(FILING_MARK_PATTERN.exec(cell.normalize('NFKC')), 'mark')
+}
+
+// Each option's part of a work cell, or the whole cell when it does not list work per option.
+function option_works(work: string): ReadonlyArray<string> {
+	const parts = work.split(OPTION_SEPARATOR_PATTERN).map((part) => option_part(part))
+	const listed = parts.filter((part) => part !== null)
+
+	return listed.length === 0 ? [work] : listed.map((part) => group_of(part, 'work'))
+}
+
+function is_operational(lines: Array<string>): boolean {
+	const header = lines.find((_line, index) => is_separator(lines[index + 1]))
+	const cell = row_cells(header ?? '').find((name) => names_column(name, DECISION_COLUMN))
+
+	return cell?.includes(OPERATIONAL_SUFFIX) === true
+}
+
+// joshuafolkken/kit#10026: the labels of the decision-table rows (a `DECISION_COLUMN` and a
+// `WORK_COLUMN` header, the operational table aside) with an option whose work has no filing mark.
+function unmarked_rows(text: string): ReadonlyArray<string> {
+	return tables_of(text)
+		.filter((table) => column_index(table, DECISION_COLUMN) !== -1 && !is_operational(table))
+		.flatMap((table) => column_pairs(table, WORK_COLUMN))
+		.filter(([, work]) => option_works(work).some((part) => filing_mark(part) === ''))
+		.map(([label]) => label)
+}
+
 // The work cells (`WORK_COLUMN`) of the options the person's answer picks from the reply's decision
 // tables; none when the reply has no such table or the answer picks no option of it.
 function chosen_work(reply: string, answer: string): ReadonlyArray<string> {
@@ -197,13 +235,16 @@ const decision_table = {
 	DECISION_COLUMNS,
 	TABLE_CELL,
 	chosen_work,
+	WORK_COLUMN,
 	column_pairs,
+	filing_mark,
 	has_column_table,
 	is_table_line,
 	labels_in,
 	missing_columns,
 	row_labels,
 	tables_of,
+	unmarked_rows,
 }
 
 export { decision_table }
