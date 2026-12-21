@@ -183,14 +183,17 @@ function option_work(work: string, option: string): string {
 // joshuafolkken/kit#10004: each option's work carries a fixed filing mark — the yes mark files on an
 // answer picking it, the no mark does not (`report-format.md`). The cell is NFKC-normalized first, so a
 // full-width colon still reads as the mark.
-const FILING_MARK_PATTERN = /起票:[ \t]*(?<mark>あり|なし)/u
+const FILING_MARK_PATTERN = /起票:[ \t]*(?<mark>あり|なし)/gu
 // The suffix of the operational recommendation column: approvals and whether to start, whose rows
 // carry no filing mark.
 const OPERATIONAL_SUFFIX = '運用'
 
-// The filing mark of a work cell (its yes or no word); empty when it carries none.
-function filing_mark(cell: string): string {
-	return group_of(FILING_MARK_PATTERN.exec(cell.normalize('NFKC')), 'mark')
+// The filing marks of a work cell (each a yes or no word); empty when it carries none. A whole cell may
+// hold one mark per option, so a reader asks whether any is the yes mark.
+function filing_marks(cell: string): ReadonlyArray<string> {
+	return [...cell.normalize('NFKC').matchAll(FILING_MARK_PATTERN)].map((match) =>
+		group_of(match, 'mark'),
+	)
 }
 
 // Each option's part of a work cell, or the whole cell when it does not list work per option.
@@ -214,7 +217,7 @@ function unmarked_rows(text: string): ReadonlyArray<string> {
 	return tables_of(text)
 		.filter((table) => column_index(table, DECISION_COLUMN) !== -1 && !is_operational(table))
 		.flatMap((table) => column_pairs(table, WORK_COLUMN))
-		.filter(([, work]) => option_works(work).some((part) => filing_mark(part) === ''))
+		.filter(([, work]) => option_works(work).some((part) => filing_marks(part).length === 0))
 		.map(([label]) => label)
 }
 
@@ -237,7 +240,7 @@ const decision_table = {
 	chosen_work,
 	WORK_COLUMN,
 	column_pairs,
-	filing_mark,
+	filing_marks,
 	has_column_table,
 	is_table_line,
 	labels_in,

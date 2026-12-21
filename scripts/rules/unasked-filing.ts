@@ -304,9 +304,9 @@ function stands_in(text: string): boolean {
 // joshuafolkken/kit#9954: an answer to the reply's decision table (`46 a`, the recommendation) asks for
 // filing when the work cell of an option it picks carries the fixed filing mark (joshuafolkken/kit#10004,
 // `report-format.md`, the awaiting-answer table). A question about the table asks nothing, and a cell
-// without the mark does not file — it fails closed (`decision_table.filing_mark`).
+// without the mark does not file — it fails closed (`decision_table.filing_marks`).
 function is_filing_work(cell: string): boolean {
-	return decision_table.filing_mark(cell) === 'あり'
+	return decision_table.filing_marks(cell).includes('あり')
 }
 
 function is_table_answer(prompt: string, text: string): boolean {
