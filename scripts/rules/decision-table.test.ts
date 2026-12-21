@@ -164,3 +164,30 @@ describe('decision_table.chosen_work — answers that must not pick another row'
 		expect(decision_table.chosen_work(table, 'おすすめの理由を教えて')).toEqual([])
 	})
 })
+
+// joshuafolkken/kit#10026: a work cell splits at each option head, never at a separator inside an
+// option's work, and a `(a) … (b) …` cell splits per option as well.
+function marked_table(work: string): string {
+	return text([
+		`| 番号 | ${DECISION_COLUMN} | ${WORK_HEADER} |`,
+		'| --- | --- | --- |',
+		`| 35 | a | ${work} |`,
+	])
+}
+
+const PATH_CELL = 'a: `scripts/rules/x.ts` を直す。起票: あり / b: 見送る。起票: なし'
+const PAREN_CELL = '(a) 起票する。起票: あり (b) 見送る'
+
+describe('decision_table — option heads in a work cell', () => {
+	it('keeps an option whole across a slash inside its work', () => {
+		expect(decision_table.unmarked_rows(marked_table(PATH_CELL))).toEqual([])
+		expect(decision_table.chosen_work(marked_table(PATH_CELL), '35 a')).toEqual([
+			'scripts/rules/x.ts を直す。起票: あり',
+		])
+	})
+
+	it('reads each option of a parenthesized cell on its own part', () => {
+		expect(decision_table.unmarked_rows(marked_table(PAREN_CELL))).toEqual(['35'])
+		expect(decision_table.chosen_work(marked_table(PAREN_CELL), '35 b')).toEqual(['見送る'])
+	})
+})

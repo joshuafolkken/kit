@@ -2,7 +2,7 @@
 	"reason": "Adds the filing-mark check to the reply-close decision-table check (#10026): code for the check and one doc sentence",
 	"date": "2026-12-21",
 	"growth": {
-		"scripts.code_lines": 58,
+		"scripts.code_lines": 65,
 		"ai_cost.on_demand_bytes": 203
 	}
 }
