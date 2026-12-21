@@ -15,10 +15,10 @@ const DOWN = `${ESCAPE}[B`
 const MAP: HitMap = {
 	columns: 80,
 	hits: [
-		{ row: 1, from: 0, to: 4, action: 'h' },
+		{ row: 1, from: 0, to: 4, action: 'h', is_head: true },
 		{ row: 3, from: 0, to: 4, action: 'https://github.com/o/r/issues/1' },
-		{ row: 5, from: 0, to: 4, action: 'p' },
-		{ row: 9, from: 0, to: 4, action: 'q' },
+		{ row: 5, from: 0, to: 4, action: 'p', is_head: true },
+		{ row: 9, from: 0, to: 4, action: 'q', is_head: true },
 	],
 }
 
@@ -84,9 +84,17 @@ describe('run_board_scroll.section_at', () => {
 	})
 
 	it('finds none above every heading', () => {
-		const map = { columns: 80, hits: [{ row: 3, from: 0, to: 4, action: 'q' }] }
+		const map = { columns: 80, hits: [{ row: 3, from: 0, to: 4, action: 'q', is_head: true }] }
 
 		expect(section_at(map, 2)).toBeUndefined()
+	})
+
+	// A demo footer's `q`, `w`, `d`, `f` keys are spans of the same letters as the heads they never are.
+	it('reads no key span but a section head’s as a head', () => {
+		const footer = { row: 2, from: 0, to: 1, action: 'q' }
+		const map = { columns: 80, hits: [MAP.hits[0], footer].flatMap((hit) => hit ?? []) }
+
+		expect(section_at(map, 2)).toBe('decision')
 	})
 
 	it.each<[SectionKey, string]>([
@@ -94,7 +102,7 @@ describe('run_board_scroll.section_at', () => {
 		['usage', 'u'],
 		['throughput', 't'],
 	])('finds none in %s, a section that never scrolls', (_section, key) => {
-		const map = { columns: 80, hits: [{ row: 1, from: 0, to: 4, action: key }] }
+		const map = { columns: 80, hits: [{ row: 1, from: 0, to: 4, action: key, is_head: true }] }
 
 		expect(section_at(map, 2)).toBeUndefined()
 	})

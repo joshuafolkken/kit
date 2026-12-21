@@ -221,6 +221,35 @@ describe('run_board_keys.read_keys claim', () => {
 	})
 })
 
+// The sound demo steps by the arrows: they reach its claim and its taker before the scroll reads them.
+describe('run_board_keys.read_keys arrows in demo mode', () => {
+	it('hands the arrows the claim takes to it, scrolling nothing', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+		const claimed: Array<string> = []
+
+		scroll.current = { active: 'queued', offsets: {} }
+		read_keys(keys.input, { scroll, claim: (chunk) => claimed.push(chunk) > 0 })
+		keys.type('\u{1B}[B')
+
+		expect([claimed, scroll.current.offsets]).toStrictEqual([['\u{1B}[B'], {}])
+	})
+
+	it('hands the arrows to the taker holding the keys, scrolling nothing', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+		const taken: Array<string | undefined> = []
+
+		scroll.current = { active: 'queued', offsets: {} }
+		read_keys(keys.input, { scroll }).intercept?.((chunk) => {
+			taken.push(chunk)
+		})
+		keys.type('\u{1B}[A')
+
+		expect([taken, scroll.current.offsets]).toStrictEqual([['\u{1B}[A'], {}])
+	})
+})
+
 // joshuafolkken/kit#8355: the reveal released under the exit wipe leaves keys with the wipe.
 describe('run_board_keys.read_keys intercept release', () => {
 	it('leaves keys going to a later taker when an earlier intercept is released', () => {

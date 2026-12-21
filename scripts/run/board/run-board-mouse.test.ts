@@ -137,13 +137,15 @@ function wheeled(): Wheeled {
 		interrupt: () => undefined,
 	}
 	const lines = [
-		run_board_hit_mark.marked('q', 'queued'),
+		run_board_hit_mark.headed('q', 'queued'),
 		'',
 		'',
-		run_board_hit_mark.marked('p', 'p'),
+		run_board_hit_mark.headed('p', 'p'),
+		'',
+		run_board_hit_mark.marked('q', 'q quit'),
 	]
 	const hits: HitHolder = {
-		current: { hits: run_board_hit.hits_in(lines, [1, 2, 3, 4]), columns: 80 },
+		current: { hits: run_board_hit.hits_in(lines, [1, 2, 3, 4, 5, 6]), columns: 80 },
 	}
 	const scroll = run_board_fit_scroll.holder_of()
 
@@ -169,6 +171,17 @@ describe('run_board_mouse.clicking — the wheel', () => {
 
 		board.type(`${ESCAPE}[<65;2;2M`)
 		board.type(`${ESCAPE}[<65;2;5M`)
+
+		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 1 } })
+		expect(board.typed).toStrictEqual([])
+	})
+
+	// Row 6 holds a demo footer's `q` key under the processes: it is no queued head.
+	it('scrolls nothing over a demo footer key of a head’s letter, the active one left as it was', () => {
+		const board = wheeled()
+
+		board.type(`${ESCAPE}[<65;2;2M`)
+		board.type(`${ESCAPE}[<65;1;6M`)
 
 		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 1 } })
 		expect(board.typed).toStrictEqual([])

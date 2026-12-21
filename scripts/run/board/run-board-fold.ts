@@ -129,7 +129,7 @@ function toggled(folded: ReadonlySet<SectionKey>, key: string): ReadonlySet<Sect
 function clickable(head: ReadonlyArray<string>, at: Heading): Array<string> {
 	const last = head.at(-1) ?? ''
 	const title = `${OPEN_MARK} ${at.label}`.length
-	const marked = run_board_hit_mark.marked(KEY_OF_SECTION.get(at.key) ?? '', last.slice(0, title))
+	const marked = run_board_hit_mark.headed(KEY_OF_SECTION.get(at.key) ?? '', last.slice(0, title))
 
 	return [...head.slice(0, -1), `${marked}${last.slice(title)}`]
 }

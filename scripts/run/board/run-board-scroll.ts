@@ -78,7 +78,7 @@ function refolded(
 // The section whose heading stands on `row` or the nearest above it; none above every heading or in a
 // section that never scrolls (`run-board-fit-scroll.ts` → `scrolls`).
 function section_at(map: HitMap, row: number): SectionKey | undefined {
-	const heads = map.hits.filter((hit) => hit.row <= row && section_of(hit.action) !== undefined)
+	const heads = map.hits.filter((hit) => hit.row <= row && hit.is_head === true)
 	const [nearest] = heads.toSorted((left, right) => right.row - left.row)
 	const section = nearest === undefined ? undefined : section_of(nearest.action)
 

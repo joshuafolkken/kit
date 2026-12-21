@@ -347,7 +347,9 @@ describe('run_board_fold.fold_parts clickable', () => {
 		const [head = ''] = heads(true)
 
 		expect(run_board_hit_mark.unmarked(head)).toBe(heads(false)[0])
-		expect(run_board_hit.hits_in([head], [1]).map((hit) => hit.action)).toStrictEqual(['l'])
+		expect(
+			run_board_hit.hits_in([head], [1]).map((hit) => [hit.action, hit.is_head]),
+		).toStrictEqual([['l', true]])
 	})
 
 	it('marks no head of a section no key folds', () => {
