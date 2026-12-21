@@ -116,12 +116,16 @@ const RECOMMENDED_ANSWER =
 	/(?:推奨|おすすめ)(?:通り|どおり|案?で(?![はな])|に(?:する|して|従)|[。!！]?$)/u
 // The option a recommendation cell leads with (`a — reason`).
 const LEADING_OPTION_PATTERN = /^(?<option>[a-z])(?![a-z])/iu
-// A work cell that lists each option's work (`a: investigate / b: none`) splits into one part per option.
-const OPTION_SEPARATOR_PATTERN = /[/／;；]/u
-const OPTION_PART_PATTERN = /^(?<option>[a-z]) ?[:：)）](?<work>.*)$/iu
+// A work cell that lists each option's work (`a: investigate / b: none`, `(a) investigate (b) none`)
+// splits at each option head, so a separator inside an option's work (a path's slash) keeps its part
+// whole (joshuafolkken/kit#10026). A head follows anything but a latin letter, a digit or an opening
+// paren, so a head after `。` or `<br>` still splits, while `https:` or `fn(x)` is no head.
+const OPTION_HEAD_PATTERN = /(?<![a-z\d(（])[(（]?(?<option>[a-z]) ?[:：)）]/giu
+const TRAILING_SEPARATOR_PATTERN = /[/／;；]$/u
 const ROW_PATTERN = /[a-z]?\d+/iu
 
 type ChosenOption = Readonly<{ row: string; option: string }>
+type OptionPart = Readonly<{ option: string; work: string }>
 type DecisionRow = Readonly<{ row: string; recommended: string; work: string }>
 
 // A named group of a match; empty when there is no match or the group did not take part.
@@ -167,17 +171,66 @@ function chosen_options(
 	return rows.map((row) => ({ row: row.row, option: row.recommended }))
 }
 
-function option_part(part: string): RegExpExecArray | null {
-	return OPTION_PART_PATTERN.exec(part.trim())
+// Each option's part of a work cell, from its head to the next; none when the cell lists no option.
+function option_parts(work: string): ReadonlyArray<OptionPart> {
+	const heads = [...work.matchAll(OPTION_HEAD_PATTERN)]
+
+	return heads.map((head, index) => ({
+		option: option_of(head),
+		work: work
+			.slice(head.index + head[0].length, heads[index + 1]?.index ?? work.length)
+			.trim()
+			.replace(TRAILING_SEPARATOR_PATTERN, '')
+			.trim(),
+	}))
 }
 
 // The option's part of a work cell, or the whole cell when the cell does not list work per option.
 function option_work(work: string, option: string): string {
-	const parts = work.split(OPTION_SEPARATOR_PATTERN).map((part) => option_part(part))
-	if (parts.every((part) => part === null)) return work
-	const chosen = parts.find((part) => option_of(part) === option)
+	const parts = option_parts(work)
+	if (parts.length === 0) return work
 
-	return group_of(chosen, 'work').trim()
+	return parts.find((part) => part.option === option)?.work ?? ''
+}
+
+// joshuafolkken/kit#10004: each option's work carries a fixed filing mark — the yes mark files on an
+// answer picking it, the no mark does not (`report-format.md`). The cell is NFKC-normalized first, so a
+// full-width colon still reads as the mark.
+const FILING_MARK_PATTERN = /起票:[ \t]*(?<mark>あり|なし)/gu
+// The suffix of the operational recommendation column: approvals and whether to start, whose rows
+// carry no filing mark.
+const OPERATIONAL_SUFFIX = '運用'
+
+// The filing marks of a work cell (each a yes or no word); empty when it carries none. A whole cell may
+// hold one mark per option, so a reader asks whether any is the yes mark.
+function filing_marks(cell: string): ReadonlyArray<string> {
+	return [...cell.normalize('NFKC').matchAll(FILING_MARK_PATTERN)].map((match) =>
+		group_of(match, 'mark'),
+	)
+}
+
+// Each option's part of a work cell, or the whole cell when it does not list work per option.
+function option_works(work: string): ReadonlyArray<string> {
+	const parts = option_parts(work)
+
+	return parts.length === 0 ? [work] : parts.map((part) => part.work)
+}
+
+function is_operational(lines: Array<string>): boolean {
+	const header = lines.find((_line, index) => is_separator(lines[index + 1]))
+	const cell = row_cells(header ?? '').find((name) => names_column(name, DECISION_COLUMN))
+
+	return cell?.includes(OPERATIONAL_SUFFIX) === true
+}
+
+// joshuafolkken/kit#10026: the labels of the decision-table rows (a `DECISION_COLUMN` and a
+// `WORK_COLUMN` header, the operational table aside) with an option whose work has no filing mark.
+function unmarked_rows(text: string): ReadonlyArray<string> {
+	return tables_of(text)
+		.filter((table) => column_index(table, DECISION_COLUMN) !== -1 && !is_operational(table))
+		.flatMap((table) => column_pairs(table, WORK_COLUMN))
+		.filter(([, work]) => option_works(work).some((part) => filing_marks(part).length === 0))
+		.map(([label]) => label)
 }
 
 // The work cells (`WORK_COLUMN`) of the options the person's answer picks from the reply's decision
@@ -197,13 +250,16 @@ const decision_table = {
 	DECISION_COLUMNS,
 	TABLE_CELL,
 	chosen_work,
+	WORK_COLUMN,
 	column_pairs,
+	filing_marks,
 	has_column_table,
 	is_table_line,
 	labels_in,
 	missing_columns,
 	row_labels,
 	tables_of,
+	unmarked_rows,
 }
 
 export { decision_table }
