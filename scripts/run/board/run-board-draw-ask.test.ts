@@ -10,7 +10,7 @@ import { run_board_tick_draw, type DrawPorts } from './tick/run-board-tick-draw'
 // the worker builds from it read the same again, writing the base and the click spans into the answer;
 // they sound no cue, which the board sounds itself.
 
-const { is_ask, is_reply, key_of, rebuilt, setting_of, view_of } = run_board_draw_ask
+const { is_ask, is_reply, key_of, rebuilt, setting_of, sink_scroll, view_of } = run_board_draw_ask
 const HITS: HitMap = { hits: [], columns: 1 }
 const FOLDED: ReadonlySet<SectionKey> = new Set(['lanes'])
 const DEMO = { value: 'wopr' as const, effect: 'q IDLE' }
@@ -107,6 +107,36 @@ describe('run_board_draw_ask.key_of', () => {
 		const resized = { ...PORTS, size: () => ({ rows: 50, columns: 159 }) }
 
 		expect(key_of(setting_of(resized))).not.toBe(key_of(setting_of(PORTS)))
+	})
+
+	it('tells a scroll apart, never the target the last frame found', () => {
+		const scroll = { current: { active: 'queued' as const, offsets: { queued: 1 } } }
+		const scrolled = { ...PORTS, scroll }
+		const targeted = {
+			...PORTS,
+			scroll: { current: { ...scroll.current, target: 'done' as const } },
+		}
+
+		expect(key_of(setting_of(scrolled))).not.toBe(key_of(setting_of(PORTS)))
+		expect(key_of(setting_of(targeted))).toBe(key_of(setting_of(scrolled)))
+	})
+})
+
+describe('run_board_draw_ask scroll', () => {
+	it('reads none where the board scrolls none, and a rebuilt draw clamps none', () => {
+		const setting = setting_of(PORTS)
+
+		expect([setting.scroll, sink_scroll(setting)]).toStrictEqual([undefined, undefined])
+	})
+
+	it('hands the worker a holder of its own that starts at the scroll asked for', () => {
+		const scroll = { current: { active: 'done' as const, offsets: { done: 2 } } }
+		const setting = setting_of({ ...PORTS, scroll })
+		const sink: DrawSink = { ...sink_of(), scroll: sink_scroll(setting) }
+
+		expect(sink.scroll?.current).toStrictEqual(scroll.current)
+		expect(sink.scroll?.current).not.toBe(scroll.current)
+		expect(rebuilt(setting, sink, link).scroll).toBe(sink.scroll)
 	})
 })
 

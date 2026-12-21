@@ -22,8 +22,7 @@ const RULE = '─'
 const RULE_LEAD = `${RULE}${RULE}`
 const TRAILING_RULE = new RegExp(`${RULE}+$`, 'u')
 const RULE_WIDTH = 50
-const OPEN_MARK = '▾'
-const FOLDED_MARK = '▸'
+const { open: OPEN_MARK, folded: FOLDED_MARK } = run_board_label_pair.HEAD_MARKS
 
 // A heading run on as a rule to `RULE_WIDTH` characters, a label's zero-width marks not counted.
 function rule_to_width(heading: string): string {
@@ -242,7 +241,6 @@ function done_section(
 }
 
 const run_board_render_section = {
-	OPEN_MARK,
 	ROW_INDENT,
 	RULE_LEAD,
 	columns_rule,

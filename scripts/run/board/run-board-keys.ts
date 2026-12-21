@@ -1,13 +1,16 @@
 import type { SectionKey } from './run-board-fit'
+import type { ScrollHolder } from './run-board-fit-scroll'
 import { run_board_fold } from './run-board-fold'
 import type { BoardStore, FoldStore, ThemeStore } from './run-board-fold-store'
+import { run_board_scroll } from './run-board-scroll'
 import type { CueName } from './sound/run-board-sound-cues'
 import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
 import type { TypingSound } from './sound/run-board-sound-typing'
 import type { Theme } from './theme/run-board-theme-defs'
 
 // The keys a live `run:board` reads: one per section, folding it or unfolding it (`run-board-fold.ts`),
-// and `s`, flipping the sound on and off (joshuafolkken/kit#7953).
+// `s`, flipping the sound on and off (joshuafolkken/kit#7953), and ↑ ↓, scrolling a section
+// (`run-board-scroll.ts`).
 // The terminal is put in raw mode so a key arrives without Enter, which also stops it from turning
 // Ctrl-C into SIGINT — so Ctrl-C is read as a key and quits, and leaving puts the terminal back.
 
@@ -21,11 +24,13 @@ type Trill = Pick<TypingSound, 'set'>
 // asked first of every chunk the folds would take, and takes it where it answers true (a themed board's
 // hidden demo key, `run-board-theme-keys.ts`). `redraw` asks the board to show a fold or the sound switch
 // at once, not on the next second (joshuafolkken/kit#8939).
+// `scroll` is where ↑ and ↓ scroll a section (`run-board-scroll.ts`); none reads them as nothing.
 interface KeySounds {
 	cue?: Cue | undefined
 	trill?: Trill | undefined
 	claim?: ((chunk: string) => boolean) | undefined
 	redraw?: (() => void) | undefined
+	scroll?: ScrollHolder | undefined
 }
 
 // The keyboard as the board uses it; `interrupt` is what Ctrl-C does once raw mode reads it as a key,
@@ -104,10 +109,11 @@ function same(left: ReadonlySet<SectionKey>, right: ReadonlySet<SectionKey>): bo
 	return left.size === right.size && [...left].every((section) => right.has(section))
 }
 
-// A key saves only what it changed, and asks a redraw only then.
+// A key saves only what it changed, and asks a redraw only then; a section it folds or unfolds is put
+// back at the top of its scroll.
 function folding(
 	input: KeyInput,
-	redraw: (() => void) | undefined,
+	sounds: Pick<KeySounds, 'redraw' | 'scroll'>,
 ): {
 	fold: (chunk: string) => void
 	folded: () => ReadonlySet<SectionKey>
@@ -119,10 +125,11 @@ function folding(
 			const next = folded_by(folded, chunk)
 			const is_changed = !same(next, folded)
 
+			run_board_scroll.refolded(sounds.scroll, folded, next)
 			folded = next
 			if (!is_changed) return
 			input.store?.save(next)
-			redraw?.()
+			sounds.redraw?.()
 		},
 		folded: () => folded,
 	}
@@ -173,11 +180,12 @@ function pressing(
 ): Omit<KeyReading, 'intercept' | 'stop'> & {
 	press: (chunk: string) => void
 } {
-	const { cue, trill, redraw } = sounds
-	const { fold, folded } = folding(input, redraw)
+	const { cue, trill, redraw, scroll } = sounds
+	const { fold, folded } = folding(input, sounds)
 	const { flip, sound } = sounding(input, cue, trill, redraw)
 
 	input.controls?.sound?.(flip)
+	if (scroll !== undefined) scroll.redraw = redraw
 
 	return {
 		folded,
@@ -186,8 +194,10 @@ function pressing(
 			if (sound()) cue?.(name)
 		},
 		press: (chunk) => {
-			fold(chunk)
-			for (const key of chunk) if (key === run_board_fold.SOUND_KEY) flip()
+			const keys = run_board_scroll.scrolled(scroll, chunk)
+
+			fold(keys)
+			for (const key of keys) if (key === run_board_fold.SOUND_KEY) flip()
 		},
 	}
 }

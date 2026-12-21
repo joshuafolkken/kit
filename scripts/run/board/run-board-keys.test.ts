@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { run_board_fit_scroll } from './run-board-fit-scroll'
 import { run_board_keys, type KeyInput } from './run-board-keys'
 import { run_board_sound_prepare_book, type Link } from './sound/run-board-sound-prepare-book'
 
@@ -64,6 +65,79 @@ describe('run_board_keys.read_keys', () => {
 		reading.stop?.()
 		expect(keys.calls).toStrictEqual(['raw true', 'interrupt', 'raw false', 'close'])
 	})
+})
+
+// ↑ and ↓ scroll the arrows' section and are taken out before the folds read the chunk; a fold puts
+// the section it flips back at the top.
+describe('run_board_keys.read_keys scroll', () => {
+	it('scrolls by the arrows, folding only by the keys left, and redraws for each', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+		let redraws = 0
+
+		scroll.current = { active: 'queued', offsets: {} }
+		const reading = read_keys(keys.input, {
+			scroll,
+			redraw: () => {
+				redraws += 1
+			},
+		})
+
+		keys.type('\u{1B}[B\u{1B}OBw')
+
+		expect(scroll.current.offsets).toStrictEqual({ queued: 2 })
+		expect([...(reading.folded?.() ?? [])]).toStrictEqual(['waiting'])
+		expect(redraws).toBe(2)
+	})
+
+	it('puts a section back at the top once it is folded', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+
+		scroll.current = { active: 'queued', offsets: { queued: 2 } }
+		read_keys(keys.input, { scroll })
+		keys.type('q')
+
+		expect(scroll.current.offsets).toStrictEqual({})
+	})
+})
+
+// The queued section's offset, from 2, after `chunk`, and the sections it folded.
+function jumped(chunk: string): [number | undefined, number | undefined] {
+	const keys = fake_keys()
+	const scroll = run_board_fit_scroll.holder_of()
+
+	scroll.current = { active: 'queued', offsets: { queued: 2 } }
+	const reading = read_keys(keys.input, { scroll })
+
+	keys.type(chunk)
+
+	return [scroll.current.offsets.queued, reading.folded?.().size]
+}
+
+// A jump steps past the end; the frame clamps it to the section's cut rows (`run-board-fit-scroll.ts`).
+describe('run_board_keys.read_keys jump', () => {
+	it.each(['\u{1B}[H', '\u{1B}[1;5A', '\u{1B}[1~'])(
+		'jumps to the top by %j, folding nothing',
+		(chunk) => {
+			expect(jumped(chunk)).toStrictEqual([0, 0])
+		},
+	)
+
+	it.each(['\u{1B}[F', '\u{1B}[1;5B', '\u{1B}[4~'])(
+		'jumps past the bottom by %j, folding nothing',
+		(chunk) => {
+			expect(jumped(chunk)).toStrictEqual([Number.MAX_SAFE_INTEGER, 0])
+		},
+	)
+
+	// Jumps in one chunk land before the frame clamps them, so each starts from a clamped offset.
+	it.each(['\u{1B}[F\u{1B}[H', '\u{1B}[F\u{1B}[F\u{1B}[H'])(
+		'ends at the top for %j, the last jump Home',
+		(chunk) => {
+			expect(jumped(chunk)).toStrictEqual([0, 0])
+		},
+	)
 })
 
 // A served page's power button: the controls are handed Ctrl-C's own interrupt, once, before listening.
@@ -182,6 +256,42 @@ describe('run_board_keys.read_keys claim', () => {
 		keys.type('q')
 
 		expect([...(reading.folded?.() ?? [])]).toStrictEqual(['queued'])
+	})
+})
+
+// The sound demo steps by the arrows: they reach its claim and its taker before the scroll reads them.
+describe('run_board_keys.read_keys arrows in demo mode', () => {
+	it('hands the arrows the claim takes to it, scrolling nothing', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+		const claimed: Array<string> = []
+
+		scroll.current = { active: 'queued', offsets: {} }
+		read_keys(keys.input, {
+			scroll,
+			claim: (chunk) => {
+				claimed.push(chunk)
+
+				return true
+			},
+		})
+		keys.type('\u{1B}[B')
+
+		expect([claimed, scroll.current.offsets]).toStrictEqual([['\u{1B}[B'], {}])
+	})
+
+	it('hands the arrows to the taker holding the keys, scrolling nothing', () => {
+		const keys = fake_keys()
+		const scroll = run_board_fit_scroll.holder_of()
+		const taken: Array<string | undefined> = []
+
+		scroll.current = { active: 'queued', offsets: {} }
+		read_keys(keys.input, { scroll }).intercept?.((chunk) => {
+			taken.push(chunk)
+		})
+		keys.type('\u{1B}[A')
+
+		expect([taken, scroll.current.offsets]).toStrictEqual([['\u{1B}[A'], {}])
 	})
 })
 

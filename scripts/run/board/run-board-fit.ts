@@ -1,6 +1,7 @@
 import { run_board_fit_cut, type Cut } from './run-board-fit-cut'
 import { run_board_fit_measure } from './run-board-fit-measure'
 import { run_board_fit_piece, type Piece } from './run-board-fit-piece'
+import { run_board_fit_scroll, type ScrollHolder, type ScrollState } from './run-board-fit-scroll'
 import type {
 	DetailPart,
 	Foldable,
@@ -116,7 +117,7 @@ function unfolded(plan: ReadonlyArray<PlanSection>, cut: Cut): number {
 function notes_piece(notes: NotesPart, cut: Cut): Piece {
 	if (notes.is_folded === true) return piece_of(is_gone(notes, cut) ? [] : notes.head, notes)
 
-	const kept = notes.lines.slice(0, notes.lines.length - cut.notes)
+	const kept = notes.lines.slice(cut.notes_shift, notes.lines.length - cut.notes + cut.notes_shift)
 
 	if (kept.length === 0) return piece_of([])
 
@@ -221,11 +222,49 @@ function frames_of(parts: FrameParts): Array<Array<string>> {
 	return counts.map((count) => compose(parts, cut_of(order, count)))
 }
 
-function fit(parts: FrameParts, size: TerminalSize): Array<string> {
-	const frames = frames_of(parts)
-	const fitting = frames.find((frame) => heights(frame, size.columns) <= size.rows)
+// The frame `count` rows of the order cut leaves, its sections scrolled as `asked`
+// (`run-board-fit-scroll.ts`).
+function shifted_frame(
+	parts: FrameParts,
+	count: number,
+	scroll: ScrollHolder,
+	asked: ScrollState,
+): Array<string> {
+	const order = order_of(parts)
 
-	return clamped(fitting ?? frames.at(-1) ?? [], size)
+	scroll.current = asked
+
+	return compose(parts, run_board_fit_scroll.shifted(parts, order, cut_of(order, count), scroll))
+}
+
+// The frame that fits, its sections scrolled as `scroll` asks once the count cut is found. A window
+// shifted onto a row that wraps takes more rows, so one more row gives way until the frame fits
+// again; none is left to give way past the whole order.
+function scrolled(
+	parts: FrameParts,
+	size: TerminalSize,
+	fitting: number,
+	scroll: ScrollHolder,
+): Array<string> {
+	const last = order_of(parts).length
+	const asked = scroll.current
+	let frame: Array<string> = []
+
+	for (let count = fitting === -1 ? last : fitting; count <= last; count += 1) {
+		frame = shifted_frame(parts, count, scroll, asked)
+		if (heights(frame, size.columns) <= size.rows) return frame
+	}
+
+	return frame
+}
+
+function fit(parts: FrameParts, size: TerminalSize, scroll?: ScrollHolder): Array<string> {
+	const frames = frames_of(parts)
+	const fitting = frames.findIndex((frame) => heights(frame, size.columns) <= size.rows)
+
+	if (scroll !== undefined) return clamped(scrolled(parts, size, fitting, scroll), size)
+
+	return clamped(frames[fitting] ?? frames.at(-1) ?? [], size)
 }
 
 const run_board_fit = { ROW_INDENT, fit, height_of, whole, width_of }
