@@ -273,13 +273,28 @@ async function treeless_agent_branches(): Promise<Array<TreelessBranch>> {
 		.filter((branch) => !checked_out.has(branch.reference))
 }
 
-// Deletes one branch the default branch already holds, only while its tip is still the one read; an
+// A tip the default branch holds and has moved past. One level with it may be a branch whose work
+// tree `git worktree add -b` has not yet written, so it waits for the next sweep.
+async function is_behind_main(tip: string, default_branch: string): Promise<boolean> {
+	const references = [default_branch, `${ORIGIN_PREFIX}${default_branch}`]
+	const answers = await Promise.all(
+		references.map(async (reference) => {
+			if (!(await is_ancestor(tip, reference))) return false
+
+			return (await git_spawn.read(['rev-list', '-1', `${tip}..${reference}`])) !== ''
+		}),
+	)
+
+	return answers.includes(true)
+}
+
+// Deletes one branch the default branch has moved past, only while its tip is still the one read; an
 // unmerged one stays. Returns whether it failed.
 async function is_treeless_branch_failed(
 	branch: TreelessBranch,
 	default_branch: string,
 ): Promise<boolean> {
-	if (!(await is_in_main(branch.tip, default_branch))) return false
+	if (!(await is_behind_main(branch.tip, default_branch))) return false
 
 	try {
 		await git_worktree.reference_delete_at(branch.reference, branch.tip)

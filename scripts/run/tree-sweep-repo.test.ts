@@ -248,6 +248,7 @@ describe('tree_sweep_repo.sweep applied — branches', () => {
 				'main',
 				'wip/board',
 				'worktree-agent-dirty',
+				'worktree-agent-gone',
 				'worktree-agent-locked',
 				ORPHAN_BRANCH,
 			])
@@ -439,12 +440,14 @@ describe('tree_sweep_repo.sweep applied — dated by the index, not the .git fil
 const TREELESS_MERGED = 'worktree-agent-treeless'
 const TREELESS_AHEAD = 'worktree-agent-ahead'
 const LOCAL_BRANCH = 'local-notes'
+const FRESH_BRANCH = 'worktree-agent-fresh'
 
 describe('tree_sweep_repo.sweep applied — branches with no work tree', () => {
 	beforeEach(async () => {
 		await git(root(), ['branch', TREELESS_MERGED, MAIN])
 		await git(root(), ['branch', TREELESS_AHEAD, ORPHAN_BRANCH])
 		await git(root(), ['branch', LOCAL_BRANCH, MAIN])
+		await commit(root())
 	})
 
 	it(
@@ -465,9 +468,26 @@ describe('tree_sweep_repo.sweep applied — branches with no work tree', () => {
 		SLOW_MS,
 	)
 
+	// `git worktree add -b` writes the branch before its work tree, so a branch level with main may be new.
+	it(
+		'keeps a worktree-agent branch level with main’s tip',
+		async () => {
+			await git(root(), ['branch', FRESH_BRANCH, MAIN])
+
+			expect(await tree_sweep_repo.sweep(true)).toBe(SUCCESS)
+			expect(await branches()).toContain(FRESH_BRANCH)
+		},
+		SLOW_MS,
+	)
+})
+
+describe('tree_sweep_repo.sweep without applying — branches with no work tree', () => {
 	it(
 		'keeps the branches on a dry run',
 		async () => {
+			await git(root(), ['branch', TREELESS_MERGED, MAIN])
+			await commit(root())
+
 			expect(await tree_sweep_repo.sweep(false)).toBe(SUCCESS)
 			expect(await branches()).toContain(TREELESS_MERGED)
 		},
