@@ -229,7 +229,14 @@ describe('run_board_keys.read_keys arrows in demo mode', () => {
 		const claimed: Array<string> = []
 
 		scroll.current = { active: 'queued', offsets: {} }
-		read_keys(keys.input, { scroll, claim: (chunk) => claimed.push(chunk) > 0 })
+		read_keys(keys.input, {
+			scroll,
+			claim: (chunk) => {
+				claimed.push(chunk)
+
+				return true
+			},
+		})
 		keys.type('\u{1B}[B')
 
 		expect([claimed, scroll.current.offsets]).toStrictEqual([['\u{1B}[B'], {}])
