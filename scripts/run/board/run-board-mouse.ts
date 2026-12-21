@@ -80,13 +80,20 @@ function act_press(cell: Cell, mouse: MousePorts, on_data: (chunk: string) => vo
 	else on_data(action)
 }
 
+// A wheel's turn scrolls the section under it; over a section that never scrolls, or above every
+// heading, it scrolls none.
+function act_wheel(cell: Cell, mouse: MousePorts, wheel: string): void {
+	if (run_board_scroll.section_at(mouse.hits.current, cell.row) === undefined) return
+	run_board_scroll.scrolled(mouse.scroll, wheel)
+}
+
 // A click's action: the section under it made the one the arrows scroll, then that section scrolled by
 // a wheel's turn, or a left press acted on.
 function act(cell: Click, mouse: MousePorts, on_data: (chunk: string) => void): void {
 	if (mouse.scroll !== undefined) run_board_scroll.pointed(mouse.scroll, mouse.hits.current, cell)
 
 	if (cell.wheel === undefined) act_press(cell, mouse, on_data)
-	else run_board_scroll.scrolled(mouse.scroll, cell.wheel)
+	else act_wheel(cell, mouse, cell.wheel)
 }
 
 // The keys with each click read off them before they reach `on_data`.

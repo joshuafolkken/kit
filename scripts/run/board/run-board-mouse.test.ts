@@ -164,14 +164,23 @@ describe('run_board_mouse.clicking — the wheel', () => {
 		expect(board.typed).toStrictEqual([])
 	})
 
-	it('leaves the active section as it was over a section that never scrolls', () => {
+	it('scrolls nothing over a section that never scrolls, the active one left as it was', () => {
 		const board = wheeled()
 
 		board.type(`${ESCAPE}[<65;2;2M`)
 		board.type(`${ESCAPE}[<65;2;5M`)
 
-		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 2 } })
+		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 1 } })
 		expect(board.typed).toStrictEqual([])
+	})
+
+	it('scrolls nothing above every heading, the target left at its top', () => {
+		const board = wheeled()
+
+		board.scroll.current = { ...board.scroll.current, target: 'queued' }
+		board.type(`${ESCAPE}[<65;2;0M`)
+
+		expect(board.scroll.current).toStrictEqual({ target: 'queued', offsets: {} })
 	})
 })
 
