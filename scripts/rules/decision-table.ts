@@ -118,8 +118,9 @@ const RECOMMENDED_ANSWER =
 const LEADING_OPTION_PATTERN = /^(?<option>[a-z])(?![a-z])/iu
 // A work cell that lists each option's work (`a: investigate / b: none`, `(a) investigate (b) none`)
 // splits at each option head, so a separator inside an option's work (a path's slash) keeps its part
-// whole (joshuafolkken/kit#10026). A head starts the cell or follows a space or a separator.
-const OPTION_HEAD_PATTERN = /(?<![^\s/／;；])[(（]?(?<option>[a-z]) ?[:：)）]/giu
+// whole (joshuafolkken/kit#10026). A head follows anything but a latin letter, a digit or an opening
+// paren, so a head after `。` or `<br>` still splits, while `https:` or `fn(x)` is no head.
+const OPTION_HEAD_PATTERN = /(?<![a-z\d(（])[(（]?(?<option>[a-z]) ?[:：)）]/giu
 const TRAILING_SEPARATOR_PATTERN = /[/／;；]$/u
 const ROW_PATTERN = /[a-z]?\d+/iu
 

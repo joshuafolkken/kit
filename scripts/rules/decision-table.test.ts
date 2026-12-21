@@ -190,4 +190,19 @@ describe('decision_table — option heads in a work cell', () => {
 		expect(decision_table.unmarked_rows(marked_table(PAREN_CELL))).toEqual(['35'])
 		expect(decision_table.chosen_work(marked_table(PAREN_CELL), '35 b')).toEqual(['見送る'])
 	})
+
+	it.each([
+		['a sentence end', 'a: 見送る。起票: なし。b: Issue を起票する。起票: あり'],
+		['a line break', 'a: 見送る。起票: なし<br>b: Issue を起票する。起票: あり'],
+	])('splits at a head after %s', (_name, cell) => {
+		expect(decision_table.chosen_work(marked_table(cell), '35 a')).toEqual([
+			expect.not.stringContaining('起票: あり'),
+		])
+	})
+
+	it('reads no head inside a call or a URL', () => {
+		const cell = 'run(x) と https://example.com を直す。起票: あり'
+
+		expect(decision_table.chosen_work(marked_table(cell), '35 a')).toEqual([cell])
+	})
 })
