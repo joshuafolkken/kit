@@ -236,11 +236,11 @@ const LOCATE = 'grep -rl guard scripts | head'
 const SEARCH_MINUTES = 3
 const { BRANCH, result_line, turn_call_line } = time_transcript_fixture
 
-function search_turns(count: number): Array<string> {
+function search_turns(count: number, prior: string): Array<string> {
 	return Array.from({ length: count }, (_unused, turn) => {
 		const minute = turn * SEARCH_MINUTES
 		const id = `search-${String(minute)}`
-		const call = { name: 'Bash', input: { command: TREE_GREP } }
+		const call = { name: 'Bash', input: { command: prior } }
 
 		return [
 			turn_call_line(minute, `message-${String(minute)}`, id, call),
@@ -249,11 +249,11 @@ function search_turns(count: number): Array<string> {
 	}).flat()
 }
 
-function delivered_after(searches: number, command: string): string | undefined {
+function delivered_after(searches: number, command: string, prior = TREE_GREP): string | undefined {
 	const transcript = path.join(WORK_DIRECTORY, `${randomUUID()}.jsonl`)
 	const entry = { type: 'assistant', message: { model: OPUS, content: [] } }
 
-	writeFileSync(transcript, [...search_turns(searches), JSON.stringify(entry)].join('\n'))
+	writeFileSync(transcript, [...search_turns(searches, prior), JSON.stringify(entry)].join('\n'))
 	const payload = { transcript_path: transcript, tool_name: 'Bash', tool_input: { command } }
 
 	return delivered_rules.delivery(JSON.stringify(payload), Date.now())
@@ -266,6 +266,10 @@ describe('consultation-investigation — a locating search within the search-tur
 
 	it('refuses the 3rd search turn, the `investigation` guard count reused', () => {
 		expect(delivered_after(2, LOCATE)).toBe(ROW.reason)
+	})
+
+	it('counts the locating searches themselves toward the window', () => {
+		expect(delivered_after(2, LOCATE, LOCATE)).toBe(ROW.reason)
 	})
 
 	it('refuses a tree search printing content from the first', () => {

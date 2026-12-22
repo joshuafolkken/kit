@@ -105,6 +105,7 @@ describe('broad_investigation_shell.is_location_search', () => {
 		'rg -l guard tree',
 		'rg --files-with-matches guard | head -20',
 		'grep -rl "two words" tree',
+		'grep -ril guard tree',
 	])('locates with %s', (command) => {
 		expect(is_location_search(command)).toBe(true)
 	})
@@ -117,6 +118,8 @@ describe('broad_investigation_shell.is_location_search', () => {
 		'find tree -name "*.md"',
 		'grep -c guard short.ts',
 		'git log',
+		'rg -thtml -n guard src',
+		'rg -n -tlua guard .',
 	])('does not locate with %s', (command) => {
 		expect(is_location_search(command)).toBe(false)
 	})

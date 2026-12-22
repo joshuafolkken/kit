@@ -35,7 +35,8 @@ const FRAME_FLAG = '--frame'
 const QUIET_NODE_FLAG = /^--(?:disable-warning=\S+|no-warnings)$/u
 const LOCATING_SEARCHES: ReadonlySet<string> = new Set(['grep', 'rg'])
 const FILES_WITH_MATCHES = '--files-with-matches'
-const LIST_LETTER = 'l'
+// A bundle of value-less letters holding `l`; a letter taking a value (`rg -t` with its type attached) never joins.
+const LIST_BUNDLE = /^-[iIrRsSwxFH]*l[iIrRsSwxFH]*$/u
 
 // `is_piped`: the command is a later stage of a pipeline, so a reader naming no file reads the pipe.
 type CommandTest = (
@@ -228,7 +229,7 @@ function is_broad_command(command: string): boolean {
 }
 
 function is_location_flag(flag: string): boolean {
-	return flag === FILES_WITH_MATCHES || (SHORT_FLAGS.test(flag) && flag.includes(LIST_LETTER))
+	return flag === FILES_WITH_MATCHES || LIST_BUNDLE.test(flag)
 }
 
 function is_location_stage(stage: string): boolean {
