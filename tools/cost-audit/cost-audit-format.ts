@@ -10,6 +10,7 @@ import { cost_audit_rewrite, type RewriteCount } from './cost-audit-rewrite'
 import { cost_audit_sequence } from './cost-audit-sequence'
 import { cost_audit_session_count } from './cost-audit-session-count'
 import { cost_audit_spend, type ModelSpend } from './cost-audit-spend'
+import { cost_audit_unpriced } from './cost-audit-unpriced'
 import {
 	cost_audit_usage,
 	type AgentRuns,
@@ -316,6 +317,7 @@ function report_lines(audit: Audit): Array<string> {
 
 	return [
 		`Cost audit — the last ${days} day(s) against the ${days} before`,
+		...cost_audit_unpriced.unpriced_lines(audit.unpriced),
 		row_line(audit.total),
 		...merge_lines(audit),
 		density_line(audit),

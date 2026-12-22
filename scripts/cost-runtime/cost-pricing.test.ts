@@ -1,6 +1,26 @@
+import path from 'node:path'
+import { agent_worker_profile } from '#scripts/agent/agent-worker-profile'
 import { describe, expect, it } from 'vitest'
 import { cost_pricing } from './cost-pricing'
 import { cost_usage, type UsageTotals } from './cost-usage'
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../..')
+
+// joshuafolkken/kit#10029: a worker profile's model left out of the table was spent at $0 in every
+// `cost:audit` figure. Adding a profile model without its price fails here.
+describe('cost_pricing.resolve_price — the worker profile models', () => {
+	const result = agent_worker_profile.read(REPO_ROOT)
+	const models =
+		result.kind === 'settings' ? result.settings.profiles.map((profile) => profile.agent.model) : []
+
+	it('reads the worker profiles from package.json', () => {
+		expect(models.length).toBeGreaterThan(0)
+	})
+
+	it.each(models)('prices the worker profile model %j', (model) => {
+		expect(cost_pricing.resolve_price(model)).toBeDefined()
+	})
+})
 
 const MILLION = 1_000_000
 const OPUS_PRICE = { input: 5, output: 25 }
@@ -50,7 +70,7 @@ describe('cost_pricing.resolve_price', () => {
 		expect(cost_pricing.resolve_price(OPUS_NEXT)).not.toStrictEqual(OPUS_PRICE)
 	})
 
-	it.each(['claude-opus-5-9', 'claude-fable-5-2', `${OPUS_NEXT}-preview`])(
+	it.each(['claude-opus-5-9', 'claude-fable-5-9', `${OPUS_NEXT}-preview`])(
 		'leaves the unlisted version %j unpriced rather than borrowing a listed one',
 		(model) => {
 			expect(cost_pricing.resolve_price(model)).toBeUndefined()
@@ -69,6 +89,8 @@ describe('cost_pricing.resolve_price', () => {
 const PUBLISHED: ReadonlyArray<[string, ReadonlyArray<number>]> = [
 	[OPUS_NEXT, [4, 5, 8, 0.2, 20]],
 	['claude-sonnet-5-5', [2, 2.5, 4, 0.1, 10]],
+	// joshuafolkken/kit#10029, read 2026-12-22.
+	['claude-fable-5-2', [8, 10, 16, 0.2, 40]],
 	['claude-fable-5-1', [10, 12.5, 20, 0.25, 50]],
 	['claude-mythos-5-1', [10, 12.5, 20, 0.25, 50]],
 	['claude-fable-5', [10, 12.5, 20, 1, 50]],
