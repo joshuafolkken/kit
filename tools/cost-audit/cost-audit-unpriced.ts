@@ -13,6 +13,11 @@ interface UnpricedModel {
 	tokens: number
 }
 
+interface UnpricedPeriods {
+	current: ReadonlyArray<UnpricedModel>
+	previous: ReadonlyArray<UnpricedModel>
+}
+
 function tokens_of(records: ReadonlyArray<UsageRecord>): number {
 	const totals = cost_usage.sum_totals(records)
 
@@ -35,16 +40,21 @@ function model_text(entry: UnpricedModel): string {
 	return `${entry.model} — ${String(entry.requests)} requests / ${tokens} tokens`
 }
 
-// One line naming every unpriced model, or none when the period priced every request.
-function unpriced_lines(models: ReadonlyArray<UnpricedModel>): Array<string> {
-	if (models.length === 0) return []
+function models_text(models: ReadonlyArray<UnpricedModel>): string {
+	return models.length === 0 ? 'none' : models.map((entry) => model_text(entry)).join(', ')
+}
 
-	return [
-		`unpriced: ${models.map((entry) => model_text(entry)).join(', ')}; totals are a lower bound`,
-	]
+// One line naming every unpriced model of both periods, or none when both priced every request.
+function unpriced_lines(periods: UnpricedPeriods): Array<string> {
+	if (periods.current.length === 0 && periods.previous.length === 0) return []
+
+	const current = models_text(periods.current)
+	const previous = models_text(periods.previous)
+
+	return [`unpriced: ${current} (prev ${previous}); totals are a lower bound`]
 }
 
 const cost_audit_unpriced = { unpriced_of, unpriced_lines }
 
-export type { UnpricedModel }
+export type { UnpricedModel, UnpricedPeriods }
 export { cost_audit_unpriced }

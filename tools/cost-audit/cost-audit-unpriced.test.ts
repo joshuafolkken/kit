@@ -36,7 +36,19 @@ describe('cost_audit_unpriced', () => {
 	it('prints nothing when every request is priced', () => {
 		const priced = cost_audit_unpriced.unpriced_of([cost_audit_fixture.record('r3', MINUTE, 1)])
 
-		expect(cost_audit_unpriced.unpriced_lines(priced)).toStrictEqual([])
+		expect(cost_audit_unpriced.unpriced_lines({ current: priced, previous: priced })).toStrictEqual(
+			[],
+		)
+	})
+
+	// The review of joshuafolkken/kit#10029: a model unpriced only in the period before lowers the
+	// previous total, which reads as a rise with nothing said.
+	it('names a model unpriced only in the period before', () => {
+		const previous = cost_audit_unpriced.unpriced_of(records)
+
+		expect(cost_audit_unpriced.unpriced_lines({ current: [], previous })).toStrictEqual([
+			`unpriced: none (prev ${UNPRICED_MODEL} — 2 requests / 3,000 tokens); totals are a lower bound`,
+		])
 	})
 
 	it('prints one `unpriced:` line under the cost:audit heading', () => {
@@ -47,7 +59,7 @@ describe('cost_audit_unpriced', () => {
 
 		expect(lines.filter((line) => line.startsWith('unpriced:'))).toHaveLength(1)
 		expect(lines[1]).toMatch(
-			/^unpriced: claude-imaginary-9 — 2 requests \/ \S+ tokens; totals are a lower bound$/u,
+			/^unpriced: claude-imaginary-9 — 2 requests \/ \S+ tokens \(prev none\); totals are a lower bound$/u,
 		)
 	})
 })
