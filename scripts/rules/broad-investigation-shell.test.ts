@@ -8,7 +8,7 @@ import { broad_investigation_shell } from './broad-investigation-shell'
 // a tree search or a read past the cap left unflagged keeps the consultation rate on it, and a narrow
 // check flagged leaves the main line unable to verify a cited line.
 
-const { READ_LINE_CAP, is_broad_command } = broad_investigation_shell
+const { READ_LINE_CAP, is_broad_command, is_location_search } = broad_investigation_shell
 const SHORT_LINES = 10
 const make_directory = temporary_directory('suite')
 const WORK_DIRECTORY = make_directory('broad-investigation-shell-')
@@ -93,5 +93,31 @@ describe('broad_investigation_shell.is_broad_command — the narrow', () => {
 		'pnpm josh run:board --frame --rows 20 --columns 100',
 	])('lets %s through', (command) => {
 		expect(is_broad_command(command)).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9981: a search printing file names only locates; one that prints content reads.
+describe('broad_investigation_shell.is_location_search', () => {
+	it.each([
+		'grep -rl guard tree | head',
+		'grep -l guard tree',
+		'grep -r -l guard tree',
+		'rg -l guard tree',
+		'rg --files-with-matches guard | head -20',
+		'grep -rl "two words" tree',
+	])('locates with %s', (command) => {
+		expect(is_location_search(command)).toBe(true)
+	})
+
+	it.each([
+		'grep -rn guard tree',
+		'rg -n guard tree',
+		'grep -rl guard tree; grep -rn guard tree',
+		'grep -rl guard tree | head -500',
+		'find tree -name "*.md"',
+		'grep -c guard short.ts',
+		'git log',
+	])('does not locate with %s', (command) => {
+		expect(is_location_search(command)).toBe(false)
 	})
 })
