@@ -15,6 +15,7 @@ import { cost_audit_sequence, type Sequences } from './cost-audit-sequence'
 import { cost_audit_session_count, type SessionCounts } from './cost-audit-session-count'
 import { cost_audit_spend, type ModelSpend } from './cost-audit-spend'
 import { cost_audit_tool } from './cost-audit-tool'
+import { cost_audit_unpriced, type UnpricedModel } from './cost-audit-unpriced'
 import { cost_audit_usage, type UsageBreakdown } from './cost-audit-usage'
 import { cost_audit_wait, type WaitTable } from './cost-audit-wait'
 
@@ -88,6 +89,8 @@ interface Audit {
 	resumes: ResumeBreakdown
 	// The reviewer runs by trigger, each period's (joshuafolkken/kit#8361).
 	review_triggers: ReviewTriggers
+	// The current period's models the price table cannot price (joshuafolkken/kit#10029).
+	unpriced: ReadonlyArray<UnpricedModel>
 }
 
 interface ResumeBreakdown {
@@ -326,7 +329,7 @@ function lane_density(
 function current_only(
 	input: AuditInput,
 	window: AuditWindow,
-): Pick<Audit, 'phases' | 'agents' | 'usage' | 'results' | 'sequences'> {
+): Pick<Audit, 'phases' | 'agents' | 'usage' | 'results' | 'sequences' | 'unpriced'> {
 	const cut = inside(input.sessions, window)
 
 	return {
@@ -335,6 +338,7 @@ function current_only(
 		usage: cost_audit_usage.breakdown_of(input.sessions, (at_ms) => is_inside(at_ms, window)),
 		results: cost_audit_result.breakdown_of(cut),
 		sequences: cost_audit_sequence.sequences_of(cut),
+		unpriced: cost_audit_unpriced.unpriced_of(cut.flatMap((session) => session.records)),
 	}
 }
 

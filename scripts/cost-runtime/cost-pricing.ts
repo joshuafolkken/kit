@@ -43,6 +43,13 @@ const LONG_PROMPT_THRESHOLD = 100_000
 // out would let the two drift.
 /* eslint-disable @typescript-eslint/naming-convention */
 const MODEL_PRICES: Record<string, ModelPrice> = {
+	// platform.claude.com "Model pricing", read 2026-12-22 (joshuafolkken/kit#10029): $8 / $40, a
+	// cache read at 0.025x base input, no prompt-length band.
+	'claude-fable-5-2': {
+		input: 8,
+		output: 40,
+		cache_read_multiplier: QUARTERED_CACHE_READ_MULTIPLIER,
+	},
 	'claude-fable-5-1': {
 		input: 10,
 		output: 50,

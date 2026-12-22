@@ -1,0 +1,7 @@
+{
+	"reason": "fable-5-2 price row and the unpriced-model line in cost:audit (#10029)",
+	"date": "2026-12-22",
+	"growth": {
+		"scripts.code_lines": 42
+	}
+}
