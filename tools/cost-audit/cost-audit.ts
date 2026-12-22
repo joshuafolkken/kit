@@ -15,6 +15,7 @@ import { cost_audit_sequence, type Sequences } from './cost-audit-sequence'
 import { cost_audit_session_count, type SessionCounts } from './cost-audit-session-count'
 import { cost_audit_spend, type ModelSpend } from './cost-audit-spend'
 import { cost_audit_tool } from './cost-audit-tool'
+import { cost_audit_unpriced, type UnpricedPeriods } from './cost-audit-unpriced'
 import { cost_audit_usage, type UsageBreakdown } from './cost-audit-usage'
 import { cost_audit_wait, type WaitTable } from './cost-audit-wait'
 
@@ -88,6 +89,8 @@ interface Audit {
 	resumes: ResumeBreakdown
 	// The reviewer runs by trigger, each period's (joshuafolkken/kit#8361).
 	review_triggers: ReviewTriggers
+	// Each period's models the price table cannot price (joshuafolkken/kit#10029).
+	unpriced: UnpricedPeriods
 }
 
 interface ResumeBreakdown {
@@ -338,6 +341,25 @@ function current_only(
 	}
 }
 
+function records_inside(
+	sessions: ReadonlyArray<AuditSession>,
+	window: AuditWindow,
+): Array<UsageRecord> {
+	return inside(sessions, window).flatMap((session) => session.records)
+}
+
+// Each period's models the price table cannot price: either side left out skews the comparison.
+function unpriced(
+	sessions: ReadonlyArray<AuditSession>,
+	current: AuditWindow,
+	previous: AuditWindow,
+): UnpricedPeriods {
+	return {
+		current: cost_audit_unpriced.unpriced_of(records_inside(sessions, current)),
+		previous: cost_audit_unpriced.unpriced_of(records_inside(sessions, previous)),
+	}
+}
+
 function audit(input: AuditInput): Audit {
 	const [current_window, previous_window] = windows_of(input.days, input.now_ms)
 	const current = period_cost(input.sessions, current_window)
@@ -361,6 +383,7 @@ function audit(input: AuditInput): Audit {
 		write_causes: write_causes(input.sessions, current_window, previous_window),
 		resumes: resumes(input, current_window, previous_window),
 		review_triggers: review_triggers(input, current_window, previous_window),
+		unpriced: unpriced(input.sessions, current_window, previous_window),
 	}
 }
 
