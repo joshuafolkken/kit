@@ -12,7 +12,7 @@ import { read_set_pricing } from './read-set-pricing'
 const TEN_THOUSAND = 10_000
 const NOTHING = 0
 const MILLION = 1_000_000
-// Opus 5.5 reads cache at $0.20 per million tokens (joshuafolkken/kit#3682).
+// Opus 5.6, the id the default `opus` is priced as, reads cache at $0.20 per million tokens (joshuafolkken/kit#3682).
 const WORKER_CACHE_READ_USD = 0.2
 
 describe('read_set_pricing.REFERENCE_MODEL', () => {

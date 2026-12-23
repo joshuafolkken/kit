@@ -1,4 +1,5 @@
 import { cost_pricing } from '#scripts/cost-runtime/cost-pricing'
+import { cost_unpriced } from '#scripts/cost-runtime/cost-unpriced'
 import type { UsageRecord } from '#scripts/cost-runtime/cost-usage'
 import type { Breakdown } from '#scripts/lane/lane-breakdown'
 import { guard_friction } from '#tools/retrospective/guard-friction'
@@ -15,7 +16,7 @@ import { cost_audit_sequence, type Sequences } from './cost-audit-sequence'
 import { cost_audit_session_count, type SessionCounts } from './cost-audit-session-count'
 import { cost_audit_spend, type ModelSpend } from './cost-audit-spend'
 import { cost_audit_tool } from './cost-audit-tool'
-import { cost_audit_unpriced, type UnpricedPeriods } from './cost-audit-unpriced'
+import type { UnpricedPeriods } from './cost-audit-unpriced'
 import { cost_audit_usage, type UsageBreakdown } from './cost-audit-usage'
 import { cost_audit_wait, type WaitTable } from './cost-audit-wait'
 
@@ -355,8 +356,8 @@ function unpriced(
 	previous: AuditWindow,
 ): UnpricedPeriods {
 	return {
-		current: cost_audit_unpriced.unpriced_of(records_inside(sessions, current)),
-		previous: cost_audit_unpriced.unpriced_of(records_inside(sessions, previous)),
+		current: cost_unpriced.unpriced_of(records_inside(sessions, current)),
+		previous: cost_unpriced.unpriced_of(records_inside(sessions, previous)),
 	}
 }
 

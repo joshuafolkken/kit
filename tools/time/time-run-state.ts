@@ -1,3 +1,4 @@
+import { cost_unpriced, type UnpricedModel } from '#scripts/cost-runtime/cost-unpriced'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import type { CarryRead, RunCarry } from '#scripts/run/carry/run-carry'
 import type { RunWake } from '#scripts/run/wake/run-wake'
@@ -48,11 +49,14 @@ const OWNER_GONE: RunStatus = 'owner_gone'
 interface WhiffSession {
 	at: string
 	cost_usd: number
+	// The models no price row covers, whose requests `cost_usd` leaves out.
+	unpriced: ReadonlyArray<UnpricedModel>
 }
 
 interface WhiffTotals {
 	count: number
 	cost_usd: number
+	unpriced: ReadonlyArray<UnpricedModel>
 	at: ReadonlyArray<string>
 }
 
@@ -109,6 +113,7 @@ function tally_whiffs(whiffs: ReadonlyArray<WhiffSession>): WhiffTotals {
 	return {
 		count: whiffs.length,
 		cost_usd: whiffs.reduce((sum, whiff) => sum + whiff.cost_usd, 0),
+		unpriced: cost_unpriced.merged(whiffs.flatMap((whiff) => whiff.unpriced)),
 		at: whiffs.map((whiff) => whiff.at),
 	}
 }
@@ -222,7 +227,10 @@ function whiff_line(whiffs: WhiffTotals): Array<string> {
 	const dollars = `$${whiffs.cost_usd.toFixed(COST_DECIMALS)}`
 	const times = whiffs.at.join(', ')
 
-	return [`  whiff wake sessions: ${String(whiffs.count)} — ${dollars} total, at ${times}`]
+	return [
+		`  whiff wake sessions: ${String(whiffs.count)} — ${dollars} total, at ${times}`,
+		...cost_unpriced.lines(whiffs.unpriced).map((line) => `  ${line}`),
+	]
 }
 
 function measured_lines(facts: RunStateFacts): Array<string> {
