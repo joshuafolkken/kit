@@ -1,0 +1,8 @@
+{
+	"reason": "mark rule added to principles.md and the table refusal wording (+3 code lines, +148 on-demand bytes), the intended fix",
+	"date": "2026-12-23",
+	"growth": {
+		"scripts.code_lines": 3,
+		"ai_cost.on_demand_bytes": 148
+	}
+}
