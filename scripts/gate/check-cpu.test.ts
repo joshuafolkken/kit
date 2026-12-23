@@ -28,6 +28,11 @@ function stepping_reader(totals: ReadonlyArray<number>): RusageReader {
 	}
 }
 
+// A reader that can read no process, as the gate has where the platform offers none.
+function unreadable_reader(): ReturnType<RusageReader> {
+	return undefined
+}
+
 describe('check_cpu.check_cpu_reader', () => {
 	it('gives each finished check the growth since the previous one finished', () => {
 		const total = FIRST_CHECK_MS + SECOND_CHECK_MS
@@ -39,7 +44,8 @@ describe('check_cpu.check_cpu_reader', () => {
 	})
 
 	it('reads nothing where the gate has no reader', () => {
-		expect(check_cpu.check_cpu_reader(undefined, PID)()).toBeUndefined()
+		// An explicit `undefined` would fall back to the live reader and read a real process (#10078).
+		expect(check_cpu.check_cpu_reader(unreadable_reader, PID, pinned_own)()).toBeUndefined()
 	})
 
 	it('reads nothing where the gate could not be read at the baseline', () => {
