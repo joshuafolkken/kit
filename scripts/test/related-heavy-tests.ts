@@ -12,8 +12,13 @@ import { vitest_cli_excludes } from './vitest-cli-excludes'
 // left out with it, even when it reaches that module through a harness. A heavy file reached only as a
 // test-read map reader of the change is left out too: the scope's `keep_basis` holds no reader.
 // Nothing is left out when that would leave the run no test, so a change to a heavy test's own record
-// alone (a golden file) is verified by its heavy reader; mixed with an unrelated code change, that
-// reader is left out and runs only in the whole suite and CI.
+// alone is verified by its heavy reader; mixed with an unrelated code change, that reader is left out
+// and runs only in the whole suite and CI.
+//
+// **A golden suite the scope selected is never left out** (joshuafolkken/kit#10036). It checks a
+// whole pipeline's rendered output against a record, so it reaches the modules that move that output
+// only through its harness — a direct-import rule leaves it out of every change that breaks it, and
+// the break surfaced first in CI. It is told by its file name (`golden` before `.test.ts`).
 //
 // "Heavy" is read off the CI shards' duration record (`unit-durations.json`), never a named list, so
 // a file that slows down or speeds up moves in or out on the record's next refresh. The whole-suite
@@ -24,6 +29,8 @@ const HEAVY_TEST_MS = 10_000
 const { EXCLUDE_FLAG } = vitest_cli_excludes
 // The suffix a test file's module key carries past the module it is named for.
 const TEST_SUFFIX_PATTERN = /(?:\.integration)?\.test$/u
+// A golden suite's file name: `board-smooth-golden-p.test.ts`, `run-board-sound-score.golden.test.ts`.
+const GOLDEN_TEST_PATTERN = /golden[^/]*\.test\.ts$/u
 const { module_key } = direct_importers
 
 interface HeavyReader extends SourceReader {
@@ -45,7 +52,13 @@ function imports_directly(file: string, scoped: ReadonlySet<string>, reader: Hea
 function is_kept(file: string, scoped: ReadonlySet<string>, reader: HeavyReader): boolean {
 	const key = module_key(file)
 
-	if (scoped.has(key) || scoped.has(key.replace(TEST_SUFFIX_PATTERN, ''))) return true
+	if (
+		GOLDEN_TEST_PATTERN.test(file) ||
+		scoped.has(key) ||
+		scoped.has(key.replace(TEST_SUFFIX_PATTERN, ''))
+	) {
+		return true
+	}
 
 	return imports_directly(file, scoped, reader)
 }

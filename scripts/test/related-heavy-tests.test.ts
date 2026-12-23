@@ -142,6 +142,36 @@ describe('related_heavy_tests.exclude_flags — the test named for a changed mod
 	})
 })
 
+// joshuafolkken/kit#10036: a golden suite reaches the module that moves its output only through its
+// harness, so the direct-import rule left it out and its break surfaced first in CI.
+describe('related_heavy_tests.exclude_flags — a golden suite', () => {
+	const goldens = [
+		'tools/board/board-smooth-golden-p.test.ts',
+		'scripts/sound/sound.golden.test.ts',
+	]
+	const reader: HeavyReader = {
+		...READER,
+		durations: {
+			...READER.durations,
+			...Object.fromEntries(goldens.map((file) => [file, HEAVY_TEST_MS + 1])),
+		},
+		read_source: (file) => SOURCES[file] ?? "import { harness } from './golden-harness'\n",
+	}
+
+	it('keeps a selected golden suite the change reaches only through its harness', () => {
+		const flags = related_heavy_tests.exclude_flags(related(LIGHT_FILE), ROOT, reader)
+
+		expect(flags).toEqual([
+			EXCLUDE_FLAG,
+			HEAVY_FILE,
+			EXCLUDE_FLAG,
+			IMPORTING_FILE,
+			EXCLUDE_FLAG,
+			ALIASED_FILE,
+		])
+	})
+})
+
 const make_directory = temporary_directory()
 
 describe('related_heavy_tests.exclude_flags — the records it reads off the checkout', () => {
