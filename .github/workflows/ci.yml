@@ -301,8 +301,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: eslint-cache
         with:
+          # joshuafolkken/kit#10040: the gate's untyped pass keeps a cache of its own beside the typed one.
           path: |
             .eslintcache
+            .eslintcache.untyped
           # joshuafolkken/kit#1347: the config inputs are `.js`, and the glob used to name `.ts` — which
           # in `eslint/` is only the test files. So a rule edit left the key unchanged while a test edit
           # busted it, the exact inverse of what invalidates a cache entry. The fingerprint in
@@ -463,6 +465,7 @@ jobs:
           name: eslint-cache-${{ github.event.pull_request.number }}-${{ matrix.group }}
           path: |
             .eslintcache
+            .eslintcache.untyped
             eslint-cache-prefix
           include-hidden-files: true
           retention-days: 1
@@ -525,6 +528,7 @@ jobs:
         with:
           path: |
             .eslintcache
+            .eslintcache.untyped
           key: ${{ steps.download.outputs.prefix }}${{ github.sha }}
 
   # joshuafolkken/kit#5189: the seed above saves the pull request's cache under the Node.js release
