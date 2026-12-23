@@ -64,7 +64,7 @@ beforeEach(() => {
 describe('test_related_run.run_and_keep', () => {
 	it("records a touched green's passed test digests in the touched stamp", async () => {
 		expect(await test_related_run.run_and_keep(input(), [], TREE)).toBe(0)
-		expect(test_related_reuse.blobs).toHaveBeenCalledWith(process.cwd(), [TEST])
+		expect(test_related_reuse.digested).toHaveBeenCalledWith(process.cwd(), [TEST])
 		expect(scoped_green.record_if_green).toHaveBeenCalledWith(
 			review_stamps.test_related_touched_stamp,
 			{ before: TREE, exit_code: 0, blobs: BLOBS },
@@ -78,7 +78,17 @@ describe('test_related_run.run_and_keep', () => {
 	})
 	it('records no digest without a gate tree', async () => {
 		await test_related_run.run_and_keep(input(), [], undefined)
-		expect(test_related_reuse.blobs).not.toHaveBeenCalled()
+		expect(test_related_reuse.digested).not.toHaveBeenCalled()
+	})
+	it('says why a touched green recorded no digest', async () => {
+		const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+		vi.mocked(test_related_reuse.digested).mockResolvedValue({
+			blobs: {},
+			reason: 'inputs-not-closed',
+		})
+		await test_related_run.run_and_keep(input(), [], TREE)
+		expect(write).toHaveBeenCalledWith('no individual digest recorded: inputs-not-closed\n')
 	})
 })
 

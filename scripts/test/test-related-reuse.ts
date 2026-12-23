@@ -112,8 +112,9 @@ async function full_green(tree: GateTree): Promise<Readonly<Record<string, strin
 	return individual(stamp)
 }
 
-// **An empty digest map always names its cause** (joshuafolkken/kit#10049): most tests import a
-// package, an alias or the filesystem, so their inputs are not closed and no digest exists for them.
+// **An empty digest map always names its cause** (joshuafolkken/kit#10049): most tests use the
+// filesystem, `process`, `vi` or an alias/package import, so their inputs are not closed and no
+// digest exists for them.
 interface Digested {
 	blobs: Record<string, string>
 	reason: string | undefined

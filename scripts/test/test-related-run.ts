@@ -145,6 +145,18 @@ async function run_and_record(
 	return measured.exit_code
 }
 
+// The digests of the passed files; an empty map says why on stdout (joshuafolkken/kit#10049).
+async function spoken_blobs(
+	root: string,
+	files: ReadonlyArray<string>,
+): Promise<Record<string, string>> {
+	const { blobs, reason } = await test_related_reuse.digested(root, files)
+
+	if (reason !== undefined) process.stdout.write(`no individual digest recorded: ${reason}\n`)
+
+	return blobs
+}
+
 // **A touched green leaves the digest of each test it passed** (joshuafolkken/kit#9163), which the
 // full-reach run reuses file by file; a touched red drops the record, so a test that just failed on
 // unchanged inputs is never reused.
@@ -161,8 +173,7 @@ async function record_touched(
 		return
 	}
 
-	const blobs =
-		tree === undefined ? {} : await test_related_reuse.blobs(input.root, input.passed ?? [])
+	const blobs = tree === undefined ? {} : await spoken_blobs(input.root, input.passed ?? [])
 
 	await scoped_green.record_if_green(stamp, {
 		before: tree,
@@ -223,12 +234,10 @@ async function record_green(
 		return
 	}
 
-	const { blobs, reason } = await test_related_reuse.digested(input.root, [
+	const blobs = await spoken_blobs(input.root, [
 		...proven_files(input),
 		...(await kept_files(input.root, tree)),
 	])
-
-	if (reason !== undefined) process.stdout.write(`no individual digest recorded: ${reason}\n`)
 
 	await scoped_green.record_if_green(review_stamps.test_related_stamp, {
 		before: tree,
