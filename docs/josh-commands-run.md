@@ -339,7 +339,7 @@ Unattended profiles: Codex → OpenAI; Claude Code → Anthropic.
 | Anthropic | `opus` / `medium`        | `opus` / `medium`        | `opus` / `medium`        |
 | OpenAI    | `gpt-6.1-sol` / `medium` | `gpt-6.1-sol` / `medium` | `gpt-6.1-sol` / `medium` |
 
-A Claude alias follows the newest version; a full id in an override pins that version. Overrides resolve before launch: model for Claude Code, effort for either provider, `JOSH_LANE_*`
+A Claude alias follows the newest version the installed CLI knows; a full id in an override pins that version. Overrides resolve before launch: model for Claude Code, effort for either provider, `JOSH_LANE_*`
 for workers. Review round 2 and later (the
 verification pass) runs Anthropic on `sonnet` / `high` and OpenAI on `gpt-6.1-sol` / `high`, overridable by
 `JOSH_REVIEWER_VERIFICATION_{MODEL,EFFORT}`, then `JOSH_REVIEWER_*`. With no session marker and no

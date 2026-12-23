@@ -32,7 +32,7 @@ const IMPLEMENTATION_PHASE: AgentPhase = 'implementation'
 const PRE_GATE_PHASE: AgentPhase = 'pre-gate'
 
 // **A Claude default is the family alias, passed to `--model` as it is**, so it follows the newest
-// version with no edit here; only a setting that names a full id pins one. The id that ran is read from
+// version the installed CLI knows with no edit here; only a setting that names a full id pins one. The id that ran is read from
 // the transcript (`message.model`, `cost-usage.ts`), so a migration stays measurable. A lane keeps the
 // model it recorded, alias or id (`with_phase` moves it only into a phase's own model — pre-gate's
 // Sonnet default, or `JOSH_WORKER_SHIP_MODEL`). The Codex default names an id.

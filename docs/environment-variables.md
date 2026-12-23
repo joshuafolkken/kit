@@ -71,7 +71,7 @@ A missing `.env` file is not itself an error: both commands also read the two va
 
 Each role's model and effort for a `backlogrun`. The invoking CLI picks the provider. Model overrides apply to Claude Code only — Codex always runs `gpt-6.1-sol`; effort accepts `low`, `medium`, `high`, `xhigh` or `max` for either provider. A scheduler or worker model set to a consultation model (Fable) is rejected before launch.
 
-A Claude model default is an alias (`opus`, `sonnet`, `fable`), which follows the newest version. Set a full id, such as `claude-opus-5-6`, to pin that version.
+A Claude model default is an alias (`opus`, `sonnet`, `fable`), which follows the newest version the installed CLI knows. Set a full id, such as `claude-opus-5-6`, to pin that version.
 
 Set `JOSH_AGENT_PROVIDER=openai` in the project's `.env` to start `pnpm josh backlogrun` with Codex and its existing role profiles. `anthropic`, an unset value, or a blank value selects Claude Code.
 

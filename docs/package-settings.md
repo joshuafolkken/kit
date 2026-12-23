@@ -109,7 +109,7 @@ Picks the model and effort each lane worker runs on, per Issue, for a [`josh bac
 | `josh.worker.route`             | `true` runs a light unlabelled Issue on the weakest profile  | `false`  |
 | `josh.worker.profiles`          | a non-empty list of profiles, weakest first                  | required |
 | `josh.worker.profiles[].name`   | the profile's name, unique; the label is `worker:<name>`     | required |
-| `josh.worker.profiles[].model`  | a Claude alias (newest version) or a full id (pinned)        | required |
+| `josh.worker.profiles[].model`  | a Claude alias (newest the CLI knows) or a full id (pinned)  | required |
 | `josh.worker.profiles[].effort` | `"low"`, `"medium"`, `"high"`, `"xhigh"` or `"max"`          | required |
 | `josh.worker.profiles[].when`   | the work the profile is for, shown to whoever files an Issue | required |
 
@@ -119,7 +119,7 @@ How kit uses it:
 - Routing: with `route: true`, an Issue with no `worker:` label runs on the first profile in `profiles` when its `## 背景` declares a size within the split guide, no `振る舞い変更` or `破壊的変更`, and no person's judgement; otherwise, or when its body cannot be read, it runs on `default`. A label always wins.
 - The revert switch: a routed Issue gets its profile's `worker:<name>` label at dispatch; one routed to `default` gets none. `route: false` returns every later dispatch of an unlabelled Issue to `default` in one step; an Issue already labelled keeps its label until it is removed.
 - Environment variables: the chosen profile wins over `JOSH_WORKER_MODEL` and `JOSH_WORKER_EFFORT`. Those two, and kit's defaults, decide only when `josh.worker` is unset.
-- Model version: an alias (`haiku`, `sonnet`, `opus`, `fable`) follows the newest version of its family; a full id, such as `claude-sonnet-5-6`, pins that version.
+- Model version: an alias (`haiku`, `sonnet`, `opus`, `fable`) follows the newest version of its family that the installed CLI knows; a full id, such as `claude-sonnet-5-6`, pins that version.
 - Model and effort: a profile is held to the same rules as `JOSH_WORKER_MODEL` / `JOSH_WORKER_EFFORT`; a consultation model (Fable) is rejected, except on the escalation-only top profile. Every profile names an effort, because kit always passes one: give a model without an effort setting, such as Haiku, `"low"`.
 - The escalation-only top profile: with `escalate: true`, the last of two or more profiles that is not `default`. `josh issue:file` refuses its label, so only escalation reaches it.
 - The ship phase: once a lane reaches the gate it relaunches on the ship model (`JOSH_WORKER_SHIP_MODEL`, default `sonnet`) at effort `low`, but never on a model above the Issue's profile: the weaker of the two, ranked by the order of `profiles`, wins.

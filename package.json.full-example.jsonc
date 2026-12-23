@@ -66,7 +66,7 @@
 					// The profile's name, used in the worker:<name> label (required, unique).
 					"name": "haiku",
 					// The Claude model (required): an alias (haiku, sonnet, opus, fable) follows the
-					// newest version; a full id, such as "claude-haiku-5-5", pins that version.
+					// newest version the installed CLI knows; a full id, such as "claude-haiku-5-5", pins it.
 					"model": "haiku",
 					// "low" | "medium" | "high" | "xhigh" | "max" (required).
 					// A model without an effort setting, such as Haiku, takes "low".
