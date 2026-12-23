@@ -149,7 +149,7 @@ with no park adds no triage step; a resumed driver does not repeat it.
 | Step | Where it is defined |
 | --- | --- |
 | `run:carry --begin` + `run:wake --start` before the plan; `run:report --end` at the end | "The session cut is inside the invocation" above |
-| `pnpm josh run:prime` in the primary checkout before the first child | `backlogrun-lanes.md` → "Once per repository, before the first lane opens"; `backlogrun-child.md` → "`josh latest` runs once per session, not once per child" |
+| `pnpm josh run:prime` in the primary checkout before the first child (`backlog:drive` runs it itself once per run, only on a clean primary tree) | `backlogrun-lanes.md` → "Once per repository, before the first lane opens"; `backlogrun-child.md` → "`josh latest` runs once per session, not once per child" |
 | `pnpm josh run:hold <N>`'s preflight, before each child not in a lane | `docs/josh-commands-run.md` → "`josh run:hold`" |
 | `pnpm josh run:progress --wait` in the background, `--mark` at every real report | `progress-watcher.md` → "Progress while the run is quiet" |
 | `pnpm josh release:scope` once, after the last merge and lane close | `followup.md` → "When `pnpm josh release` runs" |

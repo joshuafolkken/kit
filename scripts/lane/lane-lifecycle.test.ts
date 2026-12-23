@@ -1,5 +1,5 @@
 import { lane_state, type LaneRecords } from '#scripts/lane/lane-state'
-import fc from 'fast-check'
+import { array, assert, nat, noBias, property } from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { lane_lifecycle_fixture, type LaneModel, type World } from './lane-lifecycle-fixture'
 import { lane_lifecycle_invariants, type StepRead } from './lane-lifecycle-invariants-fixture'
@@ -115,11 +115,9 @@ describe('lane and run lifecycle combinations — the readers agree at every ste
 	})
 
 	it('answers one state on run:board, in the backlog count and from run:liveness', async () => {
-		const choices = fc.noBias(fc.array(fc.nat(), STEPS))
+		const choices = noBias(array(nat(), STEPS))
 
-		await expect(
-			fc.assert(fc.asyncProperty(choices, walk), { numRuns: NUM_RUNS }),
-		).resolves.toBeUndefined()
+		await expect(assert(property(choices, walk), { numRuns: NUM_RUNS })).resolves.toBeUndefined()
 	})
 })
 
@@ -159,10 +157,10 @@ describe('lane lifecycle with every table event — the invariants hold at every
 	})
 
 	it('keeps every invariant over random event sequences', async () => {
-		const choices = fc.noBias(fc.array(fc.nat(), STEPS))
+		const choices = noBias(array(nat(), STEPS))
 
 		await expect(
-			fc.assert(fc.asyncProperty(choices, walk_every), { numRuns: NUM_RUNS }),
+			assert(property(choices, walk_every), { numRuns: NUM_RUNS }),
 		).resolves.toBeUndefined()
 	})
 })
