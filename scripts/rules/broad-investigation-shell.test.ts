@@ -96,6 +96,32 @@ describe('broad_investigation_shell.is_broad_command — the narrow', () => {
 	})
 })
 
+// joshuafolkken/kit#10062: a loop of josh operation commands passes; any other loop stays broad.
+describe('broad_investigation_shell.is_broad_command — a for loop', () => {
+	it.each([
+		'for n in 10033 10051; do pnpm josh backlog:triage --apply 10044 --blocked-by $n --reason x; done',
+		'for b in a b; do pnpm josh run:handoff brief-path; pnpm josh run:handoff kickoff new --brief-file $b; done',
+		'for n in 1 2\ndo\n  pnpm josh issue:read $n\ndone',
+		'for n in 1 2; do pnpm josh issue:read $n; done && git log -1',
+	])('lets the josh operation loop %s through', (command) => {
+		expect(is_broad_command(command)).toBe(false)
+	})
+
+	it.each([
+		'for f in *.ts; do grep -n guard $f; done',
+		'for f in *.ts; do cat $f; done',
+		'for f in *.ts; do pnpm josh issue:read 1; cat $f; done',
+		'for p in 1 7; do pnpm josh cost:audit --period $p; done',
+		'for p in 1 7; do pnpm josh ca --period $p; done',
+		'for n in $(grep -rl guard .); do pnpm josh issue:read $n; done',
+		'for n in `ls`; do pnpm josh issue:read $n; done',
+		'for n in 1 2; do pnpm josh issue:read $n | tail -n +2; done',
+		'for n in 1 2; do; done',
+	])('flags %s', (command) => {
+		expect(is_broad_command(command)).toBe(true)
+	})
+})
+
 // joshuafolkken/kit#9981: a search printing file names only locates; one that prints content reads.
 describe('broad_investigation_shell.is_location_search', () => {
 	it.each([

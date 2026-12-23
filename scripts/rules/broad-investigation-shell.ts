@@ -26,6 +26,10 @@ const HELD_SPACE = '\u{1}'
 const ASSIGNMENT = /^\w+=/u
 const ALWAYS_BROAD: ReadonlySet<string> = new Set(['find', 'for', 'node', 'python', 'python3'])
 const ANALYSIS_PREFIX = 'josh cost:'
+const LOOP_HEAD = 'for'
+const LOOP_BODY_START = /^do(?:\s+|$)/u
+const LOOP_END = /^done(?:\s|$)/u
+const SUBSTITUTION = /\$\(|`/u
 const FLAG_PREFIX = '-'
 const HEREDOC = '<<'
 // The launcher script and its subcommand, the first two words past `node`'s own flags.
@@ -220,8 +224,43 @@ function broad_stages_of(pipeline: string): Array<string> {
 		.filter((stage, index) => is_broad_segment(stage, index > 0))
 }
 
+// The segments between a `for` head and its `done`, the `do` keyword taken off the first.
+function loop_body(segments: ReadonlyArray<string>, head_at: number): Array<string> {
+	const rest = segments.slice(head_at + 1)
+	const end_at = rest.findIndex((segment) => LOOP_END.test(segment))
+
+	return (end_at === -1 ? rest : rest.slice(0, end_at))
+		.map((segment) => segment.replace(LOOP_BODY_START, ''))
+		.filter((segment) => segment !== '')
+}
+
+function is_operation(segment: string): boolean {
+	const name = time_josh_names.josh_command_of_segment(segment)
+
+	return name !== '' && !name.startsWith(ANALYSIS_PREFIX)
+}
+
+// joshuafolkken/kit#10062: a loop running only josh operation commands (`run:handoff`,
+// `backlog:triage --apply`, …) over listed values investigates nothing, so its `for` head is not broad.
+// A head substituting a command's output, or a body running anything else — an aggregation (`cost:`)
+// included — keeps it broad; the body's own stages are still tested one by one.
+function is_operation_loop(segments: ReadonlyArray<string>, head_at: number): boolean {
+	if (SUBSTITUTION.test(segments[head_at] ?? '')) return false
+	const body = loop_body(segments, head_at)
+
+	return body.length > 0 && body.every((segment) => is_operation(segment))
+}
+
+function is_loop_head(segment: string): boolean {
+	return words_of(segment)[0] === LOOP_HEAD
+}
+
 function broad_stages(command: string): Array<string> {
-	return shell_segments.segments_of(command).flatMap((pipeline) => broad_stages_of(pipeline))
+	const segments = shell_segments.segments_of(command)
+
+	return segments
+		.filter((segment, index) => !(is_loop_head(segment) && is_operation_loop(segments, index)))
+		.flatMap((pipeline) => broad_stages_of(pipeline))
 }
 
 function is_broad_command(command: string): boolean {
