@@ -1297,7 +1297,7 @@ pnpm josh backlog:drive [--max <n>] [--idle <minutes>] [--only]
 
 <!-- /usage -->
 
-Before it seeds lanes, each run executes `josh run:prime` itself (`main:sync`, `latest:if-required`, `lane:prune`, `run:tidy`), so dependencies are updated without a skill step. It runs once per run (an attempt marker keyed to the run's owner, 12 hours, written whether the prime succeeds or fails — the supervisor restarts the driver every window) and only on a clean primary tree (a tree `stash:push` would take skips it with one stderr line and no marker). A failed prime prints one `backlog:drive: \`josh run:prime\` failed (…)` line on stderr and the drive continues.
+Before it seeds lanes, each run executes `josh run:prime` once per run, only on a clean primary tree; a failure prints one stderr line and the drive continues.
 
 An open carry record supplies the start time, merged count and named issues. The first stdout line is a hand-back (`merge <token> #N`, `launch #N`, `offer`, `judge`, `watch`, `triage`, `retrospective` or `window`) or `stop <reason>`; the second carries resume flags. A `run` that owes a judgment opens its lanes first, then hands `triage` back in the same pass.
 
