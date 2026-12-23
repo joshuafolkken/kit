@@ -1,7 +1,6 @@
 #!/usr/bin/env tsx
 import { agent_headless } from '#scripts/agent/agent-headless'
-import { backlog_ready } from '#scripts/backlog/backlog-ready'
-import { backlog_stalled_detect } from '#scripts/backlog/backlog-stalled-detect'
+import { backlog_stalled_spawn } from '#scripts/backlog/backlog-stalled-spawn'
 import { repo_party } from '#scripts/discovery/repo-party'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import { stop_actions } from '#scripts/hooks/stop-actions'
@@ -12,6 +11,7 @@ import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { stdout_on_stderr } from '#scripts/lib/stdout-on-stderr'
+import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { answered_decision } from '#scripts/rules/answered-decision'
 import { design_stop } from '#scripts/rules/design-consultation'
 import { lane_background } from '#scripts/rules/lane-background'
@@ -47,6 +47,12 @@ import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 
 // The name a refusal is recorded under in the hook ledger (`hook-ledger.ts`).
 const HOOK_NAME = 'stop-guard'
+// The Stop hook's `timeout` in `.claude/settings.json`, and how far short of it the overrun is recorded:
+// enough for the ledger write to land before the kill.
+const HOOK_TIMEOUT_SECONDS = 20
+const OVERRUN_MARGIN_SECONDS = 2
+const OVERRUN_DEADLINE_MS = (HOOK_TIMEOUT_SECONDS - OVERRUN_MARGIN_SECONDS) * MS_PER_SECOND
+const OVERRUN_NOTICE = `stop-guard ran past ${String(HOOK_TIMEOUT_SECONDS - OVERRUN_MARGIN_SECONDS)}s: the ${String(HOOK_TIMEOUT_SECONDS)}s Stop hook timeout kills it and the stop passes unjudged`
 
 // The hold record for this working tree. `unreadable` reads as absent: the safe direction for a stop
 // guard is not to act, and an unreadable record is not proof a run is holding.
@@ -269,12 +275,15 @@ async function carried_owner_live(): Promise<boolean | undefined> {
 // `git worktree list` and network backlog probe on every stop in the repository, for a run nobody
 // drives. A gone driver is the strand check's question — handed off or not (`run-stranded.ts` →
 // `had_driver`) — and that one reads local files only.
+//
+// **The stall check is started, not awaited** (joshuafolkken/kit#10050): its uncached backlog read took
+// 11-12s and held one stop in three (`backlog-stalled-spawn.ts`).
 async function run_report_checks(): Promise<void> {
 	const is_owner_live = await carried_owner_live()
 
 	if (is_owner_live === undefined) return
 
-	if (is_owner_live) await backlog_stalled_detect.run_stall_check(backlog_ready.DEFAULT_PORTS)
+	if (is_owner_live) backlog_stalled_spawn.start_stall_check()
 
 	await run_stranded_detect.run_stranded_check()
 }
@@ -289,7 +298,7 @@ async function decided_envelope(raw_payload: string): Promise<string | undefined
 // held or the hook acted on it (`stop-actions.ts`). The report checks print too — a strand's skipped
 // notify line — and text ahead of the envelope makes the harness drop the refusal, as the #4091 child's
 // lane-background block was (joshuafolkken/kit#4101), so everything before the write goes to stderr.
-async function write_stop_decision(raw_payload: string): Promise<void> {
+async function decide_and_write(raw_payload: string): Promise<void> {
 	const envelope = await stdout_on_stderr.run(async () => await decided_envelope(raw_payload))
 
 	if (envelope === undefined) return
@@ -299,7 +308,46 @@ async function write_stop_decision(raw_payload: string): Promise<void> {
 	await hook_ledger.record_reason(HOOK_NAME, hook_ledger.blocked_reason(envelope), raw_payload)
 }
 
-const stop_guard = { outcome_of, stop_outcome_for_payload }
+async function record_overrun(raw_payload: string): Promise<void> {
+	process.stderr.write(`${OVERRUN_NOTICE}\n`)
+
+	try {
+		await hook_ledger.record_reason(HOOK_NAME, OVERRUN_NOTICE, raw_payload, { is_notice: true })
+	} catch (error) {
+		error_text.trace_swallowed('stop_guard.record_overrun', error)
+	}
+}
+
+// The timer's callback: `record_overrun` swallows its own failure, so nothing is left to await.
+function on_overrun(raw_payload: string): void {
+	void record_overrun(raw_payload)
+}
+
+// Counted from the process start, so a slow node start or bundle check counts against the deadline too.
+function arm_overrun_deadline(raw_payload: string): NodeJS.Timeout {
+	const remaining_ms = Math.max(0, OVERRUN_DEADLINE_MS - process.uptime() * MS_PER_SECOND)
+	const timer = setTimeout(on_overrun, remaining_ms, raw_payload)
+
+	timer.unref()
+
+	return timer
+}
+
+// **A Stop hook the harness kills at its timeout lets the stop through unjudged**, and a killed process
+// cannot record its own kill — so this one records, short of the timeout, that it is about to be killed.
+// The notice reaches the ledger beside the refusals (`is_notice`, so it is not counted as a refusal that
+// passed) and stderr; a stop decided in time clears the timer.
+async function write_stop_decision(raw_payload: string): Promise<void> {
+	const timer = arm_overrun_deadline(raw_payload)
+
+	try {
+		await decide_and_write(raw_payload)
+	} finally {
+		clearTimeout(timer)
+	}
+}
+
+const stop_guard = { OVERRUN_DEADLINE_MS, OVERRUN_NOTICE, outcome_of, stop_outcome_for_payload }
 
 if (cli_entry.is_main(import.meta.url)) {
 	await hook_decision.respond_from_stdin('stop:guard', write_stop_decision)

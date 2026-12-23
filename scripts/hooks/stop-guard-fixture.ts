@@ -1,4 +1,4 @@
-import { backlog_stalled_detect } from '#scripts/backlog/backlog-stalled-detect'
+import { backlog_stalled_spawn } from '#scripts/backlog/backlog-stalled-spawn'
 import { repo_party } from '#scripts/discovery/repo-party'
 import { session_language } from '#scripts/josh/session-language'
 import { run_cut } from '#scripts/run/cut/run-cut'
@@ -17,7 +17,7 @@ type StopDecision = (raw_payload: string) => Promise<void>
 // A quiet world: no hold, no cut, no backlog — so the reply, and the prompt on `tail`, are all that
 // is judged.
 function quiet_world(tail = ''): void {
-	vi.spyOn(backlog_stalled_detect, 'run_stall_check').mockResolvedValue(undefined)
+	vi.spyOn(backlog_stalled_spawn, 'start_stall_check').mockReturnValue(undefined)
 	vi.spyOn(run_stranded_detect, 'run_stranded_check').mockResolvedValue(undefined)
 	vi.spyOn(run_hold, 'worktree_directory').mockResolvedValue(undefined)
 	vi.spyOn(run_hold, 'is_tree_dirty').mockResolvedValue(true)

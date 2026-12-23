@@ -310,6 +310,18 @@ A failed step of its own blocks too. The rows are in `prompts/collaboration-work
 
 Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh stop:guard` in detail".
 
+### `josh stop:stall-check`
+
+<!-- usage: stop:stall-check -->
+
+The Stop hook's backlog stall check, started detached at most once a minute so the stop does not wait on its backlog read; leaves the stall marker on the run stream and prints nothing.
+
+```bash
+pnpm josh stop:stall-check   # started detached by the Stop hook
+```
+
+<!-- /usage -->
+
 ### `josh hook:ledger`
 
 <!-- usage: hook:ledger -->
