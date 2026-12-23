@@ -122,6 +122,11 @@ describe('core_weights — the eslint reservation and its heap cap', () => {
 		},
 	)
 
+	it('reserves lint:related its measured peak plus margin, under the whole-tree lint row', () => {
+		expect(core_weights.MEMORY_MB.lint_related).toBe(3500)
+		expect(core_weights.MEMORY_MB.lint_related).toBeLessThan(core_weights.MEMORY_MB.lint)
+	})
+
 	it('falls back to the heap cap, in megabytes rounded up, while no peak is measured', () => {
 		const heap_bytes = core_weights.ESLINT_HEAP_MIB * BYTES_PER_MIB
 
