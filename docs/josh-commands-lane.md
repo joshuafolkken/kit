@@ -143,8 +143,8 @@ The Claude defaults are aliases (`opus`, `sonnet`) passed to `--model` as they a
 the newest version; a setting that names a full id, such as `claude-opus-5-6`, pins it. The launch log
 names the alias; the session's transcript names the id that ran. Before launch the selected CLI's
 version is checked against a full id it will run, never against an alias: `claude-opus-5-6` and
-`claude-sonnet-5-6` need Claude Code 2.1.354 or later, `claude-opus-5-5` needs 2.1.280 or later
-(`claude update`), `gpt-6.1-sol` needs Codex CLI 0.159.1 or later, and a lane recorded with
+`claude-sonnet-5-6` need Claude Code 2.1.354 or later (`claude update`; an older id's floor is in
+`MODEL_CLI_FLOORS`, `scripts/agent/agent-diagnostics.ts`), `gpt-6.1-sol` needs Codex CLI 0.159.1 or later, and a lane recorded with
 `gpt-6-sol` still needs Codex CLI 0.155.0 or later
 (`npm install -g @openai/codex@latest`). A CLI below the floor, or one whose version cannot be read,
 refuses launch with that update named — never a quiet switch to an older model. A lane keeps the
