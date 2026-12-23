@@ -1,3 +1,4 @@
+import { git_stash } from '#scripts/git/stash/git-stash'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { josh_command } from '#scripts/josh/josh-run'
 import { lane_registry } from '#scripts/lane/lane-registry'
@@ -7,6 +8,7 @@ import { run_carry, type RunCarry } from '#scripts/run/carry/run-carry'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import type { MergeResult } from '#scripts/run/merge/run-merge-cli'
 import { run_merge_driver } from '#scripts/run/merge/run-merge-driver'
+import { latest_stamp } from '#scripts/version/latest-stamp'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { backlog_drive } from './backlog-drive'
 import { backlog_drive_args } from './backlog-drive-args'
@@ -300,6 +302,23 @@ describe('backlog_drive_cli.merge_token', () => {
 	})
 })
 
+// joshuafolkken/kit#10030: the once-per-repository preparation runs before the first lane opens.
+describe('backlog_drive_cli.run — the preparation', () => {
+	it('runs run:prime before it reads the lanes', async () => {
+		const prime = vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: '' })
+
+		vi.spyOn(git_stash, 'has_stashable_changes').mockResolvedValue(false)
+		vi.spyOn(latest_stamp, 'read_stamp').mockReturnValue(undefined)
+		vi.spyOn(latest_stamp, 'write_stamp').mockImplementation(vi.fn())
+		vi.spyOn(lane_sampler, 'start').mockReturnValue(vi.fn())
+		vi.spyOn(run_carry, 'repository_directory').mockResolvedValue(undefined)
+
+		await backlog_drive_cli.run(['--owner', '4242'])
+
+		expect(prime.mock.calls[0]?.[0]).toStrictEqual(['run:prime'])
+	})
+})
+
 it('accepts only mode without entering the backlog loop', () => {
 	expect(backlog_drive_cli.parse(['--owner', '4242', '--only'])?.is_only).toBe(true)
 })
@@ -311,6 +330,7 @@ describe('backlog_drive_cli.run — the load sampler', () => {
 		const stop = vi.fn()
 		const start = vi.spyOn(lane_sampler, 'start').mockReturnValue(stop)
 
+		vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: '' })
 		// No carry record: the drive ends at once, which is an end like any other.
 		vi.spyOn(run_carry, 'repository_directory').mockResolvedValue(undefined)
 
@@ -324,6 +344,7 @@ describe('backlog_drive_cli.run — the load sampler', () => {
 		const stop = vi.fn()
 
 		vi.spyOn(lane_sampler, 'start').mockReturnValue(stop)
+		vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: '' })
 		vi.spyOn(run_carry, 'repository_directory').mockRejectedValue(new Error('git died'))
 		vi.spyOn(console, 'info').mockImplementation(vi.fn())
 
