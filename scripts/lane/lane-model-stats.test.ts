@@ -12,7 +12,7 @@ const NOW = Date.parse('2026-11-23T12:00:00.000Z')
 const WINDOW = lane_stats.window_of(1, NOW)
 const OUTSIDE_MINUTES = 2 * 24 * 60
 const HEADER = [
-	'| dispatched model (id that ran: first request model) | reason | dispatched lanes | merged |',
+	'| dispatched model | reason | dispatched lanes | merged |',
 	'| --- | --- | --- | --- |',
 ]
 

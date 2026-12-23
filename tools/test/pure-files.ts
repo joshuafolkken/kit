@@ -50,6 +50,7 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'scripts/agent/codex-hooks.test.ts',
 	'scripts/agent/codex-project-config.test.ts',
 	'scripts/agent/interactive-ask.test.ts',
+	'scripts/agent/subagent-label.test.ts',
 	'scripts/agent/usage-limit-reset.test.ts',
 	'scripts/auth/claude-token-output.test.ts',
 	'scripts/auto-ok/auto-ok-judge.test.ts',

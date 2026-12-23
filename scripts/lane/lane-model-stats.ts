@@ -13,9 +13,10 @@ import { lane_stats, type StatsWindow } from './lane-stats'
 // `label`, and a pinned id beside its alias would count twice.
 //
 // The ledger holds the setting a dispatch passed, an alias by default, so one `opus` row spans versions.
-// The id that ran is in the transcript, which `lane-prefix-stats.ts` reads: the title names its table.
+// The id that ran is in the transcript, which `lane-prefix-stats.ts` reads into the
+// `first request model` table.
 
-const TITLE = 'dispatched model (id that ran: first request model)'
+const TITLE = 'dispatched model'
 const COLUMNS = [TITLE, 'reason', 'dispatched lanes', 'merged'] as const
 const UNRECORDED = 'unrecorded'
 const KEY_SEPARATOR = '\0'
