@@ -152,7 +152,8 @@ profile it recorded at dispatch: a cut, resume or wake passes the recorded model
 full id stays on its version and a recorded alias runs the version it names at that moment. A changed
 default reaches only a newly dispatched lane. The one exception is a pre-gate cut of a Claude lane: it
 moves to the ship phase's default, `sonnet`, or to `JOSH_WORKER_SHIP_MODEL` when that is set, lowered to the Issue's
-`josh.worker` profile when that is weaker.
+`josh.worker` profile when that is weaker. When the key is unset and that profile pins a full id of the
+default's family, the ship phase runs the pinned id.
 `JOSH_{ROLE}_MODEL` overrides reach new Claude Code launches
 only; they never rewrite a recorded lane. Legacy
 `JOSH_LANE_MODEL/EFFORT` is worker-only; migrate to `JOSH_WORKER_MODEL/EFFORT`.

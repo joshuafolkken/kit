@@ -15,6 +15,7 @@ const REPORT: RunCostReport = {
 	unattributed_count: 0,
 	unreadable_count: 0,
 	total_usd: 0,
+	unpriced: [],
 	total_elapsed_ms: 0,
 	roles: [],
 	sessions: [],

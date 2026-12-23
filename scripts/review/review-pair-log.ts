@@ -14,10 +14,13 @@ import { z } from 'zod'
 const LOG_FILE = 'review-pairs.jsonl'
 const LINE_SEPARATOR = '\n'
 const finding_schema = z.object({ severity: z.string(), line: z.string() })
+const unpriced_schema = z.object({ model: z.string(), requests: z.number(), tokens: z.number() })
 const side_schema = z.object({
 	agent: z.string(),
 	model: z.string().optional(),
 	usd: z.number().optional(),
+	// Present instead of `usd` when the price table lacks a model, so `--stats` never averages a $0 in.
+	unpriced: z.array(unpriced_schema).optional(),
 	findings: z.array(finding_schema),
 })
 const pair_line_schema = z.object({

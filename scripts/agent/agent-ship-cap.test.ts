@@ -90,8 +90,22 @@ describe('agent_ship_cap.capped — an alias beside a pinned id', () => {
 		await expect(capped_model(result)).resolves.toBe(HAIKU_MODEL)
 	})
 
-	it('keeps an alias ship model for an Issue on the pinned profile of its family', async () => {
-		await expect(capped_model(worker(SONNET), 'sonnet')).resolves.toBe('sonnet')
+	it('runs the default ship model on the version the profile of its family pins', async () => {
+		await expect(capped_model(worker(SONNET), 'sonnet')).resolves.toBe(SONNET_MODEL)
+	})
+
+	it.each(['sonnet', 'claude-sonnet-4-6'])(
+		'keeps the ship model %s its key names over the pinned version',
+		async (model) => {
+			vi.stubEnv('JOSH_WORKER_SHIP_MODEL', model)
+
+			await expect(capped_model(worker(SONNET), model)).resolves.toBe(model)
+			vi.unstubAllEnvs()
+		},
+	)
+
+	it('keeps the default ship model for an Issue pinned to a stronger family', async () => {
+		await expect(capped_model(worker(OPUS), 'sonnet')).resolves.toBe('sonnet')
 	})
 
 	it('ranks two versions of one family by the profile naming the exact id', async () => {

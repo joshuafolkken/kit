@@ -32,6 +32,12 @@ describe('subagent_model_notice.notice', () => {
 		)
 	})
 
+	it('covers any subagent on every mention, the close line included', () => {
+		const text = notice(payload({ subagent_type: 'producer' }, { resolvedModel: FABLE }))
+
+		expect(text).toContain('`producer (Fable 5.2)` on every mention, the close line included')
+	})
+
 	it('names the default type when the call names none', () => {
 		expect(notice(payload({}, { resolvedModel: FABLE }))).toContain('`general-purpose (Fable 5.2)`')
 	})

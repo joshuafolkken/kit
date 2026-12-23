@@ -1,3 +1,4 @@
+import { agent_model_alias } from '#scripts/agent/agent-model-alias'
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { json_value } from '#scripts/lib/json-value'
@@ -12,8 +13,10 @@ const COMMAND = 'subagent:model-notice'
 // The type Claude Code runs when the call names none.
 const DEFAULT_TYPE = 'general-purpose'
 // `claude-<family>-<major>[-<minor>][-<release date>]`.
-const CLAUDE_ID =
-	/^claude-(?<initial>[a-z])(?<rest>[a-z]*)-(?<version>\d{1,2}(?:-\d{1,2})?)(?:-\d{8})?$/u
+const CLAUDE_ID = new RegExp(
+	String.raw`^${agent_model_alias.CLAUDE_ID_PREFIX}(?<initial>[a-z])(?<rest>[a-z]*)-(?<version>\d{1,2}(?:-\d{1,2})?)(?:-\d{8})?$`,
+	'u',
+)
 
 const payload_schema = z.object({
 	tool_input: z.object({ subagent_type: z.string().min(1).optional() }),
@@ -36,7 +39,7 @@ function notice(raw_payload: string): string | undefined {
 	const name = payload.tool_input.subagent_type ?? DEFAULT_TYPE
 	const label = `${name} (${display_name(payload.tool_response.resolvedModel)})`
 
-	return `When a reply names this subagent, write \`${label}\`: the model that ran, not the alias requested.`
+	return `When a reply names this subagent, write \`${label}\` on every mention, the close line included: the model that ran, not the alias requested.`
 }
 
 function respond(raw_payload: string): void {

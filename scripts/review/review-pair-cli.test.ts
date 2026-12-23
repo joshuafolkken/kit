@@ -103,6 +103,21 @@ describe('review_pair_cli.run', () => {
 	})
 })
 
+describe('review_pair_cli.run — an unpriced model', () => {
+	it('names the model instead of recording its cost as $0', () => {
+		const log = fresh_log()
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+		const unpriced = [{ model: 'claude-imaginary-9', requests: 2, tokens: 3000 }]
+
+		expect(review_pair_cli.run(ARGV, sources(log, { cost_of: () => ({ unpriced }) }))).toBe(0)
+		expect(info).toHaveBeenCalledWith(
+			expect.stringContaining('\nunpriced: claude-imaginary-9 — 4 requests / 6,000 tokens;'),
+		)
+		expect(review_pair_log.read(log)[0]?.opus.usd).toBeUndefined()
+		info.mockRestore()
+	})
+})
+
 // joshuafolkken/kit#8759: --stats reads the ledger back without recording anything.
 describe('review_pair_cli.run --stats', () => {
 	it('prints the recall summary of the recorded comparisons under --stats', () => {
