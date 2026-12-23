@@ -3,6 +3,7 @@ import { statSync } from 'node:fs'
 import path from 'node:path'
 import { git_common_directory } from '#scripts/git/git-common-directory'
 import { atomic_write } from '#scripts/lib/atomic-write'
+import { error_text } from '#scripts/lib/error-message'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 
 // The stall check off the Stop hook's path (joshuafolkken/kit#10050). Its costly read, `josh backlog:next`,
@@ -78,8 +79,9 @@ interface StartPlace {
 function start_stall_check({ cwd = process.cwd(), ports = DEFAULT_PORTS }: StartPlace = {}): void {
 	try {
 		start_if_due(cwd, ports)
-	} catch {
+	} catch (error) {
 		// The stall check only reports, so a start that failed changes nothing about the stop.
+		error_text.trace_swallowed('backlog_stalled_spawn.start_stall_check', error)
 	}
 }
 

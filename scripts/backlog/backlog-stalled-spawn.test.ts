@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { git_common_directory } from '#scripts/git/git-common-directory'
+import { error_text } from '#scripts/lib/error-message'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,8 +24,14 @@ function ports_at(now_ms: number, start = vi.fn<(cwd: string) => void>()): Spawn
 	return { now_ms: () => now_ms, start }
 }
 
+// A branch that threw would be swallowed into the same "no start", so each case also checks nothing was.
+function expect_nothing_swallowed(): void {
+	expect(error_text.trace_swallowed).not.toHaveBeenCalled()
+}
+
 beforeEach(() => {
 	vi.spyOn(git_common_directory, 'repository').mockReturnValue(make_directory('stall-spawn-'))
+	vi.spyOn(error_text, 'trace_swallowed').mockReturnValue(undefined)
 })
 
 afterEach(() => {
@@ -48,6 +55,7 @@ describe('start_stall_check', () => {
 		backlog_stalled_spawn.start_stall_check({ cwd: CWD, ports: again })
 
 		expect(again.start).not.toHaveBeenCalled()
+		expect_nothing_swallowed()
 	})
 
 	it('starts again once the interval has passed', () => {
@@ -68,15 +76,19 @@ describe('start_stall_check', () => {
 		expect(() => {
 			backlog_stalled_spawn.start_stall_check({ cwd: CWD, ports: ports_at(NOW_MS, start) })
 		}).not.toThrow()
+		expect(error_text.trace_swallowed).toHaveBeenCalledOnce()
 	})
+})
 
-	it('starts nothing outside a repository', () => {
+describe('start_stall_check — outside a repository', () => {
+	it('starts nothing', () => {
 		vi.mocked(git_common_directory.repository).mockReturnValue(undefined)
 		const ports = ports_at(NOW_MS)
 
 		backlog_stalled_spawn.start_stall_check({ cwd: CWD, ports })
 
 		expect(ports.start).not.toHaveBeenCalled()
+		expect_nothing_swallowed()
 	})
 })
 
@@ -92,5 +104,6 @@ describe('start_stall_check — the real start', () => {
 		})
 
 		expect(existsSync(stamp_file())).toBe(true)
+		expect_nothing_swallowed()
 	})
 })
