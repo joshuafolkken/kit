@@ -76,7 +76,7 @@ A launched session's `### 方式の選択` plan or `needs-decision` park → the
 A brief to `kit:design-consultant` states the `file:line` places the decision rests on and a reply line limit.
 A question that needs reading goes to `investigator` (Sonnet) first; its `file:line` conclusion goes into the brief.
 No hook caps the consultant's reads (`.claude/agents/design-consultant.md`).
-One week after merge, repeat the weekly design-consultant cost measurement and record calls per consultation (was 10.24) and read cache write per consultation (was $0.196).
+One week after merge, repeat the design-consultant cost measurement of `joshuafolkken/kit#10044` (its method is on that Issue) and record calls per consultation (was 10.24) and read cache write per consultation (was $0.196).
 
 ## A design decision goes to the design model
 
