@@ -1,9 +1,9 @@
 {
-	"reason": "Alias defaults that follow the newest version, 5.6 price rows with an alias map, a shared unpriced line on every dollar report, the subagent model notice hook with its one-line reply rule and docs, 13 rows the regenerated test isolation list gained, 1 line exporting the alias map to the model-settings test, and the lane model table's title and per-family count from review round 2",
+	"reason": "Alias defaults that follow the newest version, 5.6 price rows with an alias map, a shared unpriced line on every dollar report, the subagent model notice hook with its one-line reply rule and docs, rows the regenerated test isolation list gained, the alias map export for the model-settings test, the lane model table's title and per-family count, and the shared subagent label the close-line count leaves out",
 	"date": "2026-12-23",
 	"growth": {
-		"scripts.code_lines": 178,
+		"scripts.code_lines": 198,
 		"rules.lines": 1,
-		"ai_cost.on_demand_bytes": 364
+		"ai_cost.on_demand_bytes": 420
 	}
 }
