@@ -167,6 +167,17 @@ describe('wip_finish_stages.done_next', () => {
 	)
 })
 
+describe('wip_finish_stages.done_next — the trigger line', () => {
+	it.each([
+		[1, 'trigger: initial —'],
+		[2, 'trigger: round-2 —'],
+	])('round %i names the reviewer prompt lead `%s`', (round, lead) => {
+		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, round }), false)
+
+		expect(next).toContain(`open the reviewer prompt with \`${lead}\``)
+	})
+})
+
 describe('wip_finish_stages.done_next — the round cap', () => {
 	it('offers the next round after a fix up to round 4', () => {
 		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, round: 4 }), false)
