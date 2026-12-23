@@ -36,6 +36,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh session:lang` | — | automation | files | Claude Code hook: print a non-default JOSH_SESSION_LANG for the session context, the run:board reply rule while a backlogrun is live, and the run:handoff line for a workflow keyword on a consultation model (otherwise nothing) |
 | `josh session:resume` | — | automation | files | Claude Code SessionStart hook (resume): end the session’s no-filing declaration (reads the SessionStart payload on stdin; prints nothing) |
 | `josh stop:guard` | — | automation | none | Claude Code Stop hook: send the hold notify and release the hold itself; block on the rules that need the model (reads the Stop payload on stdin) |
+| `josh stop:stall-check` | — | automation | none | The Stop hook's backlog stall check, started detached at most once a minute so the stop does not wait on its backlog read; leaves the stall marker on the run stream and prints nothing |
 | `josh subagent:stop` | — | automation | none | Claude Code SubagentStop hook: refuse a producer report while its worktree has uncommitted changes (reads the SubagentStop payload on stdin) |
 | `josh test` · `josh t` | — | developer | processes | Run unit and E2E tests |
 | `josh test:declared` · `josh td` | `[--match]` | developer | processes | Report whether the working-tree change needs a test (required/exempt/satisfied); --match checks Step 0 declarations on stdin |
