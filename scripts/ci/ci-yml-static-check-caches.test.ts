@@ -1,5 +1,6 @@
 import { gate_labels } from '#scripts/gate/gate-labels'
 import { gate_static_group } from '#scripts/gate/gate-static-group'
+import { ESLINT_UNTYPED_CACHE_FILE } from '#scripts/josh/josh-command-types'
 import { lint_shard } from '#scripts/lint/lint-shard'
 import { describe, expect, it } from 'vitest'
 import { ci_yml_fixture } from './ci-yml-fixture'
@@ -150,6 +151,15 @@ describe.each(RUNTIME_CACHE_WRITERS)('the runtime %s', (step_id, writer_groups) 
 
 		expect(writer_groups).not.toEqual([])
 		expect(GROUP_NAMES.filter((group) => holds_on(condition, group))).toEqual(writer_groups)
+	})
+})
+
+// joshuafolkken/kit#10040: `josh gate`'s untyped eslint pass writes a cache of its own beside the typed one.
+describe.each(WORKFLOW_CASES)('the ESLint cache in $relative_path', (workflow_case) => {
+	it('caches the untyped pass’s file too', () => {
+		expect(cache_input(workflow_case, ESLINT_CACHE_STEP, 'path')).toContain(
+			ESLINT_UNTYPED_CACHE_FILE,
+		)
 	})
 })
 
