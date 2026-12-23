@@ -160,6 +160,16 @@
 						"timeout": 90
 					}
 				]
+			},
+			{
+				"matcher": "Agent|Task",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "sh \"$CLAUDE_PROJECT_DIR/scripts/hooks/run-hook.sh\" subagent-model-notice",
+						"timeout": 10
+					}
+				]
 			}
 		],
 		"Stop": [

@@ -1,6 +1,7 @@
 import type { CommandEntry } from './josh-command-types'
 
 const PRE_TOOL_USE = 'run by the PreToolUse hook, the pending tool call as JSON on stdin'
+const POST_TOOL_USE = 'run by the PostToolUse hook, the tool call as JSON on stdin'
 
 // The Claude Code and Codex hook commands, split out of `josh-commands-development.ts` when each
 // command's usage moved onto its entry (#4185). `DEV_COMMANDS` spreads this in at the same place, so
@@ -21,11 +22,7 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Claude Code hook: format the file just edited (reads the tool call on stdin)',
 		category: 'Development',
 		reference: ['', 'automation', ['files', 'processes']],
-		usage: {
-			examples: [
-				{ arguments: '', note: 'run by the PostToolUse hook, the tool call as JSON on stdin' },
-			],
-		},
+		usage: { examples: [{ arguments: '', note: POST_TOOL_USE }] },
 	},
 	'pretool:guard': {
 		script: 'scripts/hooks/pretool-guard-cli.ts',
@@ -106,6 +103,14 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 				{ arguments: '', note: 'run by the SubagentStop hook, the payload as JSON on stdin' },
 			],
 		},
+	},
+	'subagent:model-notice': {
+		script: 'scripts/hooks/subagent-model-notice.ts',
+		description:
+			'Claude Code PostToolUse hook on the Agent tool: hand the main line the subagent name with the model and version that ran (reads the tool call on stdin)',
+		category: 'Development',
+		reference: ['', 'automation', ['none']],
+		usage: { examples: [{ arguments: '', note: POST_TOOL_USE }] },
 	},
 	'stop:guard': {
 		script: 'scripts/hooks/stop-guard.ts',
