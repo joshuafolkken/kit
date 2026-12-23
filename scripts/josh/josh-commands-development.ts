@@ -70,7 +70,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: [FILE_ARGUMENTS, 'developer', ['processes']],
 		core_weight: core_weights.LINT_RELATED_CORES,
-		memory_mb: core_weights.MEMORY_MB.lint,
+		memory_mb: core_weights.MEMORY_MB.lint_related,
 		usage: { examples: [{ arguments: '' }, NARROWED] },
 	},
 	lines: {

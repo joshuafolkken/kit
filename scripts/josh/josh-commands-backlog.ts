@@ -78,7 +78,7 @@ const BACKLOG_COMMANDS: Record<string, CommandEntry> = {
 		// confirmation.
 		tsx_arguments: OPTIONAL_ENV_FILE_FLAGS,
 		reference: [
-			'--pass [--exclude <n>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <n> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <m> | --unblock <m>] --reason <text> [--clear] | --apply <n> --adopt <k> --reason <text> [--done <text>] | --adopt-all <n>:<k>[,<n>:<k>…] --reason <text>',
+			'--pass [--exclude <n>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <n> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <m>[,<m>…] | --unblock <m>] --reason <text> [--clear] | --apply <n> --adopt <k> --reason <text> [--done <text>] | --adopt-all <n>:<k>[,<n>:<k>…] --reason <text>',
 			'automation',
 			['files', 'network'],
 		],
@@ -128,6 +128,11 @@ const BACKLOG_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--blocked-by <M>'],
 					description:
 						'records the native `blocked-by` relation on `#M` before the comment and the run label, declared in the epic tracking `#N` as `run:pause` does, except an `#M` another epic tracks, which gets the relation only (an issue belongs to one epic); it stands in for the run label or goes with it.',
+				},
+				{
+					names: ['--blocked-by <M>,<M>…'],
+					description:
+						'records each in turn, stopping at the first refused; a value that is no other issue is named before any write, exit 1.',
 				},
 				{
 					names: ['--unblock <M>'],
