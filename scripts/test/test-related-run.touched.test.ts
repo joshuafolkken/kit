@@ -12,6 +12,7 @@ vi.mock('./test-related-reuse', () => ({
 	test_related_reuse: {
 		flags: vi.fn(() => []),
 		blobs: vi.fn(),
+		digested: vi.fn(),
 		retained: vi.fn(async () => []),
 		carried: vi.fn(async () => []),
 		touched: vi.fn(async () => []),
@@ -55,6 +56,7 @@ function exits(exit_code: number): void {
 beforeEach(() => {
 	exits(0)
 	vi.mocked(test_related_reuse.blobs).mockResolvedValue(BLOBS)
+	vi.mocked(test_related_reuse.digested).mockResolvedValue({ blobs: BLOBS, reason: undefined })
 	vi.spyOn(review_stamps.test_related_touched_stamp, 'remove').mockReturnValue(undefined)
 })
 
@@ -85,6 +87,6 @@ describe('test_related_run.run_and_vouch — touched carry', () => {
 		vi.mocked(test_related_reuse.touched).mockResolvedValue([TOUCHED])
 		await test_related_run.run_and_vouch({ ...input(), owed: [] }, [], TREE)
 		expect(test_related_reuse.touched).toHaveBeenCalledWith(process.cwd(), TREE)
-		expect(test_related_reuse.blobs).toHaveBeenCalledWith(process.cwd(), [TEST, TOUCHED])
+		expect(test_related_reuse.digested).toHaveBeenCalledWith(process.cwd(), [TEST, TOUCHED])
 	})
 })

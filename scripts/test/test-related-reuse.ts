@@ -29,6 +29,7 @@ const SCOPE_MISS = 'scope-'
 const NO_TREE = 'no-gate-tree'
 const FAILED_LAST_RUN = 'failed-last-run'
 const NO_INDIVIDUAL = 'no-individual-green'
+const UNKNOWN_GRAPH = 'unknown-graph'
 
 function digest_of(graph: ImportGraph, file: string): string | undefined {
 	const inputs = graph.test_inputs?.(file)
@@ -71,7 +72,7 @@ async function select_scope(
 	recorded: Readonly<Record<string, string>>,
 ): Promise<Omit<TestReuse, 'elapsed_ms'>> {
 	const graph = await import_graph.create(root)
-	if (graph === undefined) return empty('unknown-graph')
+	if (graph === undefined) return empty(UNKNOWN_GRAPH)
 
 	const universe = await test_pinned_reach.code_universe()
 	const tests = [...graph.runtime_importers(scope.files, universe)].filter((file) =>
@@ -111,24 +112,44 @@ async function full_green(tree: GateTree): Promise<Readonly<Record<string, strin
 	return individual(stamp)
 }
 
-async function blobs(root: string, files: ReadonlyArray<string>): Promise<Record<string, string>> {
-	if (files.length === 0) return {}
+// **An empty digest map always names its cause** (joshuafolkken/kit#10049): most tests import a
+// package, an alias or the filesystem, so their inputs are not closed and no digest exists for them.
+interface Digested {
+	blobs: Record<string, string>
+	reason: string | undefined
+}
+
+function digest_map(graph: ImportGraph, root: string, files: ReadonlyArray<string>): Digested {
+	const found = Object.fromEntries(
+		files.flatMap((file) => {
+			const absolute = path.resolve(root, file)
+			const digest = digest_of(graph, absolute)
+
+			return digest === undefined ? [] : [[path.relative(root, absolute), digest]]
+		}),
+	)
+
+	return { blobs: found, reason: Object.keys(found).length > 0 ? undefined : 'inputs-not-closed' }
+}
+
+async function digested(root: string, files: ReadonlyArray<string>): Promise<Digested> {
+	if (files.length === 0) return { blobs: {}, reason: 'no-passed-files' }
 
 	try {
 		const graph = await import_graph.create(root)
-		if (graph === undefined) return {}
 
-		return Object.fromEntries(
-			files.flatMap((file) => {
-				const absolute = path.resolve(root, file)
-				const digest = digest_of(graph, absolute)
-
-				return digest === undefined ? [] : [[path.relative(root, absolute), digest]]
-			}),
-		)
+		return graph === undefined
+			? { blobs: {}, reason: UNKNOWN_GRAPH }
+			: digest_map(graph, root, files)
 	} catch {
-		return {}
+		return { blobs: {}, reason: 'unreadable-graph' }
 	}
+}
+
+async function blobs(root: string, files: ReadonlyArray<string>): Promise<Record<string, string>> {
+	const result = await digested(root, files)
+
+	return result.blobs
 }
 
 // The recorded files whose closed inputs still hash as recorded; a mark that is no digest never matches.
@@ -244,7 +265,7 @@ function keeping(root: string, reuse: TestReuse, failed: ReadonlyArray<string>):
 	}
 }
 
-const test_related_reuse = { blobs, carried, flags, keeping, read, retained, touched }
+const test_related_reuse = { blobs, carried, digested, flags, keeping, read, retained, touched }
 
 export type { TestReuse }
 export { test_related_reuse }

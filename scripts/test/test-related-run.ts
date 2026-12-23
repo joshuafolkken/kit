@@ -199,6 +199,16 @@ function proven_files(input: RunInput): ReadonlyArray<string> {
 	return [...(input.passed ?? []), ...(input.reuse?.excluded ?? [])]
 }
 
+async function kept_files(root: string, tree: GateTree): Promise<ReadonlyArray<string>> {
+	const { retained, carried, touched } = test_related_reuse
+
+	return [
+		...(await retained(root, tree)),
+		...(await carried(root, tree)),
+		...(await touched(root, tree)),
+	]
+}
+
 async function record_green(
 	input: RunInput,
 	tree: GateTree | undefined,
@@ -213,13 +223,12 @@ async function record_green(
 		return
 	}
 
-	const { retained, carried, touched } = test_related_reuse
-	const kept = [
-		...(await retained(input.root, tree)),
-		...(await carried(input.root, tree)),
-		...(await touched(input.root, tree)),
-	]
-	const blobs = await test_related_reuse.blobs(input.root, [...proven_files(input), ...kept])
+	const { blobs, reason } = await test_related_reuse.digested(input.root, [
+		...proven_files(input),
+		...(await kept_files(input.root, tree)),
+	])
+
+	if (reason !== undefined) process.stdout.write(`no individual digest recorded: ${reason}\n`)
 
 	await scoped_green.record_if_green(review_stamps.test_related_stamp, {
 		before: tree,

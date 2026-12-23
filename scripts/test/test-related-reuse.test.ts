@@ -194,6 +194,41 @@ describe('test_related_reuse.keeping', () => {
 	})
 })
 
+describe('test_related_reuse.digested', () => {
+	it('keeps the digests and no reason when a test has closed inputs', async () => {
+		const result = await test_related_reuse.digested(ROOT, [CHANGED, UNKNOWN])
+
+		expect(Object.keys(result.blobs)).toStrictEqual([CHANGED_NAME])
+		expect(result.reason).toBeUndefined()
+	})
+
+	it('names the cause when no passed file has closed inputs', async () => {
+		const result = await test_related_reuse.digested(ROOT, [UNKNOWN])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: 'inputs-not-closed' })
+	})
+
+	it('names the cause when no file passed', async () => {
+		const result = await test_related_reuse.digested(ROOT, [])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: 'no-passed-files' })
+	})
+
+	it('names the cause when the import graph is unknown', async () => {
+		vi.mocked(import_graph.create).mockResolvedValue(undefined)
+		const result = await test_related_reuse.digested(ROOT, [CHANGED])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: 'unknown-graph' })
+	})
+
+	it('names the cause when the import graph cannot be read', async () => {
+		vi.mocked(import_graph.create).mockRejectedValue(new Error('unreadable'))
+		const result = await test_related_reuse.digested(ROOT, [CHANGED])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: 'unreadable-graph' })
+	})
+})
+
 describe('test_related_reuse unreadable inputs', () => {
 	it('falls back when input discovery fails', async () => {
 		vi.spyOn(review_stamps.test_related_stamp, 'read').mockReturnValue({
