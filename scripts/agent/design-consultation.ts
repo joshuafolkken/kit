@@ -2,6 +2,7 @@ import { own_transcript } from '#scripts/cost-runtime/own-transcript'
 import { json_value } from '#scripts/lib/json-value'
 import { transcript_record } from '#scripts/lib/transcript-record'
 import { agent_consultation_model } from './agent-consultation-model'
+import { agent_model_alias } from './agent-model-alias'
 
 // **A launched session's judgment points go to the `design-consultant` unit** (joshuafolkken/kit#9546):
 // a plan that weighs approaches (its `PLAN_HEADING` section) and a `needs-decision` park are
@@ -39,11 +40,11 @@ const PLAN_HEADING = '### 方式の選択'
 const PLAN_HEADING_PATTERN = /^#+\s*方式の選択/u
 // The models an `Agent` call can name: its aliases and a Claude id. Any other `JOSH_DESIGN_MODEL` no call
 // in a Claude transcript can match, so the check would refuse every body for good.
-const AGENT_ALIASES: ReadonlySet<string> = new Set(['fable', 'opus', 'sonnet', 'haiku'])
-const CLAUDE_ID_PREFIX = 'claude-'
+const AGENT_ALIASES: ReadonlySet<string> = new Set(agent_model_alias.FAMILIES)
 const CONCLUSION_PREFIX = '相談:'
 const MARKER = 'josh:design-consultation'
 const { CONSULTATION_ALIAS } = agent_consultation_model
+const { CLAUDE_ID_PREFIX, family_of } = agent_model_alias
 
 const SIGNAL_SUBJECT: Readonly<Record<ConsultationSignal, string>> = {
 	plan: `\`issue:plan\` refused: the plan has a \`${PLAN_HEADING}\` section`,
@@ -54,19 +55,10 @@ function current_session(): ConsultationSession {
 	return { cwd: process.cwd(), environment: process.env }
 }
 
-// A Claude id is its family's `Agent` alias (`claude-fable-5-2` → `fable`, `claude-opus-5-5` → `opus`), so
-// an id and the alias match; any other model is itself.
-function normalized(model: string): string {
-	if (!model.startsWith(CLAUDE_ID_PREFIX)) return model
-	const family = model.slice(CLAUDE_ID_PREFIX.length).split('-', 1)[0] ?? ''
-
-	return AGENT_ALIASES.has(family) ? family : model
-}
-
 function design_model(environment: NodeJS.ProcessEnv): string {
 	const model = environment[DESIGN_MODEL_KEY]?.trim() ?? ''
 
-	return normalized(model.length > 0 ? model : CONSULTATION_ALIAS)
+	return family_of(model.length > 0 ? model : CONSULTATION_ALIAS)
 }
 
 function is_unit(type: unknown): boolean {
@@ -76,7 +68,7 @@ function is_unit(type: unknown): boolean {
 function call_model(input: Record<string, unknown>): string {
 	const { model } = input
 
-	return normalized(typeof model === 'string' && model.length > 0 ? model : CONSULTATION_ALIAS)
+	return family_of(typeof model === 'string' && model.length > 0 ? model : CONSULTATION_ALIAS)
 }
 
 function is_consultation(call: SubagentCall, model: string): boolean {
@@ -181,7 +173,7 @@ const design_consultation = {
 	is_consultation,
 	is_dispatchable,
 	marked,
-	normalized,
+	normalized: family_of,
 	refusal_of,
 }
 

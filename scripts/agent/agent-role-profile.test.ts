@@ -3,7 +3,7 @@ import { agent_role_profile, type AgentProfile } from './agent-role-profile'
 
 const { REVIEWER, SCHEDULER, WORKER } = agent_role_profile
 const OPENAI_MODEL = 'gpt-6.1-sol'
-const ANTHROPIC_MODEL = 'claude-opus-5-5'
+const ANTHROPIC_MODEL = 'opus'
 const ANTHROPIC_ENV = { CLAUDE_CODE_SESSION_ID: 'claude-session' }
 const OPENAI_ENV = { CODEX_THREAD_ID: 'codex-thread' }
 
@@ -49,8 +49,8 @@ describe('the role policy defaults', () => {
 		expect(profile(REVIEWER, OPENAI_ENV)).toMatchObject({ model: OPENAI_MODEL, effort: 'medium' })
 	})
 
-	// joshuafolkken/kit#2415: a floating alias cannot say which model a logged run used.
-	it('pins every Anthropic default to a model id rather than the opus alias', () => {
+	// The alias follows the newest version; only a setting that names a full id pins one.
+	it('leaves every Anthropic default on the opus alias rather than a model id', () => {
 		const models = Object.values(agent_role_profile.DEFAULT_PROFILES).map((entry) => entry.model)
 
 		expect(models).toStrictEqual([ANTHROPIC_MODEL, ANTHROPIC_MODEL, ANTHROPIC_MODEL])
@@ -167,6 +167,12 @@ describe('the handed provider mark', () => {
 })
 
 describe('role-specific overrides', () => {
+	it('pins the full id a role key names', () => {
+		const pinned = 'claude-opus-5-5'
+
+		expect(profile(WORKER, { ...ANTHROPIC_ENV, JOSH_WORKER_MODEL: pinned }).model).toBe(pinned)
+	})
+
 	it('changes only the role whose keys are set', () => {
 		const environment = {
 			...ANTHROPIC_ENV,

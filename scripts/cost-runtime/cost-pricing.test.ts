@@ -1,10 +1,13 @@
 import path from 'node:path'
+import { agent_model_alias } from '#scripts/agent/agent-model-alias'
 import { agent_worker_profile } from '#scripts/agent/agent-worker-profile'
 import { describe, expect, it } from 'vitest'
 import { cost_pricing } from './cost-pricing'
 import { cost_usage, type UsageTotals } from './cost-usage'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..')
+// The id the alias `opus` runs today.
+const OPUS_NEWEST = 'claude-opus-5-6'
 
 // joshuafolkken/kit#10029: a worker profile's model left out of the table was spent at $0 in every
 // `cost:audit` figure. Adding a profile model without its price fails here.
@@ -19,6 +22,18 @@ describe('cost_pricing.resolve_price — the worker profile models', () => {
 
 	it.each(models)('prices the worker profile model %j', (model) => {
 		expect(cost_pricing.resolve_price(model)).toBeDefined()
+	})
+})
+
+// A default names an alias, and `read-set-pricing.ts` prices it: an alias without a priced id reads $0.
+describe('cost_pricing.resolve_price — the family aliases', () => {
+	it.each(agent_model_alias.FAMILIES)('prices the alias %s', (alias) => {
+		expect(cost_pricing.resolve_price(alias)).toBeDefined()
+	})
+
+	it('prices an alias as the id it runs today', () => {
+		expect(cost_pricing.resolve_price('opus')).toBe(cost_pricing.resolve_price(OPUS_NEWEST))
+		expect(cost_pricing.resolve_price('opus[1m]')).toBe(cost_pricing.resolve_price('opus'))
 	})
 })
 
@@ -87,6 +102,9 @@ describe('cost_pricing.resolve_price', () => {
 // joshuafolkken/kit#3682. Dollars per million tokens, as published on platform.claude.com "Model
 // pricing" (read 2026-10-12): input, 5-minute write, 1-hour write, cache read, output.
 const PUBLISHED: ReadonlyArray<[string, ReadonlyArray<number>]> = [
+	// The 5.6 rows, read 2026-12-23.
+	[OPUS_NEWEST, [4, 5, 8, 0.2, 20]],
+	['claude-sonnet-5-6', [2, 2.5, 4, 0.1, 10]],
 	[OPUS_NEXT, [4, 5, 8, 0.2, 20]],
 	['claude-sonnet-5-5', [2, 2.5, 4, 0.1, 10]],
 	// joshuafolkken/kit#10029, read 2026-12-22.

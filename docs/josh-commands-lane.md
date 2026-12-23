@@ -122,9 +122,9 @@ pnpm josh lane:dispatch 1749   # prints the child's pid; a refusal is an empty c
 
 **Options:**
 
-- `JOSH_{SCHEDULER,WORKER,REVIEWER}_MODEL` — Claude Code role overrides; Anthropic defaults are respectively `claude-opus-5-5`, `claude-opus-5-5`, and `claude-opus-5-5`. Codex keeps its provider-specific model.
+- `JOSH_{SCHEDULER,WORKER,REVIEWER}_MODEL` — Claude Code role overrides; the Anthropic default of each is the alias `opus`, which follows the newest version, and a full id pins one. Codex keeps its provider-specific model.
 - `JOSH_{SCHEDULER,WORKER,REVIEWER}_EFFORT` — role effort overrides for either provider; defaults are `medium`, `medium`, and `medium`.
-- `JOSH_REVIEWER_VERIFICATION_{MODEL,EFFORT}` — review round 2 and later (the verification pass); defaults are `claude-sonnet-5-5` / `high` on Anthropic and `high` on OpenAI, falling back to `JOSH_REVIEWER_*`.
+- `JOSH_REVIEWER_VERIFICATION_{MODEL,EFFORT}` — review round 2 and later (the verification pass); defaults are `sonnet` / `high` on Anthropic and `high` on OpenAI, falling back to `JOSH_REVIEWER_*`.
 
 <!-- /usage -->
 
@@ -139,17 +139,19 @@ Blank means unset. The inherited agent session identifier selects the provider, 
 or an unavailable selected CLI/auth; there is no provider swap, promotion or worker retry. The worker
 drops to `low` only in the pre-gate phase, on either provider.
 
-The defaults are pinned model ids rather than an alias such as `opus`, so a run log names the exact
-model and a migration can be measured at unchanged effort. Before launch the selected CLI's
-version is checked against the model it will run: `claude-opus-5-5` needs Claude Code 2.1.280 or later
+The Claude defaults are aliases (`opus`, `sonnet`) passed to `--model` as they are, so each launch runs
+the newest version; a setting that names a full id, such as `claude-opus-5-6`, pins it. The launch log
+names the alias; the session's transcript names the id that ran. Before launch the selected CLI's
+version is checked against a full id it will run, never against an alias: `claude-opus-5-6` and
+`claude-sonnet-5-6` need Claude Code 2.1.354 or later, `claude-opus-5-5` needs 2.1.280 or later
 (`claude update`), `gpt-6.1-sol` needs Codex CLI 0.159.1 or later, and a lane recorded with
 `gpt-6-sol` still needs Codex CLI 0.155.0 or later
 (`npm install -g @openai/codex@latest`). A CLI below the floor, or one whose version cannot be read,
 refuses launch with that update named — never a quiet switch to an older model. A lane keeps the
-profile it recorded at dispatch: a cut, resume or wake of a lane created before a migration stays on
-its recorded model (a model the floor table does not name is not version-checked), and only a newly
-dispatched lane takes the new default. The one exception is a pre-gate cut of a Claude lane: it moves
-to the ship phase's default, `claude-sonnet-5-5`, or to `JOSH_WORKER_SHIP_MODEL` when that is set, lowered to the Issue's
+profile it recorded at dispatch: a cut, resume or wake passes the recorded model again, so a recorded
+full id stays on its version and a recorded alias runs the version it names at that moment. A changed
+default reaches only a newly dispatched lane. The one exception is a pre-gate cut of a Claude lane: it
+moves to the ship phase's default, `sonnet`, or to `JOSH_WORKER_SHIP_MODEL` when that is set, lowered to the Issue's
 `josh.worker` profile when that is weaker.
 `JOSH_{ROLE}_MODEL` overrides reach new Claude Code launches
 only; they never rewrite a recorded lane. Legacy

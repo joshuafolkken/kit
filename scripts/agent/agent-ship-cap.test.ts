@@ -31,10 +31,10 @@ function worker(selected: WorkerProfile, profiles = [HAIKU, SONNET, OPUS]): Work
 
 async function capped_model(
 	result: WorkerResult,
-	phase = PRE_GATE_PHASE,
+	model = SONNET_MODEL,
 ): Promise<string | undefined> {
-	const ship: ProfileResult = { kind: 'profile', profile: SHIP }
-	const capped = await agent_ship_cap.capped(ship, phase, async () => await result)
+	const ship: ProfileResult = { kind: 'profile', profile: { ...SHIP, model } }
+	const capped = await agent_ship_cap.capped(ship, PRE_GATE_PHASE, async () => await result)
 
 	return capped.kind === 'profile' ? capped.profile.model : undefined
 }
@@ -72,6 +72,32 @@ describe('agent_ship_cap.capped — a josh.worker setting', () => {
 		const rejection: WorkerResult = { kind: 'rejected', note: 'josh.worker is invalid' }
 
 		await expect(capped_model(rejection)).resolves.toBeUndefined()
+	})
+})
+
+// The default ship model is an alias while a profile may pin an id, and the other way round.
+describe('agent_ship_cap.capped — an alias beside a pinned id', () => {
+	const SONNET_ALIAS = profile('sonnet-alias', 'sonnet')
+	const OPUS_OLD = profile('opus-old', 'claude-opus-4-8')
+
+	it('lowers an alias ship model below a pinned profile of its family', async () => {
+		await expect(capped_model(worker(HAIKU), 'sonnet')).resolves.toBe(HAIKU_MODEL)
+	})
+
+	it('lowers a pinned ship model below an alias profile of its family', async () => {
+		const result = worker(HAIKU, [HAIKU, SONNET_ALIAS, OPUS])
+
+		await expect(capped_model(result)).resolves.toBe(HAIKU_MODEL)
+	})
+
+	it('keeps an alias ship model for an Issue on the pinned profile of its family', async () => {
+		await expect(capped_model(worker(SONNET), 'sonnet')).resolves.toBe('sonnet')
+	})
+
+	it('ranks two versions of one family by the profile naming the exact id', async () => {
+		const result = worker(OPUS_OLD, [HAIKU, OPUS_OLD, OPUS])
+
+		await expect(capped_model(result, OPUS_MODEL)).resolves.toBe(OPUS_OLD.agent.model)
 	})
 })
 
