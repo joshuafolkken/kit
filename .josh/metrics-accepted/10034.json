@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 4
+	},
+	"reason": "A TTL lookup from the request's own cache write type, two TTL constants and the tests that pin it",
+	"date": "2026-12-23"
+}
