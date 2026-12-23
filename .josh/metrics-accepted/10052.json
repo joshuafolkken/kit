@@ -1,0 +1,8 @@
+{
+	"reason": "design-consultant brief rule: one on-demand doc paragraph in delegation.md (+547 B), intended by the Issue",
+	"date": "2026-12-23",
+	"growth": {
+		"ai_cost.on_demand_bytes": 547,
+		"prose.long_paragraphs": 1
+	}
+}
