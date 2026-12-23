@@ -7,8 +7,8 @@ import { git_branch } from '#scripts/git/git-branch'
 // **No transcript line records a session's role** — `JOSH_LANE_CHILD` and its siblings are live
 // environment variables that never reach disk — so the role is read from where the file sat and the
 // order it ran in: a delegated unit is a subagent, an own file under a lane's project slug is a lane
-// child, and an own file under the main checkout's slug is the parent that launched the run or a
-// wake/resume of it. Depth and the immediate parent come from the qualified id `cost-transcript.ts`
+// child, and an own file under the main checkout's slug is the parent that launched the run, a wake
+// of it (told by its opening prompt) or another conversation the user ran beside it. Depth and the immediate parent come from the qualified id `cost-transcript.ts`
 // already builds; a nested subagent therefore reads its own depth rather than the parent's alone.
 
 type RunRole = 'parent' | 'wake' | 'lane' | 'subagent'
@@ -35,6 +35,9 @@ interface NodeContext {
 	// What a lane child's own transcript records about its phase. Asked of lane children only, since the
 	// cut binds nowhere else and reading every transcript a second time would double the load.
 	lane_marks: (file: SessionFile) => LaneMarks
+	// Whether a main-checkout session was started by the supervisor's wake, read off its opening prompt.
+	// Asked of the mains after the first only; a conversation the user opened there is not a wake.
+	is_wake: (file: SessionFile) => boolean
 }
 
 interface RunNode {
@@ -137,9 +140,11 @@ function main_node(
 	root_id: string,
 	context: NodeContext,
 ): RunNode {
+	const is_wake = !is_parent && context.is_wake(file)
+
 	return to_node(
 		file,
-		is_parent ? 'parent' : 'wake',
+		is_wake ? 'wake' : 'parent',
 		{ issue: undefined, parent_id: is_parent ? undefined : root_id, depth: PARENT_DEPTH },
 		context.facts(file.session_id),
 	)
