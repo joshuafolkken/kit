@@ -496,7 +496,7 @@ pnpm josh issue:close 10044 --reason-file <path>   # reason comment, then the co
 
 <!-- /usage -->
 
-`gh issue close` stays refused by the implementation shell hook, whose refusal names this command.
+`gh issue close` stays refused by the implementation shell hook, whose refusal names this command. It is refused inside a lane: a lane child exits through `run:park`, `issue:premise-unmet` or `issue:already-done`.
 
 ### `josh issue:premise-unmet`
 

@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { repo_party } from '#scripts/discovery/repo-party'
+import { lane_paths } from '#scripts/lane/lane-paths'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { issue_close_cli } from './issue-close-cli'
@@ -25,6 +26,7 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 
 const ISSUE = '10044'
 const OWNER = 'joshuafolkken'
+const THIRD_PARTY_OWNER = 'someone-else'
 const REASON = '計測が終わり、判断は #10050 に記録した。'
 const FLAG = '--reason-file'
 const make_directory = temporary_directory('suite')
@@ -44,6 +46,7 @@ beforeEach(() => {
 	mocks.issue_close.mockReset().mockResolvedValue(true)
 	vi.spyOn(repo_party, 'current_owner').mockReturnValue(OWNER)
 	vi.spyOn(repo_party, 'placeholder_owners').mockReturnValue([OWNER])
+	vi.spyOn(lane_paths, 'lane_issue_of').mockReturnValue(undefined)
 })
 
 describe('issue_close_cli.run — the close', () => {
@@ -70,6 +73,15 @@ describe('issue_close_cli.run — refusals', () => {
 		expect(mocks.issue_close).not.toHaveBeenCalled()
 	})
 
+	// The review of joshuafolkken/kit#10064: a lane child never closes its own Issue as done.
+	it('refuses inside a lane with nothing read or written', async () => {
+		vi.spyOn(lane_paths, 'lane_issue_of').mockReturnValue(ISSUE)
+
+		await expect(issue_close_cli.run(CLOSE_ARGV)).resolves.toBe(1)
+		expect(mocks.issue_get_state_and_relations).not.toHaveBeenCalled()
+		expect(mocks.issue_close).not.toHaveBeenCalled()
+	})
+
 	it.each([
 		['an Issue already closed', state_json('CLOSED')],
 		['an Issue whose state was not read', undefined],
@@ -81,8 +93,9 @@ describe('issue_close_cli.run — refusals', () => {
 	})
 
 	it.each([
-		['a third-party target', ['someone-else']],
+		['a third-party target', [THIRD_PARTY_OWNER]],
 		['an unread owner', [undefined]],
+		['a fork whose upstream is third-party', [OWNER, THIRD_PARTY_OWNER]],
 	])('refuses %s with nothing read or written', async (_label, owners) => {
 		vi.spyOn(repo_party, 'placeholder_owners').mockReturnValue(owners)
 

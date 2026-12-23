@@ -6,18 +6,21 @@ import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_state } from '#scripts/issue/issue-state'
 import { session_cite } from '#scripts/issue/session-cite'
 import { cli_body } from '#scripts/josh/cli-body'
+import { lane_paths } from '#scripts/lane/lane-paths'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 
 // `josh issue:close <N> --reason-file <path>` — closes an Issue whose measurement or decision is done
 // as `completed`, once a person approved it (joshuafolkken/kit#10064): the reason comment first, then
-// the close, through the shared `issue_close` so a landed comment never posts twice. `gh issue close`
-// stays refused by `implementation-shell-deny.ts`, whose refusal names this command.
+// the close, through the shared `issue_close`, so the close never lands uncited. A close that fails
+// after the comment landed leaves the Issue open with the comment; a rerun posts the reason again.
+// `gh issue close` stays refused by `implementation-shell-deny.ts`, whose refusal names this command.
 //
-// It refuses with nothing written when the reason file is missing or empty, the Issue is already
-// closed or its state was not read, or the write target (`GH_REPO`, else this checkout) is not known
-// to be ours — a third-party tracker is Tier C.
+// It refuses with nothing written when the reason file is missing or empty, it runs inside a lane (a
+// lane child exits through `run:park` / `issue:premise-unmet` / `issue:already-done`, never by closing
+// its Issue as done), the Issue is already closed or its state was not read, or the write target
+// (`GH_REPO`, else this checkout) is not known to be ours — a third-party tracker is Tier C.
 
 const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
@@ -75,6 +78,10 @@ async function state_refusal(issue_number: string): Promise<string | undefined> 
 }
 
 async function refusal_of(issue_number: string): Promise<string | undefined> {
+	if (lane_paths.lane_issue_of(process.cwd(), process.env) !== undefined) {
+		return 'it runs inside a lane — a completed close is a person-approved step for the primary checkout, not a lane exit'
+	}
+
 	if (!is_first_party_target()) {
 		return 'the target repository is not known to be ours — a third-party tracker is Tier C'
 	}
