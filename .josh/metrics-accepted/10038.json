@@ -1,0 +1,8 @@
+{
+	"reason": "#10038: guidance lines and the table refusal note that stop the top measured Stop bounces (earlier-row tables, bare waiting replies, design rows written before the consultant)",
+	"date": "2026-12-23",
+	"growth": {
+		"scripts.code_lines": 4,
+		"ai_cost.on_demand_bytes": 312
+	}
+}

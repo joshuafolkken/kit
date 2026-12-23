@@ -819,4 +819,11 @@ describe('reply_close refusals let the rewrite carry a decision table', () => {
 	it('keeps the table refusal within the hook-brevity limit', () => {
 		expect(reply_close.build_table_reason().length).toBeLessThanOrEqual(HOOK_BREVITY_LIMIT)
 	})
+
+	it('tells a gap refusal that an earlier reply’s row does not count', () => {
+		expect(reply_close.build_table_reason(['D7 (no table row)'])).toMatch(
+			/earlier reply's table does not count: repeat it in this reply with its cells unchanged/u,
+		)
+		expect(reply_close.build_table_reason()).not.toMatch(/earlier reply/u)
+	})
 })

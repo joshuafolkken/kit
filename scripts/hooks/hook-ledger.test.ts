@@ -3,6 +3,7 @@ import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { reply_close } from '#scripts/rules/reply-close'
+import { stop_rules } from '#scripts/rules/stop-rules'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -251,6 +252,23 @@ describe('hook_ledger.record empty payload', () => {
 			matched: hook_ledger.matched_of(reason),
 		})
 		expect(hook_ledger.matched_of(reason)).toMatch(/^your close lists a decision/u)
+	})
+})
+
+// joshuafolkken/kit#10038: the ledger's empty-label Stop lines predate the `matched` field; every
+// written Stop envelope's reason now records a rule and a label.
+describe('hook_ledger — a written Stop envelope', () => {
+	it.each([
+		reply_close.REASON_OPENING,
+		reply_close.PENDING_OPENING,
+		reply_close.WAITING_OPENING,
+		reply_close.TABLE_OPENING,
+		reply_close.MARK_OPENING,
+	])('records %s off its written envelope with a rule and a label', (opening) => {
+		const reason = hook_ledger.blocked_reason(stop_rules.block_envelope(`${opening}.`, 'ja')) ?? ''
+
+		expect(hook_ledger.rule_of(reason)).not.toBe('')
+		expect(hook_ledger.matched_of(reason)).not.toBe('')
 	})
 })
 
