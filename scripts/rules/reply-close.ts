@@ -58,6 +58,10 @@ const WAITING_OPENING =
 // joshuafolkken/kit#9803: a close listing a decision the person must take, with no table laying it out.
 const TABLE_OPENING =
 	'⛔ reply close: your close lists a decision waiting on the user and this reply has no decision table'
+// joshuafolkken/kit#10038: most table refusals named labels an earlier reply's table held — the check
+// reads this reply alone, so an earlier row counts only when this reply repeats it.
+const EARLIER_ROW_NOTE =
+	"A row in an earlier reply's table does not count: repeat it in this reply with its cells unchanged."
 // joshuafolkken/kit#10026: a decision table whose option work lacks the filing mark — an answer picking
 // it could not file, so the miss surfaces when the reply is sent, not after the person answers.
 const MARK_OPENING =
@@ -336,7 +340,9 @@ function table_request(): string {
 // The labels the close lists with no row in a table of every decision column (`label_gaps`); empty
 // when every listed label has one.
 function gap_note(gaps: ReadonlyArray<string>): string {
-	return gaps.length === 0 ? '' : ` Not a row of a decision table: ${gaps.join(', ')}.`
+	return gaps.length === 0
+		? ''
+		: ` Not a row of a decision table: ${gaps.join(', ')}. ${EARLIER_ROW_NOTE}`
 }
 
 function build_table_reason(gaps: ReadonlyArray<string> = []): string {
