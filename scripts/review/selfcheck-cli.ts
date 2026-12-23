@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { base_tree } from '#scripts/git/base-tree'
 import { change_base } from '#scripts/git/change-base'
-import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { cli_entry } from '#scripts/lib/cli-entry'
@@ -33,10 +32,6 @@ import { selfcheck_report, type Sections } from './selfcheck-report'
 const USAGE =
 	'Usage: josh review:selfcheck [--interaction-answered] [--dismiss <path>:<line>[:<word>]=<reason>]...'
 const ANSWERED_FLAG = '--interaction-answered'
-const NO_ISSUE =
-	'review:selfcheck: the branch names no issue — the interaction answer is not recorded'
-const NO_ISSUE_DISMISSED =
-	'review:selfcheck: the branch names no issue — the dismissals are not recorded'
 const NO_BASE = 'review:selfcheck: no change base — fetch the default branch, then re-run'
 const TREE_PREFIX = 'josh-selfcheck-'
 // The parent `pnpm josh` run's own script context, which would pin the child to the lane's root.
@@ -140,18 +135,11 @@ function refuse(message: string): number {
 // ship's `review_stage` launches the separate interaction reviewer. Only a passing, due self-check records.
 async function record_answer(due: ReadonlyArray<string>, exit_code: number): Promise<void> {
 	if (exit_code !== 0 || due.length === 0) return
-	const issue = git_branch.issue_from_branch(await git_command.branch())
-
-	if (issue === undefined) {
-		console.error(NO_ISSUE)
-
-		return
-	}
-
+	const key = review_record_store.key_of_branch(await git_command.branch())
 	const date = observation_ledger_home.ledger_date(new Date())
-	const line = review_finding_ledger.zero_round_line(date, issue, 'interaction')
+	const line = review_finding_ledger.zero_round_line(date, key, 'interaction')
 
-	await review_record_store.append(issue, [line])
+	await review_record_store.append(key, [line])
 	console.info(`review:selfcheck: interaction answers recorded — ${line}`)
 }
 
@@ -163,15 +151,9 @@ async function record_dismissals(root: string, dismissed: ReadonlyArray<Dismissa
 		console.info(`review:selfcheck: dismissed ${target} — ${reason}`)
 	}
 
-	const issue = git_branch.issue_from_branch(await git_command.branch())
+	const key = review_record_store.key_of_branch(await git_command.branch())
 
-	if (issue === undefined) {
-		console.error(NO_ISSUE_DISMISSED)
-
-		return
-	}
-
-	await review_record_store.append(issue, await selfcheck_dismiss.record_lines(root, dismissed))
+	await review_record_store.append(key, await selfcheck_dismiss.record_lines(root, dismissed))
 }
 
 function unmatched_message(unmatched: ReadonlyArray<Dismissal>): string {
@@ -182,9 +164,9 @@ function unmatched_message(unmatched: ReadonlyArray<Dismissal>): string {
 
 // The issue's dismissals still current on the tree: a bare re-run (`wip:finish`'s) honours them.
 async function read_recorded(root: string): Promise<Array<Dismissal>> {
-	const issue = git_branch.issue_from_branch(await git_command.branch())
+	const key = review_record_store.key_of_branch(await git_command.branch())
 
-	return issue === undefined ? [] : await selfcheck_dismiss.recorded(root, issue)
+	return await selfcheck_dismiss.recorded(root, key)
 }
 
 // The found sections with `--dismiss` applied to q2: a dismissal no stale line matches is refused. The

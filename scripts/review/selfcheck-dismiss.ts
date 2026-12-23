@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { review_record_store } from './review-record-store'
+import { review_record_store, type RecordKey } from './review-record-store'
 
 // `josh review:selfcheck --dismiss <path>:<line>[:<word>]=<reason>` (joshuafolkken/kit#9993): a q2 stale
 // line the author judged a false positive leaves the verdict, with its reason. **A dismissal is never
@@ -165,7 +165,7 @@ async function current(root: string, record: string): Promise<Array<Dismissal>> 
 	return [...unique.values()]
 }
 
-async function recorded(root: string, issue: number): Promise<Array<Dismissal>> {
+async function recorded(root: string, issue: RecordKey): Promise<Array<Dismissal>> {
 	return await current(root, await read_or_empty(review_record_store.file_path(issue)))
 }
 

@@ -23,6 +23,8 @@ const STALE_SECTIONS: Sections = {
 	commands: { lines: [], failed: 0 },
 }
 const REASON = 'names the local-repos check'
+const NAMING_TEXT = 'the `local-repos` check\n'
+const WIP_BRANCH = 'wip/x'
 const ANSWERED = '--interaction-answered'
 const DISMISS = '--dismiss'
 const DUE = ['scripts/run/ship/x.ts']
@@ -124,15 +126,14 @@ describe('selfcheck_cli.record_answer', () => {
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
 	})
 
-	it('records nothing and says so when the branch names no issue', async () => {
-		const root = await code_round_only('no-issue')
-		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
+	it('records the answer under the branch name when the branch names no issue', async () => {
+		const root = await code_round_only('wip-answered')
 
-		vi.spyOn(git_command, 'branch').mockResolvedValue('main')
+		vi.mocked(git_command.branch).mockResolvedValue(WIP_BRANCH)
 		await selfcheck_cli.record_answer(DUE, 0)
 
+		expect(await readFile(review_record_store.file_path(WIP_BRANCH), 'utf8')).toContain(WIP_BRANCH)
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
-		expect(error).toHaveBeenCalledWith(expect.stringContaining('the branch names no issue'))
 	})
 })
 
@@ -184,20 +185,40 @@ describe('selfcheck_cli.finish', () => {
 	})
 })
 
+async function dismissed_on_wip(name: string): Promise<string> {
+	const root = await code_round_only(name)
+	const dismissals = [{ target: STALE_TARGET, reason: REASON }]
+
+	writeFileSync(path.join(root, 'README.md'), NAMING_TEXT)
+	vi.mocked(git_command.branch).mockResolvedValue(WIP_BRANCH)
+	await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals })
+
+	return root
+}
+
+// joshuafolkken/kit#10079: a `wip/` branch names no issue, so its own name keys the record.
 describe('selfcheck_cli.finish off an issue branch', () => {
-	it('dismisses the line but says the dismissal is not recorded', async () => {
-		const root = await code_round_only('no-issue')
-		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
-		const dismissals = [{ target: STALE_TARGET, reason: REASON }]
+	const bare = { is_answered: false, dismissals: [] }
 
-		vi.mocked(git_command.branch).mockResolvedValue('main')
+	it('passes a bare rerun on the dismissal recorded on the same branch', async () => {
+		const root = await dismissed_on_wip('wip-rerun')
 
-		expect(
-			await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals }),
-		).toBe(0)
-		expect(error).toHaveBeenCalledWith(
-			'review:selfcheck: the branch names no issue — the dismissals are not recorded',
-		)
+		expect(await selfcheck_cli.finish(root, STALE_SECTIONS, bare)).toBe(0)
+	})
+
+	it('exits 1 on a line that was not dismissed', async () => {
+		const root = await dismissed_on_wip('wip-standing')
+		const other = { ...STALE_SECTIONS.stale, text: 'README.md:2 name repos (renamed to targets)' }
+
+		expect(await selfcheck_cli.finish(root, { ...STALE_SECTIONS, stale: other }, bare)).toBe(1)
+	})
+
+	it.each(['wip/y', 'wip-x'])('does not read the record from %s', async (branch) => {
+		const root = await dismissed_on_wip(`wip-other-${branch.replace('/', '-')}`)
+
+		vi.mocked(git_command.branch).mockResolvedValue(branch)
+
+		expect(await selfcheck_cli.finish(root, STALE_SECTIONS, bare)).toBe(1)
 	})
 })
 
@@ -207,7 +228,7 @@ describe('selfcheck_cli.finish on a bare rerun', () => {
 		const root = await code_round_only('rerun')
 		const dismissals = [{ target: STALE_TARGET, reason: REASON }]
 
-		writeFileSync(path.join(root, 'README.md'), 'the `local-repos` check\n')
+		writeFileSync(path.join(root, 'README.md'), NAMING_TEXT)
 		await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals })
 
 		expect(
