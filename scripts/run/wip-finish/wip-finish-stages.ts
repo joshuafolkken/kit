@@ -243,7 +243,9 @@ function prompt_note(mode: FinishMode): string {
 function interaction_note(is_due: boolean): string {
 	if (!is_due) return ''
 
-	return `; the change also needs the interaction review, a separate brief this one does not cover: ${wip_verdict_interaction.ROUTE}, before the verdict`
+	const lead = review_prompt_level.opening('', 'interaction').trimEnd()
+
+	return `; the change also needs the interaction review, a separate brief this one does not cover, whose prompt opens with \`${lead}\`: ${wip_verdict_interaction.ROUTE}, before the verdict`
 }
 
 // Whether the run reaches the review brief: a bare first half ends at the report instead.
