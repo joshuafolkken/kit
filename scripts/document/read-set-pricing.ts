@@ -26,7 +26,8 @@ const ASSUMED_REQUESTS = 118
 
 // The model these runs execute on — the worker's default, read from the profile that launches a lane
 // rather than written here, so a model migration moves the dollar figure with no edit to this file. It
-// is an alias, priced as the id `cost-pricing.ts` maps it to. Its base input rate and cache-read multiplier come from the price table in the same way.
+// is an alias, priced as the id `cost-pricing.ts` maps it to. Its base input rate and cache-read
+// multiplier come from the price table in the same way.
 const REFERENCE_MODEL = agent_role_profile.DEFAULT_PROFILES.worker.model
 
 // A token read at the entry is written to cache once and then read back on every request. Modelled as
