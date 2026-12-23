@@ -174,8 +174,10 @@ const LANE_PARK_REASON =
 	'(`.claude/skills/workflow-commands/pre-gate-cut.md`).'
 
 // The `Stop` refusal for `is_unrecorded_end`. It names the fields the Issue lacks and points at the
-// one body check (`run-park-body.ts`) rather than restating its shape; the stops that close the Issue
-// another way leave no local record, so they are named and the loop-breaker lets the next stop pass.
+// one body check (`run-park-body.ts`) rather than restating its shape. A `run:cut --deliverable` close
+// writes the park record (`backlog-triage-close.ts` → `after_close`), so it reaches this text only when
+// that write failed; it and the other stops that close the Issue another way are named, and the
+// loop-breaker lets the next stop pass.
 const LANE_STOP_PARK_REASON =
 	'⛔ lane child end without a park: this Issue has no reason, next action (`--outcome`), options or ' +
 	'recommendation from this run. Park it before ending: `pnpm josh run:park <N> --body-file <path> ' +
