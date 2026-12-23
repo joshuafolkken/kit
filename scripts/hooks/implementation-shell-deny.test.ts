@@ -6,6 +6,7 @@ const GIT_PUSH = '`git push`'
 const GIT_BRANCH = '`git branch`'
 const GIT_STASH = '`git stash`'
 const GH_ISSUE_CLOSE = '`gh issue close`'
+const GH_ISSUE_CLOSE_COMMAND = 'gh issue close 1'
 const GH_API_WRITE = 'a `gh api` call other than GET'
 const INSTALL = '`install`, a dependency change'
 const ADD = '`add`, a dependency change'
@@ -34,8 +35,10 @@ const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['git -C p -c k=v status', CONFIG_REWRITE],
 	['git diff --output=app.ts', 'writes a file'],
 	['gh pr merge 1', '`gh pr merge`'],
-	['gh issue close 1', GH_ISSUE_CLOSE],
+	[GH_ISSUE_CLOSE_COMMAND, GH_ISSUE_CLOSE],
 	['gh issue -R owner/repo close 1', GH_ISSUE_CLOSE],
+	// joshuafolkken/kit#10064: the refusal names the josh route for a person-approved close.
+	[GH_ISSUE_CLOSE_COMMAND, '`pnpm josh issue:close <N> --reason-file <path>`'],
 	['gh issue comment 1 --body x', '`gh issue comment`'],
 	['gh pr checkout 1', '`gh pr checkout`'],
 	['gh repo delete owner/repo', '`gh repo delete`'],
@@ -146,6 +149,8 @@ const RUNS: ReadonlyArray<string> = [
 	'pnpm josh check',
 	'pnpm josh run:handoff',
 	'pnpm josh issue:comment 1 --body x',
+	// joshuafolkken/kit#10064: the josh route `gh issue close`'s refusal names is admitted.
+	'pnpm josh issue:close 10044 --reason-file .josh/tmp/close-reason.md',
 	'pnpm josh issue:comment 9440 --body-file .josh/tmp/c.md --from-user',
 	'pnpm josh run:park 9440 --clear',
 	'pnpm josh lane:launch 9440',
