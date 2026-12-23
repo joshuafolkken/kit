@@ -3,6 +3,8 @@ import { backlog_budget } from '#scripts/backlog/backlog-budget'
 import { cost_transcript, type SessionFile } from '#scripts/cost-runtime/cost-transcript'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { lane_paths } from '#scripts/lane/lane-paths'
+import { cost_audit_kind } from '#tools/cost-audit/cost-audit-kind'
+import { cost_audit_read } from '#tools/cost-audit/cost-audit-read'
 import { cost_run_cut } from './cost-run-cut'
 import { cost_run_nodes, type NodeContext, type RunNode } from './cost-run-nodes'
 
@@ -249,6 +251,10 @@ function lane_issue_of(
 	return issue_number_shape.ISSUE_NUMBER_PATTERN.test(rest) ? Number(rest) : undefined
 }
 
+function opening_prompt(file: SessionFile): string {
+	return cost_audit_read.session_of(cost_transcript.read_raw(file), false).prompt ?? ''
+}
+
 function to_context(
 	files: ReadonlyArray<SessionFile>,
 	cwd: string,
@@ -261,6 +267,7 @@ function to_context(
 		facts: (id) => usage.get(id) ?? { records: [], baseline_tokens: 0, is_readable: false },
 		lane_issue: (file) => lane_issue_of(file, projects_root, prefix),
 		lane_marks: (file) => cost_run_cut.lane_marks(file),
+		is_wake: (file) => cost_audit_kind.is_wake(opening_prompt(file)),
 	}
 }
 

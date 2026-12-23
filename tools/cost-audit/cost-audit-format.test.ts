@@ -186,8 +186,8 @@ describe('cost_audit_format.report_lines — the full cache rewrites', () => {
 		const rewrites = { current, previous: NO_REWRITES, waits }
 		const lines = cost_audit_format.report_lines(audit_with({ rewrites }))
 
-		expect(lines).toContain('  after a wait of 5 min or more: 631 ($182.0000) (prev 0 ($0.0000))')
-		expect(lines).toContain('  within 5 min: 2 ($0.5000) (prev 0 ($0.0000))')
+		expect(lines).toContain('  after the cache TTL ran out: 631 ($182.0000) (prev 0 ($0.0000))')
+		expect(lines).toContain('  within the cache TTL: 2 ($0.5000) (prev 0 ($0.0000))')
 		expect(lines).toContain('  plan: 631 · $182.0000 · 1 tokens')
 	})
 })

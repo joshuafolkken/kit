@@ -141,8 +141,8 @@ function rewrite_lines(audit: Audit): Array<string> {
 	return [
 		'',
 		`Full cache rewrites (cache write over ${floor} tokens, the earlier context not read back)`,
-		rewrite_line('after a wait of 5 min or more', current.after_wait, previous.after_wait),
-		rewrite_line('within 5 min', current.within_ttl, previous.within_ttl),
+		rewrite_line('after the cache TTL ran out', current.after_wait, previous.after_wait),
+		rewrite_line('within the cache TTL', current.within_ttl, previous.within_ttl),
 		...cost_audit_wait_format.wait_lines(audit.rewrites.waits),
 	]
 }
