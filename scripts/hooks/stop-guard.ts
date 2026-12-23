@@ -19,6 +19,7 @@ import { lane_park } from '#scripts/rules/lane-park'
 import { last_prompt } from '#scripts/rules/last-prompt'
 import { pre_gate_cut } from '#scripts/rules/pre-gate-cut'
 import { queued_notice } from '#scripts/rules/queued-notice'
+import { reply_close } from '#scripts/rules/reply-close'
 import { stop_decision } from '#scripts/rules/stop-decision'
 import { stop_rules, type StopContext, type StopOutcome } from '#scripts/rules/stop-rules'
 import { tail_commands } from '#scripts/rules/tail-commands'
@@ -32,6 +33,7 @@ import { run_hold, type RunHold } from '#scripts/run/hold/run-hold'
 import { run_hold_session } from '#scripts/run/hold/run-hold-session'
 import { run_stranded_detect } from '#scripts/run/stranded/run-stranded-detect'
 import { time_hook_transcript } from '#scripts/time-runtime/time-hook-transcript'
+import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 
 // The `Stop` hook entry: one process that delivers the stop-time rules, running the fixed ones itself
@@ -137,9 +139,14 @@ async function session_role_facts(): Promise<
 	}
 }
 
+// The Stop-hook send-backs in a transcript text, read off the harness's own lines.
+function feedbacks_of(text: string): ReadonlyArray<string> {
+	return time_transcript_line.parse_text(text).map((line) => line.stop_feedback)
+}
+
 // What the tail says about the turn's prompt: the person's last one, whether a notice opened the turn,
 // whether the person opened it with a question, and whether a subagent delegated since that prompt is
-// still out. **Read past the tail when the prompt is off it**: a
+// still out (false once a wait refusal was sent since that prompt). **Read past the tail when the prompt is off it**: a
 // session's first turn writes large harness lines (skill listing, request blobs) after the prompt, and
 // a prompt read as missing exempted that reply from every prompt-keyed rule — the reply close included.
 function prompt_facts(
@@ -147,12 +154,14 @@ function prompt_facts(
 	transcript_path: string,
 ): Pick<StopContext, 'answers_question' | 'delegated_out' | 'notice_turn' | 'prompt'> {
 	const text = last_prompt.prompt_reach(tail, transcript_path)
+	const since_person = last_prompt.since_person(text)
+	const is_out = lane_background.pending_agent_ids(since_person).length > 0
 
 	return {
 		prompt: last_prompt.person_prompt(text),
 		notice_turn: last_prompt.is_notice_turn(text),
 		answers_question: stop_decision.is_question(last_prompt.turn_prompt(text)),
-		delegated_out: lane_background.pending_agent_ids(last_prompt.since_person(text)).length > 0,
+		delegated_out: is_out && !reply_close.is_wait_refused(feedbacks_of(since_person)),
 	}
 }
 

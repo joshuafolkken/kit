@@ -360,6 +360,16 @@ describe('reply_close pending reason and next steps naming the task', () => {
 	})
 })
 
+// joshuafolkken/kit#10037: one wait refusal per person prompt, not one per notice turn.
+describe('reply_close.is_wait_refused', () => {
+	it('reads a wait refusal since the prompt as already sent (ac-76e235b6)', () => {
+		const sent = `${reply_close.WAITING_OPENING}. Your reply is already shown`
+
+		expect(reply_close.is_wait_refused(['', ''])).toBe(false)
+		expect(reply_close.is_wait_refused(['', sent])).toBe(true)
+	})
+})
+
 // joshuafolkken/kit#9638: while a delegated report is out, the reply holds only settled answers.
 describe('reply_close.waiting_reason', () => {
 	const WAIT_NEXT = '次の一手: 調査 2 件の戻りを待つ'
