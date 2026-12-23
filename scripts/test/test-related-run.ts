@@ -6,6 +6,7 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { related_heavy_tests } from './related-heavy-tests'
 import { test_no_base } from './test-no-base'
 import { test_related_claim } from './test-related-claim'
+import { test_related_deferred } from './test-related-deferred'
 import {
 	test_related_record,
 	type RunInput,
@@ -243,6 +244,7 @@ async function record_green(
 		before: tree,
 		exit_code,
 		...(Object.keys(blobs).length > 0 && { blobs }),
+		...test_related_deferred.field_of(input.deferred?.length),
 	})
 }
 
@@ -268,6 +270,7 @@ async function run_and_vouch(
 		root: input.root,
 		passed: proven_files(input),
 	})
+	test_related_deferred.report(input.deferred?.length)
 
 	return exit_code
 }

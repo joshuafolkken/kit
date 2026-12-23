@@ -4,6 +4,7 @@ import { buffered_process, type BufferedProcessResult } from '#scripts/lib/buffe
 import { status_icons } from '#scripts/lib/status-icons'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { NOT_USED_MARKER, NOTHING_TO_CHECK_MARKER } from '#scripts/test/skip-marker'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { test_unit_guard } from '#scripts/test/test-unit-guard'
 import { gate_labels } from './gate-labels'
 import { gate_log } from './gate-log'
@@ -33,6 +34,9 @@ interface GateStepResult extends BufferedProcessResult {
 	// Set when the check was not started because its inputs match the record taken at this time
 	// (`check-reuse.ts`).
 	reused_at?: string | undefined
+	// The deferred-count line of a reused unit step, read from the record it reused
+	// (`test-related-deferred.ts`, joshuafolkken/kit#10077); a run step's own output carries it instead.
+	deferred_note?: string | undefined
 	// The CPU milliseconds the check's process tree spent, where the gate could read it (`check-cpu.ts`).
 	cpu_ms?: number | undefined
 	// The check's place in the core budget, absent on a check that claimed none (`gate-run-steps.ts`).
@@ -189,12 +193,27 @@ function gate_step_header(result: GateStepResult): string {
 	return `${icon} ${result.label} (pnpm ${result.command}) ${timing}`
 }
 
+// **A passed unit step whose body is withheld still says what it left to CI** (joshuafolkken/kit#10077):
+// the count of related test files deferred past the cap, from its output, or from the record a reused
+// step carries — otherwise a green gate reads as every related test run.
+function deferred_line(result: GateStepResult): string | undefined {
+	if (result.deferred_note !== undefined) return result.deferred_note
+	const { DEFERRED_MARK } = test_related_deferred
+
+	return result.output.split('\n').findLast((line) => line.includes(DEFERRED_MARK))
+}
+
+function gate_step_body(result: GateStepResult, is_verbose: boolean): string | undefined {
+	if (should_print_body(result, is_verbose) && result.output) return result.output
+
+	return deferred_line(result)
+}
+
 function print_gate_step(result: GateStepResult, is_verbose: boolean): void {
 	process.stdout.write(`\n${gate_step_header(result)}\n`)
+	const body = gate_step_body(result, is_verbose)
 
-	if (should_print_body(result, is_verbose) && result.output) {
-		process.stdout.write(`${result.output}\n`)
-	}
+	if (body !== undefined) process.stdout.write(`${body}\n`)
 }
 
 // **One line per failed check, naming the command that reproduces it, printed at the tail just above
