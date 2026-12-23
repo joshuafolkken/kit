@@ -3,6 +3,7 @@ import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { buffered_process } from '#scripts/lib/buffered-process'
 import { shell_quote } from '#scripts/lib/shell-quote'
+import { review_prompt_level } from '#scripts/review/review-prompt-level'
 import { review_round } from '#scripts/review/review-round'
 import type { ChainStage, HoldStop } from '#scripts/run/review/run-chain'
 import { wip_verdict_interaction } from '#scripts/run/wip-verdict/wip-verdict-interaction'
@@ -229,11 +230,22 @@ function after_fix(mode: FinishMode): string {
 	return `after a fix, checkpoint and at once run \`${COMMAND} ${mode.name} ${NO_CONFIRM} ${ROUND} ${String(mode.round + 1)}\`, reporting the fix after`
 }
 
+// The reviewer prompt opens with the launch's trigger line, so `cost:audit` classifies the run
+// (joshuafolkken/kit#10045); the lead is `review_prompt_level.opening`'s, the same as `run:review`'s.
+function prompt_note(mode: FinishMode): string {
+	const trigger = mode.round > 1 ? 'round-2' : 'initial'
+	const lead = review_prompt_level.opening('', trigger)
+
+	return `; open the reviewer prompt with \`${lead}\` (keep its trailing space, which the trigger reader needs)`
+}
+
 // The code brief's selfcheck lists the interaction questions, so a due pass is named as its own brief.
 function interaction_note(is_due: boolean): string {
 	if (!is_due) return ''
 
-	return `; the change also needs the interaction review, a separate brief this one does not cover: ${wip_verdict_interaction.ROUTE}, before the verdict`
+	const lead = review_prompt_level.opening('', 'interaction')
+
+	return `; the change also needs the interaction review, a separate brief this one does not cover, whose prompt opens with \`${lead}\`: ${wip_verdict_interaction.ROUTE}, before the verdict`
 }
 
 // Whether the run reaches the review brief: a bare first half ends at the report instead.
@@ -247,7 +259,7 @@ function done_next(mode: FinishMode, is_interaction_due: boolean): string {
 		return `report the build and wait for the owner's go, then run \`${invocation(mode, true)}\``
 	}
 
-	return `${REVIEW_HANDOFF}${interaction_note(is_interaction_due)}; ${after_fix(mode)}`
+	return `${REVIEW_HANDOFF}${prompt_note(mode)}${interaction_note(is_interaction_due)}; ${after_fix(mode)}`
 }
 
 const wip_finish_stages = { done_next, reaches_brief, stages_of }
