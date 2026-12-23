@@ -37,7 +37,7 @@ function rewrites_of(
 
 describe('cost_audit_rewrite.rewrites_in — the request own cache TTL', () => {
 	it('counts a 1-hour write after 5 to 60 minutes as inside its TTL', () => {
-		const result = rewrites_of([hour_request(0, CONTEXT, 0), hour_request(30, 0, CONTEXT)])
+		const result = rewrites_of([hour_request(0, CONTEXT, 0), hour_request(59, 0, CONTEXT)])
 
 		expect(result.within_ttl.count).toBe(1)
 		expect(result.after_wait.count).toBe(0)
