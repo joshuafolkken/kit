@@ -305,6 +305,23 @@ lists the old opening in its row's `former_reasons`. The history the texts used 
   measured on #2160); the chain orders the cut before the gate, so the collateral is gone from the
   default path rather than from the guard.
 
+## Measuring the design-consultant start context (joshuafolkken/kit#10051)
+
+`SubagentStart` hands no first-use rules to a design-consultant unit (`audit-provision --subagent-start`
+reads `agent_type`). The context arrives before the unit's first call, so the joshuafolkken/kit#10044
+script books it in the first call's cache write (`preamble`), not in the per-tool-call `attachment` row.
+One week after the merge, run the same measurement over the 7 days after the merge and record on the
+Issue the design-consultant **preamble** cache write per run:
+
+- Baseline (2026-12-15 to 12-22): $15.50 preamble over 170 design-consultant runs. The rules are 865
+  bytes, so a small drop is the expected size.
+- The `attachment` row ($6.66 baseline) is per-tool-call context this change does not touch; its source
+  is still open on the Issue.
+- Other units (producer, reviewer, investigator, lane children) keep the rules, so their figures stay
+  unchanged.
+- If the preamble did not fall, check that the `SubagentStart` payload's `agent_type` is
+  `design-consultant`.
+
 ## Marker tests
 
 The suites pinning the delivery list's items are `scripts/rules/turn-batching-rule.test.ts`,
