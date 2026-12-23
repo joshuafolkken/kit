@@ -5048,37 +5048,6 @@ Listed as: peer dependency (installed beside the package)
 No license text was found in the package; its package.json declares the license above.
 
 ================================================================================
-character-entities-html4@2.1.0
-License: MIT
-Repository: wooorm/character-entities-html4
-Listed as: peer dependency (installed beside the package)
---------------------------------------------------------------------------------
-[license]
-
-(The MIT License)
-
-Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-================================================================================
 ci-info@4.5.0
 License: MIT
 Repository: github:watson/ci-info
@@ -5931,7 +5900,7 @@ Contributor or Recipient. No third-party beneficiary rights are created under
 this Agreement.
 
 ================================================================================
-eslint-plugin-unicorn@81.0.2
+eslint-plugin-unicorn@80.0.0
 License: MIT
 Repository: github:sindresorhus/eslint-plugin-unicorn
 Listed as: peer dependency (installed beside the package)

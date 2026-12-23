@@ -158,7 +158,9 @@ function extract_overridden_package_names(overrides: Record<string, string>): Ar
 // `SyntaxKind`, crashing the type-aware ESLint stack (typescript-eslint, eslint-plugin-sonarjs,
 // ts-api-utils) at rule-load time. Hold at 6.x until that stack supports the native API, then
 // remove this entry to fix forward (kit #658).
-const HELD_BACK_PACKAGE_NAMES: Array<string> = ['typescript']
+// `eslint-plugin-unicorn`: 81 reports ~500 errors across the tree (no-magic-escape-sequences has no
+// autofix); hold at 80.x until the migration lands, then remove this entry (kit #10054).
+const HELD_BACK_PACKAGE_NAMES: Array<string> = ['typescript', 'eslint-plugin-unicorn']
 
 // The union of built-in held-back packages and every overridden package — the dependency names
 // `pnpm update --latest` must skip. Deduped so a package that is both held back and overridden is
