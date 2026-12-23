@@ -26,6 +26,7 @@ const REASON = 'names the local-repos check'
 const NAMING_TEXT = 'the `local-repos` check\n'
 const WIP_BRANCH = 'wip/x'
 const ANSWERED = '--interaction-answered'
+const VERDICT_NOTE = '`wip:verdict` still needs the attested interaction review'
 const DISMISS = '--dismiss'
 const DUE = ['scripts/run/ship/x.ts']
 const ISSUE = 5832
@@ -107,6 +108,7 @@ describe('selfcheck_cli.record_answer', () => {
 
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('ok')
 		expect(await slots_of(root)).toEqual(['code'])
+		expect(console.info).not.toHaveBeenCalledWith(expect.stringContaining(VERDICT_NOTE))
 	})
 
 	it('records nothing on a failed self-check, so the interaction reviewer still runs', async () => {
@@ -134,6 +136,7 @@ describe('selfcheck_cli.record_answer', () => {
 
 		expect(await readFile(review_record_store.file_path(WIP_BRANCH), 'utf8')).toContain(WIP_BRANCH)
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining(VERDICT_NOTE))
 	})
 
 	it('records nothing on a detached HEAD, which every detached work tree shares', async () => {

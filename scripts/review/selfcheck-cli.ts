@@ -137,7 +137,7 @@ async function read_key(): Promise<RecordKey | undefined> {
 	return review_record_store.key_of_branch(await git_command.branch())
 }
 
-// **`--interaction-answered` records the q4 interaction answers as the issue's `- ri:none` round**
+// **`--interaction-answered` records the q4 interaction answers as the branch's `- ri:none` round**
 // (joshuafolkken/kit#5832), so `review_interaction.status` answers `ok` and neither `run:review` nor the
 // ship's `review_stage` launches the separate interaction reviewer. Only a passing, due self-check records.
 // A branch that names no issue records it too, but `wip:verdict` still asks for the attested review.

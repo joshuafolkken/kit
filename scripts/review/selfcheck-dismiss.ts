@@ -5,7 +5,7 @@ import { review_record_store, type RecordKey } from './review-record-store'
 
 // `josh review:selfcheck --dismiss <path>:<line>[:<word>]=<reason>` (joshuafolkken/kit#9993): a q2 stale
 // line the author judged a false positive leaves the verdict, with its reason. **A dismissal is never
-// silent**: it is recorded on the issue's review record (`- qd:`) beside a digest of the file it names,
+// silent**: it is recorded on the branch's review record (`- qd:`) beside a digest of the file it names,
 // `review:brief` lists it for the reviewer, and a later bare `review:selfcheck` applies it again, while
 // that file is unchanged. A dismissal with no reason, or one no stale line matches, is refused, and a
 // stale line left standing still exits 1.
@@ -151,7 +151,7 @@ async function current_dismissal(root: string, line: string): Promise<Dismissal 
 	return is_current ? { target, reason: String(groups['reason']) } : undefined
 }
 
-// The issue's dismissals whose file still reads as it did when dismissed, each once.
+// The record's dismissals whose file still reads as it did when dismissed, each once.
 async function current(root: string, record: string): Promise<Array<Dismissal>> {
 	const read = await Promise.all(
 		record.split('\n').map(async (line) => await current_dismissal(root, line)),
@@ -165,10 +165,10 @@ async function current(root: string, record: string): Promise<Array<Dismissal>> 
 	return [...unique.values()]
 }
 
-async function recorded(root: string, issue: RecordKey | undefined): Promise<Array<Dismissal>> {
-	if (issue === undefined) return []
+async function recorded(root: string, key: RecordKey | undefined): Promise<Array<Dismissal>> {
+	if (key === undefined) return []
 
-	return await current(root, await read_or_empty(review_record_store.file_path(issue)))
+	return await current(root, await read_or_empty(review_record_store.file_path(key)))
 }
 
 const selfcheck_dismiss = { apply, current, described, FLAG, parse, record_lines, recorded }
