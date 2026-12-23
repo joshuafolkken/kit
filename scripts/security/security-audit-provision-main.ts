@@ -27,8 +27,8 @@ import { security_audit_provision } from './security-audit-provision'
 // **`--subagent-start` prints the same rules to a subagent** — the `SubagentStart` hook: an Agent-tool
 // subagent opens an empty context too, and only a JSON `additionalContext` reaches it (plain stdout
 // does not). The payload is the subagent's, so it pins nothing and records no model. A
-// design-consultant payload gets nothing: the unit edits and commits nothing, so lane rules are cost
-// alone (joshuafolkken/kit#10051).
+// design-consultant payload gets nothing: the unit edits and commits nothing, so lane rules are only
+// first-call cache write (joshuafolkken/kit#10051).
 const SESSION_START_FLAG = '--session-start'
 const SESSION_MODEL_FLAG = '--session-model'
 const SUBAGENT_START_FLAG = '--subagent-start'

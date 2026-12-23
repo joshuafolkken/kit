@@ -1,8 +1,9 @@
 {
-	"reason": "design-consultant への注入停止に伴う条件 1 か所と測定手順の文書（+13 行 / +176 B）",
+	"reason": "SubagentStart の design-consultant 除外を rule-delivery.md の既存段落に 1 文足した（段落の分割は別件）",
 	"date": "2026-12-23",
 	"growth": {
 		"scripts.code_lines": 13,
-		"ai_cost.on_demand_bytes": 176
+		"ai_cost.on_demand_bytes": 176,
+		"prose.long_paragraphs": 1
 	}
 }
