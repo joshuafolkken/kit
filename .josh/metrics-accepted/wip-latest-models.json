@@ -1,8 +1,8 @@
 {
-	"reason": "Alias defaults that follow the newest version, 5.6 price rows with an alias map, a shared unpriced line on every dollar report, and the subagent model notice hook with its one-line reply rule and docs",
+	"reason": "Alias defaults that follow the newest version, 5.6 price rows with an alias map, a shared unpriced line on every dollar report, the subagent model notice hook with its one-line reply rule and docs, and 13 rows the regenerated test isolation list gained",
 	"date": "2026-12-23",
 	"growth": {
-		"scripts.code_lines": 161,
+		"scripts.code_lines": 174,
 		"rules.lines": 1,
 		"ai_cost.on_demand_bytes": 323
 	}
