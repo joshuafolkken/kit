@@ -1,3 +1,4 @@
+import { cost_unpriced } from '#scripts/cost-runtime/cost-unpriced'
 import { cost_usage } from '#scripts/cost-runtime/cost-usage'
 import { describe, expect, it } from 'vitest'
 import { cost_audit } from './cost-audit'
@@ -29,13 +30,13 @@ const records = [
 // joshuafolkken/kit#10029: a model the price table cannot price counted as $0 with nothing printed.
 describe('cost_audit_unpriced', () => {
 	it('counts the requests and tokens of each unpriced model, leaving priced ones out', () => {
-		expect(cost_audit_unpriced.unpriced_of(records)).toStrictEqual([
+		expect(cost_unpriced.unpriced_of(records)).toStrictEqual([
 			{ model: UNPRICED_MODEL, requests: 2, tokens: 3000 },
 		])
 	})
 
 	it('prints nothing when every request is priced', () => {
-		const priced = cost_audit_unpriced.unpriced_of([cost_audit_fixture.record('r3', MINUTE, 1)])
+		const priced = cost_unpriced.unpriced_of([cost_audit_fixture.record('r3', MINUTE, 1)])
 
 		expect(cost_audit_unpriced.unpriced_lines({ current: priced, previous: priced })).toStrictEqual(
 			[],
@@ -45,7 +46,7 @@ describe('cost_audit_unpriced', () => {
 	// The review of joshuafolkken/kit#10029: a model unpriced only in the period before lowers the
 	// previous total, which reads as a rise with nothing said.
 	it('names a model unpriced only in the period before', () => {
-		const previous = cost_audit_unpriced.unpriced_of(records)
+		const previous = cost_unpriced.unpriced_of(records)
 
 		expect(cost_audit_unpriced.unpriced_lines({ current: [], previous })).toStrictEqual([
 			`unpriced: none (prev ${UNPRICED_MODEL} — 2 requests / 3,000 tokens); totals are a lower bound`,

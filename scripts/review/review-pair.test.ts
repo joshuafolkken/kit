@@ -40,7 +40,7 @@ describe('review_pair.offer', () => {
 		expect(written).toContain('never run `review:attest` or `review:submit`')
 		expect(written).toContain(findings)
 		expect(note).toContain(`paired brief: ${brief}`)
-		expect(note).toContain('paired model: claude-sonnet-5-5 · effort high')
+		expect(note).toContain('paired model: sonnet · effort high')
 		expect(note).toContain('review:pair')
 	})
 

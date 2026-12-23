@@ -334,14 +334,14 @@ collected child is asked about at once.
 Unattended profiles: Codex → OpenAI; Claude Code → Anthropic.
 [Codex permissions](./maintainers/josh-commands-run-rationale.md#codex-batch-permissions).
 
-| Provider  | scheduler                    | worker                       | reviewer                     |
-| --------- | ---------------------------- | ---------------------------- | ---------------------------- |
-| Anthropic | `claude-opus-5-5` / `medium` | `claude-opus-5-5` / `medium` | `claude-opus-5-5` / `medium` |
-| OpenAI    | `gpt-6.1-sol` / `medium`     | `gpt-6.1-sol` / `medium`     | `gpt-6.1-sol` / `medium`     |
+| Provider  | scheduler                | worker                   | reviewer                 |
+| --------- | ------------------------ | ------------------------ | ------------------------ |
+| Anthropic | `opus` / `medium`        | `opus` / `medium`        | `opus` / `medium`        |
+| OpenAI    | `gpt-6.1-sol` / `medium` | `gpt-6.1-sol` / `medium` | `gpt-6.1-sol` / `medium` |
 
-Overrides resolve before launch: model for Claude Code, effort for either provider, `JOSH_LANE_*`
+A Claude alias follows the newest version the installed CLI knows; a full id in an override pins that version. Overrides resolve before launch: model for Claude Code, effort for either provider, `JOSH_LANE_*`
 for workers. Review round 2 and later (the
-verification pass) runs Anthropic on `claude-sonnet-5-5` / `high` and OpenAI on `gpt-6.1-sol` / `high`, overridable by
+verification pass) runs Anthropic on `sonnet` / `high` and OpenAI on `gpt-6.1-sol` / `high`, overridable by
 `JOSH_REVIEWER_VERIFICATION_{MODEL,EFFORT}`, then `JOSH_REVIEWER_*`. With no session marker and no
 `JOSH_AGENT_PROVIDER` the provider defaults to Anthropic (Claude Code), which is what lets a person
 launch from a plain terminal. Invalid configuration, conflicting session markers, or a missing,

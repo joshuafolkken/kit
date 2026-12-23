@@ -56,6 +56,7 @@ function cost_report(roles: ReadonlyArray<RoleTotals>): RunCostReport {
 		unattributed_count: 0,
 		unreadable_count: 0,
 		total_usd: 42,
+		unpriced: [],
 		total_elapsed_ms: MINUTES * MS_PER_MINUTE,
 		roles,
 		sessions: [],
@@ -125,6 +126,19 @@ describe('retrospective.compose — guard friction', () => {
 
 		expect(digest).toContain('Guard friction: 1 refusal(s), 1 Stop re-entry(ies)')
 		expect(digest).toContain('Investigation guard payback (main-line sessions):')
+	})
+
+	it('names a model the dollars leave out once for the whole digest', () => {
+		const records = [{ ...guard_friction_fixture.record(1, 1000), model: 'claude-imaginary-9' }]
+		const unpriced = guard_friction_fixture.session(
+			guard_friction_fixture.node('lane', { records }),
+			[],
+		)
+		const digest = retrospective.compose(inputs({ sessions: [unpriced] }))
+
+		expect(digest.split('\n').filter((line) => line.startsWith('unpriced:'))).toStrictEqual([
+			'unpriced: claude-imaginary-9 — 1 requests / 1,000 tokens; totals are a lower bound',
+		])
 	})
 
 	it('says none when no guard fired', () => {

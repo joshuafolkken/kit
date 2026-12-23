@@ -25,6 +25,7 @@ const HOOKS = [
 	'format-edited',
 	'session-lang',
 	'stop-guard',
+	'subagent-model-notice',
 	'subagent-stop',
 ] as const
 

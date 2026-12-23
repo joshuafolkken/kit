@@ -32,9 +32,11 @@ const PROVIDER_CLI_TABLE: Readonly<Record<AgentProvider, ProviderCli>> = {
 
 // **The oldest CLI that can run each pinned model**. An older CLI either
 // rejects the id after the lane has started or quietly runs something else, so the launch is refused
-// here instead. A model with no entry — a lane's recorded pre-migration model, or a person's override —
-// is not version-checked, so an existing lane resumes on the CLI it already ran on.
+// here instead. A model with no entry — a Claude alias, which the CLI resolves itself, or an unlisted id —
+// is not version-checked.
 const MODEL_CLI_FLOORS: ReadonlyMap<string, string> = new Map([
+	['claude-opus-5-6', '2.1.354'],
+	['claude-sonnet-5-6', '2.1.354'],
 	['claude-opus-5-5', '2.1.280'],
 	['gpt-6-sol', '0.155.0'],
 	['gpt-6.1-sol', '0.159.1'],

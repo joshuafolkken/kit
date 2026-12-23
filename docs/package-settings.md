@@ -109,7 +109,7 @@ Picks the model and effort each lane worker runs on, per Issue, for a [`josh bac
 | `josh.worker.route`             | `true` runs a light unlabelled Issue on the weakest profile  | `false`  |
 | `josh.worker.profiles`          | a non-empty list of profiles, weakest first                  | required |
 | `josh.worker.profiles[].name`   | the profile's name, unique; the label is `worker:<name>`     | required |
-| `josh.worker.profiles[].model`  | a Claude model, such as `claude-sonnet-5-5`                  | required |
+| `josh.worker.profiles[].model`  | a Claude alias (newest the CLI knows) or a full id (pinned)  | required |
 | `josh.worker.profiles[].effort` | `"low"`, `"medium"`, `"high"`, `"xhigh"` or `"max"`          | required |
 | `josh.worker.profiles[].when`   | the work the profile is for, shown to whoever files an Issue | required |
 
@@ -119,9 +119,11 @@ How kit uses it:
 - Routing: with `route: true`, an Issue with no `worker:` label runs on the first profile in `profiles` when its `## 背景` declares a size within the split guide, no `振る舞い変更` or `破壊的変更`, and no person's judgement; otherwise, or when its body cannot be read, it runs on `default`. A label always wins.
 - The revert switch: a routed Issue gets its profile's `worker:<name>` label at dispatch; one routed to `default` gets none. `route: false` returns every later dispatch of an unlabelled Issue to `default` in one step; an Issue already labelled keeps its label until it is removed.
 - Environment variables: the chosen profile wins over `JOSH_WORKER_MODEL` and `JOSH_WORKER_EFFORT`. Those two, and kit's defaults, decide only when `josh.worker` is unset.
+- Model version: an alias (`haiku`, `sonnet`, `opus`, `fable`) follows the newest version of its family that the installed CLI knows; a full id, such as `claude-sonnet-5-6`, pins that version.
 - Model and effort: a profile is held to the same rules as `JOSH_WORKER_MODEL` / `JOSH_WORKER_EFFORT`; a consultation model (Fable) is rejected, except on the escalation-only top profile. Every profile names an effort, because kit always passes one: give a model without an effort setting, such as Haiku, `"low"`.
 - The escalation-only top profile: with `escalate: true`, the last of two or more profiles that is not `default`. `josh issue:file` refuses its label, so only escalation reaches it.
-- The ship phase: once a lane reaches the gate it relaunches on the ship model (`JOSH_WORKER_SHIP_MODEL`, default `claude-sonnet-5-5`) at effort `low`, but never on a model above the Issue's profile: the weaker of the two, ranked by the order of `profiles`, wins. A ship model no profile names is kept.
+- The ship phase: once a lane reaches the gate it relaunches on the ship model (`JOSH_WORKER_SHIP_MODEL`, default `sonnet`) at effort `low`, but never on a model above the Issue's profile: the weaker of the two, ranked by the order of `profiles`, wins.
+- A ship model no profile names ranks as the first profile of its family (`sonnet` as `claude-sonnet-5-6`); with none, it is kept. When `JOSH_WORKER_SHIP_MODEL` is unset and the Issue's profile pins a full id of the default's family (`claude-sonnet-5-6`), the ship phase runs that id.
 - Escalation: with `escalate: true`, a worker that is stuck on its profile parks with `josh run:park <N> --escalate "<reason>"`; the run moves the Issue's label to the next profile in `profiles` and resumes the same lane there. At the last profile the Issue goes to a person instead.
 
 ```json
@@ -134,19 +136,19 @@ How kit uses it:
 			"profiles": [
 				{
 					"name": "haiku",
-					"model": "claude-haiku-5-5",
+					"model": "haiku",
 					"effort": "low",
 					"when": "Mechanical work with a command that checks it"
 				},
 				{
 					"name": "sonnet-low",
-					"model": "claude-sonnet-5-5",
+					"model": "sonnet",
 					"effort": "low",
 					"when": "Docs, merges, renames, small fixes"
 				},
 				{
 					"name": "opus-medium",
-					"model": "claude-opus-5-5",
+					"model": "opus",
 					"effort": "medium",
 					"when": "Most work: unfamiliar systems, or an unknown cause"
 				}

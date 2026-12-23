@@ -1,6 +1,8 @@
 #!/usr/bin/env tsx
 import { cost_pricing } from '#scripts/cost-runtime/cost-pricing'
 import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
+import { cost_unpriced, type UnpricedModel } from '#scripts/cost-runtime/cost-unpriced'
+import type { UsageRecord } from '#scripts/cost-runtime/cost-usage'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
@@ -39,6 +41,7 @@ const request_schema = z.object({
 interface AgentCost {
 	model?: string | undefined
 	usd?: number
+	unpriced?: Array<UnpricedModel>
 }
 
 interface PairSources {
@@ -66,6 +69,13 @@ function is_agent_session(session_id: string, agent: string): boolean {
 	return session_id === agent || session_id.endsWith(`/agent-${agent}`)
 }
 
+function cost_of_records(records: ReadonlyArray<UsageRecord>): AgentCost {
+	const model = records[0]?.model
+	const unpriced = cost_unpriced.unpriced_of(records)
+
+	return unpriced.length > 0 ? { model, unpriced } : { model, usd: cost_pricing.cost_of(records) }
+}
+
 function agent_cost(agent: string): AgentCost {
 	const directories = cost_transcript.transcript_directories(process.cwd())
 	const file = cost_transcript
@@ -74,7 +84,7 @@ function agent_cost(agent: string): AgentCost {
 	if (file === undefined) return {}
 	const { records } = cost_transcript.read_session(file)
 
-	return { model: records[0]?.model, usd: cost_pricing.cost_of(records) }
+	return cost_of_records(records)
 }
 
 function to_finding(line: string): PairFinding {
@@ -118,7 +128,11 @@ function summary(opus: PairSide, sonnet: PairSide): string {
 		`sonnet ${String(sonnet.findings.length)} findings ${review_pair_stats.dollars(sonnet.usd)}`,
 	]
 
-	return `review:pair recorded — ${sides.join(' · ')}`
+	const unpriced = cost_unpriced.merged([opus, sonnet].flatMap((one) => one.unpriced ?? []))
+
+	return [`review:pair recorded — ${sides.join(' · ')}`, ...cost_unpriced.lines(unpriced)].join(
+		'\n',
+	)
 }
 
 function record(request: PairRequest, sources: PairSources): number {

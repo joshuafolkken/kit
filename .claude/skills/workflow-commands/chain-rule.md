@@ -12,7 +12,8 @@ Review results and successful pushes are never turn boundaries.
    (`scripts/run/review/run-chain.ts`), a stop's `next:` line (`--from <stage>` resumes) and
    `run:review`'s brief paths and prompts (`scripts/run/review/run-review-cli.ts`). Launch the
    `/code-review` subagent as the `reviewer` agent type (`kit:reviewer` in a consumer) with that prompt
-   verbatim and its `model` — the alias the brief prints beside its `model=` id (`(opus)` → `opus`)
+   verbatim and its `model` — an alias (`model=opus`) as it is, a pinned id by the alias the brief
+   prints beside its `model=` id (`(opus)` → `opus`)
    (`.claude/agents/reviewer.md`; never a guessed type name).
    Never load the review skill in the main line.
 2. Once the review returns, `pnpm josh run:chain <N> --join` (`--fixing`: round-1 fixes); follow what

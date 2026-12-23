@@ -21,7 +21,7 @@ describe('time_run_state_collect.to_whiff', () => {
 	it('prices and stamps a session that did no work', () => {
 		const whiff = time_run_state_collect.to_whiff([span('Bash', 1, 1)], [], AT_MS)
 
-		expect(whiff).toEqual({ at: AT_ISO, cost_usd: 0 })
+		expect(whiff).toEqual({ at: AT_ISO, cost_usd: 0, unpriced: [] })
 	})
 
 	it('drops a session that made an edit', () => {
@@ -95,7 +95,7 @@ describe('time_run_state_collect.collect_whiffs', () => {
 		const unrelated = on_disk(home, UNRELATED_ID, UNRELATED_MS)
 
 		expect(time_run_state_collect.collect_whiffs([spawned, unrelated], wake([SPAWNED_ID]))).toEqual(
-			[{ at: AT_ISO, cost_usd: 0 }],
+			[{ at: AT_ISO, cost_usd: 0, unpriced: [] }],
 		)
 	})
 })

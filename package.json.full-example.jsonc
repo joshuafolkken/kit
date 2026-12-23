@@ -65,8 +65,9 @@
 				{
 					// The profile's name, used in the worker:<name> label (required, unique).
 					"name": "haiku",
-					// The Claude model (required).
-					"model": "claude-haiku-5-5",
+					// The Claude model (required): an alias (haiku, sonnet, opus, fable) follows the
+					// newest version the installed CLI knows; a full id, such as "claude-haiku-5-5", pins it.
+					"model": "haiku",
 					// "low" | "medium" | "high" | "xhigh" | "max" (required).
 					// A model without an effort setting, such as Haiku, takes "low".
 					"effort": "low",
@@ -75,25 +76,25 @@
 				},
 				{
 					"name": "sonnet-low",
-					"model": "claude-sonnet-5-5",
+					"model": "sonnet",
 					"effort": "low",
 					"when": "Docs, merges, renames, small fixes"
 				},
 				{
 					"name": "sonnet-medium",
-					"model": "claude-sonnet-5-5",
+					"model": "sonnet",
 					"effort": "medium",
 					"when": "A clear brief in a known pattern"
 				},
 				{
 					"name": "opus-medium",
-					"model": "claude-opus-5-5",
+					"model": "opus",
 					"effort": "medium",
 					"when": "Most work: unfamiliar systems, or an unknown cause"
 				},
 				{
 					"name": "opus-high",
-					"model": "claude-opus-5-5",
+					"model": "opus",
 					"effort": "high",
 					"when": "Rebuilding a core system many things stand on"
 				}

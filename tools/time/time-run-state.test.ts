@@ -16,9 +16,9 @@ const WHIFF_1 = '2026-09-13T10:18:00.000Z'
 const WHIFF_2 = '2026-09-13T10:28:00.000Z'
 const WHIFF_3 = '2026-09-13T10:38:00.000Z'
 const THREE_WHIFFS: ReadonlyArray<WhiffSession> = [
-	{ at: WHIFF_1, cost_usd: 0.3 },
-	{ at: WHIFF_2, cost_usd: 0.3 },
-	{ at: WHIFF_3, cost_usd: 0.3 },
+	{ at: WHIFF_1, cost_usd: 0.3, unpriced: [] },
+	{ at: WHIFF_2, cost_usd: 0.3, unpriced: [] },
+	{ at: WHIFF_3, cost_usd: 0.3, unpriced: [] },
 ]
 
 function carry(overrides: Partial<RunCarry> = {}): RunCarry {
@@ -163,6 +163,16 @@ describe('time_run_state whiff pricing and rendering', () => {
 		expect(text).toContain('whiff wake sessions: 3')
 		expect(text).toContain('$0.90')
 		expect(text).toContain('cut, but no successor took over')
+	})
+
+	it('names a model no whiff could be priced on, summed across the whiffs', () => {
+		const unpriced = [{ model: 'claude-imaginary-9', requests: 1, tokens: 1500 }]
+		const whiffs = [WHIFF_1, WHIFF_2].map((at) => ({ at, cost_usd: 0, unpriced }))
+		const lines = time_run_state.run_state_lines(time_run_state.classify(input({ whiffs })))
+
+		expect(lines.at(-1)).toBe(
+			'  unpriced: claude-imaginary-9 — 2 requests / 3,000 tokens; totals are a lower bound',
+		)
 	})
 
 	it('renders no record as "not measured", never as not stopped', () => {

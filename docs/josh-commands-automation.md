@@ -477,6 +477,18 @@ pnpm josh subagent:stop   # run by the SubagentStop hook, the payload as JSON on
 
 <!-- /usage -->
 
+### `josh subagent:model-notice`
+
+<!-- usage: subagent:model-notice -->
+
+Claude Code PostToolUse hook on the Agent tool: hand the main line the subagent name with the model and version that ran (reads the tool call on stdin).
+
+```bash
+pnpm josh subagent:model-notice   # run by the PostToolUse hook, the tool call as JSON on stdin
+```
+
+<!-- /usage -->
+
 ### `josh worktree:seed`
 
 <!-- usage: worktree:seed -->
