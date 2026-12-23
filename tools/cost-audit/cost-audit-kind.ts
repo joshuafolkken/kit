@@ -28,13 +28,19 @@ const RESUME_PREFIX = 'Resuming'
 const WAKE_MARKER = 'Driver handoff'
 const WORD_PATTERN = /^\s*([a-z]+)/u
 
+// Whether the opening prompt is a supervisor wake's driver hand-off — the one mark of a session the
+// supervisor started, as opposed to a conversation the user opened in the same checkout.
+function is_wake(prompt: string): boolean {
+	return prompt.includes(WAKE_MARKER)
+}
+
 interface KindRule {
 	kind: string
 	matches: (prompt: string, is_delegated: boolean) => boolean
 }
 
 const RULES: ReadonlyArray<KindRule> = [
-	{ kind: 'wake', matches: (prompt) => prompt.includes(WAKE_MARKER) },
+	{ kind: 'wake', matches: (prompt) => is_wake(prompt) },
 	{ kind: HANDOFF, matches: (prompt) => prompt.includes(run_handoff_launch.ORIGIN_MARKER) },
 	{ kind: REVIEW, matches: (prompt) => prompt.includes(REVIEW_MARKER) },
 	{ kind: SUBAGENT, matches: (_prompt, is_delegated) => is_delegated },
@@ -64,6 +70,6 @@ function kind_of(prompt: string, is_delegated: boolean): string {
 	return kind === HANDOFF ? handoff_kind(prompt) : kind
 }
 
-const cost_audit_kind = { CONVERSATION, RESUME, REVIEW, SUBAGENT, kind_of }
+const cost_audit_kind = { CONVERSATION, RESUME, REVIEW, SUBAGENT, is_wake, kind_of }
 
 export { cost_audit_kind }

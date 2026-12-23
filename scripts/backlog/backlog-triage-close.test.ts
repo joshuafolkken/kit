@@ -40,6 +40,11 @@ vi.mock('#scripts/run/park/run-park', () => ({
 		clear: vi.fn(() => {
 			order.push('clear')
 		}),
+		record: vi.fn(() => {
+			order.push('park')
+
+			return true
+		}),
 	},
 }))
 vi.mock('#scripts/josh/josh-run', () => ({
@@ -67,6 +72,7 @@ const { MEASURED_LABEL } = await import('#scripts/issue/issue-labels')
 const { issue_read } = await import('#scripts/issue/issue-read')
 const { git_gh_command } = await import('#scripts/gh/git-gh-command')
 const { run_park_release } = await import('#scripts/run/park/run-park-release')
+const { run_park } = await import('#scripts/run/park/run-park')
 const { backlog_triage_cli } = await import('./backlog-triage-cli')
 const { backlog_triage_close } = await import('./backlog-triage-close')
 
@@ -99,6 +105,7 @@ beforeEach(() => {
 	closed.ok = true
 	labelled.ok = true
 	released.code = 0
+	vi.mocked(run_park.record).mockClear()
 	vi.spyOn(console, 'info').mockReturnValue()
 	vi.spyOn(console, 'error').mockReturnValue()
 })
@@ -155,7 +162,7 @@ describe('backlog_triage_close.close_completed', () => {
 			next: 'closed as completed · lane returned, not requeued',
 		})
 
-		expect(order).toStrictEqual(['label', 'close', 'epics', 'release'])
+		expect(order).toStrictEqual(['label', 'close', 'epics', 'park', 'release'])
 		expect(git_gh_command.issue_apply_label).toHaveBeenCalledWith(ISSUE, MEASURED_LABEL)
 		expect(git_gh_command.issue_close).toHaveBeenCalledWith(
 			ISSUE,
@@ -164,9 +171,17 @@ describe('backlog_triage_close.close_completed', () => {
 		)
 	})
 
-	it('keeps the adopt close not planned with its own comment', async () => {
+	// joshuafolkken/kit#10039: the lane child's own close leaves the park record the lane Stop hook reads.
+	it('records the lane end as a park from its own checkout once the Issue is closed (ac-01c31c6a)', async () => {
+		await backlog_triage_close.close_completed(ISSUE, DELIVERABLE)
+
+		expect(run_park.record).toHaveBeenCalledWith(ISSUE, process.cwd())
+	})
+
+	it('keeps the adopt close not planned with its own comment, recording no park', async () => {
 		await backlog_triage_close.close(ISSUE, REASON)
 
+		expect(run_park.record).not.toHaveBeenCalled()
 		expect(git_gh_command.issue_close).toHaveBeenCalledWith(
 			ISSUE,
 			`Closed as not planned by an adopted park option (\`backlog:triage --adopt\`): ${REASON}`,

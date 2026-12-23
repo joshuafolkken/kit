@@ -317,10 +317,14 @@ function pending_note(lang: string): string {
 	return ` Wait for the task (its completion notice resumes you), stop it, or close with ${next_form(lang)} naming it instead.`
 }
 
+function mark_phrase(): string {
+	return `\`起票: あり\`/\`起票: なし\` per option in ${decision_table.WORK_COLUMN}`
+}
+
 function table_request(): string {
 	const column = decision_table.DECISION_COLUMN
 
-	return `Send the table (${decision_table.DECISION_COLUMNS.join('｜')}; the column is ${column}（運用） when every row is an approval or whether to start; a design row goes to design-consultant first)`
+	return `Send the table (${decision_table.DECISION_COLUMNS.join('｜')}; ${column}（運用） for approvals only; a design row goes to design-consultant first) with ${mark_phrase()}`
 }
 
 // The labels the close lists with no row in a table of every decision column (`label_gaps`); empty
@@ -334,7 +338,7 @@ function build_table_reason(gaps: ReadonlyArray<string> = []): string {
 }
 
 function mark_request(rows: ReadonlyArray<string>): string {
-	return `Rows: ${rows.join(', ')}. Resend the table with \`起票: あり\` or \`起票: なし\` on each option of ${decision_table.WORK_COLUMN} — an answer files only on \`起票: あり\` (\`prompts/collaboration-workflow/report-format.md\`)`
+	return `Rows: ${rows.join(', ')}. Resend the table with ${mark_phrase()} — an answer files only on \`起票: あり\` (\`prompts/collaboration-workflow/report-format.md\`)`
 }
 
 function build_mark_reason(rows: ReadonlyArray<string>): string {
