@@ -25,6 +25,7 @@ import { review_fix_round, type RecordedRound } from './review-fix-round'
 import { review_interaction } from './review-interaction'
 import { review_level, type ReviewLevel } from './review-level'
 import { review_level_here } from './review-level-here'
+import { review_record_store } from './review-record-store'
 import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_round_one_blobs } from './review-round-one-blobs'
@@ -244,10 +245,8 @@ async function read_removed_tests(): Promise<Removal | undefined> {
 // the reviewer's own `prose:stale` run (joshuafolkken/kit#9993).
 async function read_dismissed(root: string): Promise<Array<string> | undefined> {
 	try {
-		const issue = git_branch.issue_from_branch(await git_command.branch())
-
-		if (issue === undefined) return undefined
-		const dismissed = await selfcheck_dismiss.recorded(root, issue)
+		const key = review_record_store.key_of_branch(await git_command.branch())
+		const dismissed = await selfcheck_dismiss.recorded(root, key)
 
 		return dismissed.map((dismissal) => selfcheck_dismiss.described(dismissal))
 	} catch {

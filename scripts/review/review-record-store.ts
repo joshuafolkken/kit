@@ -1,13 +1,14 @@
 import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { git_branch } from '#scripts/git/git-branch'
 import { durable_state } from '#scripts/josh/durable-state'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 
 // **Where the review round records live** (joshuafolkken/kit#9509): the `- rf:` / `- ri:` / `- rx:` /
 // `- rb:` lines a run writes for its own pre-merge checks and `review:findings` reads. They are this
 // clone's, not every machine's, so they sit in the common git directory's run state
-// (`durable-state.ts`) — one file per issue, shared by every lane worktree, never committed — and go
-// after 90 days unwritten (`durable-state-prune.ts`). The observation ledger (`.josh/observations/`)
+// (`durable-state.ts`) — one file per issue (or per branch that names none), shared by every lane
+// worktree, never committed — and go after 90 days unwritten (`durable-state-prune.ts`). The observation ledger (`.josh/observations/`)
 // keeps only the `- k:` lines the second sighting counts across machines.
 
 const { REVIEW_RECORD } = durable_state.PREFIX
@@ -21,8 +22,27 @@ function directory(): string {
 // directory with one spy on `directory`.
 const store_home = { directory }
 
-function file_path(issue: number, home: string = store_home.directory()): string {
-	return path.join(home, `${REVIEW_RECORD}${String(issue)}${RECORD_SUFFIX}`)
+// A record's key: the issue number, or — for a branch that names no issue, like `wip/<name>` — the
+// branch name (joshuafolkken/kit#10079), so two such branches never share a file.
+type RecordKey = number | string
+
+// What git answers for a detached HEAD, which every such work tree would share.
+const DETACHED_BRANCH = 'HEAD'
+
+// The branch's record key: its issue number, else its own name; a detached HEAD has none.
+function key_of_branch(branch: string): RecordKey | undefined {
+	if (branch === DETACHED_BRANCH) return undefined
+
+	return git_branch.issue_from_branch(branch) ?? branch
+}
+
+function key_of(issue: RecordKey): string {
+	// Encoded, not replaced: `wip/x` and `wip-x` stay two files.
+	return typeof issue === 'number' ? String(issue) : `branch-${encodeURIComponent(issue)}`
+}
+
+function file_path(issue: RecordKey, home: string = store_home.directory()): string {
+	return path.join(home, `${REVIEW_RECORD}${key_of(issue)}${RECORD_SUFFIX}`)
 }
 
 function is_record_name(name: string): boolean {
@@ -30,7 +50,7 @@ function is_record_name(name: string): boolean {
 }
 
 async function append(
-	issue: number,
+	issue: RecordKey,
 	lines: ReadonlyArray<string>,
 	home: string = store_home.directory(),
 ): Promise<void> {
@@ -82,6 +102,13 @@ async function read_kept(root: string): Promise<string | undefined> {
 	return await read()
 }
 
-const review_record_store = Object.assign(store_home, { append, file_path, read, read_kept })
+const review_record_store = Object.assign(store_home, {
+	append,
+	file_path,
+	key_of_branch,
+	read,
+	read_kept,
+})
 
+export type { RecordKey }
 export { review_record_store }
