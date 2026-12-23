@@ -89,7 +89,9 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
 /* eslint-enable @typescript-eslint/naming-convention */
 
 // The id each family alias runs today, so a default naming an alias has a price. A transcript records
-// the full id, so this prices only an estimate made before a run. A new version moves its line here.
+// the full id, so this prices only an estimate made before a run. A new version moves its line here, and
+// also takes a `MODEL_PRICES` row, a `MODEL_CLI_FLOORS` entry (`agent-diagnostics.ts`) and a
+// `modelSettings` entry in `.claude/settings.json`; tests hold the first and the last.
 const ALIAS_IDS: Readonly<Record<ModelFamily, string>> = {
 	opus: 'claude-opus-5-6',
 	sonnet: 'claude-sonnet-5-6',
@@ -257,6 +259,7 @@ function cost_of(records: ReadonlyArray<ModelUsage>): number {
 }
 
 const cost_pricing = {
+	ALIAS_IDS,
 	CACHE_WRITE_5M_MULTIPLIER,
 	CACHE_WRITE_1H_MULTIPLIER,
 	DEFAULT_CACHE_READ_MULTIPLIER,

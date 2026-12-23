@@ -394,7 +394,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['JOSH_{SCHEDULER,WORKER,REVIEWER}_MODEL'],
 					description:
-						'Claude Code role overrides; the Anthropic default of each is the alias `opus`, which follows the newest version, and a full id pins one. Codex keeps its provider-specific model.',
+						'Claude Code role overrides; the Anthropic default of each is the alias `opus`, which follows the newest version the installed CLI knows, and a full id pins one. Codex keeps its provider-specific model.',
 				},
 				{
 					names: ['JOSH_{SCHEDULER,WORKER,REVIEWER}_EFFORT'],

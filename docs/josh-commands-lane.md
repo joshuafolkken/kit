@@ -122,7 +122,7 @@ pnpm josh lane:dispatch 1749   # prints the child's pid; a refusal is an empty c
 
 **Options:**
 
-- `JOSH_{SCHEDULER,WORKER,REVIEWER}_MODEL` — Claude Code role overrides; the Anthropic default of each is the alias `opus`, which follows the newest version, and a full id pins one. Codex keeps its provider-specific model.
+- `JOSH_{SCHEDULER,WORKER,REVIEWER}_MODEL` — Claude Code role overrides; the Anthropic default of each is the alias `opus`, which follows the newest version the installed CLI knows, and a full id pins one. Codex keeps its provider-specific model.
 - `JOSH_{SCHEDULER,WORKER,REVIEWER}_EFFORT` — role effort overrides for either provider; defaults are `medium`, `medium`, and `medium`.
 - `JOSH_REVIEWER_VERIFICATION_{MODEL,EFFORT}` — review round 2 and later (the verification pass); defaults are `sonnet` / `high` on Anthropic and `high` on OpenAI, falling back to `JOSH_REVIEWER_*`.
 
@@ -140,11 +140,12 @@ or an unavailable selected CLI/auth; there is no provider swap, promotion or wor
 drops to `low` only in the pre-gate phase, on either provider.
 
 The Claude defaults are aliases (`opus`, `sonnet`) passed to `--model` as they are, so each launch runs
-the newest version; a setting that names a full id, such as `claude-opus-5-6`, pins it. The launch log
-names the alias; the session's transcript names the id that ran. Before launch the selected CLI's
-version is checked against a full id it will run, never against an alias: `claude-opus-5-6` and
-`claude-sonnet-5-6` need Claude Code 2.1.354 or later (`claude update`; an older id's floor is in
-`MODEL_CLI_FLOORS`, `scripts/agent/agent-diagnostics.ts`), `gpt-6.1-sol` needs Codex CLI 0.159.1 or later, and a lane recorded with
+the newest version the installed CLI knows; a setting that names a full id, such as `claude-opus-5-6`,
+pins it. The launch log names the alias; the session's transcript names the id that ran. Before launch
+the selected CLI's version is checked against a full id it will run, never against an alias: an old
+Claude Code runs an older model under the alias and is not refused, so keep it (`claude update`) at or
+above the floor of the version you expect. `MODEL_CLI_FLOORS` (`scripts/agent/agent-diagnostics.ts`)
+holds each id's floor; `gpt-6.1-sol` needs Codex CLI 0.159.1 or later, and a lane recorded with
 `gpt-6-sol` still needs Codex CLI 0.155.0 or later
 (`npm install -g @openai/codex@latest`). A CLI below the floor, or one whose version cannot be read,
 refuses launch with that update named — never a quiet switch to an older model. A lane keeps the
