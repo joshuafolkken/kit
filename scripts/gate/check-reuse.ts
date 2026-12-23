@@ -6,9 +6,11 @@ import {
 	type FileMapStampAccess,
 } from '#scripts/josh/file-map-stamp'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { review_stamps } from '#scripts/review/review-stamps'
 import { review_tree } from '#scripts/review/review-tree'
 import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { check_inputs } from './check-inputs'
+import { gate_labels } from './gate-labels'
 import { gate_report, type GateStepResult } from './gate-report'
 import type { GateTree } from './gate-tree'
 import { moved_paths } from './moved-paths'
@@ -151,15 +153,28 @@ function write_label(label: string, target: RecordTarget, deferred?: number): vo
 	})
 }
 
+// A carried verdict has no unit output to read the deferred count from, so it takes the count of the
+// `test:related` green record of this very tree — none when that record describes another tree.
+function carried_deferred(label: string, tree: GateTree): number | undefined {
+	if (label !== gate_labels.UNIT_LABEL) return undefined
+	const stamp = review_stamps.test_related_stamp.read()
+
+	if (stamp === undefined) return undefined
+
+	return file_map_stamp.changed_since(stamp, tree.files).length === 0 ? stamp.deferred : undefined
+}
+
 // Records these labels as green on this tree. A caller without gate results of its own must have
-// verified the tree first (`wip-verdict-carry.ts`).
+// verified the tree first (`wip-verdict-carry.ts`, `shared-gate-record.ts`).
 function write_green_labels(
 	labels: ReadonlyArray<string>,
 	tree: GateTree,
 	records: CheckRecords = default_records,
 	inputs_of: InputsOf = declared_inputs,
 ): void {
-	for (const label of labels) write_label(label, { tree, records, inputs_of })
+	for (const label of labels) {
+		write_label(label, { tree, records, inputs_of }, carried_deferred(label, tree))
+	}
 }
 
 // The deferred count a check's record carries — `undefined` when none was deferred or no record exists.

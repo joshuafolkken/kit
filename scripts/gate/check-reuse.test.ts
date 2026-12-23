@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { review_stamps } from '#scripts/review/review-stamps'
 import { review_tree } from '#scripts/review/review-tree'
 import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -149,9 +150,10 @@ describe('check_reuse.record_green_checks', () => {
 
 // joshuafolkken/kit#10077: the unit record carries the count of related tests the cap left to CI, so a
 // reused unit step prints the count of the run it reuses, not of whatever tree `test:related` last saw.
+const { UNIT_LABEL } = gate_labels
+const DEFERRED = 3
+
 describe('check_reuse — the deferred count on the unit record', () => {
-	const { UNIT_LABEL } = gate_labels
-	const DEFERRED = 3
 	const NOTE = test_related_deferred.note_of(DEFERRED) ?? ''
 	const CAP_LINE = `test:related: 150 test files run, ${String(DEFERRED)} ${test_related_deferred.DEFERRED_MARK}`
 
@@ -182,6 +184,25 @@ describe('check_reuse — the deferred count on the unit record', () => {
 		await check_reuse.record_green_checks([passed(UNIT_LABEL)], RECORDED, records)
 
 		expect(check_reuse.recorded_deferred(UNIT_LABEL, records)).toBeUndefined()
+	})
+})
+
+// A carried verdict (`wip-verdict-carry.ts`, `shared-gate-record.ts`) has no output to read it from.
+describe('check_reuse.write_green_labels — the deferred count', () => {
+	it.each([
+		['the test:related record of this tree', FILES, DEFERRED],
+		['no count from a test:related record of another tree', { [SOURCE]: 'digest-b' }, undefined],
+	])('a carried unit verdict takes %s', (_case, files, expected) => {
+		const records = records_in('deferred-carried-')
+
+		vi.spyOn(review_stamps.test_related_stamp, 'read').mockReturnValueOnce({
+			taken_at: 'earlier',
+			files,
+			deferred: DEFERRED,
+		})
+		check_reuse.write_green_labels([UNIT_LABEL], RECORDED, records)
+
+		expect(check_reuse.recorded_deferred(UNIT_LABEL, records)).toBe(expected)
 	})
 })
 

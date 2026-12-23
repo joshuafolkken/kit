@@ -32,6 +32,13 @@ describe('test_related_deferred.count_of', () => {
 		expect(count_of(line)).toBe(COUNT)
 	})
 
+	// A since-green run prints its own selection line, then the note of the larger count it vouches for.
+	it('reads the last count when the output states two', () => {
+		const own = `test:related: 2 ${DEFERRED_MARK}`
+
+		expect(count_of(`${own}\n${note_of(COUNT) ?? ''}\n`)).toBe(COUNT)
+	})
+
 	it('finds no count in output without the mark', () => {
 		expect(count_of('vitest run passed')).toBeUndefined()
 	})

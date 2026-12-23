@@ -197,10 +197,7 @@ function gate_step_header(result: GateStepResult): string {
 // the count of related test files deferred past the cap, from its output, or from the record a reused
 // step carries — otherwise a green gate reads as every related test run.
 function deferred_line(result: GateStepResult): string | undefined {
-	if (result.deferred_note !== undefined) return result.deferred_note
-	const { DEFERRED_MARK } = test_related_deferred
-
-	return result.output.split('\n').findLast((line) => line.includes(DEFERRED_MARK))
+	return result.deferred_note ?? test_related_deferred.mark_line(result.output)
 }
 
 function gate_step_body(result: GateStepResult, is_verbose: boolean): string | undefined {

@@ -410,4 +410,19 @@ describe('test_related.run_related_tests — the ledger record', () => {
 			since_map: [UNTOUCHED_SOURCE],
 		})
 	})
+
+	// joshuafolkken/kit#10077: a run narrowed since its green record vouches for that record's deferred
+	// count too, so the run input says it narrowed; a whole-branch read does not.
+	it.each([
+		['narrowed since the green record', changed_only(FIXED_SOURCE), true],
+		['read the whole branch', undefined, false],
+	])('marks whether the run %s', async (_case, parts, expected) => {
+		const record_run = vi.spyOn(test_related_record, 'record_run').mockResolvedValue()
+
+		moved_to(parts)
+
+		await test_related.run_related_tests([])
+
+		expect(record_run.mock.calls[0]?.[0].since_green).toBe(expected)
+	})
 })
