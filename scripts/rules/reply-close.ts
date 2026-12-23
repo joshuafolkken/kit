@@ -1,3 +1,4 @@
+import { subagent_label } from '#scripts/agent/subagent-label'
 import { session_language } from '#scripts/josh/session-language'
 import { concise_reply } from './concise-reply'
 import { decision_table } from './decision-table'
@@ -133,10 +134,12 @@ function is_buried(message: string): boolean {
 	return paragraphs.slice(0, -1).some((paragraph) => paragraph.some((line) => is_next(line)))
 }
 
+// The model a subagent's name must carry (`subagent-label.ts`) is not counted.
 function is_short_line(text: string): boolean {
 	if (text.includes('\n')) return false
+	const counted = subagent_label.without_models(text).match(COUNTED_PATTERN)
 
-	return (text.match(COUNTED_PATTERN)?.length ?? 0) <= QUIET_NOTICE_LIMIT
+	return (counted?.length ?? 0) <= QUIET_NOTICE_LIMIT
 }
 
 // One pending decision under the close lines: a short list item — no table row, code fence or prose.

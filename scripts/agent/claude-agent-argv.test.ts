@@ -9,7 +9,7 @@ const make_directory = temporary_directory()
 
 const INVOCATION = 'fullrun #2070'
 const CLAUDE_ENV = { CLAUDE_CODE_SESSION_ID: 'session' }
-const WORKER_MODEL = 'claude-opus-5-5'
+const WORKER_MODEL = 'opus'
 
 describe('Claude argv construction', () => {
 	it('puts an already-resolved profile and the invocation on the command line', () => {

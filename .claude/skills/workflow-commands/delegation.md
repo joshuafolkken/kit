@@ -67,7 +67,7 @@ included) counts in that window: the 1st and 2nd pass, the 3rd is refused. Any o
 (`scripts/rules/consultation-investigation.ts`). To extract from or rewrite a temp
 file you wrote, use `Read` / `Write`; `node -e` always counts as broad.
 Terminal UI render → `verify-ui` (narrow).
-Design on `claude-opus-5-5` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
+Design on `opus` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
 A launched session's `### 方式の選択` plan or `needs-decision` park → the same unit first
 (`scripts/agent/design-consultation.ts`).
 

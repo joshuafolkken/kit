@@ -1,3 +1,4 @@
+import type { ModelFamily } from '#scripts/agent/agent-model-alias'
 import { cost_usage, type UsageTotals } from './cost-usage'
 
 // The current Claude price list, and the multipliers that make a token's price depend on how it was
@@ -16,8 +17,8 @@ const CACHE_WRITE_1H_MULTIPLIER = 2
 // multiplier through `estimate_cost`, never this constant.
 const DEFAULT_CACHE_READ_MULTIPLIER = 0.1
 // The discounted cache-read rates of the 5.5 generation (platform.claude.com "Model pricing", read
-// 2026-10-12): Opus 5.5 and Sonnet 5.5 bill a cache read at 0.05x base input, Fable 5.1 and Mythos
-// 5.1 at 0.025x.
+// 2026-10-12): Opus 5.5 and Sonnet 5.5 bill a cache read at 0.05x base input, as their 5.6 versions
+// do, Fable 5.1 and Mythos 5.1 at 0.025x.
 const HALVED_CACHE_READ_MULTIPLIER = 0.05
 const QUARTERED_CACHE_READ_MULTIPLIER = 0.025
 const TOKENS_PER_MILLION = 1_000_000
@@ -62,11 +63,18 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
 	},
 	'claude-fable-5': { input: 10, output: 50 },
 	'claude-mythos-5': { input: 10, output: 50 },
+	// The 5.6 rows: platform.claude.com "Model pricing", read 2026-12-23. No prompt-length band.
+	'claude-opus-5-6': { input: 4, output: 20, cache_read_multiplier: HALVED_CACHE_READ_MULTIPLIER },
 	'claude-opus-5-5': { input: 4, output: 20, cache_read_multiplier: HALVED_CACHE_READ_MULTIPLIER },
 	'claude-opus-5': { input: 5, output: 25 },
 	'claude-opus-4-8': { input: 5, output: 25 },
 	'claude-opus-4-7': { input: 5, output: 25 },
 	'claude-opus-4-6': { input: 5, output: 25 },
+	'claude-sonnet-5-6': {
+		input: 2,
+		output: 10,
+		cache_read_multiplier: HALVED_CACHE_READ_MULTIPLIER,
+	},
 	'claude-sonnet-5-5': {
 		input: 2,
 		output: 10,
@@ -80,6 +88,21 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
+// The id each family alias runs today, so a default naming an alias has a price. A transcript records
+// the full id, so this prices only an estimate made before a run. A new version moves its line here, and
+// also takes a `MODEL_PRICES` row, a `MODEL_CLI_FLOORS` entry (`agent-diagnostics.ts`) and a
+// `modelSettings` entry in `.claude/settings.json`; tests hold the first and the last.
+const ALIAS_IDS: Readonly<Record<ModelFamily, string>> = {
+	opus: 'claude-opus-5-6',
+	sonnet: 'claude-sonnet-5-6',
+	haiku: 'claude-haiku-5-5',
+	fable: 'claude-fable-5-2',
+}
+const PRICED_IDS: ReadonlyMap<string, string> = new Map([
+	...Object.keys(MODEL_PRICES).map((id): [string, string] => [id, id]),
+	...Object.entries(ALIAS_IDS),
+])
+
 const CONTEXT_MARKER = '['
 // A deployment's date suffix — `claude-haiku-4-5-20251001`. Eight digits and nothing else, so a
 // version segment (the last `-5` of `claude-opus-5-5`) is never read as one.
@@ -92,7 +115,8 @@ const DATE_SUFFIX = /-\d{8}$/u
 // **Nothing else is removed.** The reduction was once "the longest prefix the table knows", which
 // priced `claude-opus-5-5` at `claude-opus-5`'s rates and `claude-fable-5-1` at `claude-fable-5`'s —
 // another model's price list, reported with no warning. A version the table does not carry is
-// unpriced, which `total_cost` names, rather than billed as the closest id it resembles.
+// unpriced, which `total_cost` names, rather than billed as the closest id it resembles. A bare alias
+// (`opus`) reads the id `ALIAS_IDS` gives it.
 //
 // The `[1m]` marker is the 1M-context beta, and stripping it to the base rate is confirmed correct,
 // not an approximation. The published price list — platform.claude.com "Long context pricing", read
@@ -105,7 +129,7 @@ const DATE_SUFFIX = /-\d{8}$/u
 function known_id(model: string): string | undefined {
 	const base = model.split(CONTEXT_MARKER)[0] ?? model
 
-	return [base, base.replace(DATE_SUFFIX, '')].find((id) => Object.hasOwn(MODEL_PRICES, id))
+	return PRICED_IDS.get(base) ?? PRICED_IDS.get(base.replace(DATE_SUFFIX, ''))
 }
 
 function resolve_price(model: string): ModelPrice | undefined {
@@ -235,6 +259,7 @@ function cost_of(records: ReadonlyArray<ModelUsage>): number {
 }
 
 const cost_pricing = {
+	ALIAS_IDS,
 	CACHE_WRITE_5M_MULTIPLIER,
 	CACHE_WRITE_1H_MULTIPLIER,
 	DEFAULT_CACHE_READ_MULTIPLIER,

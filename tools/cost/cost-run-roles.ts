@@ -1,4 +1,5 @@
 import { cost_pricing } from '#scripts/cost-runtime/cost-pricing'
+import { cost_unpriced, type UnpricedModel } from '#scripts/cost-runtime/cost-unpriced'
 import { cost_usage, type UsageRecord } from '#scripts/cost-runtime/cost-usage'
 import { cost_dollar_composition, type DollarComposition } from './cost-dollar-composition'
 import type { RunNode, RunRole } from './cost-run-nodes'
@@ -69,6 +70,8 @@ interface RunRoles {
 	// Sessions whose transcript could not be measured — reported as a count, never as a zero folded
 	// into the shares above.
 	unreadable_count: number
+	// The models no price row covers, whose requests are in none of the dollars above.
+	unpriced: ReadonlyArray<UnpricedModel>
 }
 
 // A role's totals against the run's, held together so `role_totals` stays within the parameter limit.
@@ -189,7 +192,8 @@ function measure_lane_issue(
 // The whole tree summed by role. The two denominators are computed once and handed to every role so
 // each share is taken against the same total, which is what makes the shares sum to one.
 function build(nodes: ReadonlyArray<RunNode>): RunRoles {
-	const run = { total_usd: cost_of(records_of(nodes)), total_elapsed_ms: elapsed_of_nodes(nodes) }
+	const records = records_of(nodes)
+	const run = { total_usd: cost_of(records), total_elapsed_ms: elapsed_of_nodes(nodes) }
 
 	return {
 		roles: build_roles(nodes, run),
@@ -197,6 +201,7 @@ function build(nodes: ReadonlyArray<RunNode>): RunRoles {
 		total_usd: run.total_usd,
 		total_elapsed_ms: run.total_elapsed_ms,
 		unreadable_count: unreadable_of(nodes),
+		unpriced: cost_unpriced.unpriced_of(records),
 	}
 }
 

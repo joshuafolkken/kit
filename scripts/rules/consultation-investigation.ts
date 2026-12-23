@@ -62,12 +62,15 @@ function reason(provider: AgentProvider, dispatch: string): string {
 	)
 }
 
-// The opening before the provider's name led it, written through its colon so an old refusal under
-// today's model carries the same label.
-function former_reason(provider: AgentProvider, dispatch: string): string {
-	const model = agent_role_profile.investigation_model(provider)
+// The opening before the provider's name led it, written through its colon so an old refusal carries
+// the same label. It named the default of its day, so the ids stay as they were recorded.
+const FORMER_MODEL: Readonly<Record<AgentProvider, string>> = {
+	[ANTHROPIC_PROVIDER]: 'claude-sonnet-5-5',
+	[OPENAI_PROVIDER]: 'gpt-6.1-sol',
+}
 
-	return `⛔ consultation investigation → ${dispatch} on \`${model}\`:`
+function former_reason(provider: AgentProvider, dispatch: string): string {
+	return `⛔ consultation investigation → ${dispatch} on \`${FORMER_MODEL[provider]}\`:`
 }
 
 // The consultation main line is the session no kit launcher started (joshuafolkken/kit#6901), told

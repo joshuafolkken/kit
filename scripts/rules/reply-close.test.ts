@@ -240,6 +240,26 @@ describe('reply_close.is_quiet_notice', () => {
 	})
 })
 
+// The model every mention of a subagent must carry (`subagent-model-notice.ts`) is not counted.
+describe('reply_close.is_quiet_notice — subagents named with their model', () => {
+	// 60 counted letters without the models: the limit itself.
+	const NAMED = 'producer (Opus 5.6) と design-consultant (Fable 5.2)'
+	const REST = 'の報告を待つ作業が残る'.repeat(3).slice(0, 31)
+
+	it.each([
+		['two annotated names at the limit', `次の一手: ${NAMED}${REST}`, true],
+		['one letter past the limit', `次の一手: ${NAMED}${REST}待`, false],
+		[
+			'the same length of ordinary text',
+			`次の一手: ${NAMED.replaceAll(/[()]/gu, '')}${REST}`,
+			false,
+		],
+		['an unrelated parenthesis', `次の一手: ${NAMED}${REST} (round 2)`, false],
+	])('reads %s', (_name, message, is_quiet) => {
+		expect(reply_close.is_quiet_notice(message, true, PENDING)).toBe(is_quiet)
+	})
+})
+
 describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
 	it.each([
 		NOTHING_LEFT_JA,

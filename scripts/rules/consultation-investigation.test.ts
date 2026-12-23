@@ -145,7 +145,7 @@ describe('consultation-investigation — a Fable main line', () => {
 
 describe('consultation-investigation — the reason', () => {
 	it('names the model the investigator dispatches on and a narrow example', () => {
-		expect(ROW.reason).toContain(SONNET)
+		expect(ROW.reason).toContain('on `sonnet`')
 		expect(ROW.reason).toContain(`<= ${String(NARROW_LIMIT)} lines`)
 	})
 

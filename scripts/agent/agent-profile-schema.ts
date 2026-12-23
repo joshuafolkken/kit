@@ -31,13 +31,13 @@ const REVIEWER: AgentRole = 'reviewer'
 const IMPLEMENTATION_PHASE: AgentPhase = 'implementation'
 const PRE_GATE_PHASE: AgentPhase = 'pre-gate'
 
-// **Pinned model ids, never a floating alias**. An alias such as `opus` moves
-// whenever the CLI moves it, so a run log could not say which model produced it and a model migration
-// could not be measured apart from everything else. A new lane records the id it resolved; a lane
-// created before a migration keeps the model it recorded (`with_phase` moves it only into a phase's
-// own model — pre-gate's Sonnet default, or `JOSH_WORKER_SHIP_MODEL`).
+// **A Claude default is the family alias, passed to `--model` as it is**, so it follows the newest
+// version the installed CLI knows with no edit here; only a setting that names a full id pins one. The id that ran is read from
+// the transcript (`message.model`, `cost-usage.ts`), so a migration stays measurable. A lane keeps the
+// model it recorded, alias or id (`with_phase` moves it only into a phase's own model — pre-gate's
+// Sonnet default, or `JOSH_WORKER_SHIP_MODEL`). The Codex default names an id.
 const OPENAI_MODEL = 'gpt-6.1-sol'
-const ANTHROPIC_MODEL = 'claude-opus-5-5'
+const ANTHROPIC_MODEL = 'opus'
 
 // **Round 1 reviews at `medium`** (joshuafolkken/kit#5106): it ended clean on 88% of diffs while its
 // `high` run sat on the lane's critical path; the verification pass keeps `high`.
