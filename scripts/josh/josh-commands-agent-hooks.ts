@@ -122,6 +122,16 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		// turn end, so it must stay eligible for in-process dispatch rather than pay a second tsx start.
 		// It loads `.env` through the shared `hook-decision.ts` loader.
 	},
+	'stop:stall-check': {
+		script: 'scripts/backlog/backlog-stalled-main.ts',
+		description:
+			"The Stop hook's backlog stall check, started detached at most once a minute so the stop does not wait on its backlog read; leaves the stall marker on the run stream and prints nothing",
+		category: 'Development',
+		reference: ['', 'automation', ['none']],
+		usage: {
+			examples: [{ arguments: '', note: 'started detached by the Stop hook' }],
+		},
+	},
 	'session:lang': {
 		script: 'scripts/josh/session-language-main.ts',
 		description:

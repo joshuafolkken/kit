@@ -1,0 +1,9 @@
+{
+	"reason": "citation-budget entry for delegation.md (+1 code line), and the brief rule paragraph (+547 B on-demand), both intended by the Issue",
+	"date": "2026-12-23",
+	"growth": {
+		"ai_cost.on_demand_bytes": 599,
+		"prose.long_paragraphs": 1,
+		"scripts.code_lines": 1
+	}
+}

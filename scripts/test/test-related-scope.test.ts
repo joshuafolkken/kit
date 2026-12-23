@@ -416,11 +416,12 @@ describe('related_scope.resolve_scope — the heavy files a scoped run keeps', (
 	})
 })
 
-// A heavy file is never left out when that would leave the run no test: a change to its own golden
-// record alone runs it, the same record beside an unrelated code change does not.
-describe('related_scope.resolve_scope — a change to a heavy test’s own golden record', () => {
-	const golden = path.join('data', 'golden.json')
-	const golden_reader = path.join('scripts', 'golden.test.ts')
+// A heavy file is never left out when that would leave the run no test: a change to its own record
+// alone runs it, the same record beside an unrelated code change does not. A golden suite is kept
+// whatever else moved (`related-heavy-tests.test.ts`), so this reader is not named as one.
+describe('related_scope.resolve_scope — a change to a heavy test’s own record', () => {
+	const golden = path.join('data', 'record.json')
+	const golden_reader = path.join('scripts', 'record-reader.test.ts')
 	const map = { ...MAP, readers: { ...MAP.readers, [golden]: [golden_reader] } }
 	const heavy_reader: HeavyReader = {
 		durations: { [golden_reader]: related_heavy_tests.HEAVY_TEST_MS + 1 },

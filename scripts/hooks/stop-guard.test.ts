@@ -1,7 +1,6 @@
 import { agent_headless } from '#scripts/agent/agent-headless'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
-import { backlog_ready } from '#scripts/backlog/backlog-ready'
-import { backlog_stalled_detect } from '#scripts/backlog/backlog-stalled-detect'
+import { backlog_stalled_spawn } from '#scripts/backlog/backlog-stalled-spawn'
 import { git_gh_repo } from '#scripts/gh/git-gh-repo'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { session_language } from '#scripts/josh/session-language'
@@ -65,7 +64,7 @@ async function report_checks_on(
 	vi.spyOn(run_carry, 'repository_directory').mockResolvedValue(process.cwd())
 	vi.spyOn(run_carry, 'read_carry').mockReturnValue(read)
 	vi.spyOn(run_carry, 'is_owner_live').mockReturnValue(is_owner_live)
-	const stall = vi.spyOn(backlog_stalled_detect, 'run_stall_check').mockResolvedValue(undefined)
+	const stall = vi.spyOn(backlog_stalled_spawn, 'start_stall_check').mockReturnValue(undefined)
 	const strand = vi.spyOn(run_stranded_detect, 'run_stranded_check').mockResolvedValue(undefined)
 
 	await write_stop_decision('not json')
@@ -88,7 +87,7 @@ describe('write_stop_decision — the report checks are gated on a run record', 
 
 	it('runs neither check outside a repository', async () => {
 		vi.spyOn(run_carry, 'repository_directory').mockResolvedValue(undefined)
-		const stall = vi.spyOn(backlog_stalled_detect, 'run_stall_check').mockResolvedValue(undefined)
+		const stall = vi.spyOn(backlog_stalled_spawn, 'start_stall_check').mockReturnValue(undefined)
 
 		await write_stop_decision('not json')
 
@@ -97,17 +96,18 @@ describe('write_stop_decision — the report checks are gated on a run record', 
 
 	it('runs neither check, and still resolves, when the git read fails', async () => {
 		vi.spyOn(run_carry, 'repository_directory').mockRejectedValue(new Error('not a git repository'))
-		const stall = vi.spyOn(backlog_stalled_detect, 'run_stall_check').mockResolvedValue(undefined)
+		const stall = vi.spyOn(backlog_stalled_spawn, 'start_stall_check').mockReturnValue(undefined)
 
 		await expect(write_stop_decision('not json')).resolves.toBeUndefined()
 		expect(stall).not.toHaveBeenCalled()
 	})
 
-	it('runs both checks while a run is carried, handing the stall its ready ports', async () => {
+	// joshuafolkken/kit#10050: the stall check runs in a detached process, so the stop only starts it.
+	it('runs both checks while a run is carried, starting the stall detached', async () => {
 		const [stall, strand] = await report_checks_on({ kind: 'carried', carry: CARRY })
 
 		expect(run_carry.read_carry).toHaveBeenCalledWith(run_carry.carry_path(process.cwd()))
-		expect(stall).toHaveBeenCalledWith(backlog_ready.DEFAULT_PORTS)
+		expect(stall).toHaveBeenCalledOnce()
 		expect(strand).toHaveBeenCalledOnce()
 	})
 
