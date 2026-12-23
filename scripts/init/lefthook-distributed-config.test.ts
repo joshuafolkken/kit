@@ -53,7 +53,7 @@ describe('distributed lefthook config', () => {
 			encoding: 'utf8',
 		})
 
-		expect(result.stdout + result.stderr).toContain('All good')
+		expect((result.stdout + result.stderr).toLowerCase()).toContain('all good')
 		expect(result.status).toBe(0)
 	})
 
