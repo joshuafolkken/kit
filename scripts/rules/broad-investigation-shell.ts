@@ -33,6 +33,10 @@ const BOARD_SCRIPT = 'tools/josh/josh-ready.ts'
 const BOARD_COMMAND = 'run:board'
 const FRAME_FLAG = '--frame'
 const QUIET_NODE_FLAG = /^--(?:disable-warning=\S+|no-warnings)$/u
+const LOCATING_SEARCHES: ReadonlySet<string> = new Set(['grep', 'rg'])
+const FILES_WITH_MATCHES = '--files-with-matches'
+// A bundle of value-less letters holding `l`; a letter taking a value (`rg -t` with its type attached) never joins.
+const LIST_BUNDLE = /^-[iIrRsSwxFH]*l[iIrRsSwxFH]*$/u
 
 // `is_piped`: the command is a later stage of a pipeline, so a reader naming no file reads the pipe.
 type CommandTest = (
@@ -210,16 +214,44 @@ function is_broad_segment(segment: string, is_piped: boolean): boolean {
 }
 
 // Every stage past a pipeline's first reads the stage before it.
-function is_broad_pipeline(pipeline: string): boolean {
+function broad_stages_of(pipeline: string): Array<string> {
 	return shell_segments
 		.quote_aware_commands_of(pipeline)
-		.some((stage, index) => is_broad_segment(stage, index > 0))
+		.filter((stage, index) => is_broad_segment(stage, index > 0))
+}
+
+function broad_stages(command: string): Array<string> {
+	return shell_segments.segments_of(command).flatMap((pipeline) => broad_stages_of(pipeline))
 }
 
 function is_broad_command(command: string): boolean {
-	return shell_segments.segments_of(command).some((pipeline) => is_broad_pipeline(pipeline))
+	return broad_stages(command).length > 0
 }
 
-const broad_investigation_shell = { READ_LINE_CAP, is_broad_command, is_file, is_past_cap }
+function is_location_flag(flag: string): boolean {
+	return flag === FILES_WITH_MATCHES || LIST_BUNDLE.test(flag)
+}
+
+function is_location_stage(stage: string): boolean {
+	const [name = '', ...rest] = words_of(stage)
+
+	return LOCATING_SEARCHES.has(name) && rest.some((word) => is_location_flag(word))
+}
+
+// joshuafolkken/kit#9981: a search printing file names only (`grep -rl`, `rg -l`) locates rather than
+// reads, so its output stays small; every broad stage must be one for the command to locate only.
+function is_location_search(command: string): boolean {
+	const stages = broad_stages(command)
+
+	return stages.length > 0 && stages.every((stage) => is_location_stage(stage))
+}
+
+const broad_investigation_shell = {
+	READ_LINE_CAP,
+	is_broad_command,
+	is_file,
+	is_location_search,
+	is_past_cap,
+}
 
 export { broad_investigation_shell }

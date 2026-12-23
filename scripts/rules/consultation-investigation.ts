@@ -2,9 +2,12 @@ import { agent_consultation_model } from '#scripts/agent/agent-consultation-mode
 import { agent_provider, type AgentProvider } from '#scripts/agent/agent-provider'
 import { agent_role_profile } from '#scripts/agent/agent-role-profile'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { investigation_reads } from '#scripts/delegation/investigation-reads'
 import type { GuardRun } from '#scripts/josh/hook-decision'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
+import { time_shell } from '#scripts/time-runtime/time-shell'
 import { broad_investigation } from './broad-investigation'
+import { broad_investigation_shell } from './broad-investigation-shell'
 import type { DeliveredRule, RuleAbout } from './delivered-rules'
 import { main_model_reader } from './main-model'
 
@@ -20,10 +23,12 @@ import { main_model_reader } from './main-model'
 
 const { ANTHROPIC_PROVIDER, OPENAI_PROVIDER } = agent_provider
 const { READ_LINE_CAP, is_broad_investigation, is_delegated_investigation } = broad_investigation
+const { is_location_search } = broad_investigation_shell
+const BASH = 'Bash'
 const DELEGATION = '.claude/skills/workflow-commands/delegation.md'
 const TOPIC = `\`${DELEGATION}\` → "A consultation main line hands its investigation to a unit"`
 // joshuafolkken/kit#9215: the board frame render is how the main line reads a worktree's terminal UI change.
-const FRAME_RENDER = '`node tools/josh/josh-ready.ts run:board --frame` in a worktree'
+const FRAME_RENDER = '`run:board --frame` in a worktree'
 const NARROW_EXAMPLE = `\`Read\` of a file or an \`offset\` / \`limit\` range <= ${String(READ_LINE_CAP)} lines, \`grep -n <pattern> <one file>\`, ${FRAME_RENDER}`
 
 const QUIET = `a launched session (lane, reviewer, scheduler), a delegated unit, a main line at or below the investigation rate (Sonnet, Haiku, Sol), on another provider's or an unnamed model, or a narrow check (${NARROW_EXAMPLE})`
@@ -37,6 +42,12 @@ const PROVIDER_LABEL: Readonly<Record<AgentProvider, string>> = {
 	[OPENAI_PROVIDER]: 'Codex',
 }
 
+// joshuafolkken/kit#9981: only the Claude row lets a locating search through, within the window.
+const LOCATE_NOTE: Readonly<Record<AgentProvider, string>> = {
+	[ANTHROPIC_PROVIDER]: ', `-l` locating ≤2 search turns',
+	[OPENAI_PROVIDER]: '',
+}
+
 function opening(provider: AgentProvider): string {
 	return `⛔ consultation investigation (${PROVIDER_LABEL[provider]})`
 }
@@ -47,7 +58,7 @@ function reason(provider: AgentProvider, dispatch: string): string {
 	return (
 		`${opening(provider)}: hand broad investigation to ${dispatch} on \`${model}\`; ` +
 		`it cites \`file:line\`. ` +
-		`Narrow checks stay here — ${NARROW_EXAMPLE}. Fires on every occurrence (\`${DELEGATION}\`).`
+		`Narrow checks stay here — ${NARROW_EXAMPLE}${LOCATE_NOTE[provider]}. Fires on every occurrence (\`${DELEGATION}\`).`
 	)
 }
 
@@ -77,6 +88,26 @@ function not_consulted_on(provider: AgentProvider): Satisfied {
 	}
 }
 
+// joshuafolkken/kit#9981: a search printing file names only stays in the main line within the
+// `investigation` guard's 2-search-turn window (`delegation.md`), its count reused rather than
+// kept again; the turn that reaches the window's end is refused. Claude only — the count reads a
+// Claude transcript, so a Codex tail would never reach the end of the window.
+function is_located_in_window(tail: string, call: GuardedCall, run: GuardRun): boolean {
+	if (call.name !== BASH || !is_location_search(time_shell.bash_command(call.input))) return false
+	const { searches } = investigation_reads.tally_of(tail, undefined, [], run.context.cwd)
+
+	return !investigation_reads.is_at_search_threshold(searches)
+}
+
+function satisfied_on(provider: AgentProvider): Satisfied {
+	const is_not_consulted = not_consulted_on(provider)
+	if (provider !== ANTHROPIC_PROVIDER) return is_not_consulted
+
+	return function satisfied(tail: string, call: GuardedCall, run: GuardRun): boolean {
+		return is_not_consulted(tail, call, run) || is_located_in_window(tail, call, run)
+	}
+}
+
 function row(
 	id: string,
 	provider: AgentProvider,
@@ -94,7 +125,7 @@ function row(
 		get former_reasons(): ReadonlyArray<string> {
 			return [former_reason(provider, dispatch)]
 		},
-		already_satisfied: not_consulted_on(provider),
+		already_satisfied: satisfied_on(provider),
 		decide: (): boolean => true,
 		keeps: is_delegated_investigation,
 		about,
@@ -108,7 +139,7 @@ const ROW = row('consultation-investigation', ANTHROPIC_PROVIDER, 'an `investiga
 	topic: TOPIC,
 	fires:
 		'a broad investigation call — `Glob`, `WebFetch`, a `Read` past the line cap, a tree `Grep` or shell search, an investigation dispatch inheriting the model — on the consultation main line on Opus or Fable. Every occurrence',
-	quiet: QUIET,
+	quiet: `${QUIET}, or a \`grep -rl\` / \`rg -l\` locating search (piped to \`head\` included) within the 2-search-turn window`,
 })
 
 const CODEX_ROW = row('consultation-investigation-codex', OPENAI_PROVIDER, 'a Codex subagent', {

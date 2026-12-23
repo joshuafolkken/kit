@@ -5,6 +5,7 @@ import { hook_context } from '#scripts/hooks/hook-context'
 import { time_hook_transcript } from '#scripts/time-runtime/time-hook-transcript'
 import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
 import { temporary_directory } from '#tools/test/temporary-directory'
+import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agent_model } from './agent-model'
 import { consultation_investigation } from './consultation-investigation'
@@ -227,6 +228,62 @@ describe('consultation-investigation — the Opus consultation main line', () =>
 			expect(delivered(OPUS, 'Bash', { command })).toBe(ROW.reason)
 		},
 	)
+})
+
+// joshuafolkken/kit#9981: a search locating files only stays in the window the `investigation` guard
+// counts — 2 search turns — so the 3rd is refused; a tree search printing content never passes.
+const LOCATE = 'grep -rl guard scripts | head'
+const SEARCH_MINUTES = 3
+const { BRANCH, result_line, turn_call_line } = time_transcript_fixture
+
+function search_turns(count: number, prior: string): Array<string> {
+	return Array.from({ length: count }, (_unused, turn) => {
+		const minute = turn * SEARCH_MINUTES
+		const id = `search-${String(minute)}`
+		const call = { name: 'Bash', input: { command: prior } }
+
+		return [
+			turn_call_line(minute, `message-${String(minute)}`, id, call),
+			result_line(minute + 1, BRANCH, id),
+		]
+	}).flat()
+}
+
+function delivered_after(searches: number, command: string, prior = TREE_GREP): string | undefined {
+	const transcript = path.join(WORK_DIRECTORY, `${randomUUID()}.jsonl`)
+	const entry = { type: 'assistant', message: { model: OPUS, content: [] } }
+
+	writeFileSync(transcript, [...search_turns(searches, prior), JSON.stringify(entry)].join('\n'))
+	const payload = { transcript_path: transcript, tool_name: 'Bash', tool_input: { command } }
+
+	return delivered_rules.delivery(JSON.stringify(payload), Date.now())
+}
+
+describe('consultation-investigation — a locating search within the search-turn window', () => {
+	it.each([0, 1])('lets it through after %i search turns', (searches) => {
+		expect(delivered_after(searches, LOCATE)).toBeUndefined()
+	})
+
+	it('refuses the 3rd search turn, the `investigation` guard count reused', () => {
+		expect(delivered_after(2, LOCATE)).toBe(ROW.reason)
+	})
+
+	it('counts the locating searches themselves toward the window', () => {
+		expect(delivered_after(2, LOCATE, LOCATE)).toBe(ROW.reason)
+	})
+
+	it('refuses a tree search printing content from the first', () => {
+		expect(delivered_after(0, TREE_GREP)).toBe(ROW.reason)
+	})
+
+	it('names the locating search as narrow in the reason', () => {
+		expect(ROW.reason).toContain('`-l` locating ≤2 search turns')
+		expect(CODEX_ROW.reason).not.toContain('`-l` locating')
+	})
+
+	it('keeps the Codex row refusing a locating search', () => {
+		expect(codex_delivered(ASTRA, LOCATE)).toBe(CODEX_ROW.reason)
+	})
 })
 
 describe('consultation-investigation — a launched session or another main line', () => {
