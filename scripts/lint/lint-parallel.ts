@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs'
+import { untyped_environment } from '#eslint/untyped-environment.js'
 import { gate_labels } from '#scripts/gate/gate-labels'
 import { project_checks } from '#scripts/gate/project-checks'
 import { changed_file_scope } from '#scripts/git/changed-file-scope'
 import {
 	ESLINT_CACHE_FILE,
 	ESLINT_CACHE_FLAGS,
+	ESLINT_UNTYPED_CACHE_FILE,
 	PRETTIER_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
 import { lane_cache_run } from '#scripts/lane/lane-cache-run'
@@ -14,6 +16,7 @@ import {
 	type BufferedProcessResult,
 } from '#scripts/lib/buffered-process'
 import { SKIP_MARKER } from '#scripts/test/skip-marker'
+import { time_format } from '#scripts/time-runtime/time-format'
 import { eslint_cache_dependencies, type CacheDrop } from './eslint-cache-dependencies'
 import { eslint_concurrency } from './eslint-concurrency'
 import { eslint_daemon, type DaemonCall, type DaemonState } from './eslint-daemon'
@@ -262,6 +265,38 @@ async function run_lint_checks(
 	return exit_code
 }
 
+const NO_OUTPUT: BufferedProcessResult = { output: '', exit_code: 0, elapsed_ms: 0 }
+const UNTYPED_HEADER = 'josh lint: untyped pass (SonarCloud S7780 parity) reported:\n'
+
+// joshuafolkken/kit#10040: the gate's second eslint pass, on the untyped config
+// (`eslint/untyped.js`) over the same targets on a cache of its own. With a type program
+// `unicorn/prefer-string-raw` passes what SonarCloud's S7780 reports; only the untyped run matches.
+// Run after the typed pass rather than beside it, so the two never hold the eslint heap at once,
+// and never reused from the `eslint` record, which only the typed pass writes.
+async function run_untyped_eslint(
+	eslint_args: ReadonlyArray<string>,
+	cache_file: string,
+): Promise<BufferedProcessResult> {
+	if (project_checks.eslint_skip_reason(process.cwd()) !== undefined) return NO_OUTPUT
+	const args = eslint_args.map((argument) =>
+		argument === cache_file ? ESLINT_UNTYPED_CACHE_FILE : argument,
+	)
+	const { result } = await eslint_cache_dependencies.guard_counted(
+		ESLINT_UNTYPED_CACHE_FILE,
+		async () => await eslint_heap.run_cold(args, untyped_environment.environment()),
+	)
+
+	return result
+}
+
+function write_untyped(untyped: BufferedProcessResult, exit_code: number): number {
+	if (!buffered_process.is_process_failed(untyped)) return exit_code
+
+	write_output({ ...untyped, output: `${UNTYPED_HEADER}${untyped.output}` })
+
+	return FAIL_EXIT_CODE
+}
+
 async function run_timed_lint_checks(
 	prettier_args: PrettierArguments,
 	eslint_args: ReadonlyArray<string>,
@@ -269,11 +304,15 @@ async function run_timed_lint_checks(
 	reuse: EslintReuse,
 ): Promise<number> {
 	const pair = await run_lint_pair(prettier_args, eslint_args, cache_file, { ...COLD_RUN, reuse })
-	const exit_code = write_lint_pair(pair)
+	const untyped = await run_untyped_eslint(eslint_args, cache_file)
+	const exit_code = write_untyped(untyped, write_lint_pair(pair))
+	const untyped_fact = `untyped eslint ${time_format.format_seconds(untyped.elapsed_ms)}`
 
 	// joshuafolkken/kit#5116: the gate times `lint` as one step, so only this line names the long pole;
 	// its cache fact says how much of a slow CI lint the dependency guard sent back to eslint (#6984).
-	process.stdout.write(timing_line(pair, gate_labels.LINT_LABEL, [cache_fact(pair.eslint)]))
+	process.stdout.write(
+		timing_line(pair, gate_labels.LINT_LABEL, [cache_fact(pair.eslint), untyped_fact]),
+	)
 
 	return exit_code
 }
@@ -324,8 +363,6 @@ async function run_scoped_lint(
 
 	return await run_lint_checks(prettier_args_of(shard), eslint_args_of(shard), ESLINT_CACHE_FILE)
 }
-
-const NO_OUTPUT: BufferedProcessResult = { output: '', exit_code: 0, elapsed_ms: 0 }
 
 // The import cycles are the whole tree's whatever files the run lints: a changed file's new import can
 // close a cycle through unchanged ones. So they are read once, beside the shard that checks formatting.

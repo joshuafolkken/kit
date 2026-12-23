@@ -36,9 +36,13 @@ function environment(): NodeJS.ProcessEnv {
 	return { ...child, [NODE_OPTIONS]: with_heap(child[NODE_OPTIONS]) }
 }
 
-// A `pnpm exec eslint` list as a buffered child under this heap, launched without pnpm.
-async function run_cold(pnpm_arguments: ReadonlyArray<string>): Promise<BufferedProcessResult> {
-	const child = environment()
+// A `pnpm exec eslint` list as a buffered child under this heap, launched without pnpm. `extra` is
+// what the gate's untyped pass adds (`lint-parallel.ts`).
+async function run_cold(
+	pnpm_arguments: ReadonlyArray<string>,
+	extra: NodeJS.ProcessEnv = {},
+): Promise<BufferedProcessResult> {
+	const child = { ...environment(), ...extra }
 
 	return await buffered_process.run_buffered_direct(pnpm_arguments, {
 		environment: { ...child, [NODE_OPTIONS]: `${child[NODE_OPTIONS] ?? ''} ${MEMORY_IMPORT}` },

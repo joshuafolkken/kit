@@ -1,8 +1,13 @@
 import path from 'node:path'
+import { untyped_environment } from '#eslint/untyped-environment.js'
 import { project_checks } from '#scripts/gate/project-checks'
 import { changed_paths } from '#scripts/git/changed-paths'
 import { git_command } from '#scripts/git/git-command'
-import { ESLINT_CACHE_FLAGS } from '#scripts/josh/josh-command-types'
+import {
+	ESLINT_CACHE_FILE,
+	ESLINT_CACHE_FLAGS,
+	ESLINT_UNTYPED_CACHE_FILE,
+} from '#scripts/josh/josh-command-types'
 import { fake_result } from '#tools/test/execa-result'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ESLINT_HEAP_MIB } from './eslint-heap'
@@ -45,6 +50,9 @@ const TIMING_LINE =
 	/^lint timing — prettier \d+\.\d s · eslint \d+\.\d s · cache (?:present|absent)/u
 const ESLINT_HEAP = `--max-old-space-size=${String(ESLINT_HEAP_MIB)}`
 const COLD_OPTIONS = `${ESLINT_HEAP} --import=${new URL('eslint-memory.js', import.meta.url).href}`
+const TYPED_ESLINT_CALL = 1
+const TYPED_AND_UNTYPED = 2
+const UNTYPED_SWITCH = { [untyped_environment.ENVIRONMENT_VARIABLE]: '1' }
 
 function mock_exit_codes(prettier_code: number, eslint_code: number): void {
 	mocked_execa
@@ -57,6 +65,8 @@ function linter_arguments(): ReadonlyArray<ReadonlyArray<string>> {
 }
 
 beforeEach(() => {
+	// The untyped pass's call, and any other a test does not script, passes.
+	mocked_execa.mockResolvedValue(fake_result(0))
 	vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 	vi.stubEnv('CI', '')
 	vi.mocked(git_command.repository_root).mockResolvedValue(ROOT)
@@ -65,6 +75,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllEnvs()
+	vi.restoreAllMocks()
 })
 
 describe('lint_parallel.run_lint_command --changed', () => {
@@ -118,6 +129,46 @@ describe('lint_parallel.run_lint_command --changed', () => {
 	})
 })
 
+// joshuafolkken/kit#10040: SonarCloud's S7780 is `unicorn/prefer-string-raw` as the untyped config
+// reports it, so the gate's lint runs that config too and fails on what only it reports.
+describe('lint_parallel.run_lint_command --changed untyped pass', () => {
+	it('fails when only the untyped pass reports a violation (ac-7deba17a)', async () => {
+		mock_exit_codes(0, 0)
+		mocked_execa.mockResolvedValueOnce(fake_result(FAILED))
+
+		await expect(lint_parallel.run_lint_command(CHANGED_ARGUMENTS)).resolves.toBe(FAILED)
+		expect(process.stdout.write).toHaveBeenCalledWith(expect.stringContaining('untyped pass'))
+	})
+
+	it('lints the changed file untyped on a cache of its own', async () => {
+		mock_exit_codes(0, 0)
+
+		await lint_parallel.run_lint_command(CHANGED_ARGUMENTS)
+
+		const untyped = linter_arguments().at(-1)
+
+		expect(untyped).toEqual(expect.arrayContaining([ABSOLUTE_CHANGED, ESLINT_UNTYPED_CACHE_FILE]))
+		expect(untyped).not.toContain(ESLINT_CACHE_FILE)
+		expect(process.stdout.write).toHaveBeenCalledWith(
+			expect.stringMatching(/ · untyped eslint \d+\.\d s\n$/u),
+		)
+		expect(mocked_execa).toHaveBeenLastCalledWith(
+			expect.any(String),
+			expect.any(Array),
+			expect.objectContaining<Record<string, unknown>>({
+				env: expect.objectContaining(UNTYPED_SWITCH),
+			}),
+		)
+	})
+
+	it('skips the untyped pass where eslint itself is skipped', async () => {
+		vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue('no ESLint configuration')
+
+		await expect(lint_parallel.run_lint_command(CHANGED_ARGUMENTS)).resolves.toBe(0)
+		expect(mocked_execa).toHaveBeenCalledOnce()
+	})
+})
+
 // joshuafolkken/kit#6997: CI's sharded gate lint reaches eslint with the shard's targets, and its
 // scope line names the shard.
 describe('lint_parallel.run_lint_command --changed --shard in CI', () => {
@@ -140,7 +191,8 @@ describe('lint_parallel.run_lint_command --changed --shard in CI', () => {
 			0,
 		)
 
-		expect(mocked_execa).toHaveBeenCalledOnce()
+		// The typed pass, then the untyped one (joshuafolkken/kit#10040).
+		expect(mocked_execa).toHaveBeenCalledTimes(TYPED_AND_UNTYPED)
 		expect(linter_arguments()[0]).toEqual(expect.arrayContaining([WHOLE_TREE, 'scripts/run/']))
 	})
 })
@@ -152,7 +204,7 @@ describe('CI whole-tree resource settings', () => {
 		mock_exit_codes(0, FAILED)
 
 		await expect(lint_parallel.run_lint_command(CHANGED_ARGUMENTS)).resolves.toBe(FAILED)
-		expect(mocked_execa.mock.calls.at(-1)?.[1]).toEqual([
+		expect(linter_arguments()[TYPED_ESLINT_CALL]).toEqual([
 			'exec',
 			'eslint',
 			WHOLE_TREE,
@@ -175,7 +227,7 @@ describe('CI whole-tree resource settings', () => {
 
 		await lint_parallel.run_lint_command(CHANGED_ARGUMENTS)
 
-		expect(mocked_execa.mock.calls.at(-1)?.[1]).toEqual([
+		expect(linter_arguments()[TYPED_ESLINT_CALL]).toEqual([
 			'exec',
 			'eslint',
 			WHOLE_TREE,

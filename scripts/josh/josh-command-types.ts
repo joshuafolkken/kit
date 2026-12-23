@@ -280,6 +280,9 @@ const LINT_RULE_CACHE_FLAGS = content_cache_flags(LINT_RULE_CACHE_FILE)
 const LINT_RULE_PATHS_CACHE_FILE = `${LINT_RULE_DIRECTORY}/.eslintcache-paths`
 const LINT_RULE_PATHS_CACHE_FLAGS = content_cache_flags(LINT_RULE_PATHS_CACHE_FILE)
 const LINT_RULE_WORKERS = 2
+// The gate's untyped eslint pass (joshuafolkken/kit#10040): the untyped config changes every entry's
+// config hash, so it keeps a file of its own, under `node_modules` so no ignore rule has to name it.
+const ESLINT_UNTYPED_CACHE_FILE = 'node_modules/.cache/josh/eslint-untyped/.eslintcache'
 
 export type { CommandCategory, CommandEntry, CommandUsage, GateCacheSpec }
 // The three cache files are exported one by one as well as as a list, because `josh bench` clears
@@ -301,6 +304,7 @@ export {
 	ESLINT_EDIT_CACHE_FLAGS,
 	ESLINT_RELATED_CACHE_FLAGS,
 	ESLINT_RELATED_CACHE_FILE,
+	ESLINT_UNTYPED_CACHE_FILE,
 	GATE_CACHE_FILES,
 	GATE_CACHE_SPECS,
 	GATE_COMMAND,

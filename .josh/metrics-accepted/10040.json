@@ -1,0 +1,7 @@
+{
+	"reason": "gate lint gains an untyped eslint pass for SonarCloud S7780 parity (#10040)",
+	"date": "2026-12-23",
+	"growth": {
+		"scripts.code_lines": 32
+	}
+}
