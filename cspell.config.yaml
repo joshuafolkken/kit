@@ -533,6 +533,8 @@ words:
   # neither of which `josh sync` copies, so it stays in this local list.
   - heredocs
   - dedup
+  # Claude Code's `SubagentHandback` tool, a `cost:audit` category of its own (joshuafolkken/kit#10047).
+  - handback
   # The published-migration smoke script (joshuafolkken/kit#7447): `openssl dgst`, `git clone
   # --no-hardlinks` and the encoded scope in `@joshuafolkken%2fkit`. Not copied by `josh sync`.
   - dgst
