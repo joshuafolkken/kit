@@ -34,6 +34,7 @@ import { backlog_drive_named } from './backlog-drive-named'
 import { backlog_drive_named_offer } from './backlog-drive-named-offer'
 import { backlog_drive_offer_argv } from './backlog-drive-offer-argv'
 import { backlog_drive_owner } from './backlog-drive-owner'
+import { backlog_drive_prime } from './backlog-drive-prime'
 import { backlog_drive_rate } from './backlog-drive-rate'
 import { backlog_drive_rate_limit } from './backlog-drive-rate-limit'
 import { backlog_drive_record } from './backlog-drive-record'
@@ -313,6 +314,8 @@ function seeded_state(seeded: Seeded, context: DriveContext): DriveState {
 }
 
 async function drive(context: DriveContext): Promise<number> {
+	await backlog_drive_prime.run(context.owner)
+
 	const seeded = await seeded_lanes(context)
 
 	if (seeded === undefined) return FAILURE_EXIT_CODE
