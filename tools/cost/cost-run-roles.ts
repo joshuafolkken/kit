@@ -15,7 +15,7 @@ const WHOLE = 1
 const TWO = 2
 
 // The order the roles are reported in, cost-heaviest first, so the row that dominated the run leads.
-const ROLE_ORDER: ReadonlyArray<RunRole> = ['parent', 'wake', 'lane', 'subagent']
+const ROLE_ORDER: ReadonlyArray<RunRole> = ['parent', 'wake', 'conversation', 'lane', 'subagent']
 
 interface RoleTotals {
 	role: RunRole
