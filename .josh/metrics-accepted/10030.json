@@ -1,7 +1,8 @@
 {
-	"reason": "backlog:drive runs run:prime at start (new backlog-drive-prime module and tests), #10030",
-	"date": "2026-12-22",
+	"reason": "backlogrun-steps.md notes that backlog:drive now runs run:prime itself (#10030)",
+	"date": "2026-12-23",
 	"growth": {
-		"scripts.code_lines": 21
+		"scripts.code_lines": 21,
+		"ai_cost.on_demand_bytes": 60
 	}
 }

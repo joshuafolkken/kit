@@ -55,7 +55,7 @@ The old lockfile's integrity is not carried over. Never disable checksums or rew
 
 This assumes every `@joshuafolkken` package in the lockfile is on npm. A project that depends on a package not on npm (`pnpm view <name> --registry https://registry.npmjs.org/` returns 404) cannot migrate with these steps either.
 
-1. Edit `packageManager` and `devEngines.packageManager` in `package.json` by hand to the same pnpm 12.26.0 pin as kit's `package.json`. Check that `pnpm --version` returns `12.26.0`.
+1. Edit `packageManager` and `devEngines.packageManager` in `package.json` by hand to the pnpm 12.26.0 pin (the version this migration is verified with; kit's own pin moves on with `josh latest`). Check that `pnpm --version` returns `12.26.0`.
 2. Point the project's `.npmrc` at npm and remove the GitHub Packages token line.
 
    ```sh

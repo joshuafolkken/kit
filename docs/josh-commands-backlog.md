@@ -1297,6 +1297,8 @@ pnpm josh backlog:drive [--max <n>] [--idle <minutes>] [--only]
 
 <!-- /usage -->
 
+Before it seeds lanes, each run executes `josh run:prime` itself (`main:sync`, `latest:if-required`, `lane:prune`, `run:tidy`), so dependencies are updated without a skill step. A failed prime prints one `backlog:drive: \`josh run:prime\` failed (…)` line on stderr and the drive continues.
+
 An open carry record supplies the start time, merged count and named issues. The first stdout line is a hand-back (`merge <token> #N`, `launch #N`, `offer`, `judge`, `watch`, `triage`, `retrospective` or `window`) or `stop <reason>`; the second carries resume flags. A `run` that owes a judgment opens its lanes first, then hands `triage` back in the same pass.
 
 The next run resumes carried, paused `in-progress` lanes through `lane:resume` when their owning run has ended or its owner process has died. This restores `running` state and records the resume in the lane ledger and the board's event stream. Pauses with live or unknown owners, parked lanes and lanes held for human review stay paused.
