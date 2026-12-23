@@ -300,14 +300,22 @@ async function blocker_problem({ blockers }: TriageRequest): Promise<string | un
 	return problems.find((problem) => problem !== undefined)
 }
 
+// Each prepared blocker's publication in turn: two in one epic never publish it at once.
+async function publications([blocker, ...rest]: ReadonlyArray<string>): Promise<
+	ReadonlyArray<string>
+> {
+	if (blocker === undefined) return []
+	const published = await backlog_triage_filing.publish_after(blocker)
+	const later = await publications(rest)
+
+	return published === undefined ? later : [published, ...later]
+}
+
 // The verdict line, with each prepared blocker's publication once the wait is recorded.
 async function verdict_line(request: TriageRequest): Promise<string> {
 	const head = `triage ${session_cite.issue(request.issue)} — ${verdict_of(request, session_issue)}`
-	const published = await Promise.all(
-		request.blockers.map(async (blocker) => await backlog_triage_filing.publish_after(blocker)),
-	)
 
-	return [head, ...published.filter((line) => line !== undefined)].join(' · ')
+	return [head, ...(await publications(request.blockers))].join(' · ')
 }
 
 async function triage(request: TriageRequest, directory: string): Promise<number> {

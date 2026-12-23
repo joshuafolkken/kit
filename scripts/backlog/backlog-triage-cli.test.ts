@@ -333,11 +333,23 @@ describe('josh backlog:triage --blocked-by — several blockers', () => {
 })
 
 describe('josh backlog:triage --blocked-by — several prepared blockers', () => {
+	const argv = ['--apply', ISSUE, BLOCKED_BY_FLAG, '5651,5652', '--reason', REASON]
+	const no_plan = '#5652 has no recorded plan'
+
+	it('refuses a later blocker with no recorded plan before any write', async () => {
+		vi.mocked(backlog_triage_filing.prepared_problem)
+			.mockResolvedValueOnce(undefined)
+			.mockResolvedValueOnce(no_plan)
+
+		expect(await backlog_triage_cli.run(argv, DIRECTORY)).toBe(FAILURE_EXIT_CODE)
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining(no_plan))
+		expect(order).toStrictEqual([])
+	})
+
 	it("prints each prepared blocker's publication after the verdict", async () => {
 		const publish_after = vi.mocked(backlog_triage_filing.publish_after)
 
 		publish_after.mockResolvedValueOnce('published #5651').mockResolvedValueOnce('published #5652')
-		const argv = ['--apply', ISSUE, BLOCKED_BY_FLAG, '5651,5652', '--reason', REASON]
 
 		expect(await backlog_triage_cli.run(argv, DIRECTORY)).toBe(SUCCESS_EXIT_CODE)
 		expect(console.info).toHaveBeenCalledWith(
