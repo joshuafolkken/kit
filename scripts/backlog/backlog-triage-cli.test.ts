@@ -23,6 +23,7 @@ const { git_gh_command } = await import('#scripts/gh/git-gh-command')
 const { git_gh_issue_write } = await import('#scripts/gh/git-gh-issue-write')
 const { epic_blocked_by } = await import('#scripts/epic/epic-blocked-by')
 const { run_park } = await import('#scripts/run/park/run-park')
+const { backlog_triage_filing } = await import('./backlog-triage-filing')
 const apply_label = vi.mocked(git_gh_command.issue_apply_label)
 const post_comment = vi.mocked(git_gh_command.issue_comment)
 const clear_label = vi.mocked(git_gh_issue_write.issue_clear_label)
@@ -261,7 +262,9 @@ describe('josh backlog:triage --apply failures', () => {
 
 describe('josh backlog:triage --blocked-by', () => {
 	it('names the flag beside --unblock in the usage', () => {
-		expect(backlog_triage_cli.USAGE).toContain(`[${BLOCKED_BY_FLAG} <M> | ${UNBLOCK_FLAG} <M>]`)
+		expect(backlog_triage_cli.USAGE).toContain(
+			`[${BLOCKED_BY_FLAG} <M>[,<M>…] | ${UNBLOCK_FLAG} <M>]`,
+		)
 	})
 
 	it('records the relation in place of a run label', async () => {
@@ -289,6 +292,57 @@ describe('josh backlog:triage --blocked-by', () => {
 		expect(post_comment).not.toHaveBeenCalled()
 		expect(apply_label).not.toHaveBeenCalled()
 		expect(console.error).toHaveBeenCalledWith(expect.stringContaining(refusal))
+	})
+})
+
+// joshuafolkken/kit#10062: several blockers in one call, each recorded before the comment.
+describe('josh backlog:triage --blocked-by — several blockers', () => {
+	it('records every comma-separated blocker, then comments them all (ac-5b6f2b15)', async () => {
+		const argv = ['--apply', ISSUE, BLOCKED_BY_FLAG, `${BLOCKER}, 5651,5652`, '--reason', REASON]
+
+		expect(await backlog_triage_cli.run(argv, DIRECTORY)).toBe(SUCCESS_EXIT_CODE)
+		expect(order).toStrictEqual([
+			`blocked-by ${BLOCKER}`,
+			'blocked-by 5651',
+			'blocked-by 5652',
+			'comment',
+		])
+		expect(post_comment.mock.calls[0]?.[1]).toContain(`blocked by #${BLOCKER}, #5651, #5652`)
+	})
+
+	it('stops at the first refused blocker and comments nothing', async () => {
+		record_blocked_by.mockRejectedValueOnce(new Error('refused'))
+		const argv = ['--apply', ISSUE, BLOCKED_BY_FLAG, `${BLOCKER},5651`, '--reason', REASON]
+
+		expect(await backlog_triage_cli.run(argv, DIRECTORY)).toBe(FAILURE_EXIT_CODE)
+		expect(order).toStrictEqual([])
+		expect(post_comment).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		[`${BLOCKER},abc`, '--blocked-by: "abc" is not an issue number'],
+		[`${BLOCKER},,5651`, '--blocked-by: "" is not an issue number'],
+		[`5651,${ISSUE}`, `--blocked-by: "${ISSUE}" is the issue itself`],
+	])('names the invalid value in %s and writes nothing (ac-bfcfe4af)', async (value, refusal) => {
+		const argv = ['--apply', ISSUE, BLOCKED_BY_FLAG, value, '--reason', REASON]
+
+		expect(await backlog_triage_cli.run(argv, DIRECTORY)).toBe(FAILURE_EXIT_CODE)
+		expect(console.error).toHaveBeenCalledWith(refusal)
+		expect(order).toStrictEqual([])
+	})
+})
+
+describe('josh backlog:triage --blocked-by — several prepared blockers', () => {
+	it("prints each prepared blocker's publication after the verdict", async () => {
+		const publish_after = vi.mocked(backlog_triage_filing.publish_after)
+
+		publish_after.mockResolvedValueOnce('published #5651').mockResolvedValueOnce('published #5652')
+		const argv = ['--apply', ISSUE, BLOCKED_BY_FLAG, '5651,5652', '--reason', REASON]
+
+		expect(await backlog_triage_cli.run(argv, DIRECTORY)).toBe(SUCCESS_EXIT_CODE)
+		expect(console.info).toHaveBeenCalledWith(
+			expect.stringMatching(/blocked by .* · published #5651 · published #5652$/u),
+		)
 	})
 })
 

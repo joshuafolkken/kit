@@ -41,7 +41,7 @@ const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const USAGE =
-	'Usage: josh backlog:triage --pass [--exclude <N>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <N> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <M> | --unblock <M>] --reason <text> [--clear] | --apply <N> --adopt <k> --reason <text> [--done <text>] | --adopt-all <N>:<k>[,<N>:<k>…] --reason <text>'
+	'Usage: josh backlog:triage --pass [--exclude <N>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <N> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <M>[,<M>…] | --unblock <M>] --reason <text> [--clear] | --apply <N> --adopt <k> --reason <text> [--done <text>] | --adopt-all <N>:<k>[,<N>:<k>…] --reason <text>'
 
 const OPTIONS = {
 	apply: { type: 'string' },
@@ -56,7 +56,7 @@ interface TriageRequest {
 	issue: string
 	answers: Values
 	run_label: string | undefined
-	blocker: string | undefined
+	blockers: ReadonlyArray<string>
 	unblock: string | undefined
 	reason: string
 	is_clearing: boolean
@@ -64,11 +64,38 @@ interface TriageRequest {
 
 type Values = NonNullable<ReturnType<typeof cli_flags.values_of<typeof OPTIONS>>>
 
+const BLOCKER_SEPARATOR = ','
+
 // A `--blocked-by` or `--unblock` given has to name another issue.
 function is_blocker_valid(issue: string, blocker: string | undefined): boolean {
 	if (blocker === undefined) return true
 
 	return issue_number_shape.is_issue_number(blocker) && blocker !== issue
+}
+
+// joshuafolkken/kit#10062: `--blocked-by` takes several issues at once, comma-separated.
+function blockers_of(values: Values): Array<string> {
+	return values['blocked-by']?.split(BLOCKER_SEPARATOR).map((blocker) => blocker.trim()) ?? []
+}
+
+function invalid_blocker(issue: string, values: Values): string | undefined {
+	return blockers_of(values).find((blocker) => !is_blocker_valid(issue, blocker))
+}
+
+function blocker_problem_text(issue: string, blocker: string): string {
+	const problem = blocker === issue ? 'is the issue itself' : 'is not an issue number'
+
+	return `--blocked-by: "${blocker}" ${problem}`
+}
+
+// The refusal naming the `--blocked-by` value that is no other issue, or `undefined`.
+function blocker_refusal(argv: ReadonlyArray<string>): string | undefined {
+	const values = cli_flags.values_of(argv, OPTIONS)
+	if (values === undefined) return undefined
+	const issue = values.apply ?? ''
+	const blocker = invalid_blocker(issue, values)
+
+	return blocker === undefined ? undefined : blocker_problem_text(issue, blocker)
 }
 
 // `--unblock` also takes `owner/repo#N`, the upstream Issue an interrupt recorded (joshuafolkken/kit#7695).
@@ -88,7 +115,7 @@ function is_relation_valid(issue: string, values: Values): boolean {
 
 	if (blocker !== undefined && unblock !== undefined) return false
 
-	return is_blocker_valid(issue, blocker) && is_unblock_valid(issue, unblock)
+	return invalid_blocker(issue, values) === undefined && is_unblock_valid(issue, unblock)
 }
 
 // `--lane` with `--solo` is no answer, even beside a valid relation.
@@ -109,7 +136,6 @@ function verdict_request(issue: string, values: Values, reason: string): TriageR
 	if (!is_flags_valid(issue, values)) return undefined
 
 	const run_label = issue_run_verdict.run_label_of(values)
-	const { 'blocked-by': blocker, unblock } = values
 
 	return is_verdict_invalid(run_label, values)
 		? undefined
@@ -117,8 +143,8 @@ function verdict_request(issue: string, values: Values, reason: string): TriageR
 				issue,
 				answers: values,
 				run_label,
-				blocker,
-				unblock,
+				blockers: blockers_of(values),
+				unblock: values.unblock,
 				reason,
 				is_clearing: values.clear === true,
 			}
@@ -162,9 +188,12 @@ async function clear_park(request: TriageRequest, directory: string): Promise<bo
 // The verdict's parts in one line: the run label, then the relation change — whichever were given.
 // `cite` names the blocker for where the line lands: the comment GitHub links, or the session.
 function verdict_of(request: TriageRequest, cite: (issue: string) => string): string {
-	const { run_label, blocker, unblock } = request
+	const { run_label, blockers, unblock } = request
 	const label_part = run_label === undefined ? [] : [`\`${run_label}\``]
-	const blocker_part = blocker === undefined ? [] : [`blocked by ${cite(blocker)}`]
+	const blocker_part =
+		blockers.length === 0
+			? []
+			: [`blocked by ${blockers.map((blocker) => cite(blocker)).join(', ')}`]
 	const unblock_part = unblock === undefined ? [] : [`unblocked from ${cite(unblock)}`]
 
 	return [...label_part, ...blocker_part, ...unblock_part].join(' · ')
@@ -223,17 +252,25 @@ async function relation_problem(
 	}
 }
 
+// Each blocker in turn, stopping at the first refused — a rerun records nothing twice.
+async function record_blockers(
+	issue: string,
+	[blocker, ...rest]: ReadonlyArray<string>,
+): Promise<string | undefined> {
+	if (blocker === undefined) return undefined
+	const problem = await relation_problem(
+		epic_blocked_by.record({ issue, prerequisite: blocker }),
+		`could not record blocked by ${session_cite.issue(blocker)}`,
+	)
+
+	return problem ?? (await record_blockers(issue, rest))
+}
+
 // The problem, or `undefined` once the relation is recorded or removed (or neither was asked for).
 async function change_relation(request: TriageRequest): Promise<string | undefined> {
-	const { issue, blocker, unblock } = request
+	const { issue, blockers, unblock } = request
 
-	if (blocker !== undefined) {
-		return await relation_problem(
-			epic_blocked_by.record({ issue, prerequisite: blocker }),
-			`could not record blocked by ${session_cite.issue(blocker)}`,
-		)
-	}
-
+	if (blockers.length > 0) return await record_blockers(issue, blockers)
 	if (unblock === undefined) return undefined
 
 	return await relation_problem(
@@ -255,17 +292,22 @@ async function write_verdict(request: TriageRequest): Promise<string | undefined
 }
 
 // A prepared `--blocked-by` with no recorded plan is refused before any write (joshuafolkken/kit#8222).
-async function blocker_problem({ blocker }: TriageRequest): Promise<string | undefined> {
-	return blocker === undefined ? undefined : await backlog_triage_filing.prepared_problem(blocker)
+async function blocker_problem({ blockers }: TriageRequest): Promise<string | undefined> {
+	const problems = await Promise.all(
+		blockers.map(async (blocker) => await backlog_triage_filing.prepared_problem(blocker)),
+	)
+
+	return problems.find((problem) => problem !== undefined)
 }
 
-// The verdict line, with the prepared blocker's publication once the wait is recorded.
+// The verdict line, with each prepared blocker's publication once the wait is recorded.
 async function verdict_line(request: TriageRequest): Promise<string> {
 	const head = `triage ${session_cite.issue(request.issue)} — ${verdict_of(request, session_issue)}`
-	if (request.blocker === undefined) return head
-	const published = await backlog_triage_filing.publish_after(request.blocker)
+	const published = await Promise.all(
+		request.blockers.map(async (blocker) => await backlog_triage_filing.publish_after(blocker)),
+	)
 
-	return published === undefined ? head : `${head} · ${published}`
+	return [head, ...published.filter((line) => line !== undefined)].join(' · ')
 }
 
 async function triage(request: TriageRequest, directory: string): Promise<number> {
@@ -294,6 +336,9 @@ async function apply(argv: ReadonlyArray<string>, directory: string): Promise<nu
 
 	if (request !== undefined) return await triage(request, directory)
 
+	const refusal = blocker_refusal(argv)
+
+	if (refusal !== undefined) console.error(refusal)
 	console.error(USAGE)
 
 	return FAILURE_EXIT_CODE
