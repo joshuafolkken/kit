@@ -19,6 +19,7 @@ const CHANGED = path.join(ROOT, CHANGED_NAME)
 const UNCHANGED = path.join(ROOT, UNCHANGED_NAME)
 const UNKNOWN = path.join(ROOT, 'unknown.test.ts')
 const TESTS = [CHANGED, UNCHANGED, UNKNOWN]
+const NOT_CLOSED = 'inputs-not-closed'
 const VITEST_CONFIG = 'vitest.config.ts'
 const TREE = { files: Object.fromEntries([['source.ts', 'digest']]), base: 'base' }
 const SCOPE = { mode: 'related' as const, files: [SOURCE], reason: 'fixture' }
@@ -191,6 +192,61 @@ describe('test_related_reuse.keeping', () => {
 	})
 	it('returns the reuse unchanged when no excluded file failed', () => {
 		expect(test_related_reuse.keeping(ROOT, REUSE, [])).toBe(REUSE)
+	})
+})
+
+describe('test_related_reuse.digested', () => {
+	it('keeps the digests and no reason when a test has closed inputs', async () => {
+		const result = await test_related_reuse.digested(ROOT, [CHANGED, UNKNOWN])
+
+		expect(Object.keys(result.blobs)).toStrictEqual([CHANGED_NAME])
+		expect(result.reason).toBeUndefined()
+	})
+
+	it('names the cause when no passed file has closed inputs', async () => {
+		const result = await test_related_reuse.digested(ROOT, [UNKNOWN])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: NOT_CLOSED })
+	})
+})
+
+// The real import graph: a closed test digests the same on a rerun, one that reads the
+// filesystem has no digest and says so.
+describe('test_related_reuse.digested on the real import graph', () => {
+	it('digests a closed real test the same way twice and names a real one that is not closed', async () => {
+		vi.restoreAllMocks()
+		const closed = ['scripts/agent/agent-safe-text.test.ts']
+		const first = await test_related_reuse.digested(process.cwd(), closed)
+		const second = await test_related_reuse.digested(process.cwd(), closed)
+		const open = await test_related_reuse.digested(process.cwd(), [
+			'scripts/test/test-related-reuse.test.ts',
+		])
+
+		expect(Object.keys(first.blobs)).toStrictEqual(closed)
+		expect(second).toStrictEqual(first)
+		expect(open).toStrictEqual({ blobs: {}, reason: NOT_CLOSED })
+	})
+})
+
+describe('test_related_reuse.digested without digests', () => {
+	it('names the cause when no file passed', async () => {
+		const result = await test_related_reuse.digested(ROOT, [])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: 'no-passed-files' })
+	})
+
+	it('names the cause when the import graph is unknown', async () => {
+		vi.mocked(import_graph.create).mockResolvedValue(undefined)
+		const result = await test_related_reuse.digested(ROOT, [CHANGED])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: 'unknown-graph' })
+	})
+
+	it('names the cause when the import graph cannot be read', async () => {
+		vi.mocked(import_graph.create).mockRejectedValue(new Error('unreadable'))
+		const result = await test_related_reuse.digested(ROOT, [CHANGED])
+
+		expect(result).toStrictEqual({ blobs: {}, reason: 'unreadable-graph' })
 	})
 })
 

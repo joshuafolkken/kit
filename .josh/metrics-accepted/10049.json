@@ -1,0 +1,7 @@
+{
+	"reason": "Records why an empty per-test digest map is skipped (digested, kept_files, tests) instead of failing silently",
+	"date": "2026-12-23",
+	"growth": {
+		"scripts.code_lines": 26
+	}
+}
