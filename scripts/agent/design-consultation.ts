@@ -172,6 +172,7 @@ const design_consultation = {
 	design_model,
 	is_consultation,
 	is_dispatchable,
+	is_unit,
 	marked,
 	normalized: family_of,
 	refusal_of,

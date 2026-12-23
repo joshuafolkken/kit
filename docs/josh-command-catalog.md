@@ -49,7 +49,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh test:related` · `josh tr` | `[files...]` | developer | processes | Run only the unit tests related to the changed files (full suite on fallback) |
 | `josh test:unit` · `josh tu` | `[filters...]` | developer | processes | Run unit tests with Vitest (without Vitest: a basic project runs its own test script, others skip; fails when Vitest has no tests) |
 | `josh usage:tee` | — | automation | files | Record account-wide Claude statusLine rate limits without printing output |
-| `josh worktree:seed` | — | automation | files | Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist` (a kit consumer installs only), then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step) |
+| `josh worktree:seed` | — | automation | files | Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`, `.eslintcache.untyped`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist` (a kit consumer installs only), then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step) |
 
 ## Project
 
@@ -188,6 +188,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh issue:already-done` | `<issue> --evidence-file <path>` | automation | network, files | Exit an issue whose work is already merged: post the evidence, apply already-done, close it when a cited PR is merged or a cited commit is on main, release the hold |
 | `josh issue:body` | `<issue> --body-file <path>` | automation | network | Replace an issue's body with a file that passes issue:lint |
 | `josh issue:cite` | `<issue...> [--repo <owner/repo>]` | automation | network | Print the paste-ready number-link citation line for each issue, in one call |
+| `josh issue:close` | `<issue> --reason-file <path>` | automation | network, files | Close an issue whose measurement or decision is done, once a person approved it: post the reason, close it as completed |
 | `josh issue:comment` | `<issue> --body <text> \| --body-file <path> [--from-user]` | automation | network | Post one comment to an issue from a file, so no shell expands the body |
 | `josh issue:consolidate` | `<target> <duplicate>... [--title <title>] [--body-file <path>] [--demote]` | automation | network | Fold duplicates into a target: untrack, close as not planned; a failed write lists the writes done |
 | `josh issue:defer` | `<issue> <ac-id> <target> <reason>` | automation | network | Mark an acceptance criterion moved to another issue, which gains a reference to it |

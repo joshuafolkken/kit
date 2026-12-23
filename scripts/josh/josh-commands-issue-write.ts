@@ -201,6 +201,28 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'issue:close': {
+		script: 'scripts/issue/issue-close-cli.ts',
+		description:
+			'Close an issue whose measurement or decision is done, once a person approved it: post the reason, close it as completed',
+		category: 'AI tools',
+		reference: ['<issue> --reason-file <path>', 'automation', ['network', 'files']],
+		usage: {
+			examples: [
+				{
+					arguments: '10044 --reason-file <path>',
+					note: 'reason comment, then the completed close',
+				},
+			],
+			flags: [
+				{
+					names: ['--reason-file <path>'],
+					description:
+						'the reason comment; an empty or missing file, a closed issue or a target not known to be ours is refused with nothing written',
+				},
+			],
+		},
+	},
 	'issue:premise-unmet': {
 		script: 'scripts/issue/issue-premise-unmet-cli.ts',
 		description:

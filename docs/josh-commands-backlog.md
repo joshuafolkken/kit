@@ -480,6 +480,24 @@ pnpm josh plan:scaffold 123 scripts/a.ts scripts/b.ts   # the files this plan to
 
 <!-- /usage -->
 
+### `josh issue:close`
+
+<!-- usage: issue:close -->
+
+Close an issue whose measurement or decision is done, once a person approved it: post the reason, close it as completed.
+
+```bash
+pnpm josh issue:close 10044 --reason-file <path>   # reason comment, then the completed close
+```
+
+**Options:**
+
+- `--reason-file <path>` — the reason comment; an empty or missing file, a closed issue or a target not known to be ours is refused with nothing written
+
+<!-- /usage -->
+
+`gh issue close` stays refused by the implementation shell hook, whose refusal names this command. It is refused inside a lane: a lane child exits through `run:park`, `issue:premise-unmet` or `issue:already-done`.
+
 ### `josh issue:premise-unmet`
 
 <!-- usage: issue:premise-unmet -->
@@ -1297,6 +1315,8 @@ pnpm josh backlog:drive [--max <n>] [--idle <minutes>] [--only]
 ```
 
 <!-- /usage -->
+
+Before it seeds lanes, each run executes `josh run:prime` once per run, only on a clean primary tree; a failure prints one stderr line and the drive continues.
 
 An open carry record supplies the start time, merged count and named issues. The first stdout line is a hand-back (`merge <token> #N`, `launch #N`, `offer`, `judge`, `watch`, `triage`, `retrospective` or `window`) or `stop <reason>`; the second carries resume flags. A `run` that owes a judgment opens its lanes first, then hands `triage` back in the same pass.
 

@@ -305,6 +305,23 @@ lists the old opening in its row's `former_reasons`. The history the texts used 
   measured on #2160); the chain orders the cut before the gate, so the collateral is gone from the
   default path rather than from the guard.
 
+## Measuring the design-consultant start context (joshuafolkken/kit#10051)
+
+`SubagentStart` hands no first-use rules to a design-consultant unit (`audit-provision --subagent-start`
+reads `agent_type`). The context arrives before the unit's first call, so the joshuafolkken/kit#10044
+script books it in the first call's cache write (`preamble`), not in the per-tool-call `attachment` row.
+One week after the merge, run the same measurement over the 7 days after the merge and record on the
+Issue the design-consultant **preamble** cache write per run:
+
+- Baseline (2026-12-15 to 12-22): $15.50 preamble over 170 design-consultant runs. The rules are 865
+  bytes, so a small drop is the expected size.
+- The `attachment` row ($6.66 baseline) is per-tool-call context this change does not touch; its source
+  is still open on the Issue.
+- Other units (producer, reviewer, investigator, lane children) keep the rules, so their figures stay
+  unchanged.
+- If the preamble did not fall, check that the `SubagentStart` payload's `agent_type` is
+  `design-consultant`.
+
 ## Marker tests
 
 The suites pinning the delivery list's items are `scripts/rules/turn-batching-rule.test.ts`,
@@ -417,7 +434,8 @@ test file pins:
   prompt is still out) only marks a notice turn as a wait for the `reply wait` check. A subagent counts as
   back only on its `<task-notification>` or a `TaskStop` result (`lane_background.pending_agent_ids`); one
   that ends with neither — the session killed or resumed under it, an error that writes no notice — keeps
-  `delegated_out` true until the person's next prompt starts a new `last_prompt.since_person` window. A
+  `delegated_out` true until the person's next prompt starts a new `last_prompt.since_person` window, or false once a `reply wait` refusal was sent in that
+  window (one wait refusal per prompt, joshuafolkken/kit#10037). A
   code-block-only reply, a `Recommended:` decision, a held stop (its decision refusal asks the same), a lane
   child, a headless session or a transcript with no prompt of the person's within that reach is silent; a reply also over the length limit gets both asks in one refusal,
   since the loop-breaker lets the rewrite stop unchecked
