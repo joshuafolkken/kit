@@ -1,0 +1,7 @@
+{
+	"reason": "Two new cost:audit categories (git, subagent handback) split out of other, one table row each plus a comment (#10047)",
+	"date": "2026-12-23",
+	"growth": {
+		"scripts.code_lines": 4
+	}
+}
