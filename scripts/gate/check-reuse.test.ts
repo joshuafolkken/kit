@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { review_tree } from '#scripts/review/review-tree'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { check_reuse, type CheckRecords } from './check-reuse'
@@ -143,6 +144,44 @@ describe('check_reuse.record_green_checks', () => {
 		await check_reuse.record_green_checks(all_passed(), RECORDED, records)
 
 		await expect(reused(records, RECORDED)).resolves.toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#10077: the unit record carries the count of related tests the cap left to CI, so a
+// reused unit step prints the count of the run it reuses, not of whatever tree `test:related` last saw.
+describe('check_reuse — the deferred count on the unit record', () => {
+	const { UNIT_LABEL } = gate_labels
+	const DEFERRED = 3
+	const NOTE = test_related_deferred.note_of(DEFERRED) ?? ''
+	const CAP_LINE = `test:related: 150 test files run, ${String(DEFERRED)} ${test_related_deferred.DEFERRED_MARK}`
+
+	it('records the count a run unit step printed', async () => {
+		const records = records_in('deferred-run-')
+
+		await check_reuse.record_green_checks(
+			[{ ...passed(UNIT_LABEL), output: CAP_LINE }],
+			RECORDED,
+			records,
+		)
+
+		expect(check_reuse.recorded_deferred(UNIT_LABEL, records)).toBe(DEFERRED)
+	})
+
+	it('carries the count of a reused unit step forward into the rewritten record', async () => {
+		const records = records_in('deferred-reused-')
+		const reused_unit = { ...passed(UNIT_LABEL), reused_at: 'earlier', deferred_note: NOTE }
+
+		await check_reuse.record_green_checks([reused_unit], RECORDED, records)
+
+		expect(check_reuse.recorded_deferred(UNIT_LABEL, records)).toBe(DEFERRED)
+	})
+
+	it('records no count when nothing was deferred', async () => {
+		const records = records_in('deferred-none-')
+
+		await check_reuse.record_green_checks([passed(UNIT_LABEL)], RECORDED, records)
+
+		expect(check_reuse.recorded_deferred(UNIT_LABEL, records)).toBeUndefined()
 	})
 })
 

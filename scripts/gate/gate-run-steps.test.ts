@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { check_cpu } from './check-cpu'
+import { check_reuse } from './check-reuse'
 import { core_budget } from './core-budget'
 import { free_cores } from './free-cores'
 import { gate_labels } from './gate-labels'
@@ -124,6 +126,35 @@ describe('run_gate_steps — a reused check', () => {
 
 		expect(mocked_execa).toHaveBeenCalledTimes(SERIAL_PLAN.checks.length)
 		expect(results.every((result) => result.reused_at === undefined)).toBe(true)
+	})
+})
+
+function step_of(label: string): { label: string; command_args: Array<string> } {
+	return { label, command_args: ['josh', label] }
+}
+
+// joshuafolkken/kit#10077: a reused unit step prints the deferred count its own record carries.
+describe('gate_run_steps.reused_result — the deferred count', () => {
+	const DEFERRED = 3
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('carries the note of the count the unit record holds', () => {
+		vi.spyOn(check_reuse, 'recorded_deferred').mockReturnValue(DEFERRED)
+
+		const result = gate_run_steps.reused_result(step_of(gate_labels.UNIT_LABEL), TAKEN_AT)
+
+		expect(result.deferred_note).toBe(test_related_deferred.note_of(DEFERRED))
+	})
+
+	it('carries no note for a step other than the unit step', () => {
+		vi.spyOn(check_reuse, 'recorded_deferred').mockReturnValue(DEFERRED)
+
+		const result = gate_run_steps.reused_result(step_of(gate_labels.LINT_LABEL), TAKEN_AT)
+
+		expect(result).not.toHaveProperty('deferred_note')
 	})
 })
 

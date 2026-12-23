@@ -150,7 +150,7 @@ async function whole_change(
 ): Promise<ChangeReading> {
 	const since = await since_green_change(root, map, red)
 
-	if (typeof since !== 'string') return since
+	if (typeof since !== 'string') return { ...since, is_since_green: true }
 
 	process.stdout.write(`${since_green.fallback_line(gate_labels.UNIT_LABEL, since)}\n`)
 
@@ -294,8 +294,12 @@ async function resolve_change(root: string, change: ChangeReading): Promise<Rela
 function red_fields(
 	red: RedReading | undefined,
 	change: ChangeReading,
-): Pick<RelatedInput, 'owed' | 'red_rerun'> {
-	return { owed: red?.owed ?? [], red_rerun: change.is_red_rerun === true }
+): Pick<RelatedInput, 'owed' | 'red_rerun' | 'since_green'> {
+	return {
+		owed: red?.owed ?? [],
+		red_rerun: change.is_red_rerun === true,
+		since_green: change.is_since_green === true,
+	}
 }
 
 // **The tree reuse compares against is not the tree a green is recorded on** (joshuafolkken/kit#8288):

@@ -26,12 +26,22 @@ function stamp_note(stamp: FileMapStamp | undefined): string | undefined {
 	return note_of(stamp?.deferred)
 }
 
+// The count a step's output or a reused step's note states — the number before `DEFERRED_MARK` on the
+// selection's line or this note — so the gate's own unit record can carry it to a later reuse.
+const COUNT_PATTERN = new RegExp(String.raw`(\d+)\D*${DEFERRED_MARK}`, 'u')
+
+function count_of(text: string): number | undefined {
+	const count = COUNT_PATTERN.exec(text)?.[1]
+
+	return count === undefined ? undefined : Number(count)
+}
+
 function report(count: number | undefined): void {
 	const note = note_of(count)
 
 	if (note !== undefined) process.stdout.write(`${note}\n`)
 }
 
-const test_related_deferred = { DEFERRED_MARK, field_of, note_of, report, stamp_note }
+const test_related_deferred = { DEFERRED_MARK, count_of, field_of, note_of, report, stamp_note }
 
 export { test_related_deferred }

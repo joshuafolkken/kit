@@ -5,7 +5,7 @@ import { test_related_deferred } from './test-related-deferred'
 // joshuafolkken/kit#10077: the count of related test files the cap left to CI, as one line.
 
 const COUNT = 12
-const { DEFERRED_MARK, field_of, note_of, report, stamp_note } = test_related_deferred
+const { DEFERRED_MARK, count_of, field_of, note_of, report, stamp_note } = test_related_deferred
 
 describe('test_related_deferred.note_of', () => {
 	it('names the count, the cap and the shared mark', () => {
@@ -18,6 +18,22 @@ describe('test_related_deferred.note_of', () => {
 
 	it.each([0, undefined])('says nothing for %s', (count) => {
 		expect(note_of(count)).toBeUndefined()
+	})
+})
+
+describe('test_related_deferred.count_of', () => {
+	it('reads the count back from the note', () => {
+		expect(count_of(note_of(COUNT) ?? '')).toBe(COUNT)
+	})
+
+	it('reads the deferred count, not the run count, from the selection line', () => {
+		const line = `test:related: ${String(test_pinned_logic.MAX_TEST_FILES)} test files run, ${String(COUNT)} ${DEFERRED_MARK}`
+
+		expect(count_of(line)).toBe(COUNT)
+	})
+
+	it('finds no count in output without the mark', () => {
+		expect(count_of('vitest run passed')).toBeUndefined()
 	})
 })
 

@@ -1,10 +1,10 @@
 import { availableParallelism } from 'node:os'
 import { bounded_pool } from '#scripts/lib/bounded-pool'
 import { buffered_process } from '#scripts/lib/buffered-process'
-import { review_stamps } from '#scripts/review/review-stamps'
 import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { unit_worker_share } from '#scripts/test/unit-worker-share'
 import { check_cpu, type CheckCpu } from './check-cpu'
+import { check_reuse } from './check-reuse'
 import { core_budget, type Admission } from './core-budget'
 import { free_cores } from './free-cores'
 import { gate_labels } from './gate-labels'
@@ -94,11 +94,11 @@ async function build_reserved_steps(
 	)
 }
 
-// A reused unit step left the same related tests to CI as when it ran: the `test:related` green record
-// of that tree carries the count (joshuafolkken/kit#10077).
+// A reused unit step left the same related tests to CI as when it ran: the gate's own unit record it
+// reuses carries the count (`check-reuse.ts`, joshuafolkken/kit#10077).
 function reused_deferred(step: GateStep): { deferred_note?: string } {
 	if (step.label !== gate_labels.UNIT_LABEL) return {}
-	const note = test_related_deferred.stamp_note(review_stamps.test_related_stamp.read())
+	const note = test_related_deferred.note_of(check_reuse.recorded_deferred(step.label))
 
 	return note === undefined ? {} : { deferred_note: note }
 }
