@@ -11,8 +11,8 @@ import { stop_guard_fixture } from './stop-guard-fixture'
 // same delegation is no longer refused.
 const TIMESTAMP = '2026-10-01T00:00:00.000Z'
 const LAUNCH_TEXT = 'Async agent launched successfully.\nagentId: a1b2c3d4e5f6a7b8 (internal ID)'
-const REPEAT = 20
-const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(REPEAT)
+const REPEAT = 5
+const REPLY = `${'ゲートは通り、プルリクエストを開きました。'.repeat(REPEAT)}\n\n次の一手: 完了報告を待つ`
 
 function user_line(content: unknown, extra: Record<string, unknown> = {}): string {
 	return JSON.stringify({
@@ -47,7 +47,7 @@ async function decide(tail: string): Promise<string> {
 	await write_stop_decision(
 		JSON.stringify({
 			transcript_path: stop_guard_fixture.UNREAD_TRANSCRIPT,
-			last_assistant_message: LONG_REPLY,
+			last_assistant_message: REPLY,
 		}),
 	)
 
@@ -69,7 +69,13 @@ describe('stop guard — one wait refusal per person prompt', () => {
 	it('does not refuse again once a wait refusal follows the prompt (ac-2103168f)', async () => {
 		const output = await decide([PERSON, LAUNCH, 'not json', SEND_BACK, NOTICE].join('\n'))
 
-		expect(output).not.toContain(reply_close.WAITING_OPENING)
+		expect(output).toBe('')
+	})
+
+	it('refuses again after a new person prompt follows the send-back (ac-2103168f)', async () => {
+		const output = await decide([PERSON, SEND_BACK, PERSON, LAUNCH, NOTICE].join('\n'))
+
+		expect(output).toContain(reply_close.WAITING_OPENING)
 	})
 
 	it('still refuses when a line only quotes the refusal (ac-2103168f)', async () => {

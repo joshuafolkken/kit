@@ -141,7 +141,7 @@ async function session_role_facts(): Promise<
 
 // The Stop-hook send-backs in a transcript text, read off the harness's own lines.
 function feedbacks_of(text: string): ReadonlyArray<string> {
-	return text.split('\n').map((line) => time_transcript_line.parse_line(line)?.stop_feedback ?? '')
+	return time_transcript_line.parse_text(text).map((line) => line.stop_feedback)
 }
 
 // What the tail says about the turn's prompt: the person's last one, whether a notice opened the turn,
