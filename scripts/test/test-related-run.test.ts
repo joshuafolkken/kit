@@ -12,7 +12,7 @@ vi.mock('./test-related-record', () => ({
 vi.mock('./test-related-reuse', () => ({
 	test_related_reuse: {
 		flags: vi.fn(() => []),
-		blobs: vi.fn(),
+		digested: vi.fn(),
 		retained: vi.fn(async () => []),
 		carried: vi.fn(async () => []),
 		touched: vi.fn(async () => []),
@@ -54,13 +54,13 @@ beforeEach(() => {
 		passed: [TEST],
 	})
 	vi.mocked(test_no_base.run_if_touched).mockResolvedValue(0)
-	vi.mocked(test_related_reuse.blobs).mockResolvedValue(BLOBS)
+	vi.mocked(test_related_reuse.digested).mockResolvedValue({ blobs: BLOBS, reason: undefined })
 })
 
 describe('test_related_run.run_and_vouch', () => {
 	it('records only reported successful test inputs in the existing scoped stamp', async () => {
 		await test_related_run.run_and_vouch(input(), [], TREE)
-		expect(test_related_reuse.blobs).toHaveBeenCalledWith(process.cwd(), [TEST])
+		expect(test_related_reuse.digested).toHaveBeenCalledWith(process.cwd(), [TEST])
 		expect(scoped_green.record_if_green).toHaveBeenCalledWith(expect.anything(), {
 			before: TREE,
 			exit_code: 0,
@@ -74,10 +74,28 @@ describe('test_related_run.run_and_vouch', () => {
 			passed: [TEST],
 		})
 		expect(await test_related_run.run_and_vouch(input(), [], TREE)).toBe(exit_code)
-		expect(test_related_reuse.blobs).not.toHaveBeenCalled()
+		expect(test_related_reuse.digested).not.toHaveBeenCalled()
 		expect(scoped_green.record_if_green).toHaveBeenCalledWith(expect.anything(), {
 			before: TREE,
 			exit_code,
+		})
+	})
+})
+
+// joshuafolkken/kit#10049: an empty digest map says why instead of being skipped silently.
+describe('test_related_run.run_and_vouch — empty digests', () => {
+	it('says why no individual digest was recorded', async () => {
+		const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+		vi.mocked(test_related_reuse.digested).mockResolvedValue({
+			blobs: {},
+			reason: 'inputs-not-closed',
+		})
+		await test_related_run.run_and_vouch(input(), [], TREE)
+		expect(write).toHaveBeenCalledWith('no individual digest recorded: inputs-not-closed\n')
+		expect(scoped_green.record_if_green).toHaveBeenCalledWith(expect.anything(), {
+			before: TREE,
+			exit_code: 0,
 		})
 	})
 })
@@ -99,7 +117,7 @@ describe('test_related_run.run_and_vouch — red carry', () => {
 		vi.mocked(test_related_reuse.carried).mockResolvedValue([CARRIED])
 		await test_related_run.run_and_vouch(input(), [], TREE)
 		expect(test_related_reuse.carried).toHaveBeenCalledWith(process.cwd(), TREE)
-		expect(test_related_reuse.blobs).toHaveBeenCalledWith(process.cwd(), [TEST, CARRIED])
+		expect(test_related_reuse.digested).toHaveBeenCalledWith(process.cwd(), [TEST, CARRIED])
 	})
 })
 
@@ -114,7 +132,7 @@ describe('test_related_run.run_and_vouch — capped run', () => {
 			[],
 			TREE,
 		)
-		expect(test_related_reuse.blobs).toHaveBeenCalledWith(process.cwd(), [TEST, REUSED])
+		expect(test_related_reuse.digested).toHaveBeenCalledWith(process.cwd(), [TEST, REUSED])
 	})
 })
 
@@ -122,7 +140,7 @@ describe('test_related_run.run_and_vouch — no-base pass', () => {
 	it('withholds individual evidence when the no-base pass fails', async () => {
 		vi.mocked(test_no_base.run_if_touched).mockResolvedValue(1)
 		expect(await test_related_run.run_and_vouch(input(), [], TREE)).toBe(1)
-		expect(test_related_reuse.blobs).not.toHaveBeenCalled()
+		expect(test_related_reuse.digested).not.toHaveBeenCalled()
 	})
 	// joshuafolkken/kit#7965: the row names how the run ended, not how its first pass did.
 	it('records the no-base pass red exit on the ledger row after a green first pass', async () => {
