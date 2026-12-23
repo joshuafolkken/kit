@@ -169,9 +169,9 @@ describe('wip_finish_stages.done_next', () => {
 
 describe('wip_finish_stages.done_next — the trigger line', () => {
 	it.each([
-		[1, 'trigger: initial —'],
-		[2, 'trigger: round-2 —'],
-	])('round %i names the reviewer prompt lead `%s`', (round, lead) => {
+		[1, 'trigger: initial — '],
+		[2, 'trigger: round-2 — '],
+	])('round %i names the reviewer prompt lead `%s`, trailing space kept', (round, lead) => {
 		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true, round }), false)
 
 		expect(next).toContain(`open the reviewer prompt with \`${lead}\``)
@@ -182,7 +182,7 @@ describe('wip_finish_stages.done_next — the interaction trigger', () => {
 	it('names the interaction lead for the separate interaction brief', () => {
 		const next = wip_finish_stages.done_next(mode_of({ is_after_go: true }), true)
 
-		expect(next).toContain('whose prompt opens with `trigger: interaction —`')
+		expect(next).toContain('whose prompt opens with `trigger: interaction — `')
 	})
 })
 

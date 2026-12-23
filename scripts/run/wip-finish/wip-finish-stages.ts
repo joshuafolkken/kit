@@ -236,14 +236,14 @@ function prompt_note(mode: FinishMode): string {
 	const trigger = mode.round > 1 ? 'round-2' : 'initial'
 	const lead = review_prompt_level.opening('', trigger)
 
-	return `; open the reviewer prompt with \`${lead.trimEnd()}\``
+	return `; open the reviewer prompt with \`${lead}\` (keep its trailing space, which the trigger reader needs)`
 }
 
 // The code brief's selfcheck lists the interaction questions, so a due pass is named as its own brief.
 function interaction_note(is_due: boolean): string {
 	if (!is_due) return ''
 
-	const lead = review_prompt_level.opening('', 'interaction').trimEnd()
+	const lead = review_prompt_level.opening('', 'interaction')
 
 	return `; the change also needs the interaction review, a separate brief this one does not cover, whose prompt opens with \`${lead}\`: ${wip_verdict_interaction.ROUTE}, before the verdict`
 }
