@@ -1,3 +1,4 @@
+import { agent_model_alias } from '#scripts/agent/agent-model-alias'
 import type { LedgerEntry } from './lane-ledger'
 import type { DispatchEntry } from './lane-ledger-schema-dispatch'
 import { lane_stage_stats } from './lane-stage-stats'
@@ -7,10 +8,15 @@ import { lane_stats, type StatsWindow } from './lane-stats'
 // and the reason the dispatch recorded for it, with the lanes dispatched on it and how many of them
 // merged, printed by `josh lane:stats`. A dispatch row without a model (written before it was recorded,
 // or by a foreground `josh run` entry) counts under `unrecorded`. A lane dispatched again on the same
-// model counts once, under its first dispatch's reason: a routed lane's resume reads back the worker
-// label the route stored (joshuafolkken/kit#8760) and would otherwise count again under `label`.
+// model family counts once, under its first dispatch's model and reason: a routed lane's resume reads
+// back the worker label the route stored (joshuafolkken/kit#8760) and would otherwise count again under
+// `label`, and a pinned id beside its alias would count twice.
+//
+// The ledger holds the setting a dispatch passed, an alias by default, so one `opus` row spans versions.
+// The id that ran is in the transcript, which `lane-prefix-stats.ts` reads: the title names its table.
 
-const COLUMNS = ['model', 'reason', 'dispatched lanes', 'merged'] as const
+const TITLE = 'dispatched model (id that ran: first request model)'
+const COLUMNS = [TITLE, 'reason', 'dispatched lanes', 'merged'] as const
 const UNRECORDED = 'unrecorded'
 const KEY_SEPARATOR = '\0'
 
@@ -22,7 +28,8 @@ function first_per_lane(dispatches: ReadonlyArray<DispatchEntry>): Array<Dispatc
 	const firsts = new Map<string, DispatchEntry>()
 
 	for (const entry of dispatches) {
-		const lane = [entry.issue, entry.model ?? UNRECORDED].join(KEY_SEPARATOR)
+		const family = agent_model_alias.family_of(entry.model ?? UNRECORDED)
+		const lane = [entry.issue, family].join(KEY_SEPARATOR)
 
 		if (!firsts.has(lane)) firsts.set(lane, entry)
 	}

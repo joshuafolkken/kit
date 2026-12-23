@@ -147,8 +147,8 @@ Claude Code runs an older model under the alias and is not refused, so keep it (
 above the floor of the version you expect. `MODEL_CLI_FLOORS` (`scripts/agent/agent-diagnostics.ts`)
 holds each id's floor; `gpt-6.1-sol` needs Codex CLI 0.159.1 or later, and a lane recorded with
 `gpt-6-sol` still needs Codex CLI 0.155.0 or later
-(`npm install -g @openai/codex@latest`). A CLI below the floor, or one whose version cannot be read,
-refuses launch with that update named — never a quiet switch to an older model. A lane keeps the
+(`npm install -g @openai/codex@latest`). A CLI below a full id's floor, or one whose version cannot
+be read for it, refuses launch with that update named — never a quiet switch to an older model. A lane keeps the
 profile it recorded at dispatch: a cut, resume or wake passes the recorded model again, so a recorded
 full id stays on its version and a recorded alias runs the version it names at that moment. A changed
 default reaches only a newly dispatched lane. The one exception is a pre-gate cut of a Claude lane: it
@@ -265,6 +265,7 @@ The `first request model` table reads each lane session's first request, one row
 - `median context (tokens)`: input plus cache reads and writes — the fixed prefix every later request reads again.
 - `ToolSearch sessions` / `ToolSearch share (%)`: the sessions that called `ToolSearch` at least once.
 - A session with no answered request is left out.
+- The model is the id that ran; the `dispatched model` table shows the setting passed, an alias or an id.
 
 Each value is one cell:
 

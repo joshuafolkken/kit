@@ -11,7 +11,10 @@ import { lane_stats } from './lane-stats'
 const NOW = Date.parse('2026-11-23T12:00:00.000Z')
 const WINDOW = lane_stats.window_of(1, NOW)
 const OUTSIDE_MINUTES = 2 * 24 * 60
-const HEADER = ['| model | reason | dispatched lanes | merged |', '| --- | --- | --- | --- |']
+const HEADER = [
+	'| dispatched model (id that ran: first request model) | reason | dispatched lanes | merged |',
+	'| --- | --- | --- | --- |',
+]
 
 function at(minutes_before: number): string {
 	return new Date(NOW - minutes_before * MS_PER_MINUTE).toISOString()
@@ -71,6 +74,15 @@ describe('lane_model_stats.table — repeated dispatches and the period', () => 
 		]
 
 		expect(rows_of(entries)).toStrictEqual(['| sonnet | route | 1 | 1 |'])
+	})
+
+	it('counts a lane dispatched on a pinned id and again on its alias once, under the first', () => {
+		const entries = [
+			dispatch({ issue: 1, model: 'claude-opus-5-5', reason: 'default' }, 20),
+			dispatch({ issue: 1, model: 'opus', reason: 'default' }),
+		]
+
+		expect(rows_of(entries)).toStrictEqual(['| claude-opus-5-5 | default | 1 | 0 |'])
 	})
 
 	it('leaves out a dispatch from before the period but counts a merge from any time', () => {
