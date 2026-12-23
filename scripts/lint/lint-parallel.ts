@@ -306,12 +306,16 @@ async function run_timed_lint_checks(
 	const pair = await run_lint_pair(prettier_args, eslint_args, cache_file, { ...COLD_RUN, reuse })
 	const untyped = await run_untyped_eslint(eslint_args, cache_file)
 	const exit_code = write_untyped(untyped, write_lint_pair(pair))
-	const untyped_fact = `untyped eslint ${time_format.format_seconds(untyped.elapsed_ms)}`
+	// A skipped pass names no time, so the line never reads as an untyped run that took none.
+	const untyped_facts =
+		untyped === NO_OUTPUT
+			? []
+			: [`untyped eslint ${time_format.format_seconds(untyped.elapsed_ms)}`]
 
 	// joshuafolkken/kit#5116: the gate times `lint` as one step, so only this line names the long pole;
 	// its cache fact says how much of a slow CI lint the dependency guard sent back to eslint (#6984).
 	process.stdout.write(
-		timing_line(pair, gate_labels.LINT_LABEL, [cache_fact(pair.eslint), untyped_fact]),
+		timing_line(pair, gate_labels.LINT_LABEL, [cache_fact(pair.eslint), ...untyped_facts]),
 	)
 
 	return exit_code

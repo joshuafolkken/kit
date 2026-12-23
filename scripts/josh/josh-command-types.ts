@@ -189,6 +189,13 @@ const ESLINT_RELATED_CACHE_SPEC: GateCacheSpec = {
 	cache_file: ESLINT_RELATED_CACHE_FILE,
 	portability: ROOTED_JSON_PORTABILITY,
 }
+// The gate's untyped eslint pass (joshuafolkken/kit#10040): the untyped config changes every entry's
+// config hash, so it keeps a file of its own, seeded into a lane and cached in CI as the typed one is.
+const ESLINT_UNTYPED_CACHE_FILE = '.eslintcache.untyped'
+const ESLINT_UNTYPED_CACHE_SPEC: GateCacheSpec = {
+	cache_file: ESLINT_UNTYPED_CACHE_FILE,
+	portability: ROOTED_JSON_PORTABILITY,
+}
 // **Prettier's caches are in neither list: they do not survive a move to another checkout.**
 // Prettier 3 hashes each file's resolved options, *its absolute `filepath` included*, into the entry,
 // so rebasing the keys as ESLint's are still leaves every entry a miss — two checkouts of one tree
@@ -197,6 +204,7 @@ const GATE_CACHE_SPECS: ReadonlyArray<GateCacheSpec> = [
 	ESLINT_CACHE_SPEC,
 	TS_CACHE_SPEC,
 	CSPELL_CACHE_SPEC,
+	ESLINT_UNTYPED_CACHE_SPEC,
 ]
 const SHARED_CACHE_SPECS: ReadonlyArray<GateCacheSpec> = [
 	ESLINT_CACHE_SPEC,
@@ -280,12 +288,9 @@ const LINT_RULE_CACHE_FLAGS = content_cache_flags(LINT_RULE_CACHE_FILE)
 const LINT_RULE_PATHS_CACHE_FILE = `${LINT_RULE_DIRECTORY}/.eslintcache-paths`
 const LINT_RULE_PATHS_CACHE_FLAGS = content_cache_flags(LINT_RULE_PATHS_CACHE_FILE)
 const LINT_RULE_WORKERS = 2
-// The gate's untyped eslint pass (joshuafolkken/kit#10040): the untyped config changes every entry's
-// config hash, so it keeps a file of its own, under `node_modules` so no ignore rule has to name it.
-const ESLINT_UNTYPED_CACHE_FILE = 'node_modules/.cache/josh/eslint-untyped/.eslintcache'
 
 export type { CommandCategory, CommandEntry, CommandUsage, GateCacheSpec }
-// The three cache files are exported one by one as well as as a list, because `josh bench` clears
+// The gate's cache files are exported one by one as well as as a list, because `josh bench` clears
 // them per target: the lint step writes only the eslint one, so a target
 // that cleared the list would report a cold type check as the lint's own cost. The edit hook's cache
 // stays private; the scoped lint cache is exported because #2060 shares its completed file between

@@ -166,6 +166,7 @@ describe('lint_parallel.run_lint_command --changed untyped pass', () => {
 
 		await expect(lint_parallel.run_lint_command(CHANGED_ARGUMENTS)).resolves.toBe(0)
 		expect(mocked_execa).toHaveBeenCalledOnce()
+		expect(process.stdout.write).not.toHaveBeenCalledWith(expect.stringContaining('untyped eslint'))
 	})
 })
 
