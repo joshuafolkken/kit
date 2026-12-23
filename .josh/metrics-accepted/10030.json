@@ -1,8 +1,9 @@
 {
-	"reason": "backlogrun-steps.md notes that backlog:drive now runs run:prime itself (#10030)",
+	"reason": "docs/josh-commands-backlog.md: the run:prime paragraph now also states the once-per-run marker and the clean-tree precondition (#10030)",
 	"date": "2026-12-23",
 	"growth": {
-		"scripts.code_lines": 21,
-		"ai_cost.on_demand_bytes": 60
+		"scripts.code_lines": 46,
+		"ai_cost.on_demand_bytes": 76,
+		"prose.long_paragraphs": 1
 	}
 }

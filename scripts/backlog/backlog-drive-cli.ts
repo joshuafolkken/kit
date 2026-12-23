@@ -314,7 +314,7 @@ function seeded_state(seeded: Seeded, context: DriveContext): DriveState {
 }
 
 async function drive(context: DriveContext): Promise<number> {
-	await backlog_drive_prime.run()
+	await backlog_drive_prime.run(context.owner)
 
 	const seeded = await seeded_lanes(context)
 
