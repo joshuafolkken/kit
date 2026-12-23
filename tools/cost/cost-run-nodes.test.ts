@@ -135,7 +135,7 @@ describe('cost_run_nodes.build_nodes', () => {
 
 describe('cost_run_nodes.build_nodes wake role', () => {
 	it('does not call a later main-checkout session a wake unless the supervisor started it', () => {
-		expect(by_id().get('p3')).toMatchObject({ role: 'parent', depth: 0, parent_id: 'p' })
+		expect(by_id().get('p3')).toMatchObject({ role: 'conversation', depth: 0, parent_id: 'p' })
 	})
 })
 

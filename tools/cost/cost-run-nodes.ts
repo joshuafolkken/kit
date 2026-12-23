@@ -11,7 +11,7 @@ import { git_branch } from '#scripts/git/git-branch'
 // of it (told by its opening prompt) or another conversation the user ran beside it. Depth and the immediate parent come from the qualified id `cost-transcript.ts`
 // already builds; a nested subagent therefore reads its own depth rather than the parent's alone.
 
-type RunRole = 'parent' | 'wake' | 'lane' | 'subagent'
+type RunRole = 'parent' | 'wake' | 'conversation' | 'lane' | 'subagent'
 
 const PARENT_DEPTH = 0
 const LANE_DEPTH = 1
@@ -49,7 +49,7 @@ interface RunNode {
 	// The session this one was launched under: the root parent for a lane child or a wake, the
 	// spawning session for a subagent (at any depth), `undefined` for the root parent itself.
 	parent_id: string | undefined
-	// Distance from the root parent: `0` for the parent and its wakes, `1` for a lane child or a
+	// Distance from the root parent: `0` for the parent and the other main-checkout sessions, `1` for a lane child or a
 	// subagent of the parent, `2` for a subagent of a lane child or a nested subagent, and so on.
 	depth: number
 	modified_ms: number
@@ -106,7 +106,8 @@ function split_files(files: ReadonlyArray<SessionFile>, context: NodeContext): S
 	return split
 }
 
-// The main-checkout own sessions oldest-first, so the head is the parent and the tail are its wakes.
+// The main-checkout own sessions oldest-first, so the head is the parent and the tail are its wakes
+// or the conversations the user ran beside it.
 function order_mains(mains: ReadonlyArray<SessionFile>, context: NodeContext): Array<SessionFile> {
 	return [...mains].toSorted(
 		(left, right) =>
@@ -134,17 +135,21 @@ function to_node(
 	}
 }
 
+function main_role(file: SessionFile, is_parent: boolean, context: NodeContext): RunRole {
+	if (is_parent) return 'parent'
+
+	return context.is_wake(file) ? 'wake' : 'conversation'
+}
+
 function main_node(
 	file: SessionFile,
 	is_parent: boolean,
 	root_id: string,
 	context: NodeContext,
 ): RunNode {
-	const is_wake = !is_parent && context.is_wake(file)
-
 	return to_node(
 		file,
-		is_wake ? 'wake' : 'parent',
+		main_role(file, is_parent, context),
 		{ issue: undefined, parent_id: is_parent ? undefined : root_id, depth: PARENT_DEPTH },
 		context.facts(file.session_id),
 	)
@@ -190,7 +195,7 @@ function sub_node(
 }
 
 // One run's files classified. The mains are ordered so the earliest is the parent and the rest are
-// wakes; lanes and subagents hang off it.
+// wakes or conversations; lanes and subagents hang off it.
 function build_nodes(files: ReadonlyArray<SessionFile>, context: NodeContext): Array<RunNode> {
 	const split = split_files(files, context)
 	const mains = order_mains(split.mains, context)
