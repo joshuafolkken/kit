@@ -1,6 +1,8 @@
+import { git_common_directory } from '#scripts/git/git-common-directory'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { run_park } from '#scripts/run/park/run-park'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_park } from './lane-park'
 import { stop_rule_rows } from './stop-rule-rows'
@@ -26,7 +28,7 @@ describe('lane_park.is_unrecorded_end', () => {
 		vi.restoreAllMocks()
 	})
 
-	it('reads an unparked child with no succeeded ship as an unrecorded end', () => {
+	it('reads a child with no park, ship or deliverable close as an unrecorded end (ac-a73446cf)', () => {
 		const succeeded = vi.spyOn(lane_handoff, 'is_ship_succeeded').mockReturnValue(false)
 
 		expect(lane_park.is_unrecorded_end(PLACE)).toBe(true)
@@ -51,6 +53,28 @@ describe('lane_park.is_unrecorded_end', () => {
 		vi.spyOn(lane_child_marker, 'is_child_of').mockReturnValue(false)
 
 		expect(lane_park.is_unrecorded_end(PLACE)).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#10039: `run:cut --deliverable` writes the park record the end reads, so the real
+// record — not a stubbed `is_parked_sync` — stands the bounce down.
+describe('lane_park.is_unrecorded_end — a deliverable close', () => {
+	const create_directory = temporary_directory()
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('reads a child that closed with `run:cut --deliverable` as recorded (ac-01c31c6a)', () => {
+		vi.spyOn(lane_child_marker, 'is_child_of').mockReturnValue(true)
+		vi.spyOn(lane_handoff, 'is_handed_off').mockReturnValue(false)
+		vi.spyOn(lane_handoff, 'is_ship_succeeded').mockReturnValue(false)
+		const checkout = create_directory('lane-stop-park-')
+
+		vi.spyOn(git_common_directory, 'repository').mockReturnValue(checkout)
+		run_park.record(ISSUE, checkout)
+
+		expect(lane_park.is_unrecorded_end({ ...PLACE, directory: checkout })).toBe(false)
 	})
 })
 
