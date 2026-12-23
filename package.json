@@ -298,7 +298,7 @@
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",
-		"rollup": "^5.0.2",
+		"rollup": "^4.69.3",
 		"rollup-plugin-dts": "^6.5.1",
 		"secretlint": "^14.1.0",
 		"typescript": "^6.0.3",

@@ -8,8 +8,12 @@ const UNICORN = 'eslint-plugin-unicorn'
 const SVELTE_AND_VITEST_UPDATE = ['pnpm', 'update', '--latest', 'svelte', 'vitest']
 
 describe('overrides_check.list_excluded_package_names', () => {
-	it('holds back typescript and eslint-plugin-unicorn (migration tracked in #10054)', () => {
-		expect(overrides_check.list_excluded_package_names({})).toEqual(['typescript', UNICORN])
+	it('holds back typescript, eslint-plugin-unicorn (#10054) and rollup (Node floor)', () => {
+		expect(overrides_check.list_excluded_package_names({})).toEqual([
+			'typescript',
+			UNICORN,
+			'rollup',
+		])
 		expect(HELD_BACK).toContain(UNICORN)
 	})
 
