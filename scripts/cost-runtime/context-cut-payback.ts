@@ -30,7 +30,11 @@ const EXPECTED_REMAINING_REQUESTS = 23
 // `pnpm josh cost:audit --period 7` to 2026-11-23 (#8761), the median requests per resumed session:
 // an implementation cut (`implementation-cut.ts`) 65 (n=79; p25 53, p90 92); a review-fix cut
 // (`run-chain-review-fix.ts`) 27 (n=163; p25 20, p90 57). Every other cut keeps the shared default.
-const IMPLEMENTATION_REMAINING_REQUESTS = 65
+//
+// The implementation horizon was re-measured from 2026-12-08 to 2026-12-23 (#10041) over the sessions
+// `cost:audit` classes as `implement cut` resumes: Opus 5.5 median 55 (n=47; p25 44, p90 69), the one
+// Sonnet 5.5 resume 62 (n=1) — so the horizon is 55, the Opus median.
+const IMPLEMENTATION_REMAINING_REQUESTS = 55
 const REVIEW_FIX_REMAINING_REQUESTS = 27
 
 // The price of a dropped token relative to a rewritten one, from `cost-pricing.ts`. A cache read bills
