@@ -799,6 +799,13 @@ describe('reply_close refusals let the rewrite carry a decision table', () => {
 		expect(reply_close.note_of(decision_reply([]), '', 'ja', NOTICE)).toBe('')
 	})
 
+	it('asks for the filing mark in the table request, in the words the mark refusal uses (ac-8e3ee860)', () => {
+		const mark_words = '`起票: あり`/`起票: なし` per option in'
+
+		expect(reply_close.build_table_reason()).toContain(mark_words)
+		expect(reply_close.build_mark_reason(['1'])).toContain(mark_words)
+	})
+
 	it('keeps the table refusal within the hook-brevity limit', () => {
 		expect(reply_close.build_table_reason().length).toBeLessThanOrEqual(HOOK_BREVITY_LIMIT)
 	})
