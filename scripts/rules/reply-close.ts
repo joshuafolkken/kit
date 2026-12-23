@@ -295,6 +295,13 @@ function waiting_reason(
 	return `${WAITING_OPENING}. Your reply is already shown: send only \`${label}\` naming the wait; pending decisions: labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
+// joshuafolkken/kit#10037: the wait refusal is sent once per prompt of the person. Each notice of a long
+// delegation opens a new turn the loop-breaker does not cover, so refusing every one cost dozens of
+// rewrites in one session. `since_person` is the transcript from the person's last prompt on.
+function is_wait_refused(since_person: string): boolean {
+	return since_person.includes(WAITING_OPENING)
+}
+
 function next_form(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NEXT : EN_NEXT
 }
@@ -450,6 +457,7 @@ const reply_close = {
 	is_open,
 	is_premature,
 	is_quiet_notice,
+	is_wait_refused,
 	note_of,
 	pending_note,
 	reason_of,

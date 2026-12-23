@@ -19,6 +19,7 @@ import { lane_park } from '#scripts/rules/lane-park'
 import { last_prompt } from '#scripts/rules/last-prompt'
 import { pre_gate_cut } from '#scripts/rules/pre-gate-cut'
 import { queued_notice } from '#scripts/rules/queued-notice'
+import { reply_close } from '#scripts/rules/reply-close'
 import { stop_decision } from '#scripts/rules/stop-decision'
 import { stop_rules, type StopContext, type StopOutcome } from '#scripts/rules/stop-rules'
 import { tail_commands } from '#scripts/rules/tail-commands'
@@ -147,12 +148,14 @@ function prompt_facts(
 	transcript_path: string,
 ): Pick<StopContext, 'answers_question' | 'delegated_out' | 'notice_turn' | 'prompt'> {
 	const text = last_prompt.prompt_reach(tail, transcript_path)
+	const since_person = last_prompt.since_person(text)
+	const is_out = lane_background.pending_agent_ids(since_person).length > 0
 
 	return {
 		prompt: last_prompt.person_prompt(text),
 		notice_turn: last_prompt.is_notice_turn(text),
 		answers_question: stop_decision.is_question(last_prompt.turn_prompt(text)),
-		delegated_out: lane_background.pending_agent_ids(last_prompt.since_person(text)).length > 0,
+		delegated_out: is_out && !reply_close.is_wait_refused(since_person),
 	}
 }
 
