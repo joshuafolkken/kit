@@ -135,6 +135,16 @@ describe('selfcheck_cli.record_answer', () => {
 		expect(await readFile(review_record_store.file_path(WIP_BRANCH), 'utf8')).toContain(WIP_BRANCH)
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
 	})
+
+	it('records nothing on a detached HEAD, which every detached work tree shares', async () => {
+		await code_round_only('detached')
+		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
+
+		vi.mocked(git_command.branch).mockResolvedValue('HEAD')
+		await selfcheck_cli.record_answer(DUE, 0)
+
+		expect(error).toHaveBeenCalledWith(expect.stringContaining('detached HEAD'))
+	})
 })
 
 describe('selfcheck_cli.run reading --dismiss', () => {
@@ -211,6 +221,17 @@ describe('selfcheck_cli.finish off an issue branch', () => {
 		const other = { ...STALE_SECTIONS.stale, text: 'README.md:2 name repos (renamed to targets)' }
 
 		expect(await selfcheck_cli.finish(root, { ...STALE_SECTIONS, stale: other }, bare)).toBe(1)
+	})
+
+	it('records no dismissal on a detached HEAD, so the next run is still red', async () => {
+		const root = await code_round_only('detached-dismissed')
+		const dismissals = [{ target: STALE_TARGET, reason: REASON }]
+
+		vi.spyOn(console, 'error').mockReturnValue(undefined)
+		vi.mocked(git_command.branch).mockResolvedValue('HEAD')
+		await selfcheck_cli.finish(root, STALE_SECTIONS, { is_answered: false, dismissals })
+
+		expect(await selfcheck_cli.finish(root, STALE_SECTIONS, bare)).toBe(1)
 	})
 
 	it.each(['wip/y', 'wip-x'])('does not read the record from %s', async (branch) => {

@@ -2,6 +2,6 @@
 	"reason": "branch-name record key for wip branches adds two code lines (kit#10079)",
 	"date": "2026-12-23",
 	"growth": {
-		"scripts.code_lines": 2
+		"scripts.code_lines": 19
 	}
 }

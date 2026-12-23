@@ -7,8 +7,8 @@ import { observation_ledger_home } from '#scripts/observations/observation-ledge
 // **Where the review round records live** (joshuafolkken/kit#9509): the `- rf:` / `- ri:` / `- rx:` /
 // `- rb:` lines a run writes for its own pre-merge checks and `review:findings` reads. They are this
 // clone's, not every machine's, so they sit in the common git directory's run state
-// (`durable-state.ts`) — one file per issue, shared by every lane worktree, never committed — and go
-// after 90 days unwritten (`durable-state-prune.ts`). The observation ledger (`.josh/observations/`)
+// (`durable-state.ts`) — one file per issue (or per branch that names none), shared by every lane
+// worktree, never committed — and go after 90 days unwritten (`durable-state-prune.ts`). The observation ledger (`.josh/observations/`)
 // keeps only the `- k:` lines the second sighting counts across machines.
 
 const { REVIEW_RECORD } = durable_state.PREFIX
@@ -26,8 +26,13 @@ const store_home = { directory }
 // branch name (joshuafolkken/kit#10079), so two such branches never share a file.
 type RecordKey = number | string
 
-// The branch's record key: its issue number, else its own name.
-function key_of_branch(branch: string): RecordKey {
+// What git answers for a detached HEAD, which every such work tree would share.
+const DETACHED_BRANCH = 'HEAD'
+
+// The branch's record key: its issue number, else its own name; a detached HEAD has none.
+function key_of_branch(branch: string): RecordKey | undefined {
+	if (branch === DETACHED_BRANCH) return undefined
+
 	return git_branch.issue_from_branch(branch) ?? branch
 }
 
