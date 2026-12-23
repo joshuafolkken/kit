@@ -1,4 +1,5 @@
 import { scoped_green } from '#scripts/gate/scoped-green'
+import { review_stamps } from '#scripts/review/review-stamps'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { test_no_base } from './test-no-base'
 import { test_related_record } from './test-related-record'
@@ -35,6 +36,7 @@ const TREE = { files: { [SOURCE]: 'digest' }, base: 'base' }
 const BLOBS = { [TEST]: 'unit-inputs' }
 const CARRIED = 'carried.test.ts'
 const REUSED = 'reused.test.ts'
+const DEFERRED = ['src/a.test.ts', 'src/b.test.ts']
 
 function input(): RelatedInput {
 	return {
@@ -127,12 +129,50 @@ describe('test_related_run.run_and_vouch — capped run', () => {
 		const reuse = { excluded: [REUSED], reused: 1, missed: 1, reason: 'fixture', elapsed_ms: 0 }
 
 		vi.mocked(test_related_reuse.carried).mockResolvedValue([])
-		await test_related_run.run_and_vouch(
-			{ ...input(), deferred: ['src/a.test.ts', 'src/b.test.ts'], reuse },
-			[],
-			TREE,
-		)
+		await test_related_run.run_and_vouch({ ...input(), deferred: DEFERRED, reuse }, [], TREE)
 		expect(test_related_reuse.digested).toHaveBeenCalledWith(process.cwd(), [TEST, REUSED])
+	})
+})
+
+function recorded_deferred(): unknown {
+	return vi.mocked(scoped_green.record_if_green).mock.lastCall?.[1].deferred
+}
+
+// joshuafolkken/kit#10077: the green record carries how many related tests the cap left to CI.
+describe('test_related_run.run_and_vouch — deferred count', () => {
+	const RECORDED = 5
+
+	it('records and prints the count a capped run deferred', async () => {
+		const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+		await test_related_run.run_and_vouch({ ...input(), deferred: DEFERRED }, [], TREE)
+		const printed = write.mock.calls.map(([chunk]) => String(chunk)).join('')
+
+		write.mockRestore()
+		expect(recorded_deferred()).toBe(DEFERRED.length)
+		expect(printed).toContain(`${String(DEFERRED.length)} related test file(s)`)
+	})
+
+	it('carries the recorded count forward on a since-green run', async () => {
+		vi.spyOn(review_stamps.test_related_stamp, 'read').mockReturnValue({
+			...TREE,
+			taken_at: 'now',
+			deferred: RECORDED,
+		})
+		await test_related_run.run_and_vouch({ ...input(), since_green: true }, [], TREE)
+		vi.restoreAllMocks()
+		expect(recorded_deferred()).toBe(RECORDED)
+	})
+
+	it('drops the recorded count on a whole-change run that deferred nothing', async () => {
+		vi.spyOn(review_stamps.test_related_stamp, 'read').mockReturnValue({
+			...TREE,
+			taken_at: 'now',
+			deferred: RECORDED,
+		})
+		await test_related_run.run_and_vouch(input(), [], TREE)
+		vi.restoreAllMocks()
+		expect(recorded_deferred()).toBeUndefined()
 	})
 })
 

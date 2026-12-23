@@ -6,6 +6,7 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { related_heavy_tests } from './related-heavy-tests'
 import { test_no_base } from './test-no-base'
 import { test_related_claim } from './test-related-claim'
+import { test_related_deferred } from './test-related-deferred'
 import {
 	test_related_record,
 	type RunInput,
@@ -220,10 +221,25 @@ async function kept_files(root: string, tree: GateTree): Promise<ReadonlyArray<s
 	]
 }
 
+// **A narrowed run leaves the tests the record before it deferred still not run** (joshuafolkken/kit#10077):
+// a since-green run selects only what moved, so its own count would drop the earlier one and the next
+// screen would read "all passed". The larger count carries forward — a count, not a set, so it may
+// over-state, never under-state.
+function recorded_deferred(): number {
+	return review_stamps.test_related_stamp.read()?.deferred ?? 0
+}
+
+function deferred_count(input: RunInput): number {
+	const own = input.deferred?.length ?? 0
+
+	return input.since_green === true ? Math.max(own, recorded_deferred()) : own
+}
+
 async function record_green(
 	input: RunInput,
 	tree: GateTree | undefined,
 	exit_code: number,
+	deferred: number,
 ): Promise<void> {
 	if (exit_code !== 0 || tree === undefined) {
 		await scoped_green.record_if_green(review_stamps.test_related_stamp, {
@@ -243,6 +259,7 @@ async function record_green(
 		before: tree,
 		exit_code,
 		...(Object.keys(blobs).length > 0 && { blobs }),
+		...test_related_deferred.field_of(deferred),
 	})
 }
 
@@ -255,9 +272,10 @@ async function run_and_vouch(
 	const first_exit = measured.exit_code
 	const exit_code = await with_no_base_pass(input, command_arguments, first_exit)
 	const tree = conclusive_tree(before)
+	const deferred = deferred_count(input)
 
 	await record_measured(input, measured, exit_code)
-	await record_green(input, tree, exit_code)
+	await record_green(input, tree, exit_code, deferred)
 
 	await test_related_red.record_red({
 		before: tree,
@@ -268,6 +286,7 @@ async function run_and_vouch(
 		root: input.root,
 		passed: proven_files(input),
 	})
+	test_related_deferred.report(deferred)
 
 	return exit_code
 }

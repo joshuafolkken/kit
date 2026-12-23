@@ -55,6 +55,10 @@ interface RunInput {
 	// Whether a bare run read only its last red run's failed files and what moved since
 	// (`test-related-red.ts`, joshuafolkken/kit#7786); `undefined` for a `--touched` run.
 	red_rerun?: boolean
+	// Whether a bare run read only what moved since its last green or red run (`since-green.ts`): the
+	// tests that record left to CI past the cap are still not run, so its deferred count carries forward
+	// (joshuafolkken/kit#10077).
+	since_green?: boolean
 	// The changed-file map a bare run started on and its base — the reading the green record is written
 	// from (`gate-tree.ts`) — for the ledger's tree key; `undefined` where the run read none.
 	tree?: GateTree | undefined
