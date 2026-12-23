@@ -1,0 +1,8 @@
+{
+	"reason": "design-consultant への注入停止に伴う条件 1 か所と測定手順の文書（+13 行 / +176 B）",
+	"date": "2026-12-23",
+	"growth": {
+		"scripts.code_lines": 13,
+		"ai_cost.on_demand_bytes": 176
+	}
+}

@@ -4,7 +4,7 @@
 
 ## 機構 — 1 本だけ、新規に作らない
 
-入口は `PreToolUse` の `pnpm josh pretool:guard`（バッチング ／ 調査 ／ 規則の 3 ガード）と Stop フックの `pnpm josh stop:guard` の 2 つ。**2 本目の配送経路を作るのは `CLAUDE.md` →「No clones」が禁じるクローン**である。開始時の配送（`SessionStart` / `SubagentStart` が同じ行の `about` を印字する、`scripts/rules/session-start-rules.ts`）はこの配送の一部である。配送は呼び出しの書き換え（`updatedInput`）でもよい — 規則の結果そのものを機械的に作れる形に限る。書き換えは `pnpm josh rule:value` が `rewritten` として数える。既存の拒否を書き換えに変えるのは [`residency.md`](./residency.md) →「差し戻しの改善案を出すとき」の 3 の最終手段に限る。どのガードが書き換えるかは `scripts/rules/guard-remedy.ts` の分類表が単一ソース。
+入口は `PreToolUse` の `pnpm josh pretool:guard`（バッチング ／ 調査 ／ 規則の 3 ガード）と Stop フックの `pnpm josh stop:guard` の 2 つ。**2 本目の配送経路を作るのは `CLAUDE.md` →「No clones」が禁じるクローン**である。開始時の配送（`SessionStart` / `SubagentStart` が同じ行の `about` を印字する、`scripts/rules/session-start-rules.ts`）はこの配送の一部である。`SubagentStart` は design-consultant には渡さない（読み取り専用でレーン向けの行が要らず、unit 内の呼び出しごとの cache write になる）。配送は呼び出しの書き換え（`updatedInput`）でもよい — 規則の結果そのものを機械的に作れる形に限る。書き換えは `pnpm josh rule:value` が `rewritten` として数える。既存の拒否を書き換えに変えるのは [`residency.md`](./residency.md) →「差し戻しの改善案を出すとき」の 3 の最終手段に限る。どのガードが書き換えるかは `scripts/rules/guard-remedy.ts` の分類表が単一ソース。
 
 ## 配送されている規則
 

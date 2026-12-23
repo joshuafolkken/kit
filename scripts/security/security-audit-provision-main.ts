@@ -1,8 +1,11 @@
 #!/usr/bin/env tsx
+import { design_consultation } from '#scripts/agent/design-consultation'
 import { session_owner_pin } from '#scripts/discovery/session-owner-pin'
 import { session_model_record } from '#scripts/josh/session-model-record'
 import { cli_entry } from '#scripts/lib/cli-entry'
+import { json_value } from '#scripts/lib/json-value'
 import { session_start_rules } from '#scripts/rules/session-start-rules'
+import { z } from 'zod'
 import { security_audit_provision } from './security-audit-provision'
 
 // The `josh audit:provision` entry and the session-start hook's bundle, kept apart from
@@ -23,10 +26,21 @@ import { security_audit_provision } from './security-audit-provision'
 //
 // **`--subagent-start` prints the same rules to a subagent** — the `SubagentStart` hook: an Agent-tool
 // subagent opens an empty context too, and only a JSON `additionalContext` reaches it (plain stdout
-// does not). The payload is the subagent's, so it pins nothing and records no model.
+// does not). The payload is the subagent's, so it pins nothing and records no model. A
+// design-consultant payload gets nothing: the unit edits and commits nothing, so lane rules are cost
+// alone (joshuafolkken/kit#10051).
 const SESSION_START_FLAG = '--session-start'
 const SESSION_MODEL_FLAG = '--session-model'
 const SUBAGENT_START_FLAG = '--subagent-start'
+
+const payload_schema = z.object({ agent_type: z.string().catch('') })
+
+// A read-only design-consultant unit gets no lane context: its calls would carry it as cache write.
+async function is_design_consultant(): Promise<boolean> {
+	const payload = json_value.parse_with(await session_model_record.read_stdin(), payload_schema)
+
+	return design_consultation.is_unit(payload?.agent_type)
+}
 
 function subagent_start_output(): string {
 	const output = {
@@ -39,9 +53,15 @@ function subagent_start_output(): string {
 	return `${JSON.stringify(output)}\n`
 }
 
+async function write_subagent_start(): Promise<void> {
+	if (await is_design_consultant()) return
+
+	process.stdout.write(subagent_start_output())
+}
+
 async function main(argv: ReadonlyArray<string>): Promise<void> {
 	if (argv.includes(SUBAGENT_START_FLAG)) {
-		process.stdout.write(subagent_start_output())
+		await write_subagent_start()
 
 		return
 	}
