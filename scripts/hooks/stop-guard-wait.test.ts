@@ -27,6 +27,9 @@ const PERSON = user_line('status?')
 const LAUNCH = user_line([
 	{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: LAUNCH_TEXT }] },
 ])
+const SEND_BACK = user_line(`Stop hook feedback:\n${reply_close.WAITING_OPENING}. Reply shown`, {
+	isMeta: true,
+})
 const NOTICE = user_line('<task-notification>other', { origin: { kind: 'task-notification' } })
 
 async function decide(tail: string): Promise<string> {
@@ -64,9 +67,21 @@ describe('stop guard — one wait refusal per person prompt', () => {
 	})
 
 	it('does not refuse again once a wait refusal follows the prompt (ac-2103168f)', async () => {
-		const shown = user_line(`${reply_close.WAITING_OPENING}. Your reply is already shown`)
-		const output = await decide([PERSON, LAUNCH, shown, NOTICE].join('\n'))
+		const output = await decide([PERSON, LAUNCH, 'not json', SEND_BACK, NOTICE].join('\n'))
 
 		expect(output).not.toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('still refuses when a line only quotes the refusal (ac-2103168f)', async () => {
+		const quote = user_line([
+			{
+				type: 'tool_result',
+				tool_use_id: 't2',
+				content: [{ type: 'text', text: `see: ${reply_close.WAITING_OPENING}` }],
+			},
+		])
+		const output = await decide([PERSON, LAUNCH, quote, NOTICE].join('\n'))
+
+		expect(output).toContain(reply_close.WAITING_OPENING)
 	})
 })

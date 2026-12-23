@@ -363,10 +363,10 @@ describe('reply_close pending reason and next steps naming the task', () => {
 // joshuafolkken/kit#10037: one wait refusal per person prompt, not one per notice turn.
 describe('reply_close.is_wait_refused', () => {
 	it('reads a wait refusal since the prompt as already sent (ac-76e235b6)', () => {
-		const since = `prompt\n${reply_close.WAITING_OPENING}. Your reply is already shown`
+		const sent = `${reply_close.WAITING_OPENING}. Your reply is already shown`
 
-		expect(reply_close.is_wait_refused('prompt\nsome reply')).toBe(false)
-		expect(reply_close.is_wait_refused(since)).toBe(true)
+		expect(reply_close.is_wait_refused(['', ''])).toBe(false)
+		expect(reply_close.is_wait_refused(['', sent])).toBe(true)
 	})
 })
 

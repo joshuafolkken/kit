@@ -2,6 +2,6 @@
 	"reason": "stop-guard.ts gains the once-per-prompt wait-refusal guard (+7 code lines, tests included) for #10037",
 	"date": "2026-12-23",
 	"growth": {
-		"scripts.code_lines": 7
+		"scripts.code_lines": 11
 	}
 }

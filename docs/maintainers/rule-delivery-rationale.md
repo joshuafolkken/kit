@@ -417,7 +417,8 @@ test file pins:
   prompt is still out) only marks a notice turn as a wait for the `reply wait` check. A subagent counts as
   back only on its `<task-notification>` or a `TaskStop` result (`lane_background.pending_agent_ids`); one
   that ends with neither — the session killed or resumed under it, an error that writes no notice — keeps
-  `delegated_out` true until the person's next prompt starts a new `last_prompt.since_person` window. A
+  `delegated_out` true until the person's next prompt starts a new `last_prompt.since_person` window, or false once a `reply wait` refusal was sent in that
+  window (one wait refusal per prompt, joshuafolkken/kit#10037). A
   code-block-only reply, a `Recommended:` decision, a held stop (its decision refusal asks the same), a lane
   child, a headless session or a transcript with no prompt of the person's within that reach is silent; a reply also over the length limit gets both asks in one refusal,
   since the loop-breaker lets the rewrite stop unchecked
