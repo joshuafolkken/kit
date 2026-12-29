@@ -1,0 +1,7 @@
+{
+	"reason": "lockfile comparison before sharing a lane cache and config-hash drop counting (#10099)",
+	"date": "2026-12-29",
+	"growth": {
+		"scripts.code_lines": 23
+	}
+}

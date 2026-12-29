@@ -1,8 +1,13 @@
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { lane_registry } from '#scripts/lane/lane-registry'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_cache } from './lane-cache'
 import { lane_cache_run } from './lane-cache-run'
 
+const make_directory = temporary_directory('suite')
+const LOCKFILE = 'pnpm-lock.yaml'
 const MAIN_ROOT = '/repository/main'
 const LANE_ROOT = '/repository/.kit-lanes/2060'
 const CACHE_FILE = '.eslintcache'
@@ -66,6 +71,40 @@ describe('lane_cache_run.run', () => {
 		await lane_cache_run.run(CACHE_FILE, successful_work, LANE_ROOT)
 
 		expect(sync_cache).toHaveBeenCalledTimes(4)
+	})
+})
+
+// joshuafolkken/kit#10099: a lane on other dependencies keeps its own cache — main's would overwrite
+// it, and its own would overwrite main's.
+function lane_on_lockfile(content: string): string {
+	const root = make_directory('lane-cache-run-lockfile-')
+
+	writeFileSync(path.join(root, LOCKFILE), content)
+
+	return root
+}
+
+describe('lane_cache_run.run across lockfiles', () => {
+	it('shares nothing from a lane whose lockfile differs from main', async () => {
+		main_repository_root.mockResolvedValue(lane_on_lockfile('main dependencies'))
+
+		await lane_cache_run.run(CACHE_FILE, successful_work, lane_on_lockfile('bumped dependencies'))
+
+		expect(sync_cache).not.toHaveBeenCalled()
+	})
+
+	it('shares both ways from a lane whose lockfile matches main', async () => {
+		const dependencies = 'same dependencies'
+		const main_root = lane_on_lockfile(dependencies)
+		const lane_root = lane_on_lockfile(dependencies)
+
+		main_repository_root.mockResolvedValue(main_root)
+		await lane_cache_run.run(CACHE_FILE, successful_work, lane_root)
+
+		expect(sync_cache.mock.calls).toEqual([
+			[main_root, lane_root, CACHE_FILE],
+			[lane_root, main_root, CACHE_FILE],
+		])
 	})
 })
 
