@@ -8,7 +8,7 @@ const { MAIN_PROCESS_CORES, MIN_WORKERS } = unit_worker_share
 // The two related scopes joshuafolkken/kit#5135 measured: a typical narrowed run and the whole suite.
 const NARROW_FILES = 69
 const SUITE_FILES = 2080
-const NARROW_WORKERS = 3
+const NARROW_WORKERS = 2
 
 function weight_of(files: number): number {
 	return gate_plan.scoped_unit_weight(files, MEASURED_CORES, 0, 0)
@@ -25,8 +25,8 @@ describe('gate_plan.scoped_unit_weight — the cores a narrowed related run rese
 		expect(weight_of(gate_plan.FILES_PER_WORKER)).toBe(MIN_WORKERS + MAIN_PROCESS_CORES)
 	})
 
-	// joshuafolkken/kit#10095: 29 files a worker, so 69 files want three.
-	it('opens three workers for a 69-file scope', () => {
+	// joshuafolkken/kit#10095: 42 files a worker, so 69 files want two.
+	it('opens two workers for a 69-file scope', () => {
 		expect(weight_of(NARROW_FILES)).toBe(NARROW_WORKERS + MAIN_PROCESS_CORES)
 	})
 
