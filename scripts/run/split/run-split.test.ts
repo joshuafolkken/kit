@@ -209,7 +209,7 @@ describe('run_split.split — no epic tracks the issue', () => {
 		const result = await run_split.split(INDEPENDENT)
 
 		expect(result).toMatchObject({ kind: 'epic', epic: 30 })
-		expect(epic_create).toHaveBeenCalledWith([TITLE, '10', '11', '12'])
+		expect(epic_create).toHaveBeenCalledWith([TITLE, '10', '11', '12'], {})
 		expect(audit_run).toHaveBeenCalledWith(['30'])
 		expect(state.calls).toStrictEqual(SET_ASIDE_AND_PLACE)
 		expect(state.comments[0]).toContain('#10 continues beside #11, #12')
@@ -220,7 +220,7 @@ describe('run_split.split — no epic tracks the issue', () => {
 
 		const reason = [ORDER_REASON, ...ORDERED.order_reasons]
 
-		expect(epic_create).toHaveBeenCalledWith([TITLE, '10', '11', '12', '--ordered', ...reason])
+		expect(epic_create).toHaveBeenCalledWith([TITLE, '10', '11', '12', '--ordered', ...reason], {})
 	})
 
 	it('refuses without `--title` before writing anything', async () => {
@@ -233,7 +233,7 @@ describe('run_split.split — no epic tracks the issue', () => {
 	it('creates a joined epic with each `--chain` as given', async () => {
 		await run_split.split(JOINED)
 
-		expect(epic_create).toHaveBeenCalledWith([TITLE, '10', '11', '12', ...JOIN_ARGV])
+		expect(epic_create).toHaveBeenCalledWith([TITLE, '10', '11', '12', ...JOIN_ARGV], {})
 	})
 
 	it.each([
