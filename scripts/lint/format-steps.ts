@@ -1,6 +1,7 @@
 import { direct_launch } from '#scripts/build/local-bin'
 import { project_checks } from '#scripts/gate/project-checks'
 import type { ChangedFileScope } from '#scripts/git/changed-file-scope'
+import { lane_cache_run } from '#scripts/lane/lane-cache-run'
 import { execa } from 'execa'
 import { eslint_cache_dependencies } from './eslint-cache-dependencies'
 import { eslint_heap } from './eslint-heap'
@@ -73,7 +74,8 @@ async function run(
 // The resolved lint scope is authoritative; never replace a file list with the whole tree.
 async function run_scoped(scope: ChangedFileScope, directory: string): Promise<number> {
 	const files = scope.mode === 'all' ? [lint_shard.WHOLE_TREE] : scope.files
-	const eslint = [...lint_related_scope.eslint_arguments(files), '--fix']
+	const caches = lint_related_scope.RELATED_FIX_CACHES
+	const eslint = [...lint_related_scope.eslint_arguments(files, caches), '--fix']
 	const prettier = lint_related_scope.prettier_arguments(files, undefined, directory)
 	const steps: Array<FormatStep> = [{ check: 'eslint', args: eslint }]
 
@@ -85,7 +87,11 @@ async function run_scoped(scope: ChangedFileScope, directory: string): Promise<n
 		})
 	}
 
-	return await run(steps, lint_related_scope.RELATED_CACHES.eslint_file, directory)
+	return await lane_cache_run.run(
+		caches.eslint_file,
+		async () => await run(steps, caches.eslint_file, directory),
+		directory,
+	)
 }
 
 const format_steps = { in_order, run, run_scoped }

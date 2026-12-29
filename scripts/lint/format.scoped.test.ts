@@ -1,4 +1,4 @@
-import { readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
@@ -82,6 +82,17 @@ describe('format_steps.run_scoped basic profile boundaries', () => {
 })
 
 describe('format_steps.run_scoped with real formatters', () => {
+	it("writes the fix pass's own cache and leaves the scoped lint's alone", async () => {
+		const root = fixture()
+		const lint_cache = path.join(root, '.eslintcache.related')
+
+		writeFileSync(lint_cache, GATE_SENTINEL)
+		await format_steps.run_scoped({ mode: 'related', files: [SELECTED], reason: 'explicit' }, root)
+
+		expect(readFileSync(lint_cache, 'utf8')).toBe(GATE_SENTINEL)
+		expect(existsSync(path.join(root, '.eslintcache.related-fix'))).toBe(true)
+	})
+
 	it('fixes curly, blank lines and naming only in the resolved file list (ac-db46a2e6)', async () => {
 		const root = fixture()
 		const selected = path.join(root, SELECTED)

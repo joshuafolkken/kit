@@ -48,6 +48,7 @@ storybook-static
 .eslintcache
 .eslintcache.edit
 .eslintcache.related
+.eslintcache.related-fix
 .eslintcache.commit
 .eslintcache.untyped
 .tsbuildinfo

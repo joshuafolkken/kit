@@ -13,6 +13,7 @@ import {
 	ESLINT_CACHE_FLAGS,
 	ESLINT_EDIT_CACHE_FLAGS,
 	ESLINT_RELATED_CACHE_FLAGS,
+	ESLINT_RELATED_FIX_CACHE_FLAGS,
 	GATE_CACHE_SPECS,
 	IGNORED_CACHE_FILES,
 	PRETTIER_CACHE_FILE,
@@ -153,18 +154,21 @@ describe('a rule-module edit invalidates both sides', () => {
 // start-up, so on one file the run that finished last discarded the other's entries.
 // That the scoped lint actually runs against its own location is asserted where the arguments are
 // built, in `scripts/lint/lint-related-scope.test.ts`; what belongs here is the property no single command
-// can state — that the three locations are three files.
+// can state — that the locations are separate files.
 //
-// **The three are the runs a workflow can have in flight at once**, not every eslint run in the
+// **These are the runs a workflow can have in flight at once**, not every eslint run in the
 // package. `josh health`, `josh format` and `josh lint:fix` still write the gate's `.eslintcache`, and
 // deliberately so: each lints the whole tree, so its entries are the gate's own, and none of them is
 // started by a run while the gate is going. Reading this as "no two eslint runs ever share a file"
 // would over-claim.
-describe('the three runs a workflow can have in flight never share a cache file', () => {
+describe('the runs a workflow can have in flight never share a cache file', () => {
 	it('gives each of them a location of its own', () => {
-		const locations = [ESLINT_CACHE_FLAGS, ESLINT_EDIT_CACHE_FLAGS, ESLINT_RELATED_CACHE_FLAGS].map(
-			(flags) => flags.at(-1),
-		)
+		const locations = [
+			ESLINT_CACHE_FLAGS,
+			ESLINT_EDIT_CACHE_FLAGS,
+			ESLINT_RELATED_CACHE_FLAGS,
+			ESLINT_RELATED_FIX_CACHE_FLAGS,
+		].map((flags) => flags.at(-1))
 
 		expect(new Set(locations).size).toBe(locations.length)
 	})
