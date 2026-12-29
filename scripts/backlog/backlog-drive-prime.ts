@@ -11,15 +11,19 @@ import { latest_stamp } from '#scripts/version/latest-stamp'
 // prime does not stop the drive — a registry hiccup must not hold the whole backlog — but it is named on
 // stderr with its exit code, so a stale lock file is never silent.
 //
-// **Two preconditions, both here rather than in `run:prime`** (whose other callers are people and
-// sessions): the supervisor restarts the driver every window, so an attempt marker keyed to the run's
-// owner makes the prime once per run, failed or not; and a tree with changes `stash:push` would take
-// skips the prime, because `latest:if-required` stashes the tree and the first lane pops it back, which
-// would carry a person's edits into a pull request.
+// **Two preconditions**: the supervisor restarts the driver every window, so an attempt marker keyed to
+// the run's owner makes the prime once per run, failed or not; and a tree with changes, which
+// `run:prime` refuses, skips the prime here so that no marker is written and a cleaned tree is primed.
 const SUCCESS_EXIT_CODE = 0
 const should_forward_stderr = true
 const MARKER_PREFIX = 'josh-drive-prime-'
 const MARKER_FRESH_HOURS = 12
+// A killed prime leaves the same files a person's own dependency edit would, so the line names the
+// possibility and the clean-up instead of taking the changes away.
+const SKIPPED_LINE =
+	'backlog:drive: `josh run:prime` skipped — the primary checkout has uncommitted changes. ' +
+	'If they are only dependency files (`package.json`, `pnpm-lock.yaml`, `THIRD-PARTY-NOTICES`), an interrupted `run:prime` may have left them: ' +
+	'check `git diff`, then set them aside with `pnpm josh stash:push "interrupted run:prime"`; the next run primes again'
 
 function failure_line(detail: string): string {
 	return `backlog:drive: \`josh run:prime\` failed (${detail}) — continuing without the once-per-repository preparation`
@@ -53,9 +57,7 @@ async function run(owner: string): Promise<void> {
 	if (was_attempted(path)) return
 
 	if (await git_stash.has_stashable_changes()) {
-		console.error(
-			'backlog:drive: `josh run:prime` skipped — the primary checkout has uncommitted changes it would stash',
-		)
+		console.error(SKIPPED_LINE)
 
 		return
 	}
