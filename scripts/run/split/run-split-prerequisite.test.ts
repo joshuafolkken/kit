@@ -114,14 +114,10 @@ describe('run_split_prerequisite.prerequisite — no epic tracks the issue', () 
 
 		expect(result).toMatchObject({ kind: 'epic', epic: 30 })
 		expect(tracking_with).toHaveBeenCalledWith('10', ['11'])
-		expect(epic_create).toHaveBeenCalledWith([
-			TITLE,
-			'11',
-			'10',
-			'--ordered',
-			'--order-reason',
-			'#11 -> #10: 別の待ちがある — #10 needs #11 first, named by `run:split --prerequisite`.',
-		])
+		const why = '#10 needs #11 first, named by `run:split --prerequisite`.'
+		const order = ['--ordered', '--order-reason', `#11 -> #10: 別の待ちがある — ${why}`]
+
+		expect(epic_create).toHaveBeenCalledWith([TITLE, '11', '10', ...order], { rationale: why })
 		expect(record).toHaveBeenCalledWith(REQUEST)
 		expect(audit_run).toHaveBeenCalledWith(['30'])
 		expect(state.calls).toStrictEqual(['stash', 'comment', 'epic', BLOCKED_BY, 'audit', 'release'])

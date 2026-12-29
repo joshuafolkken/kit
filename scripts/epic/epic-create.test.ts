@@ -3,6 +3,7 @@ import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { epic_command } from './epic'
+import { epic_body, type EpicBodyInput } from './epic-body'
 import { epic_cli } from './epic-cli'
 
 // joshuafolkken/kit#5846: `run:split` creates its epic through `epic_command.create`, which answers
@@ -66,6 +67,16 @@ describe('epic_command.create', () => {
 	it('creates without a rationale when called directly', async () => {
 		expect(await epic_command.create(ARGV)).toStrictEqual({ kind: 'created', epic: 30 })
 		expect(create_epic_number).toHaveBeenCalledWith(expect.objectContaining({ rationale: '' }))
+	})
+
+	it('passes an in-process caller’s rationale into `## Split rationale`', async () => {
+		await epic_command.create(ARGV, { rationale: WHY_SPLIT })
+
+		const [input] = create_epic_number.mock.calls[0] as [EpicBodyInput]
+		const body = epic_body.build_epic_body(input)
+
+		expect(body).toContain(`## Split rationale\n\n${WHY_SPLIT}`)
+		expect(body).not.toContain('<why the work was split this way>')
 	})
 })
 
