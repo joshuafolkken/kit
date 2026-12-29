@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 import { backlog_drive_launch } from '#scripts/backlog/backlog-drive-launch'
+import { git_stash } from '#scripts/git/stash/git-stash'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_startup } from '#scripts/run/startup/run-startup'
@@ -13,9 +14,15 @@ import { run_startup } from '#scripts/run/startup/run-startup'
 // inside a lane — stays its own. Stdout carries two lines, `latest skip|required` and
 // `stash <message>|clean`; every step's own stdout goes to stderr. The first failed step stops the
 // run with a non-zero exit, and the steps after it do not run.
+//
+// A tree with uncommitted changes is refused before the first step: the update's stash takes the whole
+// tree, so a person's edits would reach a lane, or be mistaken for a failed update's leftovers.
 
 // The message `backlog:drive`'s launch pops by, so the push and the pop cannot drift.
 const STASH_MESSAGE = backlog_drive_launch.LATEST_STASH_MESSAGE
+// A failed update's own name: no launch pops it, so an unverified update never reaches a lane.
+const FAILED_STASH_MESSAGE = 'backlogrun: failed josh latest before lanes'
+const STASH_PUSH = 'stash:push'
 const REQUIRED_SCOPE = 'required'
 const STASHED_VERDICT = 'stashed'
 const CLEAN_VERDICT = 'clean'
@@ -46,10 +53,25 @@ async function step(argv: ReadonlyArray<string>): Promise<JoshResult | undefined
 	return undefined
 }
 
+// `run` starts only on a clean tree, so whatever a failed update leaves behind is its own.
+async function set_failed_aside(): Promise<void> {
+	const result = await step([STASH_PUSH, FAILED_STASH_MESSAGE])
+
+	if (result === undefined || first_line(result) !== STASHED_VERDICT) return
+
+	console.error(
+		`run:prime: the failed update is stashed as "${FAILED_STASH_MESSAGE}" — no lane pops it`,
+	)
+}
+
 async function latest(): Promise<string | undefined> {
 	const result = await step(['latest:if-required'])
 
-	if (result === undefined) return undefined
+	if (result === undefined) {
+		await set_failed_aside()
+
+		return undefined
+	}
 
 	const scope = first_line(result)
 
@@ -63,7 +85,7 @@ async function latest(): Promise<string | undefined> {
 async function stash_line(scope: string): Promise<string | undefined> {
 	if (scope !== REQUIRED_SCOPE) return CLEAN_VERDICT
 
-	const result = await step(['stash:push', STASH_MESSAGE])
+	const result = await step([STASH_PUSH, STASH_MESSAGE])
 
 	if (result === undefined) return undefined
 
@@ -95,6 +117,12 @@ async function sweep(): Promise<number> {
 async function run(argv: ReadonlyArray<string>): Promise<number> {
 	if (argv.length > 0) {
 		console.error('run:prime: takes no arguments')
+
+		return FAILURE_EXIT_CODE
+	}
+
+	if (await git_stash.has_stashable_changes()) {
+		console.error('run:prime: refused — commit or stash the uncommitted changes first')
 
 		return FAILURE_EXIT_CODE
 	}

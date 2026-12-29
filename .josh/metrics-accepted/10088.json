@@ -1,0 +1,7 @@
+{
+	"reason": "run:prime refuses a dirty tree and stashes a failed update; the drive names the clean-up",
+	"date": "2026-12-29",
+	"growth": {
+		"scripts.code_lines": 19
+	}
+}
