@@ -247,4 +247,30 @@ describe('eslint_cache_dependencies.guard_counted — the drop it answers', () =
 
 		expect(await counted_drop()).toEqual({ dropped: 1, total: 1 })
 	})
+
+	it('answers an entry that holds no data as dropped', async () => {
+		writeFileSync(cache_file, '[["1"],{"key":"2","value":"3"},"/outside.ts",{}]')
+
+		expect(await counted_drop()).toEqual({ dropped: 1, total: 1 })
+	})
+})
+
+// joshuafolkken/kit#10099: a config hash mismatch is answered inside eslint and removes nothing, so
+// the drop count has to read it off the rewritten entry.
+describe('eslint_cache_dependencies.guard_counted — the config changed', () => {
+	it('counts an entry eslint linted again under another config hash as dropped', async () => {
+		await run_guarded()
+
+		const { drop } = await eslint_cache_dependencies.guard_counted(
+			ESLINT_CACHE_FILE,
+			async () =>
+				await lint_in_process({
+					...CACHED_OPTIONS,
+					overrideConfig: { rules: { 'no-console': 'off' } },
+				}),
+			project,
+		)
+
+		expect(drop).toStrictEqual({ dropped: 1, total: 1 })
+	})
 })
