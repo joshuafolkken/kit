@@ -89,6 +89,16 @@ describe('backlog_drive_prime.run — preconditions', () => {
 		expect(error).toHaveBeenCalledOnce()
 	})
 
+	it('names an interrupted run:prime and its clean-up on a dirty tree', async () => {
+		mock_tree({ is_dirty: true, is_attempted: false })
+		const error = vi.spyOn(console, 'error').mockImplementation(vi.fn())
+
+		await backlog_drive_prime.run(OWNER)
+
+		expect(error).toHaveBeenCalledWith(expect.stringContaining('an interrupted `run:prime`'))
+		expect(error).toHaveBeenCalledWith(expect.stringContaining('pnpm josh stash:push'))
+	})
+
 	it('skips when this owner already attempted the prime', async () => {
 		mock_tree({ is_dirty: false, is_attempted: true })
 		const josh_run = vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: '' })

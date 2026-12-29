@@ -29,7 +29,8 @@ It asks `latest:scope` itself, so a run reads `run:prep`'s `latest:` line and ne
 failed update or a conflicted pop stops with the stash kept and names the pop to run.
 
 **It prints the `dependency-update` check** (`overrides --diff HEAD`, before the pop) — quote it. A
-moved pin stops it: restore and ask. On `skip` nothing runs.
+moved pin stops it: restore and ask (under `run:prime`, first run the `stash:pop` it prints). On `skip`
+nothing runs.
 
 **`pnpm josh ms` is not this gate's** — it runs per issue and per child either way, bringing the
 previous merge into the tree, before the update.

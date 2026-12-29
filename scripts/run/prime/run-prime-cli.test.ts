@@ -1,3 +1,4 @@
+import { git_stash } from '#scripts/git/stash/git-stash'
 import { run_startup } from '#scripts/run/startup/run-startup'
 import type { StartupEntry } from '#scripts/run/startup/run-startup-schema'
 import { run_startup_store } from '#scripts/run/startup/run-startup-store'
@@ -14,7 +15,10 @@ const FAILED = 1
 const MESSAGE = 'backlogrun: josh latest before lanes'
 const MAIN_SYNC = ['main:sync']
 const LATEST = ['latest:if-required']
-const PUSH = ['stash:push', MESSAGE]
+const STASH_PUSH = 'stash:push'
+const PUSH = [STASH_PUSH, MESSAGE]
+const FAILED_MESSAGE = 'backlogrun: failed josh latest before lanes'
+const PUSH_FAILED = [STASH_PUSH, FAILED_MESSAGE]
 const PRUNE = ['lane:prune']
 const TIDY = ['run:tidy']
 const DONE = { code: OK, out: '' }
@@ -59,6 +63,7 @@ beforeEach(() => {
 	vi.spyOn(run_startup_store, 'record').mockImplementation(async (row) => {
 		rows.push(row)
 	})
+	vi.spyOn(git_stash, 'has_stashable_changes').mockResolvedValue(false)
 	josh_run_mock.mockReset()
 	info.mockClear()
 	vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -136,7 +141,7 @@ describe('run_prime_cli.run — a primed checkout', () => {
 describe('run_prime_cli.run — a stop', () => {
 	it.each([
 		[MAIN_SYNC, [MAIN_SYNC]],
-		[LATEST, [MAIN_SYNC, LATEST]],
+		[LATEST, [MAIN_SYNC, LATEST, PUSH_FAILED]],
 		[PRUNE, [MAIN_SYNC, LATEST, PRUNE]],
 		[TIDY, [MAIN_SYNC, LATEST, PRUNE, TIDY]],
 	])('stops at a failed %s', async (failing, expected) => {
@@ -163,5 +168,27 @@ describe('run_prime_cli.run — a stop', () => {
 	it('refuses any argument and runs nothing', async () => {
 		expect(await run_prime_cli.run(['--now'])).toBe(FAILED)
 		expect(josh_run_mock).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_prime_cli.run — a failed update', () => {
+	it.each([
+		[STASHED, true],
+		[CLEAN, false],
+		[BROKEN, false],
+	])('names the failed update, and its stash only once pushed (%o)', async (pushed, is_named) => {
+		answer([
+			[LATEST, BROKEN],
+			[PUSH_FAILED, pushed],
+		])
+
+		expect(await run_prime_cli.run([])).toBe(FAILED)
+		expect(printed()).toStrictEqual([])
+
+		const lines = vi.mocked(console.error).mock.calls.map((call) => String(call[0]))
+
+		expect(lines[0]).toContain('latest:if-required` failed')
+		expect(lines.some((line) => line.includes(`stashed as "${FAILED_MESSAGE}"`))).toBe(is_named)
+		expect(lines.some((line) => line.includes(`stash:pop "${FAILED_MESSAGE}"`))).toBe(is_named)
 	})
 })
