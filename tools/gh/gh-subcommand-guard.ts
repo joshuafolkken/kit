@@ -114,6 +114,15 @@ const SPAWN_FUNCTIONS: ReadonlySet<string> = new Set([
 // execa's script tag: `` $`gh pr merge` ``.
 const SCRIPT_TAG = '$'
 
+// The text a file must hold for any call in it to be a spawn: a spawn function's name (which every
+// alias is declared with), the script tag, or a `\u` escape that can spell either. Parsing is nearly
+// all of the scan's cost, so a file without one is not parsed (joshuafolkken/kit#10097).
+// A tag may be followed by `(`, `<`, a space or a comment, so only `${` — a substitution — is ruled out.
+const MAY_SPAWN_PATTERN = new RegExp(
+	[...SPAWN_FUNCTIONS, String.raw`\\u`, `\\${SCRIPT_TAG}(?!\\{)`].join('|'),
+	'u',
+)
+
 // What the failure message tells the reader to do. Held here rather than in the test so a second
 // caller cannot word it differently.
 const GUIDANCE = [
@@ -415,6 +424,8 @@ function line_of(tree: ts.SourceFile, node: ts.Node): number {
 
 // Every `gh` spawn in one file, whatever shape it is written in.
 function find_gh_spawns(source: string, file: string): Array<GhSpawn> {
+	if (!MAY_SPAWN_PATTERN.test(source)) return []
+
 	const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
 	const scope = collect_scope(tree, file)
 	const spawns: Array<GhSpawn> = []
