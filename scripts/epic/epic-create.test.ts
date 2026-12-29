@@ -63,7 +63,7 @@ describe('epic_command.create', () => {
 		expect(await epic_command.run([TITLE])).toBe(1)
 	})
 
-	// `run:split` passes no rationale; only the `josh epic` command requires one.
+	// Plain `run:split` passes no rationale; only the `josh epic` command requires one.
 	it('creates without a rationale when called directly', async () => {
 		expect(await epic_command.create(ARGV)).toStrictEqual({ kind: 'created', epic: 30 })
 		expect(create_epic_number).toHaveBeenCalledWith(expect.objectContaining({ rationale: '' }))
