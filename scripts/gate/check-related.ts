@@ -97,10 +97,8 @@ async function start_check(
 	try {
 		const result = await execute(command)
 
-		// eslint-disable-next-line unicorn/no-null -- run-parallel requires null for successful tasks.
 		complete(null, result)
 	} catch (error) {
-		// eslint-disable-next-line unicorn/no-null -- run-parallel requires null for successful tasks.
 		complete(null, failed_result(command, error))
 	}
 }

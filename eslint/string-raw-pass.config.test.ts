@@ -59,7 +59,9 @@ async function enabled_rules(linter: ESLint): Promise<ReadonlyArray<string>> {
 		.map(([rule]) => rule)
 }
 
-async function reported_rules(code: string): Promise<ReadonlyArray<string | null>> {
+type RuleId = ESLint.LintResult['messages'][number]['ruleId']
+
+async function reported_rules(code: string): Promise<ReadonlyArray<RuleId>> {
 	const results = await create_linter(WRAPPER).lintText(code, {
 		filePath: path.join(root, PROBE),
 	})

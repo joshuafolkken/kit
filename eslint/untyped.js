@@ -18,6 +18,7 @@ const TYPE_GUESSING_RULES = [
 	'sonarjs/no-redundant-optional',
 	'unicorn/no-array-callback-reference',
 	'unicorn/no-for-each',
+	'unicorn/no-null',
 	'unicorn/no-return-array-push',
 	'unicorn/prefer-await',
 	'unicorn/prefer-default-parameters',
