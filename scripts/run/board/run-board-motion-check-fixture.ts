@@ -1,6 +1,9 @@
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_frame_loop } from './run-board-frame-loop'
 import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8936: the rules a theme's motion keeps frame by frame, so a stutter fails the gate
 // rather than waiting for someone to see it in a recording. A frame is written once, in one synchronized
@@ -22,8 +25,6 @@ const GROWTH_RUN = 8
 const GROWTH_MS = (GROWTH_RUN - 1) * run_board_theme_host_state.TICK_MS
 // joshuafolkken/kit#9069: an OSC 8 link mark, opener or closer. Its length follows its URL, not the
 // cells it covers, so it is budgeted as written rather than as part of `CELL_UNITS`.
-const ESC = '\u{1B}'
-const BEL = '\u{7}'
 const LINK_MARK = new RegExp(String.raw`${ESC}\]8;[^${BEL}${ESC}]*(?:${BEL}|${ESC}\\)`, 'gu')
 
 // A frame as the terminal took it: when it was made, its writes, and how many cells they changed.

@@ -1,13 +1,15 @@
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_escape } from './run-board-escape'
 import { run_board_fit } from './run-board-fit'
 import { run_board_hit_mark } from './run-board-hit-mark'
+
+const { CSI, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8003: a drawn line cut to its first columns with its colors and links kept, so a
 // row being typed (`run-board-type-rows.ts`) shows the part typed so far as the whole row draws it. A
 // color escape (SGR) and a link's escapes (OSC 8, tmux-wrapped or not — `run-board-escape.ts`) take no
 // column; the cut closes both after it.
 
-const ESC = '\u{1B}'
 const { is_escape } = run_board_escape
 const RESET = `${ESC}[0m`
 const SEGMENTER = new Intl.Segmenter()
@@ -102,7 +104,7 @@ interface StyledPiece extends Piece {
 	link?: string | undefined
 }
 
-const SGR_START = `${ESC}[`
+const SGR_START = CSI
 
 // The color escapes holding after `escape`: a reset clears them, a link's escape leaves them.
 function style_after(style: string, escape: string): string {

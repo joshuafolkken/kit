@@ -1,3 +1,4 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_theme_style_memo } from '#scripts/run/board/theme/run-board-theme-style-memo'
 import type {
 	Area,
@@ -11,12 +12,13 @@ import type {
 	StyleAt,
 } from './run-board-theme-host-types'
 
+const { CSI } = run_board_control_characters
+
 // The theme host's drawing helpers (joshuafolkken/kit#8917), ported from the confirmed theme demo. A
 // grid's rows are each as wide as the screen, so a write clips to its row: the demo's `W`.
 
-const ESC = '\u{1B}['
-const BOLD = `${ESC}1m`
-const DIM = `${ESC}2m`
+const BOLD = `${CSI}1m`
+const DIM = `${CSI}2m`
 const HEADER_ROWS = 3
 const DIGIT_SCALE = 10
 const HALF = 2
@@ -30,11 +32,11 @@ const MIXED_COLORS = 256
 const CHANNELS = run_board_theme_style_memo.memo_of<ReadonlyArray<number>>(MIXED_COLORS, false)
 
 function fg(color: string): string {
-	return `${ESC}38;2;${color}m`
+	return `${CSI}38;2;${color}m`
 }
 
 function bg(color: string): string {
-	return `${ESC}48;2;${color}m`
+	return `${CSI}48;2;${color}m`
 }
 
 // A text's code points, one a cell, as the demo split its text (not its graphemes).
@@ -250,7 +252,7 @@ function cells_bar(lit: number, total: number): string {
 const run_board_theme_host_grid = {
 	BOLD,
 	DIM,
-	ESC,
+	ESC: CSI,
 	bg,
 	blank_row,
 	block,

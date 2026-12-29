@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
+import { run_board_control_characters } from './run-board-control-characters'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8826: ANSI text painted onto cells as a terminal draws it.
 
 const { CONTINUATION, DEFAULT_STYLE, cells_of, char_id, char_text, style_id } = run_board_cells
 const { paint, unpair } = run_board_cells_ansi
-const ESC = '\u{1B}'
 const RED = `${ESC}[31m`
 const RESET = `${ESC}[0m`
 const SIZE = { rows: 3, columns: 4 }

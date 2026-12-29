@@ -39,7 +39,7 @@ const DOCUMENTS = [GUARDED, ANSWERED]
 
 function classes_of(guards: ReadonlyArray<string>, oracles: ReadonlyArray<string>): Array<string> {
 	return classify(DOCUMENTS, { guards, oracles }).map(
-		(rule) => `${rule.class} ${rule.file}:${rule.line.toString()}`,
+		(rule) => `${rule.class} ${rule.file}:${String(rule.line)}`,
 	)
 }
 

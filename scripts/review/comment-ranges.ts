@@ -137,7 +137,7 @@ function svelte_ranges(api: TypeScriptApi, text: string): Array<Range> | undefin
 	if (scripts.includes(undefined)) return undefined
 	const blocks = matches.map((match): Range => [match.index, match.index + match[0].length])
 
-	return [...scripts.flatMap((ranges) => ranges ?? []), ...markup_ranges(text, blocks)]
+	return [...scripts.flatMap((ranges = []) => ranges), ...markup_ranges(text, blocks)]
 }
 
 // A comment spanning lines is a line terminator to the program — `return` followed by one returns

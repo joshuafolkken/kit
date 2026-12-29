@@ -1,12 +1,14 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_rk800_clues } from './run-board-theme-rk800-clues'
+
+const { ESC } = run_board_control_characters
 
 // The rk800 theme's ROW table: the new lane's clues read from the row's own words, and the moments
 // of the investigation in shares of the lane's typing.
 
 const { CLUE_LAND, MOMENTS, STRETCHES, clue_times, fields_of, is_title, lane_card, lead_ticks } =
 	run_board_theme_rk800_clues
-const ESC = '\u{1B}'
 const ROW = 'IP  1.2h 8917 P1 ** Fix the board'
 const PRECISION = 6
 

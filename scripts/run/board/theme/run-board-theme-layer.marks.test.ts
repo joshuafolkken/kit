@@ -1,4 +1,5 @@
 import { run_board_cells, type Cells } from '#scripts/run/board/run-board-cells'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_hit_mark } from '#scripts/run/board/run-board-hit-mark'
 import { run_board_row_key } from '#scripts/run/board/run-board-row-key'
 import { run_board_spin } from '#scripts/run/board/run-board-spin'
@@ -9,6 +10,8 @@ import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 
+const { ESC } = run_board_control_characters
+
 // joshuafolkken/kit#9191: on a clickable board the header's left column is a marked link, in the
 // columns drawn whole before the NOTICE row's key. The theme layer's other tests feed it rows with no
 // marks; this one takes a marked row the whole way — spun, observed, drawn — so what the theme types
@@ -16,7 +19,6 @@ import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 
 const { SIZE, VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const { TICK_MS } = run_board_theme_host_state
-const ESC = '\u{1B}'
 const RELEASES = 'https://github.com/joshuafolkken/kit/releases'
 const WORDS = 'all calm'
 const ORIGIN_MS = 10_000

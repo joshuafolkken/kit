@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { import_closure } from '#scripts/lib/import-closure'
 import { file_reader } from '#scripts/lib/read-file'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 
 // The digest of every source a cached sound's rendering depends on, so a sound's file can be named
 // before it is rendered (`run-board-sound-wav.ts`): a changed source names every sound anew and renders
@@ -21,7 +22,7 @@ const BOARD_DIRECTORY = path.join(SOUND_DIRECTORY, '..')
 const DEFINITIONS = path.join(BOARD_DIRECTORY, 'theme', 'run-board-theme-defs.ts')
 const CUE_PLAYER = path.join(SOUND_DIRECTORY, 'run-board-sound-player.ts')
 const SOUND_PREFIX = 'run-board-sound-'
-const SEPARATOR = '\0'
+const { NUL: SEPARATOR } = run_board_control_characters
 
 // The sound modules the definitions import, and the cue player.
 function seeds(): Array<string> {

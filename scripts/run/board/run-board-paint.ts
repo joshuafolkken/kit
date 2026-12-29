@@ -1,5 +1,8 @@
 import { WriteStream } from 'node:tty'
 import { styleText } from 'node:util'
+import { run_board_control_characters } from './run-board-control-characters'
+
+const { ESC } = run_board_control_characters
 
 // How the board colors a text: a palette color through `styleText`, or a shade in 24-bit color where
 // stdout draws it. Whether stdout draws color at all is `styleText`'s answer alone (a pipe, `NO_COLOR`
@@ -21,7 +24,6 @@ type Painter = (color: Paint | undefined, text: string) => string
 
 // The color depth from which a terminal draws a 24-bit color, and the escapes that draw one.
 const RGB_COLOR_DEPTH = 24
-const ESC = '\u{1B}'
 const DEFAULT_FOREGROUND = `${ESC}[39m`
 // The depth of a stdout that draws no color, and the text `styleText` is asked to color to find out.
 const NO_COLOR_DEPTH = 1

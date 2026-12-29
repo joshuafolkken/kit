@@ -7,9 +7,9 @@ const BETA_RANGE = '^6.0.0-beta.6'
 
 function manifest(
 	dependencies: Record<string, string>,
-	development?: Record<string, string>,
+	development: Record<string, string> = {},
 ): string {
-	return JSON.stringify({ dependencies, devDependencies: development ?? {} })
+	return JSON.stringify({ dependencies, devDependencies: development })
 }
 
 describe('latest_regression.read_direct_dependencies', () => {

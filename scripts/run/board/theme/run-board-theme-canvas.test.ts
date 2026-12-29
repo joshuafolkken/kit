@@ -1,11 +1,14 @@
 import { run_board_cells } from '#scripts/run/board/run-board-cells'
 import { run_board_cells_ansi } from '#scripts/run/board/run-board-cells-ansi'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_host_final_fixture } from './host/run-board-theme-host-final-fixture'
 import type { FinalCell, FinalGrid } from './host/run-board-theme-host-types'
 import { run_board_theme_canvas } from './run-board-theme-canvas'
 
-const PAINT = '\u{1B}[38;2;1;2;3m'
+const { CSI, ESC } = run_board_control_characters
+
+const PAINT = `${CSI}38;2;1;2;3m`
 const LINK = 'https://example.com'
 
 // `frame` put over `canvas` in the style ids the host's converter gives its finished cells.
@@ -42,7 +45,7 @@ describe('run_board_theme_canvas.put_frame', () => {
 	})
 
 	it('keeps a link where the theme left the character', () => {
-		const cells = canvas_of(`\u{1B}]8;;${LINK}\u{1B}\\ab\u{1B}]8;;\u{1B}\\`)
+		const cells = canvas_of(`${ESC}]8;;${LINK}${ESC}\\ab${ESC}]8;;${ESC}\\`)
 
 		put_frame(cells, [[cell('a'), cell('x')]])
 
@@ -53,7 +56,7 @@ describe('run_board_theme_canvas.put_frame', () => {
 
 describe('run_board_theme_canvas.put_frame — a linked blank', () => {
 	it('keeps a linked blank while the words on both sides keep their link', () => {
-		const cells = canvas_of(`\u{1B}]8;;${LINK}\u{1B}\\a b\u{1B}]8;;\u{1B}\\`)
+		const cells = canvas_of(`${ESC}]8;;${LINK}${ESC}\\a b${ESC}]8;;${ESC}\\`)
 
 		put_frame(cells, [[cell('a'), cell(' '), cell('b')]])
 
@@ -61,7 +64,7 @@ describe('run_board_theme_canvas.put_frame — a linked blank', () => {
 	})
 
 	it('drops a linked blank’s link once the theme blanked its words', () => {
-		const cells = canvas_of(`\u{1B}]8;;${LINK}\u{1B}\\a b\u{1B}]8;;\u{1B}\\`)
+		const cells = canvas_of(`${ESC}]8;;${LINK}${ESC}\\a b${ESC}]8;;${ESC}\\`)
 
 		put_frame(cells, [[cell(' '), cell(' '), cell(' ')]])
 

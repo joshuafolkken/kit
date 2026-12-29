@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
 import { run_board_cells_diff } from './run-board-cells-diff'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_seeded, type Random } from './run-board-seeded-fixture'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8826: only the cells that changed are written, and the front made the back.
 // joshuafolkken/kit#8917: runs carry through a few unchanged cells, and a background alone changes alone.
@@ -11,8 +14,6 @@ const { cells_of, copy } = run_board_cells
 const { paint } = run_board_cells_ansi
 const { LINK_OPEN_WITH_ID, diff } = run_board_cells_diff
 const { seeded } = run_board_seeded
-const ESC = '\u{1B}'
-const BEL = '\u{7}'
 const LINK_MARK = new RegExp(String.raw`${ESC}\](8;[^${BEL}${ESC}]*)(?:${BEL}|${ESC}\\)`, 'gu')
 const RED = `${ESC}[31m`
 const GREEN = `${ESC}[32m`

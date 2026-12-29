@@ -1,11 +1,14 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import type { BoardRow } from '#scripts/run/board/run-board-layout'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_legend } from './run-board-render-legend'
 
+const { CSI } = run_board_control_characters
+
 // joshuafolkken/kit#8510: the legend is drawn at the frame's own brightness, never dimmed — with color
 // forced, so a dim escape would be written were it styled.
 
-const DIM = '\u{1B}[2m'
+const DIM = `${CSI}2m`
 const PARKED: BoardRow = {
 	number: 1,
 	title: 'Issue 1',

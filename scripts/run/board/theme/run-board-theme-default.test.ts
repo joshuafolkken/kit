@@ -1,25 +1,27 @@
 import { stripVTControlCharacters, styleText } from 'node:util'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_label_pair } from '#scripts/run/board/run-board-label-pair'
 import type { BoardPorts } from '#scripts/run/board/run-board-state'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_theme } from './run-board-theme'
 
+const { BEL, ESC } = run_board_control_characters
+
 // joshuafolkken/kit#8397 and joshuafolkken/kit#8505: the board in no theme — what a terminal without
 // 24-bit color, and a theme run showing none, draws (joshuafolkken/kit#8917). Only a heading's `─` rules
 // take the dim; body rows, gauges and the spinner are left as written, and no theme color is added.
 
-const ESCAPE = '\u{1B}'
-const DEFAULT_FOREGROUND = `${ESCAPE}[39m`
+const DEFAULT_FOREGROUND = `${ESC}[39m`
 const SHORT_RULE = '── LANES ──'
-const DIM_RULE = `${ESCAPE}[2m──${ESCAPE}[22m`
+const DIM_RULE = `${ESC}[2m──${ESC}[22m`
 const DIM_HEADING = `${DIM_RULE} LANES ${DIM_RULE}`
-const BOLD = `${ESCAPE}[1m`
-const DIM = `${ESCAPE}[2m`
-const INTENSITY_END = `${ESCAPE}[22m`
+const BOLD = `${ESC}[1m`
+const DIM = `${ESC}[2m`
+const INTENSITY_END = `${ESC}[22m`
 const BODY = '  ■■■──── 3/7 ── 2 CPU'
 const LINK_URL = 'https://github.com/joshuafolkken/kit/issues?q=is%3Aissue+is%3Aopen'
-const LINK_OPEN = `${ESCAPE}]8;id=josh-run-board;${LINK_URL}\u{7}`
-const LINK_CLOSE = `${ESCAPE}]8;;\u{7}`
+const LINK_OPEN = `${ESC}]8;id=josh-run-board;${LINK_URL}${BEL}`
+const LINK_CLOSE = `${ESC}]8;;${BEL}`
 
 afterEach(() => {
 	vi.unstubAllEnvs()
@@ -52,7 +54,7 @@ describe('run_board_theme no-theme section rules', () => {
 		const heading = styleText('bold', styleText('red', SHORT_RULE))
 
 		expect(run_board_theme.restyle(undefined, heading)).toBe(
-			`${BOLD}${ESCAPE}[31m${DIM_RULE}${BOLD} LANES ${DIM_RULE}${BOLD}${DEFAULT_FOREGROUND}${INTENSITY_END}`,
+			`${BOLD}${ESC}[31m${DIM_RULE}${BOLD} LANES ${DIM_RULE}${BOLD}${DEFAULT_FOREGROUND}${INTENSITY_END}`,
 		)
 	})
 

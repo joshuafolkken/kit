@@ -2,6 +2,7 @@ import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 import { git_gh_issue_rest } from '#scripts/gh/git-gh-issue-rest'
 import { read_pull_by_etag } from '#scripts/gh/git-gh-pr-read'
+import type { RestPull } from '#scripts/gh/git-gh-pr-rest'
 import { git_gh_pr_too_large } from '#scripts/gh/git-gh-pr-too-large'
 import { git_closes_keyword } from '#scripts/git/git-closes-keyword'
 import { lane_ledger, type LedgerEntry, type MergeEntry } from '#scripts/lane/lane-ledger'
@@ -22,11 +23,7 @@ import {
 
 // The fields `read_source` takes from a pull request, whichever endpoint served them. The issue
 // endpoint carries no merge commit.
-interface PullFields {
-	body?: string | null | undefined
-	merged_at?: string | null | undefined
-	merge_commit_sha?: string | null | undefined
-}
+type PullFields = Pick<RestPull, 'body' | 'merged_at' | 'merge_commit_sha'>
 
 // `closing` reads the pull request that closes an issue; one not merged yet reads as unmerged.
 interface PrimePorts {

@@ -9,8 +9,8 @@
 // It lives in its own module rather than in either reader because a copy in each is exactly the
 // clone `CLAUDE.md` prohibits, and the two copies would disagree the first time one of them learned
 // to accept another format.
-function parse_instant(raw: string | null | undefined): number | undefined {
-	if (raw === null || raw === undefined) return undefined
+function parse_instant(raw: string | undefined): number | undefined {
+	if (raw === undefined) return undefined
 
 	const parsed = Date.parse(raw)
 

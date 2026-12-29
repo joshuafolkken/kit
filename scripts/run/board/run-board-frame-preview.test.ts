@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_cli } from './run-board-cli'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fit } from './run-board-fit'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_preview } from './run-board-frame-preview'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8434: `--frame` draws one live-form frame in a state its flags fix — the notice,
 // its repeat mark, the sound switch, the theme and the size — and never touches the frame store.
 
 const { LOCAL, harness, plan_titled } = run_board_fixture
 const { options_of } = run_board_frame_preview
-const ESCAPE = '\u{1B}['
 const NARROW = 60
 const ROWS = 30
 const SIZE = { rows: ROWS, columns: NARROW }
@@ -79,8 +81,8 @@ describe('run_board_frame_preview — the form', () => {
 		const plain = await framed(NOTICE)
 		const colored = await framed([...NOTICE, '--ansi'])
 
-		expect(plain.text).not.toContain(ESCAPE)
-		expect(colored.text).toContain(ESCAPE)
+		expect(plain.text).not.toContain(CSI)
+		expect(colored.text).toContain(CSI)
 	})
 
 	it('draws in the theme it is given', async () => {
@@ -109,8 +111,8 @@ describe('run_board_frame_preview — the form', () => {
 	})
 })
 
-const BOLD = `${ESCAPE}1m`
-const FRAME = `${BOLD}rule${ESCAPE}0m\nab■d\n`
+const BOLD = `${CSI}1m`
+const FRAME = `${BOLD}rule${CSI}0m\nab■d\n`
 const PLAIN = { cause: undefined, is_repeat: false, is_muted: false, size: SIZE, is_ansi: false }
 
 // joshuafolkken/kit#8917: a frame is printed plain, or with its escapes under `--ansi`; a theme's

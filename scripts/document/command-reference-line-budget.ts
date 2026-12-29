@@ -36,7 +36,7 @@ function long_line_count(texts: ReadonlyArray<string>): number {
 function long_line_violation(count: number): string | undefined {
 	if (count <= MAX_LONG_LINES) return undefined
 
-	return `the command reference (${COMMAND_REFERENCE_DOCS.join(', ')}) has ${count.toString()} lines over ${LONG_LINE_CHARACTERS.toString()} characters, over its ceiling of ${MAX_LONG_LINES.toString()}. Shorten the entry — the why belongs in the page's maintainer rationale file.`
+	return `the command reference (${COMMAND_REFERENCE_DOCS.join(', ')}) has ${String(count)} lines over ${String(LONG_LINE_CHARACTERS)} characters, over its ceiling of ${String(MAX_LONG_LINES)}. Shorten the entry — the why belongs in the page's maintainer rationale file.`
 }
 
 const command_reference_line_budget = {

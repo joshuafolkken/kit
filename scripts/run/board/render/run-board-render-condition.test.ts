@@ -1,9 +1,12 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { run_board_labels } from '#scripts/run/board/run-board-labels'
 import type { BoardRow, RowReason } from '#scripts/run/board/run-board-layout'
 import { describe, expect, it } from 'vitest'
 import { run_board_render_condition } from './run-board-render-condition'
 import { run_board_render_fixture } from './run-board-render-fixture'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#4288: a queued or waiting row draws `<wait icon> <condition column> <number>`, the
 // column one width in both sections, so every row's number starts in one column.
@@ -32,7 +35,7 @@ function row(number: number, reason?: RowReason, waits: Array<string> = []): Boa
 
 // A stand-in for the terminal link: an OSC 8 escape, which draws nothing, around the reference.
 function osc_link(reference: string): string {
-	return `\u{1B}]8;;https://example.test/${reference}\u{7}${reference}\u{1B}]8;;\u{7}`
+	return `${ESC}]8;;https://example.test/${reference}${BEL}${reference}${ESC}]8;;${BEL}`
 }
 
 describe('run_board_render_condition.condition_of — a finished row', () => {

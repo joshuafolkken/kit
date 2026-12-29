@@ -97,9 +97,7 @@ function count(text: string, counts: ShapeCounts): void {
 }
 
 function render(counts: ShapeCounts): string {
-	const cells = Object.values(SHAPE).map(
-		(shape) => `${shape} ${(counts.get(shape) ?? 0).toString()}`,
-	)
+	const cells = Object.values(SHAPE).map((shape) => `${shape} ${String(counts.get(shape) ?? 0)}`)
 
 	return `${HEADING} ${cells.join(SHAPE_GAP)}`
 }

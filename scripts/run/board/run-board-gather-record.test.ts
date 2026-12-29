@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_cli } from './run-board-cli'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_every } from './run-board-every'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_store, type FrameStore } from './run-board-frame-store'
@@ -10,6 +11,8 @@ import type { RoundState, WorkerSeed } from './run-board-gather-thread'
 import type { MachineGauges } from './run-board-machine'
 import { run_board_state } from './run-board-state'
 import { run_board_tick } from './tick/run-board-tick'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8161: the live board's worker records the frames `--chat` and `--once` answer from,
 // every five seconds, so the board's own thread only draws.
@@ -27,9 +30,7 @@ const SETUP: RecordSetup = {
 	color_level: '0',
 }
 const TERMINAL_ONCE = once_key(undefined, true)
-const ESCAPE = '\u{1B}'
-const OSC = `${ESCAPE}]`
-const BEL = '\u{7}'
+const OSC = `${ESC}]`
 
 // `terminal-link` decides support as it loads, so the test decides it here; a supported link is the
 // escape `ansi-escapes` 7 writes — no `id=` of its own.
@@ -38,7 +39,7 @@ const hyperlinks = vi.hoisted(() => ({ is_supported: false }))
 vi.mock('terminal-link', () => ({
 	default: Object.assign(
 		(text: string, url: string) =>
-			hyperlinks.is_supported ? `\u{1B}]8;;${url}\u{7}${text}\u{1B}]8;;\u{7}` : text,
+			hyperlinks.is_supported ? `${ESC}]8;;${url}${BEL}${text}${ESC}]8;;${BEL}` : text,
 		{ isSupported: false },
 	),
 }))
@@ -235,7 +236,7 @@ describe('run_board_gather_record.round_recorder’s frames', () => {
 
 		expect(store.load(CHAT_KEY)).toStrictEqual(expected.load(CHAT_KEY))
 		expect(store.load(TERMINAL_ONCE)).toStrictEqual(expected.load(TERMINAL_ONCE))
-		expect(store.load(CHAT_KEY)?.text).not.toContain(ESCAPE)
+		expect(store.load(CHAT_KEY)?.text).not.toContain(ESC)
 	})
 
 	it.each([

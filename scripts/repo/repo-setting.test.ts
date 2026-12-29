@@ -62,7 +62,7 @@ describe('repository fallbacks', () => {
 	})
 
 	it('falls back to a placeholder in a command, never to prose', () => {
-		expect(repo_setting.command_target(undefined)).toBe(repo_setting.REPO_PLACEHOLDER)
+		expect(repo_setting.command_target()).toBe(repo_setting.REPO_PLACEHOLDER)
 	})
 
 	it('names the resolved repository in a status line', () => {
@@ -71,7 +71,7 @@ describe('repository fallbacks', () => {
 
 	// `<owner>/<repo>` in a sentence reads as a broken template; prose is the honest rendering.
 	it('falls back to prose in a status line, never to the placeholder', () => {
-		expect(repo_setting.report_target(undefined)).toBe(repo_setting.UNKNOWN_REPOSITORY)
+		expect(repo_setting.report_target()).toBe(repo_setting.UNKNOWN_REPOSITORY)
 	})
 })
 

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_fonts } from './run-board-theme-host-fonts'
@@ -9,6 +10,8 @@ import type { DemoKey } from './run-board-theme-host-sample'
 import { run_board_theme_host_snap_fixture } from './run-board-theme-host-snap-fixture'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Cell, Grid, ThemeLayout, ThemeModule, ThemeState } from './run-board-theme-host-types'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8917: the theme host's frame against the confirmed theme demo. Two probe themes
 // (one with a background, colons and a known name; one in capitals with its own board name and
@@ -324,7 +327,7 @@ describe('run_board_theme_host_frame.blink_colons', () => {
 // A drawn frame's cells finished from these parts: `run-board-theme-host-cells.test.ts`.
 describe('run_board_theme_host_frame.sgr_of', () => {
 	it('writes the wash after the painted style', () => {
-		expect(sgr_of(['c', BOLD, '6;6;252'])).toBe(`${BOLD}\u{1B}[48;2;6;6;252m`)
+		expect(sgr_of(['c', BOLD, '6;6;252'])).toBe(`${BOLD}${CSI}48;2;6;6;252m`)
 		expect(sgr_of(['c', BOLD, ''])).toBe(BOLD)
 	})
 })

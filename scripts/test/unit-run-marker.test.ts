@@ -74,7 +74,7 @@ describe('unit_run_marker.resolve_unit_workers', () => {
 	it('never widens as more runs join', () => {
 		const shares = Array.from({ length: 12 }, (_unused, runs) =>
 			unit_run_marker.resolve_unit_workers(MEASURED_CORES, runs + 1),
-		).map((share) => share ?? MEASURED_CORES)
+		).map((share = MEASURED_CORES) => share)
 
 		expect(shares).toEqual([...shares].toSorted((left, right) => right - left))
 	})

@@ -41,8 +41,8 @@ interface OutageState {
 	last_outage_at: string | undefined
 }
 
-function has_increment(value: number | undefined): boolean {
-	return (value ?? NO_INCREMENT) > NO_INCREMENT
+function has_increment(value: number = NO_INCREMENT): boolean {
+	return value > NO_INCREMENT
 }
 
 // **A merge resets the streak; every other change adds to it.** The consecutive-failure guard trips on

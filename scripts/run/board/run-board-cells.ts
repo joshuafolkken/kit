@@ -1,4 +1,7 @@
+import { run_board_control_characters } from './run-board-control-characters'
 import type { TerminalSize } from './run-board-fit'
+
+const { NUL } = run_board_control_characters
 
 // A live `run:board` screen as cells (joshuafolkken/kit#8826): each cell's character and its style
 // held in typed arrays, so a frame is composed, compared and written by cell instead of re-scanning
@@ -36,7 +39,7 @@ const RENEW_AT = 0x80_00
 // An old id not yet given its new one, while the table starts afresh.
 const UNKNOWN_ID = -1
 const FIRST_GRAPHEME = 0x11_00_00
-const STYLE_KEY_JOIN = '\u{0}'
+const STYLE_KEY_JOIN = NUL
 const NO_STYLE: Style = { sgr: '', link: '' }
 
 // The interned styles by id and their ids by key, and how many times the table has started afresh.

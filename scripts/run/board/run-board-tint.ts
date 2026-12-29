@@ -1,4 +1,7 @@
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_labels, type Paint } from './run-board-labels'
+
+const { CSI } = run_board_control_characters
 
 // A color laid over text a render module gave no color: the base look's own over a whole line
 // (`run-board-theme.ts`) — a color the frame gave is kept, the tint resumed after it.
@@ -6,8 +9,8 @@ import { run_board_labels, type Paint } from './run-board-labels'
 const DASH = '-'
 // The escapes that end a color and fall back to the terminal's default foreground: the default
 // foreground itself, and a reset.
-const DEFAULT_FOREGROUND = '\u{1B}[39m'
-const RESET = '\u{1B}[0m'
+const DEFAULT_FOREGROUND = `${CSI}39m`
+const RESET = `${CSI}0m`
 
 // The escape that opens `paint`, as `painted` draws it — `''` where stdout draws no color, so a tint
 // draws no escape where the board's own colors would not.

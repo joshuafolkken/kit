@@ -1,9 +1,12 @@
 import { styleText } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_labels } from './run-board-labels'
 import { run_board_phase } from './run-board-phase'
 import { run_board_spin } from './run-board-spin'
 import { run_board_theme_defs } from './theme/run-board-theme-defs'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#3430: every time the board draws is an `HH:MM:SS` clock or a span.
 // joshuafolkken/kit#3486: its words are English whatever the session language.
@@ -86,9 +89,9 @@ describe('run_board_labels.painted with a gauge shade', () => {
 	it('draws the green, yellow and red shades as 24-bit colors where the output has them', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 
-		expect(painted(GAUGE_SHADES.normal, '■')).toBe('\u{1B}[38;2;48;209;88m■\u{1B}[39m')
-		expect(painted(GAUGE_SHADES.yellow, '■')).toBe('\u{1B}[38;2;255;214;10m■\u{1B}[39m')
-		expect(painted(GAUGE_SHADES.red, '■')).toBe('\u{1B}[38;2;255;69;58m■\u{1B}[39m')
+		expect(painted(GAUGE_SHADES.normal, '■')).toBe(`${CSI}38;2;48;209;88m■${CSI}39m`)
+		expect(painted(GAUGE_SHADES.yellow, '■')).toBe(`${CSI}38;2;255;214;10m■${CSI}39m`)
+		expect(painted(GAUGE_SHADES.red, '■')).toBe(`${CSI}38;2;255;69;58m■${CSI}39m`)
 	})
 
 	it('falls back to the 16 palette colors where the output has no 24-bit color', () => {

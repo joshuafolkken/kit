@@ -1,13 +1,15 @@
+import { run_board_control_characters } from './run-board-control-characters'
 import type { Lamp } from './run-board-lamp-spots'
 import type { Spot } from './run-board-spot'
 import type { BoardPorts } from './run-board-state'
 import type { KeyedLine, Typing } from './run-board-type-rows'
 
+const { CSI } = run_board_control_characters
+
 // What a live `run:board` frame turns between redraws: the spinners and the colons, and what a theme
 // layer lays itself out by (joshuafolkken/kit#8917). How each is drawn is its layer's
 // (`run-board-layer-spin.ts`, `run-board-theme-layer.ts`).
 
-const CSI = '\u{1B}['
 const RESET = `${CSI}0m`
 
 // What is written between redraws: the spinners turned and the colons blinked; on a themed board, the

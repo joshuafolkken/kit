@@ -1,10 +1,13 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_cli } from './run-board-cli'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import type { IssueCount } from './run-board-issue-count'
 import type { BoardPlan } from './run-board-layout'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#3430: the command's arguments and its terminal. What one redraw reads and draws is
 // `run-board-tick.test.ts`'s (joshuafolkken/kit#3444).
@@ -21,16 +24,15 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllEnvs()
 })
-const ESCAPE = '\u{1B}'
-const ENTER = `${ESCAPE}[?1049h${ESCAPE}[?25l${ESCAPE}[2;1H`
-const LEAVE = `${ESCAPE}[?25h${ESCAPE}[?1049l`
+const ENTER = `${ESC}[?1049h${ESC}[?25l${ESC}[2;1H`
+const LEAVE = `${ESC}[?25h${ESC}[?1049l`
 const RUN_MARK = '■ josh-board'
 const LANE_ROW = '  🔍 1°00′00″ 1°00′00″ 1       a'
 const LAUNCH = { pos: 1, at: '2026-10-08T08:00:00.000Z', kind: 'child-launch', text: '#1 a' }
 
 // A link as a terminal that opens one draws it, so a chat frame is seen to strip it.
 function hyperlink(text: string): string {
-	return `${ESCAPE}]8;;https://x${ESCAPE}\\${text}${ESCAPE}]8;;${ESCAPE}\\`
+	return `${ESC}]8;;https://x${ESC}\\${text}${ESC}]8;;${ESC}\\`
 }
 
 const ISSUES = 'https://github.com/joshuafolkken/kit/issues?q=is%3Aissue+is%3A'
@@ -65,7 +67,7 @@ describe('run_board_cli.run', () => {
 
 		await expect(run_board_cli.run(argv, { ...ports, is_tty })).resolves.toBe(0)
 		expect(frames).toHaveLength(1)
-		expect(frames[0]).not.toContain(ESCAPE)
+		expect(frames[0]).not.toContain(ESC)
 		expect(leaves).toHaveLength(0)
 	})
 
@@ -113,7 +115,7 @@ describe('run_board_cli.run --chat', () => {
 		await expect(run_board_cli.run(['--chat'], { ...ports, link: hyperlink })).resolves.toBe(0)
 
 		expect(frames).toHaveLength(1)
-		expect(frames[0]).not.toContain(ESCAPE)
+		expect(frames[0]).not.toContain(ESC)
 		expect(frames[0]).toContain(LANE_ROW)
 		expect(marks).toStrictEqual([clock.now_ms])
 	})
@@ -159,7 +161,7 @@ describe('run_board_cli.run screen', () => {
 		expect(frames[0]).toBe(ENTER)
 		// joshuafolkken/kit#8826: the first frame clears the screen from the top; each writes in one
 		// synchronized block, and the board's mark is on the top row.
-		expect(drawn[0]?.startsWith(`${ESCAPE}[?2026h${ESCAPE}[H${ESCAPE}[2J`)).toBe(true)
+		expect(drawn[0]?.startsWith(`${ESC}[?2026h${ESC}[H${ESC}[2J`)).toBe(true)
 		expect(drawn.every((frame) => is_synced_once(frame))).toBe(true)
 		expect(row_text(terminal_of(drawn), 1)).toContain(RUN_MARK)
 		expect(frames.at(-1)).toBe(LEAVE)

@@ -10,8 +10,8 @@ import { related_scope, type RelatedScope } from './test-related-scope'
 const UNKNOWN_COUNT = 'an unreported number of'
 
 // The changed file adding the most test files, the first of a tie; none where no reach was read.
-function widest_of(reach: ReadonlyArray<ReachedCount> | undefined): ReachedCount | undefined {
-	return (reach ?? []).toSorted((first, second) => second.count - first.count)[0]
+function widest_of(reach: ReadonlyArray<ReachedCount> = []): ReachedCount | undefined {
+	return reach.toSorted((first, second) => second.count - first.count)[0]
 }
 
 function selected_part(scope: RelatedScope, test_files: number | undefined): string {

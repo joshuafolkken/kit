@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import type { SectionKey } from './run-board-fit'
 import type { ScrollHolder, ScrollState } from './run-board-fit-scroll'
 import type { HitMap } from './run-board-hit'
 import { run_board_scroll } from './run-board-scroll'
 
+const { ESC } = run_board_control_characters
+
 // What scrolls a live board's sections: ↑ and ↓ step the arrows' section, a wheel or a click over a
 // section makes it the active one, and a fold puts a flipped section back at the top.
 
 const { pointed, refolded, scrolled, section_at } = run_board_scroll
-const ESCAPE = '\u{1B}'
-const UP = `${ESCAPE}[A`
-const DOWN = `${ESCAPE}[B`
+const UP = `${ESC}[A`
+const DOWN = `${ESC}[B`
 // Heads: decision at row 1, processes at row 5, queued at row 9.
 const MAP: HitMap = {
 	columns: 80,

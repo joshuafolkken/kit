@@ -1,11 +1,14 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_fixture } from './render/run-board-render-fixture'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
 import { run_board_header_trace } from './run-board-header-trace'
 import { run_board_spot } from './run-board-spot'
 import { run_board_theme_defs } from './theme/run-board-theme-defs'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8354: the matrix theme's `TRACE` gauge — one more cell filled per level nearer 1,
 // at the level `DEFCON` reads, and the whole field blinking red at 1.
@@ -13,10 +16,9 @@ import { run_board_theme_defs } from './theme/run-board-theme-defs'
 const { SHADES, field_of } = run_board_header_trace
 const { EMPTY_LAYOUT, NOW, header } = run_board_render_fixture
 const { BASE_LOOK } = run_board_theme_defs
-const ESCAPE = '\u{1B}['
-const BLINK = `${ESCAPE}5m`
-const RED = `${ESCAPE}38;2;255;69;58m`
-const NAMED_GREEN = `${ESCAPE}32m`
+const BLINK = `${CSI}5m`
+const RED = `${CSI}38;2;255;69;58m`
+const NAMED_GREEN = `${CSI}32m`
 const HALTED = 1
 const CALM = 5
 const CALM_TRACE = 'TRACE ■----'
@@ -53,8 +55,8 @@ describe('run_board_header_trace.field_of', () => {
 	it('draws the filled cells bright and the rest dark in 24-bit color', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 
-		expect(field_of(2)).toContain(`${ESCAPE}38;2;${SHADES.bright.rgb}m■■■■`)
-		expect(field_of(2)).toContain(`${ESCAPE}38;2;${SHADES.dark.rgb}m-`)
+		expect(field_of(2)).toContain(`${CSI}38;2;${SHADES.bright.rgb}m■■■■`)
+		expect(field_of(2)).toContain(`${CSI}38;2;${SHADES.dark.rgb}m-`)
 		expect(field_of(2)).not.toContain(BLINK)
 	})
 
@@ -69,7 +71,7 @@ describe('run_board_header_trace.field_of', () => {
 
 		const field = run_board_spot.drawn(field_of(HALTED), '')
 
-		expect(field).toBe(`${RED}TRACE ■■■■■${ESCAPE}39m`)
+		expect(field).toBe(`${RED}TRACE ■■■■■${CSI}39m`)
 		expect(field).not.toContain(BLINK)
 		expect(field).not.toContain(run_board_spot.TRACE)
 	})

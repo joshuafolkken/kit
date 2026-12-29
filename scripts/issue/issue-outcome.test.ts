@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { issue_outcome } from './issue-outcome'
 import { issue_read, type IssueComment } from './issue-read'
 
+const ESC = '\u{1B}'
+const BEL = '\u{7}'
+
 const EXAMPLES = [
 	{
 		summary: 'No redundant hops found',
@@ -96,7 +99,7 @@ describe('issue_outcome — next action', () => {
 })
 
 describe('issue_outcome — one-line English records', () => {
-	it.each(['line\nbreak', 'escape\u{1B}]8;;url\u{7}', '日本語', 'x'.repeat(81), ''])(
+	it.each(['line\nbreak', `escape${ESC}]8;;url${BEL}`, '日本語', 'x'.repeat(81), ''])(
 		'refuses an unsafe or overlong summary: %s',
 		(summary) => {
 			expect(() => marked(summary)).toThrow()

@@ -10,14 +10,14 @@ interface AnimationController {
 }
 
 function create_stop_function(spinner: Ora, message: string): AnimationStopFunction {
-	return (result?: string, icon?: string) => {
+	return (result?: string, icon: string = SUCCESS_ICON) => {
 		if (result === undefined) {
 			spinner.stop()
 
 			return
 		}
 
-		const symbol = (icon ?? SUCCESS_ICON).trimEnd()
+		const symbol = icon.trimEnd()
 
 		spinner.stopAndPersist({ symbol, text: `${message} ${result}` })
 	}

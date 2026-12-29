@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { yaml_document } from '#scripts/lib/yaml-document'
 import { z } from 'zod'
+import type { Job } from './followup-job-schema'
 
 // A job that only gathers others' results — kit's `Checks`, which `needs` the unit shards — ends
 // `failure` beside a shard red on a test the change never touched, and its log names no test
@@ -55,10 +56,8 @@ interface JobNeeds {
 type NeedsGraph = ReadonlyArray<JobNeeds>
 
 // A job of the run as the Actions API reports it.
-interface RunJob {
-	name: string
-	conclusion?: string | null | undefined
-	steps: ReadonlyArray<{ name?: string | undefined; conclusion?: string | null | undefined }>
+interface RunJob extends Pick<Job, 'name' | 'conclusion'> {
+	steps: ReadonlyArray<Pick<Job['steps'][number], 'name' | 'conclusion'>>
 }
 
 function escape(text: string): string {

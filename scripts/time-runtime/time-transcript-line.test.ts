@@ -146,6 +146,21 @@ describe('time_transcript_line request fields', () => {
 	})
 })
 
+describe('time_transcript_line null fields', () => {
+	it.each(['"message":null', '"message":{"id":null,"content":null}'])(
+		'reads %s as a line without blocks',
+		(message) => {
+			const line = `{"type":"user","timestamp":"${TIMESTAMP}",${message}}`
+
+			expect(time_transcript_line.parse_line(line)).toMatchObject({ message_id: '', blocks: [] })
+		},
+	)
+
+	it('drops a line whose timestamp is null', () => {
+		expect(time_transcript_line.parse_line('{"type":"user","timestamp":null}')).toBeUndefined()
+	})
+})
+
 describe('time_transcript_line.parse_text', () => {
 	it('reads every parseable line of a transcript and drops the rest', () => {
 		const text = [time_transcript_fixture.result_line(1, BRANCH, 'a', 'ok'), 'not json', ''].join(

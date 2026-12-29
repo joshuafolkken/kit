@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -99,7 +99,7 @@ const DISPATCH_LIKE = 'await import(process.argv.splice(2, 1)[0])'
 function run_node(
 	script: string,
 	arguments_: ReadonlyArray<string>,
-): { status: number | null; stdout: string } {
+): { status: SpawnSyncReturns<string>['status']; stdout: string } {
 	const launch = [path.join(PACKAGE_DIR, script), pathToFileURL(bundle_of(script)).href]
 
 	return spawnSync('node', ['--input-type=module', '-e', DISPATCH_LIKE, ...launch, ...arguments_], {

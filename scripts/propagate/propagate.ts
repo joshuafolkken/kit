@@ -220,8 +220,11 @@ interface PlanOutcome {
 
 // The releases and the consumers for a version already accepted, or the reason there are none.
 function plan_consumers(version: string, options: RunOptions): PlanOutcome {
-	const { plan: releases, refusal } = propagate_plan.build_plan(PROJECT_ROOT, version)
-	if (releases === undefined) return { refusal: refusal ?? UNTOUCHED_NOTE }
+	const { plan: releases, refusal = UNTOUCHED_NOTE } = propagate_plan.build_plan(
+		PROJECT_ROOT,
+		version,
+	)
+	if (releases === undefined) return { refusal }
 	const selection = resolve_run_targets(releases, version, options.target)
 	if (selection.refusal !== undefined) return { refusal: selection.refusal }
 

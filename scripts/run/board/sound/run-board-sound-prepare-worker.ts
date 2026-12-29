@@ -15,7 +15,7 @@ thread_compile_cache.enable(workerData)
 // The loop's modules loaded, the thread saying it is loading meanwhile (`run-board-sound-prepare-load.ts`).
 const [{ run_board_sound_prepare_loop }, { run_board_sound_prepare_host }] =
 	await run_board_sound_prepare_load.loaded_beating(
-		parentPort,
+		parentPort ?? undefined,
 		async () =>
 			await Promise.all([
 				import('./run-board-sound-prepare-loop'),

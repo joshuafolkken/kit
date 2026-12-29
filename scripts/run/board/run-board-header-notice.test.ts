@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
 import { run_board_header_notice, type Notice } from './run-board-header-notice'
@@ -7,6 +8,8 @@ import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
 import type { CueName } from './sound/run-board-sound-cues'
+
+const { BEL, ESC } = run_board_control_characters
 
 const { key_of, next, part_of } = run_board_header_notice
 const HOUR_MS = 3_600_000
@@ -18,7 +21,7 @@ const LATER_MS = AT_MS + 1
 const STOPPED_ISSUE = 8103
 const STOPPED = 'stopped'
 const ALERT: CueName = 'alert'
-const OSC = '\u{1B}]8;;'
+const OSC = `${ESC}]8;;`
 
 type Shown = string | undefined
 
@@ -80,7 +83,7 @@ function plain_link(reference: string): string {
 }
 
 function osc_link(reference: string): string {
-	return `${OSC}https://example.test/${reference}\u{7}${reference}${OSC}\u{7}`
+	return `${OSC}https://example.test/${reference}${BEL}${reference}${OSC}${BEL}`
 }
 
 function shown(notice: Notice | undefined, is_sound_on: boolean | undefined = true): Shown {

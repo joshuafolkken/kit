@@ -93,10 +93,10 @@ async function execute_pr_step(
 async function run_workflow_steps(
 	issue_info: IssueInfo,
 	confirmations: WorkflowConfirmations,
-	commit_message_override?: string,
+	commit_message_override: string = issue_info.commit_message,
 	extra_body?: string,
 ): Promise<void> {
-	const commit_message = commit_message_override ?? issue_info.commit_message
+	const commit_message = commit_message_override
 
 	if (confirmations.commit) {
 		await run_ship_lap.timed(GIT_STEP.TEST_RED, async () => {

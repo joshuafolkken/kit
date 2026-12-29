@@ -94,6 +94,6 @@ describe('test_related_summary.widest_of', () => {
 		]
 
 		expect(test_related_summary.widest_of(tie)?.file).toBe(NARROW_MODULE)
-		expect(test_related_summary.widest_of(undefined)).toBeUndefined()
+		expect(test_related_summary.widest_of()).toBeUndefined()
 	})
 })

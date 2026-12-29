@@ -61,7 +61,7 @@ function to_blocked_by(row: RestIssue, node: IssueNode): BlockedBy {
 	return { nodes, totalCount: git_gh_issue_rest.total_blocked_by(row) ?? nodes.length }
 }
 
-async function query_nodes(ids: ReadonlyArray<string>): Promise<Array<IssueNode | null>> {
+async function query_nodes(ids: ReadonlyArray<string>): Promise<z.infer<typeof nodes_schema>> {
 	const json = await git_gh_transport.query({ query: BLOCKED_BY_QUERY, variables: { ids } })
 	if (json === undefined) return []
 
@@ -69,7 +69,7 @@ async function query_nodes(ids: ReadonlyArray<string>): Promise<Array<IssueNode 
 }
 
 // An unresolved id answers `null` in its slot; it is left out, so its row falls to REST.
-function index_by_id(nodes: ReadonlyArray<IssueNode | null>): Map<string, IssueNode> {
+function index_by_id(nodes: Readonly<z.infer<typeof nodes_schema>>): Map<string, IssueNode> {
 	const resolved = nodes.filter((node) => node !== null)
 
 	return new Map(resolved.map((node) => [node.id, node]))

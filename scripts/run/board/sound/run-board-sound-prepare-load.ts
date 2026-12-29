@@ -13,7 +13,7 @@ interface BeatPort {
 
 // What `load` gives, `port` told the thread is loading every `every_ms` until it settles.
 async function loaded_beating<T>(
-	port: BeatPort | null,
+	port: BeatPort | undefined,
 	load: () => Promise<T>,
 	every_ms = LOAD_BEAT_MS,
 ): Promise<T> {
