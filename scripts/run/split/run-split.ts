@@ -1,4 +1,4 @@
-import { epic_command } from '#scripts/epic/epic'
+import { epic_command, type RationaleSource } from '#scripts/epic/epic'
 import { epic_audit_cli } from '#scripts/epic/epic-audit-cli'
 import { epic_blocked_by, type ChildrenTracking } from '#scripts/epic/epic-blocked-by'
 import { epic_cli } from '#scripts/epic/epic-cli'
@@ -126,8 +126,11 @@ async function add_to(argv: ReadonlyArray<string>, tracking: ChildrenTracking): 
 	return epic
 }
 
-async function create_epic(argv: ReadonlyArray<string>): Promise<number> {
-	const creation = await epic_command.create(argv)
+async function create_epic(
+	argv: ReadonlyArray<string>,
+	source: RationaleSource = {},
+): Promise<number> {
+	const creation = await epic_command.create(argv, source)
 	if (creation.kind === 'created' && creation.epic !== undefined) return creation.epic
 
 	throw new Error('`epic` created no epic whose number could be read')
