@@ -33,9 +33,9 @@ const PNPM_EXEC = 'exec'
 const ESLINT_BIN = 'eslint'
 const PNPM_ESLINT_PREFIX_LENGTH = 2
 const NODE_MODULES = 'node_modules'
-// `eslint_d` writes `<token> <port> <pid> <hash>` to its record once, when the daemon has started, and
-// removes it when the daemon stops — so its text names one daemon (`eslint-daemon-environment.ts`).
-// What that daemon loaded: its record's text and the fingerprint it started under, written beside it.
+// `eslint_d` starts its record with `<token> <port> <pid> <hash>`, fixed from the daemon's start until it
+// stops — so those fields name one daemon (`eslint-daemon-environment.ts`).
+// What that daemon loaded: those fields and the fingerprint it started under, written beside it.
 const FINGERPRINT_RECORD = '.eslint_d-toolchain'
 const RECORD_SEPARATOR = '\n'
 const NO_HEAD = 'no-head'
@@ -76,7 +76,7 @@ interface WarmRunResult extends BufferedProcessResult {
 }
 
 interface DaemonRecord {
-	// The running daemon's own record, or nothing when none runs.
+	// The running daemon's identity, or nothing when none runs.
 	daemon: string | undefined
 	// What `remember` wrote for the daemon it last saw start.
 	recorded: string | undefined
@@ -168,9 +168,9 @@ function read_text(file: string): string | undefined {
 	}
 }
 
-// The running daemon's record as `eslint_d` names it for kit's launch environment.
+// What names the running daemon that kit's launch environment reaches.
 function read_daemon(directory: string, project_root: string): string | undefined {
-	return read_text(eslint_daemon_environment.record_file(directory, project_root))
+	return eslint_daemon_environment.find_current(directory, project_root)?.identity
 }
 
 function read_record(project_root: string): DaemonRecord {
