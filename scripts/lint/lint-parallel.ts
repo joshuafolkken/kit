@@ -1,4 +1,7 @@
 import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { plain_config_file } from '#eslint/plain-config-file.js'
 import { untyped_environment } from '#eslint/untyped-environment.js'
 import { gate_labels } from '#scripts/gate/gate-labels'
 import { project_checks } from '#scripts/gate/project-checks'
@@ -9,6 +12,7 @@ import {
 	ESLINT_UNTYPED_CACHE_FILE,
 	PRETTIER_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
+import { find_package_directory } from '#scripts/josh/package-directory'
 import { lane_cache_run } from '#scripts/lane/lane-cache-run'
 import {
 	buffered_process,
@@ -267,10 +271,24 @@ async function run_lint_checks(
 
 const NO_OUTPUT: BufferedProcessResult = { output: '', exit_code: 0, elapsed_ms: 0 }
 const UNTYPED_HEADER = 'josh lint: untyped pass (SonarCloud S7780 parity) reported:\n'
+const MODULE_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
+const STRING_RAW_CONFIG = path.join(
+	find_package_directory(MODULE_DIRECTORY),
+	'eslint/string-raw-pass.config.js',
+)
+
+// A project whose config that wrapper cannot load — a TypeScript one, or one in a nested package
+// alone — runs the whole untyped config instead.
+function narrowing_args(): ReadonlyArray<string> {
+	if (plain_config_file.locate(process.cwd()) === undefined) return []
+
+	return ['--config', STRING_RAW_CONFIG]
+}
 
 // joshuafolkken/kit#10040: the gate's second eslint pass, on the untyped config
 // (`eslint/untyped.js`) over the same targets on a cache of its own. With a type program
 // `unicorn/prefer-string-raw` passes what SonarCloud's S7780 reports; only the untyped run matches.
+// `STRING_RAW_CONFIG` leaves it that one rule, as the typed pass has run the others.
 // Run after the typed pass rather than beside it, so the two never hold the eslint heap at once,
 // and never reused from the `eslint` record, which only the typed pass writes.
 async function run_untyped_eslint(
@@ -278,9 +296,10 @@ async function run_untyped_eslint(
 	cache_file: string,
 ): Promise<BufferedProcessResult> {
 	if (project_checks.eslint_skip_reason(process.cwd()) !== undefined) return NO_OUTPUT
-	const args = eslint_args.map((argument) =>
+	const own_cache_args = eslint_args.map((argument) =>
 		argument === cache_file ? ESLINT_UNTYPED_CACHE_FILE : argument,
 	)
+	const args = [...own_cache_args, ...narrowing_args()]
 	const { result } = await eslint_cache_dependencies.guard_counted(
 		ESLINT_UNTYPED_CACHE_FILE,
 		async () => await eslint_heap.run_cold(args, untyped_environment.environment()),
