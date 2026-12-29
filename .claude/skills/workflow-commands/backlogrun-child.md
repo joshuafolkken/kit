@@ -78,7 +78,9 @@ creates the epic. Errors stop the run; warnings are read and passed. Fixing a fi
 It is a step of `pnpm josh run:prime` (`backlogrun-lanes.md` → "Once per repository, before the first
 lane opens"), run before the first child. On `latest required`, load the `dependency-update` skill;
 `latest-gate.md` is the single source. A resumed `backlogrun` asks again; fix a failing bump forward.
-**Never inside a lane** (`pnpm josh latest:guard` refuses).
+
+**Never inside a lane** (`pnpm josh latest:guard` refuses); the one package an Issue's acceptance
+criteria name → `fullrun-lane.md`, its "Exception" item.
 
 ## A stash the parent handed over
 

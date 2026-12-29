@@ -75,8 +75,8 @@ runs:
       if: inputs.install == 'true'
       shell: bash
       env:
-        SAFE_CHAIN_INSTALLER_VERSION: 1.5.31
-        SAFE_CHAIN_INSTALLER_SHA256: ab26b19f236e475fcde7d0c5ece39d981061c46babd02a31eb20ad016c86fb0b
+        SAFE_CHAIN_INSTALLER_VERSION: 1.5.32
+        SAFE_CHAIN_INSTALLER_SHA256: 9da16bee83aa9210d96f6dd3f85e7580ff1315ac2445c74a0839b2b8fe56ba29
       run: |
         case "$RUNNER_OS-$RUNNER_ARCH" in
           Linux-X64) binary=safe-chain-linuxstatic-x64 ;;

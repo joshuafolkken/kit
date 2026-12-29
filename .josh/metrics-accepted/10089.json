@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"ai_cost.on_demand_bytes": 381
+	},
+	"reason": "The one-package lane update exception and its pointer (#10089)",
+	"date": "2026-12-29"
+}
