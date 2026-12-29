@@ -76,7 +76,7 @@ async function run_scoped(scope: ChangedFileScope, directory: string): Promise<n
 	const files = scope.mode === 'all' ? [lint_shard.WHOLE_TREE] : scope.files
 	const caches = lint_related_scope.RELATED_FIX_CACHES
 	const eslint = [...lint_related_scope.eslint_arguments(files, caches), '--fix']
-	const prettier = lint_related_scope.prettier_arguments(files, undefined, directory)
+	const prettier = lint_related_scope.prettier_arguments(files, caches, directory)
 	const steps: Array<FormatStep> = [{ check: 'eslint', args: eslint }]
 
 	// Basic read-only lint expands a non-Web list; scoped writers must omit that fallback.

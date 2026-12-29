@@ -80,6 +80,12 @@ describe('verification gate cache flags', () => {
 		expect(PRETTIER_WRITE_ARGS.join(' ')).toContain(PRETTIER_CACHE_FLAGS.join(' '))
 	})
 
+	it("shares the scoped fix pass's cache across lanes as the scoped lint's is shared", () => {
+		const shared = SHARED_CACHE_SPECS.map((spec) => spec.cache_file)
+
+		expect(shared).toContain(ESLINT_RELATED_FIX_CACHE_FLAGS.at(-1))
+	})
+
 	// Prettier hashes each file's absolute path into its entry, so a rebased copy from another
 	// checkout misses on every file: seeding or sharing one would only cost the copy.
 	it('neither seeds nor shares a prettier cache across checkouts', () => {
