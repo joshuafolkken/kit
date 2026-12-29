@@ -38,7 +38,7 @@ interface CacheEntry {
 
 type Hashes = ReadonlyMap<string, string>
 
-// How many of the cache file's entries the drop removed, of how many it read: a slow cached run is
+// How many of the cache file's entries were lost, of how many were read: a slow cached run is
 // read against it, since a change to a module many files import drops all of them (joshuafolkken/kit#6984).
 interface CacheDrop {
 	dropped: number
@@ -54,7 +54,8 @@ interface StaleDrop {
 	drop: CacheDrop
 }
 
-// The run's answer, and the drop before it — undefined where no import graph guarded the run.
+// The run's answer, and the entries it lost (to the guard before it, or to eslint's config hash
+// during it) — undefined where no import graph guarded the run.
 interface CountedRun<T> {
 	result: T
 	drop?: CacheDrop | undefined
@@ -107,18 +108,20 @@ function write_entries(cache_file: string, entries: ReadonlyArray<CacheEntry>): 
 	writeFileSync(cache_file, stringify(entries))
 }
 
-function recorded_hash(entry: CacheEntry): string | undefined {
+function data_of(entry: CacheEntry): Record<string, unknown> {
 	const { data } = entry.value
-	if (!is_record(data)) return undefined
-	const { dependencies } = data
+
+	return is_record(data) ? data : {}
+}
+
+function recorded_hash(entry: CacheEntry): string | undefined {
+	const { dependencies } = data_of(entry)
 
 	return typeof dependencies === 'string' ? dependencies : undefined
 }
 
 function recorded_config(entry: CacheEntry): unknown {
-	const { data } = entry.value
-
-	return is_record(data) ? data['hashOfConfig'] : undefined
+	return data_of(entry)['hashOfConfig']
 }
 
 // Drops every entry whose imports no longer hash as recorded, and answers the hashes it took.

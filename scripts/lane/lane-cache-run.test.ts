@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { lane_registry } from '#scripts/lane/lane-registry'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -105,6 +105,39 @@ describe('lane_cache_run.run across lockfiles', () => {
 			[main_root, lane_root, CACHE_FILE],
 			[lane_root, main_root, CACHE_FILE],
 		])
+	})
+})
+
+describe('lane_cache_run.run when main changes its dependencies', () => {
+	it('publishes nothing when main takes a dependency bump during the run', async () => {
+		const dependencies = 'before the bump'
+		const main_root = lane_on_lockfile(dependencies)
+		const lane_root = lane_on_lockfile(dependencies)
+
+		main_repository_root.mockResolvedValue(main_root)
+		await lane_cache_run.run(
+			CACHE_FILE,
+			async function bump_main(): Promise<number> {
+				writeFileSync(path.join(main_root, LOCKFILE), 'after the bump')
+
+				return RESULT
+			},
+			lane_root,
+		)
+
+		expect(sync_cache.mock.calls).toEqual([[main_root, lane_root, CACHE_FILE]])
+	})
+
+	it('copies no main cache written before main’s lockfile', async () => {
+		const main_root = lane_on_lockfile('bumped')
+		const lane_root = lane_on_lockfile('bumped')
+
+		writeFileSync(path.join(main_root, CACHE_FILE), '[]')
+		utimesSync(path.join(main_root, CACHE_FILE), new Date(0), new Date(0))
+		main_repository_root.mockResolvedValue(main_root)
+		await lane_cache_run.run(CACHE_FILE, successful_work, lane_root)
+
+		expect(sync_cache.mock.calls).toEqual([[lane_root, main_root, CACHE_FILE]])
 	})
 })
 
