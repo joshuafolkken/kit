@@ -139,6 +139,22 @@ describe('eslint_daemon_environment.find_current', () => {
 		expect(find_current()?.record).toBe(record)
 	})
 
+	it('finds a daemon whose record is caught empty while it is rewritten', () => {
+		const record = write_record(DAEMON_ID, UNSET_COLOR)
+
+		writeFileSync(record, '')
+		const wait = vi.spyOn(Atomics, 'wait').mockImplementation(() => {
+			write_record(DAEMON_ID, UNSET_COLOR)
+
+			return 'timed-out'
+		})
+		const current = find_current()
+
+		wait.mockRestore()
+
+		expect(current).toStrictEqual({ record, identity: IDENTITY })
+	})
+
 	it.each(['', 'token 4321', `${IDENTITY} {"NODE_OPT`])('finds none in the text %j', (text) => {
 		writeFileSync(write_record(DAEMON_ID, UNSET_COLOR), text)
 

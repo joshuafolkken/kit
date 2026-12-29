@@ -26,6 +26,7 @@ const FIELD_SEPARATOR = ' '
 // `<token> <port> <pid> <hash>`, written once per daemon. The variables after them are rewritten
 // whenever the daemon reads another one.
 const IDENTITY_FIELDS = 4
+const REWRITE_MS = 50
 const NO_READS = '{}'
 const READS = z.record(z.string(), z.string())
 // kit passes no `--config` to the daemon, which `eslint_d` reads as an empty config path.
@@ -110,15 +111,38 @@ function matches_environment(reads: string): boolean {
 	)
 }
 
+// The daemon truncates its record before rewriting it, so an empty one is read again after the wait
+// `eslint_d`'s own `loadConfig` takes: read as no daemon, it would let a stale one pass as current.
+function read_fields(record: string): ReadonlyArray<string> {
+	const text = readFileSync(record, 'utf8')
+	if (text !== '') return text.split(FIELD_SEPARATOR)
+	Atomics.wait(
+		new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT)),
+		0,
+		0,
+		REWRITE_MS,
+	)
+
+	return readFileSync(record, 'utf8').split(FIELD_SEPARATOR)
+}
+
+function to_identity(fields: ReadonlyArray<string>): string {
+	return fields.slice(0, IDENTITY_FIELDS).join(FIELD_SEPARATOR)
+}
+
+function read_identity(record: string): string {
+	return to_identity(read_fields(record))
+}
+
 // Nothing for a daemon of another environment, and for a record removed or still being written.
 function read_current(record: string): CurrentDaemon | undefined {
 	try {
-		const fields = readFileSync(record, 'utf8').split(FIELD_SEPARATOR)
+		const fields = read_fields(record)
 		if (fields.length < IDENTITY_FIELDS) return undefined
 		const reads = fields.slice(IDENTITY_FIELDS).join(FIELD_SEPARATOR) || NO_READS
 		if (!matches_environment(reads)) return undefined
 
-		return { record, identity: fields.slice(0, IDENTITY_FIELDS).join(FIELD_SEPARATOR) }
+		return { record, identity: to_identity(fields) }
 	} catch {
 		return undefined
 	}
@@ -139,6 +163,7 @@ const eslint_daemon_environment = {
 	find_current,
 	is_record_name,
 	list_records,
+	read_identity,
 	record_file,
 }
 
