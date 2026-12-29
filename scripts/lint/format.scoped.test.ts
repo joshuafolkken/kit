@@ -1,7 +1,8 @@
-import { readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { lane_cache_run } from '#scripts/lane/lane-cache-run'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { format_steps } from './format-steps'
 
 const make_directory = temporary_directory()
@@ -78,6 +79,31 @@ describe('format_steps.run_scoped basic profile boundaries', () => {
 			await format_steps.run_scoped({ mode: 'all', files: [], reason: 'fallback' }, root),
 		).toBe(0)
 		expect(readFileSync(path.join(root, UNTOUCHED), 'utf8')).toContain(NAMED_FUNCTION)
+	})
+})
+
+describe("format_steps.run_scoped fix pass's cache", () => {
+	const fix_cache = '.eslintcache.related-fix'
+
+	it("writes the fix pass's own cache and leaves the scoped lint's alone", async () => {
+		const root = fixture()
+		const lint_cache = path.join(root, '.eslintcache.related')
+
+		writeFileSync(lint_cache, GATE_SENTINEL)
+		await format_steps.run_scoped({ mode: 'related', files: [SELECTED], reason: 'explicit' }, root)
+
+		expect(readFileSync(lint_cache, 'utf8')).toBe(GATE_SENTINEL)
+		expect(existsSync(path.join(root, fix_cache))).toBe(true)
+	})
+
+	it('runs the fix pass through the lane cache under its own cache file', async () => {
+		const root = fixture()
+		const spy = vi.spyOn(lane_cache_run, 'run')
+
+		await format_steps.run_scoped({ mode: 'related', files: [SELECTED], reason: 'explicit' }, root)
+
+		expect(spy).toHaveBeenCalledWith(fix_cache, expect.any(Function), root)
+		spy.mockRestore()
 	})
 })
 

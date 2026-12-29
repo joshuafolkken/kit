@@ -9,6 +9,8 @@ import {
 import {
 	ESLINT_RELATED_CACHE_FILE,
 	ESLINT_RELATED_CACHE_FLAGS,
+	ESLINT_RELATED_FIX_CACHE_FILE,
+	ESLINT_RELATED_FIX_CACHE_FLAGS,
 	PRETTIER_RELATED_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
 
@@ -108,6 +110,14 @@ const RELATED_CACHES: LintCaches = {
 	prettier_flags: PRETTIER_RELATED_CACHE_FLAGS,
 }
 
+// The scoped fix pass runs typed beside the untyped scoped lint: on one file, whichever wrote last
+// would leave the only record.
+const RELATED_FIX_CACHES: LintCaches = {
+	...RELATED_CACHES,
+	eslint_file: ESLINT_RELATED_FIX_CACHE_FILE,
+	eslint_flags: ESLINT_RELATED_FIX_CACHE_FLAGS,
+}
+
 // The scoped run's own cache file, for the reason eslint's below gives: prettier too rewrites its
 // cache file whole, so a narrowed run sharing the gate's would discard entries a concurrent gate wrote.
 // The files are the ones this project formats (`project_checks.prettier_targets`).
@@ -140,6 +150,7 @@ const lint_related_scope = {
 	COMMAND_LABEL,
 	NOTHING_LINTABLE_REASON,
 	RELATED_CACHES,
+	RELATED_FIX_CACHES,
 	describe_scope,
 	eslint_arguments,
 	is_lintable,
