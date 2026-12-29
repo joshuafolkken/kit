@@ -1,4 +1,4 @@
-import { backlog_stalled_detect } from '#scripts/backlog/backlog-stalled-detect'
+import { backlog_stalled_spawn } from '#scripts/backlog/backlog-stalled-spawn'
 import { error_text } from '#scripts/lib/error-message'
 import { stop_rules } from '#scripts/rules/stop-rules'
 import { run_carry } from '#scripts/run/carry/run-carry'
@@ -28,7 +28,7 @@ describe('stop_guard — a swallowed failure is traced', () => {
 		const trace = vi.spyOn(error_text, 'trace_swallowed').mockReturnValue(undefined)
 
 		vi.spyOn(run_carry, 'repository_directory').mockRejectedValue(new Error('not a git repository'))
-		const stall = vi.spyOn(backlog_stalled_detect, 'run_stall_check').mockResolvedValue(undefined)
+		const stall = vi.spyOn(backlog_stalled_spawn, 'start_stall_check').mockReturnValue(undefined)
 
 		await write_stop_decision('not json')
 

@@ -626,12 +626,16 @@ describe('unasked_filing.ROW.already_satisfied — a prompt off the tail', () =>
 
 // joshuafolkken/kit#9976: a task notification sharing the prompt with the person's decision-table answer
 // hid the answer, and the filing was refused.
+const TABLE_HEADER =
+	'| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由（運用） | 選んだ場合の作業 |'
+const TABLE_RULE = '| --- | --- | --- | --- | --- | --- |'
+
 describe('unasked_filing.ROW.already_satisfied — a table answer beside a task notification', () => {
 	const TABLE_REPLY = [
 		'判断をお願いします。',
 		'',
-		'| 番号 | 何の話か | 今の状態 | 選択肢 | 推奨と理由（運用） | 選んだ場合の作業 |',
-		'| --- | --- | --- | --- | --- | --- |',
+		TABLE_HEADER,
+		TABLE_RULE,
 		'| 5 | 遅いテスト | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査する。起票: あり / b: 起票: なし |',
 		'| 6 | 遅い起動 | 未調査 | a: 調べる / b: 見送る | a — 原因が要る | a: 調査する。起票: あり / b: 起票: なし |',
 	].join('\n')
@@ -665,6 +669,19 @@ describe('unasked_filing.ROW.already_satisfied — a table answer beside a task 
 
 	it('holds on a notification block alone', () => {
 		expect(is_satisfied(NOTICE_BLOCK, TABLE_REPLY)).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#10026: a whole work cell that does not split per option files when any mark is yes.
+describe('unasked_filing.ROW.already_satisfied — a whole work cell with several marks', () => {
+	const WHOLE_CELL_REPLY = [
+		TABLE_HEADER,
+		TABLE_RULE,
+		'| 35 | 遅いテスト | 未調査 | a: 見送る / b: 起票 | b — 追跡が要る | (a) 見送る。起票: なし (b) Issue を起票する。起票: あり |',
+	].join('\n')
+
+	it('stands down when the yes mark follows a no mark', () => {
+		expect(is_satisfied('35 b', WHOLE_CELL_REPLY)).toBe(true)
 	})
 })
 

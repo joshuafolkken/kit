@@ -7,6 +7,9 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # `rg -t` with its file type attached, the content searches `broad-investigation-shell.test.ts` keeps from locating (#9981).
+  - thtml
+  - tlua
   # The `@typescript-eslint` parser's single-run switch, which `eslint/untyped.test.ts` turns off under `CI=true`.
   - TSESTREE
   # The raised-cosine window `josh board:ear` frames its spectra with (`run-board-sound-ear-fft.ts`).
@@ -530,6 +533,8 @@ words:
   # neither of which `josh sync` copies, so it stays in this local list.
   - heredocs
   - dedup
+  # Claude Code's `SubagentHandback` tool, a `cost:audit` category of its own (joshuafolkken/kit#10047).
+  - handback
   # The published-migration smoke script (joshuafolkken/kit#7447): `openssl dgst`, `git clone
   # --no-hardlinks` and the encoded scope in `@joshuafolkken%2fkit`. Not copied by `josh sync`.
   - dgst

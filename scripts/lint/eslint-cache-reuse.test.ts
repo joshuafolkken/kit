@@ -9,7 +9,7 @@ import {
 import { CONFIG_FILES, reuse_world, TSCONFIG, type World } from '#scripts/gate/reuse-world-fixture'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import fc from 'fast-check'
+import { array, assert, nat, noBias, property, tuple } from 'fast-check'
 import { parse, stringify } from 'flatted'
 import { describe, expect, it, vi } from 'vitest'
 import { eslint_cache_dependencies } from './eslint-cache-dependencies'
@@ -305,11 +305,11 @@ describe('reusing an ESLint verdict — the cache guard and the daemon agree wit
 		'keeps an entry and a warm daemon only while nothing they read moved',
 		async () => {
 			const steps = { minLength: 1, maxLength: MAX_STEPS, size: 'max' } as const
-			const step = fc.tuple(fc.nat(), fc.nat())
-			const choices = fc.noBias(fc.array(step, steps))
+			const step = tuple(nat(), nat())
+			const choices = noBias(array(step, steps))
 
 			await expect(
-				fc.assert(fc.asyncProperty(choices, walk_through), { numRuns: NUM_RUNS }),
+				assert(property(choices, walk_through), { numRuns: NUM_RUNS }),
 			).resolves.toBeUndefined()
 		},
 		TIMEOUT_MS,

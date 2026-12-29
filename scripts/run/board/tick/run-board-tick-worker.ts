@@ -27,7 +27,7 @@ import { run_board_tick_shown } from './run-board-tick-shown'
 // is answered skipped, and a draw that throws is answered failed. Its draws sound no cue: the board
 // sounds the cue of the round it gathered.
 
-const { LEAD_MS, is_ask, rebuilt, view_of } = run_board_draw_ask
+const { LEAD_MS, is_ask, rebuilt, sink_scroll, view_of } = run_board_draw_ask
 const { FRESH_STATE } = run_board_state
 const NO_HITS: HitMap = { hits: [], columns: 0 }
 
@@ -98,7 +98,7 @@ function hits_of(sink: DrawSink): HitMap | undefined {
 // One base drawn as `ask` says, through the tick a browser draws a round with.
 async function answer_of(drawer: Drawer, ask: DrawAsk): Promise<DrawAnswer> {
 	const draws = run_board_timing.no_draws()
-	const sink: DrawSink = { hits: { current: NO_HITS } }
+	const sink: DrawSink = { hits: { current: NO_HITS }, scroll: sink_scroll(ask.setting) }
 	const ports = {
 		...rebuilt(ask.setting, sink, drawer.io.link, ask.frame_stat),
 		gather: drawer.gather,
@@ -112,6 +112,7 @@ async function answer_of(drawer: Drawer, ask: DrawAsk): Promise<DrawAnswer> {
 		fed: drawer.read,
 		written: sink.written,
 		hits: hits_of(sink),
+		scroll: sink.scroll?.current,
 		view: view_of(state),
 		draws: { tick: draws.tick, view: draws.view },
 	}

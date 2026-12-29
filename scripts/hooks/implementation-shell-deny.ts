@@ -30,6 +30,14 @@ const GH_READS: ReadonlySet<string> = new Set([
 	'view',
 	'watch',
 ])
+// A refused `gh` write that josh carries out as a reviewed command names it (joshuafolkken/kit#10064):
+// the refusal stays, since a GitHub write cannot be undone, but a person-approved close has a route.
+const GH_WRITE_ROUTES: ReadonlyMap<string, string> = new Map([
+	[
+		'issue close',
+		' — a close a person approved runs `pnpm josh issue:close <N> --reason-file <path>`',
+	],
+])
 const GH_WRITES: ReadonlySet<string> = new Set([
 	'add',
 	'archive',
@@ -150,13 +158,19 @@ function is_gh_verb(argument: string): boolean {
 	return GH_WRITES.has(argument) || GH_READS.has(argument) || expansion.is_dynamic(argument)
 }
 
+function gh_write_refusal(group: string, verb: string): string {
+	const command = `${group} ${verb}`
+
+	return `\`gh ${command}\`, a GitHub write${GH_WRITE_ROUTES.get(command) ?? ''}`
+}
+
 function verb_refusal(group: string, args: ReadonlyArray<string>): Refusal {
 	const verb = args.slice(1).find((argument) => is_gh_verb(argument))
 	if (verb === undefined || GH_READS.has(verb)) return undefined
 
 	return expansion.is_dynamic(verb)
 		? expansion.refusal(`gh ${group}`, verb)
-		: `\`gh ${group} ${verb}\`, a GitHub write`
+		: gh_write_refusal(group, verb)
 }
 
 function gh_refusal(args: ReadonlyArray<string>): Refusal {

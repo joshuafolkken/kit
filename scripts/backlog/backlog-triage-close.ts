@@ -2,6 +2,7 @@ import { epic_close } from '#scripts/epic/epic-close'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { MEASURED_LABEL } from '#scripts/issue/issue-labels'
 import { session_cite } from '#scripts/issue/session-cite'
+import { run_park } from '#scripts/run/park/run-park'
 import { run_park_release } from '#scripts/run/park/run-park-release'
 
 // The close an adopted closing option takes (joshuafolkken/kit#7805): the parked child closed as not
@@ -32,6 +33,8 @@ interface Closing {
 	written: string
 	// The label put on before the close, so every sweep reads it with the closed event.
 	label?: string
+	// The lane child's own close from its checkout, which records its end as a park does.
+	is_lane_end?: boolean
 }
 
 // The problem of a label that did not go on, or `undefined` when none was asked for or it applied.
@@ -52,6 +55,17 @@ const LABEL: Readonly<Record<CloseReason, string>> = {
 	completed: 'closed as completed',
 }
 
+// The close's tail once the Issue is closed: completed epics closed, the lane child's own end recorded,
+// the lane returned. **A lane end writes the park record** (joshuafolkken/kit#10039): the closed Issue is
+// the stop's record, and the park record is the one local mark the lane `Stop` hook reads
+// (`lane_park.is_unrecorded_end`), so the child is not bounced into parking a closed Issue.
+async function after_close(issue: string, closing: Closing): Promise<number> {
+	await epic_close.close_completed_epics({ issue_number: issue, is_merged: true })
+	if (closing.is_lane_end === true) run_park.record(issue, process.cwd())
+
+	return await run_park_release.release(issue)
+}
+
 async function close_with(issue: string, closing: Closing): Promise<CloseResult> {
 	const labelled = await label_problem(issue, closing.label)
 
@@ -64,8 +78,7 @@ async function close_with(issue: string, closing: Closing): Promise<CloseResult>
 		}
 	}
 
-	await epic_close.close_completed_epics({ issue_number: issue, is_merged: true })
-	const released = await run_park_release.release(issue)
+	const released = await after_close(issue, closing)
 	const label = LABEL[closing.reason]
 
 	if (released === SUCCESS_EXIT_CODE) return { next: `${label} · lane returned, not requeued` }
@@ -87,6 +100,7 @@ async function close_completed(issue: string, deliverable: string): Promise<Clos
 		comment: `Closed as completed: the investigation is done and its deliverable is ${deliverable} (\`run:cut --deliverable\`).`,
 		written: `${MEASURED_LABEL} labelled, but`,
 		label: MEASURED_LABEL,
+		is_lane_end: true,
 	})
 }
 

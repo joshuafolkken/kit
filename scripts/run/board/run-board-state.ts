@@ -4,6 +4,7 @@ import type { ClosedAnswer, ClosedIssue } from './run-board-closed'
 import type { BoardDisplay } from './run-board-display'
 import type { Fetch } from './run-board-fetch'
 import type { SectionKey, TerminalSize } from './run-board-fit'
+import type { ScrollHolder } from './run-board-fit-scroll'
 import type { FrameStore } from './run-board-frame-store'
 import { run_board_fresh_reads } from './run-board-fresh-reads'
 import type { GatherRead } from './run-board-gather'
@@ -79,6 +80,9 @@ interface BoardPorts {
 	link: Link
 	// Where a live board keeps the last frame's click spans (joshuafolkken/kit#9191); none keeps none.
 	hits?: HitHolder | undefined
+	// Where a live board keeps the sections a person scrolled (`run-board-fit-scroll.ts`); none scrolls
+	// none.
+	scroll?: ScrollHolder | undefined
 	// Opens a link a click lands on (`run-board-mouse.ts`); none opens it in the person's browser.
 	open_url?: ((url: string) => Promise<void>) | undefined
 	// Whether stdout is a terminal — only a terminal gets the alternate screen and the spinner.

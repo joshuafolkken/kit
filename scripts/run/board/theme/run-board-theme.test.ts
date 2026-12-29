@@ -348,3 +348,20 @@ describe('run_board_theme title marks', () => {
 		)
 	})
 })
+
+// The section the arrows scroll leads its open heading with ▼: drawn as the ▾ heading is, themed or not.
+describe('run_board_theme.restyle — the active heading', () => {
+	const label = run_board_label_pair.pair('⌛', 'queued')
+
+	afterEach(() => {
+		vi.unstubAllEnvs()
+	})
+
+	it.each<Theme | undefined>(['wopr', undefined])('draws ▼ as ▾ in %s', (theme) => {
+		vi.stubEnv('FORCE_COLOR', '1')
+		const open = run_board_theme.restyle(theme, `▾ ${label} ──────`)
+		const active = run_board_theme.restyle(theme, `▼ ${label} ──────`)
+
+		expect(active.replace('▼', '▾')).toBe(open)
+	})
+})

@@ -21,7 +21,7 @@ const SESSIONS = [
 	session(
 		'fullrun',
 		[record('a', PREVIOUS, 2), record('b', CURRENT, 4)],
-		[['b', ['edit', 'doc read']]],
+		[['b', ['edit', 'file read']]],
 	),
 	session('review', [record('c', PREVIOUS, 2), record('d', CURRENT, 2)]),
 	session('wake', [record('old', day(-1), 9)]),
@@ -49,7 +49,7 @@ describe('cost_audit.audit — the period set against the one before it', () => 
 
 	it('splits a request among its calls and files a call-free request as a reply', () => {
 		expect(key_of(result.tools, 'edit')?.current).toBe(2)
-		expect(key_of(result.tools, 'doc read')?.current).toBe(2)
+		expect(key_of(result.tools, 'file read')?.current).toBe(2)
 		expect(key_of(result.tools, 'reply')).toMatchObject({ current: 2, previous: 4 })
 	})
 

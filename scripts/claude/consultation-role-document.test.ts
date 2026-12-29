@@ -109,7 +109,8 @@ describe('decisions and re-shown tables', () => {
 		'ユーザーが選ぶ・指す・確かめる一覧 → 1 件ごとに番号を振る',
 		'表は左端の列、下の表は枝番 `A11-1`',
 		'ユーザーは番号で答えられる（1 行だけの確認・質問も）',
-		'続く列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告・自動通知のターンでも）',
+		'続く列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」。作業の列は選択肢ごとに `起票: あり` か `起票: なし`（運用の表は除く。詳細は `report-format.md` の印の規則）',
+		'（進捗報告・自動通知のターンでも）',
 	])('states it in principles.md: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})

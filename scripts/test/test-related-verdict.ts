@@ -3,8 +3,10 @@ import { input_fingerprint } from '#scripts/gate/input-fingerprint'
 import { scoped_green } from '#scripts/gate/scoped-green'
 import { tree_verdict, type TreeVerdict } from '#scripts/gate/tree-verdict'
 import { verification_tail } from '#scripts/gate/verification-tail'
+import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { review_stamps } from '#scripts/review/review-stamps'
 import { run_ship_lap } from '#scripts/run/ship/run-ship-lap'
+import { test_related_deferred } from './test-related-deferred'
 import { test_related_touched } from './test-related-touched'
 import { test_unit_guard } from './test-unit-guard'
 
@@ -52,7 +54,9 @@ async function fresh_verdict(
 	return { exit_code, is_reused: false }
 }
 
-function preserved_blobs(before: GateTree | undefined): Record<string, string> | undefined {
+// What a reused green carries over from the record it reuses: the round-1 blobs and the count the cap
+// deferred (joshuafolkken/kit#10077), so a replayed verdict never reads as "all passed".
+function preserved_stamp(before: GateTree | undefined): FileMapStamp | undefined {
 	if (before === undefined) return undefined
 	const stamp = review_stamps.test_related_stamp.read()
 
@@ -64,7 +68,21 @@ function preserved_blobs(before: GateTree | undefined): Record<string, string> |
 		return undefined
 	}
 
-	return stamp.blobs
+	return stamp
+}
+
+async function record_preserved(
+	before: GateTree | undefined,
+	preserved: FileMapStamp | undefined,
+): Promise<void> {
+	const blobs = preserved?.blobs
+
+	await scoped_green.record_if_green(review_stamps.test_related_stamp, {
+		before,
+		exit_code: 0,
+		...(blobs !== undefined && { blobs }),
+		...test_related_deferred.field_of(preserved?.deferred),
+	})
 }
 
 async function reused_verdict(
@@ -73,19 +91,15 @@ async function reused_verdict(
 	target: string,
 	kept: TreeVerdict,
 ): Promise<RelatedVerdict> {
-	if (given.length === 0) {
-		const blobs = preserved_blobs(before)
+	const preserved = preserved_stamp(before)
 
-		await scoped_green.record_if_green(review_stamps.test_related_stamp, {
-			before,
-			exit_code: 0,
-			...(blobs !== undefined && { blobs }),
-		})
-	}
-
+	if (given.length === 0) await record_preserved(before, preserved)
 	await record_touched(given, before, 0)
+	const exit_code = tree_verdict.replay(kept, target)
 
-	return { exit_code: tree_verdict.replay(kept, target), is_reused: true }
+	test_related_deferred.report(preserved?.deferred)
+
+	return { exit_code, is_reused: true }
 }
 
 async function checked(

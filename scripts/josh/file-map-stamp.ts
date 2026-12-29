@@ -56,6 +56,11 @@ interface FileMapStamp {
 	// environment (`verification-inputs.ts`, joshuafolkken/kit#4495). Written by a record created with an
 	// `inputs` source; a reader of such a record refuses one whose fingerprint is absent or differs.
 	inputs?: string
+	// How many related test files the run left to CI past the selection cap
+	// (`test-pinned-logic.ts` → `MAX_TEST_FILES`, joshuafolkken/kit#10077). Written by the `test:related`
+	// green record only when the cap cut something, so the gate, `check:related` and the review brief can
+	// say "N not run locally" instead of "all passed", also when they reuse the record.
+	deferred?: number
 }
 
 // Takes `unknown` rather than the declared field type, because the declared type is an assertion
@@ -87,8 +92,11 @@ function tree_fields({ base, completed_at, blobs }: Partial<FileMapStamp>): Part
 	}
 }
 
-function input_fields({ inputs }: Partial<FileMapStamp>): Partial<FileMapStamp> {
-	return typeof inputs === 'string' ? { inputs } : {}
+function input_fields({ inputs, deferred }: Partial<FileMapStamp>): Partial<FileMapStamp> {
+	return {
+		...(typeof inputs === 'string' && { inputs }),
+		...(typeof deferred === 'number' && { deferred }),
+	}
 }
 
 function parse_stamp(raw: string): FileMapStamp | undefined {
@@ -177,6 +185,7 @@ interface FileMapStampAccess {
 			target?: string | undefined
 			base?: string | undefined
 			blobs?: Record<string, string> | undefined
+			deferred?: number | undefined
 		},
 	) => string
 	// Marks an existing record as belonging to a run that finished. It
@@ -261,7 +270,7 @@ function create(prefix: string, root?: string, inputs?: () => string): FileMapSt
 		// `base` goes into the payload undefined and all — `JSON.stringify` drops an undefined value,
 		// so a caller that has no base writes exactly the record it wrote before this field existed.
 		// `own_fields` is what writes the pid, and the writing process's start time beside it — assembled in one place so no record can carry half an identity.
-		write: (files, { target = resolve(), base, blobs } = {}) =>
+		write: (files, { target = resolve(), base, blobs, deferred } = {}) =>
 			stamp_file.write_stamp(target, {
 				taken_at: new Date().toISOString(),
 				files,
@@ -269,6 +278,7 @@ function create(prefix: string, root?: string, inputs?: () => string): FileMapSt
 				base,
 				blobs,
 				inputs: inputs?.(),
+				deferred,
 			}),
 		complete: (target = resolve()) => complete_at(target),
 		read: (source = resolve()) => read_at(source),

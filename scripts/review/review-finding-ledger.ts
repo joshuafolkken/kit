@@ -114,8 +114,9 @@ function split_disposition(positional: string): DisposedSpec {
 	return { disposition: head, spec: positional.slice(end + DISPOSITION_SEPARATOR.length) }
 }
 
-function issue_field(issue: number): string {
-	return issue_cite.plain_for('github', issue)
+// A branch that names no issue is cited by its name (joshuafolkken/kit#10079).
+function issue_field(issue: number | string): string {
+	return typeof issue === 'number' ? issue_cite.plain_for('github', issue) : issue
 }
 
 function line_of(fields: ReadonlyArray<string>, kind: LineKind): string {
@@ -143,7 +144,7 @@ function finding_line(
 // **A zero-finding round records `none`, not nothing.** Reading its absence as "no findings" would
 // merge the round that found nothing with the round nobody recorded, which is the exact confusion the
 // ledger exists to end.
-function zero_round_line(date: string, issue: number, kind: LineKind = 'code'): string {
+function zero_round_line(date: string, issue: number | string, kind: LineKind = 'code'): string {
 	return line_of([NONE, NONE, NO_FILE, date, issue_field(issue)], kind)
 }
 

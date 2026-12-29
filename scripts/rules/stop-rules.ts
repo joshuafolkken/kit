@@ -116,7 +116,8 @@ interface StopContext {
 	// Apart from `background_pending`, since only a subagent is sure to end.
 	agent_pending: boolean
 	// A subagent delegated since the person's last prompt has not returned — `pending_agent_ids` over
-	// `last_prompt.since_person`, read back to that prompt past the tail when it is off it.
+	// `last_prompt.since_person`, read back to that prompt past the tail when it is off it. False once a
+	// wait refusal has been sent since that prompt: one per prompt (`reply_close.is_wait_refused`).
 	delegated_out: boolean
 	// A backgrounded command this run launched has not finished — `lane_background.pending_command_ids`.
 	// Apart from `agent_pending`, since the two are waited on differently.

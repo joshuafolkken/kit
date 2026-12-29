@@ -124,8 +124,12 @@ const ESLINT_PEAK_MB = eslint_claim_mb(LEDGER_PEAK_MB.eslint)
 // process tree, including the dev server, once per run rather than per worker (joshuafolkken/kit#5413).
 // Type check uses the cold incremental peak — no `.tsbuildinfo` — because the warm peak is less than
 // half of it and a fresh lane starts cold (joshuafolkken/kit#7131).
+//
+// `lint_related` holds the peak of a cold `lint:related` run plus a margin, rounded up to a hundred —
+// far under the whole-tree lint peak. The readings are on joshuafolkken/kit#10053.
 const MEMORY_MB = {
 	lint: ESLINT_PEAK_MB,
+	lint_related: 3500,
 	metrics: 1900,
 	type_check: 2900,
 	spell_check: 350,

@@ -60,7 +60,13 @@
 		"claude-fable-5-2": {
 			"autoCompactWindow": 200000
 		},
+		"claude-opus-5-6": {
+			"autoCompactWindow": 200000
+		},
 		"claude-opus-5-5": {
+			"autoCompactWindow": 200000
+		},
+		"claude-sonnet-5-6": {
 			"autoCompactWindow": 200000
 		},
 		"claude-sonnet-5-5": {
@@ -158,6 +164,16 @@
 						"type": "command",
 						"command": "sh \"$CLAUDE_PROJECT_DIR/scripts/hooks/run-hook.sh\" format-edited",
 						"timeout": 90
+					}
+				]
+			},
+			{
+				"matcher": "Agent|Task",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "sh \"$CLAUDE_PROJECT_DIR/scripts/hooks/run-hook.sh\" subagent-model-notice",
+						"timeout": 10
 					}
 				]
 			}

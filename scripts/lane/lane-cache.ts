@@ -10,8 +10,8 @@ import { atomic_write } from '#scripts/lib/atomic-write'
 
 // Warming a fresh lane's verification caches from the main checkout.
 //
-// `git worktree add` writes a checkout and nothing beside it, and the three caches the gate reads —
-// `.eslintcache`, `.tsbuildinfo`, `.cspellcache` — are all git-ignored, so a new lane has none of
+// `git worktree add` writes a checkout and nothing beside it, and the caches the gate reads —
+// `.eslintcache`, `.tsbuildinfo`, `.cspellcache`, `.eslintcache.untyped` — are all git-ignored, so a new lane has none of
 // them and only its *first* `josh gate` runs fully cold (several minutes against well under a minute
 // warm). The initial seed warms that run; the per-tool sync below keeps the portable ESLint and
 // CSpell caches current afterwards.

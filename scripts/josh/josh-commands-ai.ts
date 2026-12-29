@@ -394,7 +394,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['JOSH_{SCHEDULER,WORKER,REVIEWER}_MODEL'],
 					description:
-						'Claude Code role overrides; Anthropic defaults are respectively `claude-opus-5-5`, `claude-opus-5-5`, and `claude-opus-5-5`. Codex keeps its provider-specific model.',
+						'Claude Code role overrides; the Anthropic default of each is the alias `opus`, which follows the newest version the installed CLI knows, and a full id pins one. Codex keeps its provider-specific model.',
 				},
 				{
 					names: ['JOSH_{SCHEDULER,WORKER,REVIEWER}_EFFORT'],
@@ -404,7 +404,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['JOSH_REVIEWER_VERIFICATION_{MODEL,EFFORT}'],
 					description:
-						'review round 2 and later (the verification pass); defaults are `claude-sonnet-5-5` / `high` on Anthropic and `high` on OpenAI, falling back to `JOSH_REVIEWER_*`.',
+						'review round 2 and later (the verification pass); defaults are `sonnet` / `high` on Anthropic and `high` on OpenAI, falling back to `JOSH_REVIEWER_*`.',
 				},
 			],
 		},

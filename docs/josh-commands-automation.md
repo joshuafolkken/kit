@@ -310,6 +310,18 @@ A failed step of its own blocks too. The rows are in `prompts/collaboration-work
 
 Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh stop:guard` in detail".
 
+### `josh stop:stall-check`
+
+<!-- usage: stop:stall-check -->
+
+The Stop hook's backlog stall check, started detached at most once a minute so the stop does not wait on its backlog read; leaves the stall marker on the run stream and prints nothing.
+
+```bash
+pnpm josh stop:stall-check   # started detached by the Stop hook
+```
+
+<!-- /usage -->
+
 ### `josh hook:ledger`
 
 <!-- usage: hook:ledger -->
@@ -465,11 +477,23 @@ pnpm josh subagent:stop   # run by the SubagentStop hook, the payload as JSON on
 
 <!-- /usage -->
 
+### `josh subagent:model-notice`
+
+<!-- usage: subagent:model-notice -->
+
+Claude Code PostToolUse hook on the Agent tool: hand the main line the subagent name with the model and version that ran (reads the tool call on stdin).
+
+```bash
+pnpm josh subagent:model-notice   # run by the PostToolUse hook, the tool call as JSON on stdin
+```
+
+<!-- /usage -->
+
 ### `josh worktree:seed`
 
 <!-- usage: worktree:seed -->
 
-Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist` (a kit consumer installs only), then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step).
+Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`, `.eslintcache.untyped`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist` (a kit consumer installs only), then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step).
 
 ```bash
 pnpm josh worktree:seed   # in a fresh `.claude/worktrees/agent-*` worktree; rerun before reporting the board

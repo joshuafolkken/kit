@@ -143,8 +143,8 @@ predates the measured horizon, so the standard-rate figure is not checked agains
 right for every run, so every reader names `pnpm josh cost --cut`, which prints the current one.
 
 The in-lane cuts read their own horizon: joshuafolkken/kit#8817 measured resumes per trigger
-(#8761, 7 days to 2026-11-23): an implementation cut's resumed session ran a median of 65 requests
-(n=79), a review-fix cut's 27 (n=163). `implementation-cut.ts` and `run-chain-review-fix.ts` pass
+(#8761, 7 days to 2026-11-23): a review-fix cut's resumed session ran a median of 27 requests
+(n=163), an implementation cut's 55 (#10041, Opus 5.5, n=47). `implementation-cut.ts` and `run-chain-review-fix.ts` pass
 those horizons through `cost_cli.session_verdict`; every other cut keeps the shared 23.
 
 **The resume side is priced.** Until joshuafolkken/kit#2312 the pre-gate cut was unconditional, and its

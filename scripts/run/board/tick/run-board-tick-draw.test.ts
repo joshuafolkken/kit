@@ -1,6 +1,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { run_board_demo_footer } from '#scripts/run/board/run-board-demo-footer'
 import { run_board_display } from '#scripts/run/board/run-board-display'
+import { run_board_fit_scroll } from '#scripts/run/board/run-board-fit-scroll'
 import { run_board_fixture } from '#scripts/run/board/run-board-fixture'
 import { run_board_hit } from '#scripts/run/board/run-board-hit'
 import { run_board_hit_mark } from '#scripts/run/board/run-board-hit-mark'
@@ -21,8 +22,8 @@ const { minute_of } = run_board_labels
 const { live_text } = run_board_timing_frames
 const SIZE = { rows: 15, columns: 80 }
 const FOOTER = ['footer']
-// The bounds of ports that fold nothing and read no click.
-const UNFOLDED = { folded: undefined, is_clickable: false }
+// The bounds of ports that fold nothing, read no click and scroll nothing.
+const UNFOLDED = { folded: undefined, is_clickable: false, scroll: undefined }
 const HEADER_LINES = 3
 const SECOND = 1000
 // Past the time the header's now line takes to type through.
@@ -299,7 +300,20 @@ describe('run_board_tick_draw.bounds_of', () => {
 		const folded = new Set<never>()
 		const bounds = bounds_of({ ...ports, size: () => SIZE, footer: FOOTER, folded: () => folded })
 
-		expect(bounds).toStrictEqual({ size: SIZE, footer: FOOTER, folded, is_clickable: false })
+		expect(bounds).toStrictEqual({
+			size: SIZE,
+			footer: FOOTER,
+			folded,
+			is_clickable: false,
+			scroll: undefined,
+		})
+	})
+
+	it('hands the ports’ scroll on to the frame', () => {
+		const { ports } = harness(LOCAL, [])
+		const scroll = run_board_fit_scroll.holder_of()
+
+		expect(bounds_of({ ...ports, scroll }).scroll).toBe(scroll)
 	})
 
 	it('leaves every bound unset on ports with none', () => {

@@ -40,6 +40,7 @@ ignorePaths:
   - '**/.eslintcache.edit'
   - '**/.eslintcache.related'
   - '**/.eslintcache.commit'
+  - '**/.eslintcache.untyped'
   - '**/.tsbuildinfo'
   - '**/.cspellcache'
   - '**/.cspellcache.commit'

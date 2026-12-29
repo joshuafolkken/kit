@@ -4,6 +4,7 @@ import {
 	type DrawAsk,
 } from '#scripts/run/board/run-board-draw-ask'
 import type { SectionKey } from '#scripts/run/board/run-board-fit'
+import { run_board_fit_scroll } from '#scripts/run/board/run-board-fit-scroll'
 import { run_board_fixture } from '#scripts/run/board/run-board-fixture'
 import {
 	run_board_gather_listen,
@@ -303,6 +304,23 @@ describe('run_board_tick_thread.remote, the worker', () => {
 		const state = await remote.tick(run_board_tick.FRESH_STATE, remote.ports)
 
 		expect(remote.worker.asks.at(-1)?.view).toStrictEqual(view_of(state))
+	})
+})
+
+describe('run_board_tick_thread.remote, the scroll', () => {
+	it('takes the scroll the base drawn ahead clamped as the board’s own', async () => {
+		const remote = await remote_of()
+		const scroll = run_board_fit_scroll.holder_of()
+		const ports = { ...remote.ports, scroll }
+		const state = await remote.tick(run_board_tick.FRESH_STATE, ports)
+		const clamped = { active: undefined, target: 'queued' as const, offsets: { queued: 2 } }
+
+		remote.board.clock.now_ms = (remote.worker.asks.at(-1)?.at_ms ?? 0) + INTO_SECOND_MS
+		await answer(remote, { scroll: clamped })
+		await remote.tick(state, ports)
+
+		expect(remote.board.frames.at(-1)).toBe(AHEAD_TEXT)
+		expect(scroll.current).toStrictEqual(clamped)
 	})
 })
 

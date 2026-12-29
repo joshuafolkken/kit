@@ -22,11 +22,12 @@ const ISSUE_PLACEHOLDER = '<N>'
 const OTHER_PLACEHOLDER = '<M>'
 
 // The pattern reading a form of the shared vocabulary (joshuafolkken/kit#9587): `<N>` matches an Issue
-// number, `<M>` captures the other Issue's; the driven forms hold no other regex syntax.
+// number, `<M>` captures the other Issue's; the driven forms hold no other regex syntax. A comma list
+// after `<M>` (`--blocked-by 5,6`, joshuafolkken/kit#10062) is no match, so a person decides that park.
 function pattern_of(form: { command: string; args: string }): RegExp {
 	const source = `${form.command}${form.args}`
 		.replace(ISSUE_PLACEHOLDER, String.raw`#?\d+`)
-		.replace(OTHER_PLACEHOLDER, String.raw`#?(\d+)`)
+		.replace(OTHER_PLACEHOLDER, String.raw`#?(\d+)(?!\d|\s*,)`)
 
 	return new RegExp(source, 'u')
 }

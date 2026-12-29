@@ -39,6 +39,7 @@ type DrawPorts = Pick<
 	| 'write_drawn'
 	| 'link'
 	| 'hits'
+	| 'scroll'
 	| 'is_tty'
 	| 'form'
 	| 'types_rows'
@@ -175,7 +176,8 @@ function folded_of(ports: DrawPorts): ReadonlySet<SectionKey> | undefined {
 function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
 	const size = ports.size?.()
 	const is_clickable = ports.hits !== undefined
-	const bounds = { size, footer: ports.footer, folded: folded_of(ports), is_clickable }
+	const { footer, scroll } = ports
+	const bounds = { size, footer, folded: folded_of(ports), is_clickable, scroll }
 	const rows = run_board_demo_footer.rows_for(demo_of(ports), size?.columns, is_clickable)
 
 	if (rows === undefined) return bounds

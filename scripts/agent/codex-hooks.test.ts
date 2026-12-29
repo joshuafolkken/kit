@@ -74,6 +74,20 @@ describe('codex_hook_config', () => {
 	})
 })
 
+describe('codex_hook_config Claude-only hooks', () => {
+	it('leaves out the subagent model notice, which reads a result no Codex tool returns', () => {
+		const command = hook_launch.hook_launch_command('subagent-model-notice')
+		const settings = claude_settings()
+		const notice = { matcher: 'Agent|Task', hooks: [{ type: COMMAND_TYPE, command }] }
+
+		settings.hooks['PostToolUse']?.push(notice)
+
+		expect(codex_hooks.codex_hook_config(settings)).toStrictEqual(
+			codex_hooks.codex_hook_config(claude_settings()),
+		)
+	})
+})
+
 // Codex names no project root, so every launcher it runs is named under the root git resolves.
 describe('codex_hook_config launcher root', () => {
 	it('names the root git resolves for a launcher the adapter does not replace', () => {

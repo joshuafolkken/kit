@@ -16,7 +16,7 @@ import { cost_audit_usage, type CacheWrite } from './cost-audit-usage'
 const SUBAGENT_START = 'subagent start'
 const RESUME_AFTER_CUT = 'resume after cut'
 const SESSION_START = 'session start'
-const AFTER_WAIT = 'rewrite after a wait of 5 min or more'
+const AFTER_WAIT = 'rewrite after the cache TTL ran out'
 const OTHER = 'other'
 const CAUSES = [SUBAGENT_START, RESUME_AFTER_CUT, SESSION_START, AFTER_WAIT, OTHER] as const
 const RESUME_KIND = 'resume'

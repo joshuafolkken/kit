@@ -1,5 +1,6 @@
 import { agent_profile_schema, type AgentProfile } from '#scripts/agent/agent-profile-schema'
 import { file_map_stamp, type FileMapStamp } from '#scripts/josh/file-map-stamp'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { removed_tests, type Removal } from './removed-tests'
 import { review_brief_paths } from './review-brief-paths'
 import { review_checkout, type ReviewCheckout } from './review-checkout'
@@ -130,8 +131,17 @@ function matching_stamp(
 	return stamp
 }
 
-function verified_line(taken_at: string): string {
-	return `Already verified — do not re-run these:\n- lint, the type check, the spell check and the unit tests all passed on this exact tree at ${taken_at} (\`pnpm josh gate\`).`
+// **Past the cap, "all passed" is untrue** (joshuafolkken/kit#10077): the gate ran only the related test
+// files up to `MAX_TEST_FILES` and left the rest to CI, so the sentence names the count instead — a red
+// test past the cap went through two review rounds under "all passed".
+function verified_line(taken_at: string, deferred_note?: string): string {
+	const head = `Already verified — do not re-run these:\n- lint, the type check, the spell check and the unit tests`
+
+	if (deferred_note === undefined) {
+		return `${head} all passed on this exact tree at ${taken_at} (\`pnpm josh gate\`).`
+	}
+
+	return `${head} it ran passed on this exact tree at ${taken_at} (\`pnpm josh gate\`) — not every related test: ${deferred_note}; CI runs the rest.`
 }
 
 // **The in-flight sentence claims no result, and that is the point**. The
@@ -189,14 +199,19 @@ function green_stamp(
 
 // Green first: a matching gate stamp is a proven result, and a gate running beside it can only be a
 // second one over the same unverified tree.
+// The deferred count comes from the `test:related` green record of this same tree — the unit step the
+// gate ran or reused wrote it there (`test-related-deferred.ts`).
 function gate_line(
-	stamps: { gate: FileMapStamp | undefined; in_flight: FileMapStamp | undefined },
+	stamps: Pick<BriefStamps, 'gate' | 'in_flight' | 'test_related'>,
 	tree: Record<string, string>,
 	base: string,
 ): string {
 	const green = green_stamp(stamps.gate, tree, base)
+	const related = green_stamp(stamps.test_related, tree, base)
 
-	if (green !== undefined) return verified_line(green.taken_at)
+	if (green !== undefined) {
+		return verified_line(green.taken_at, test_related_deferred.stamp_note(related))
+	}
 
 	const running = live_marker(stamps.in_flight, tree)
 
@@ -372,6 +387,8 @@ interface BriefStamps {
 	gate: FileMapStamp | undefined
 	in_flight: FileMapStamp | undefined
 	round_one: FileMapStamp | undefined
+	// The `test:related` green record, read for the count it left to CI (joshuafolkken/kit#10077).
+	test_related?: FileMapStamp | undefined
 }
 
 interface BriefInput {
@@ -535,4 +552,5 @@ const review_brief = {
 	whole_change_target,
 }
 
+export type { BriefStamps }
 export { review_brief }

@@ -32,4 +32,24 @@ describe('design-consultant agent definition', () => {
 	it('is given no editing tool', () => {
 		expect(frontmatter()).not.toMatch(/^tools:.*\b(?:Edit|Write|NotebookEdit)\b/mu)
 	})
+
+	it('reads the cited places first, may read more, and keeps to the reply line limit', () => {
+		const text = read(AGENT_PATH)
+
+		expect(text).toContain('places the brief cites first')
+		expect(text).toContain('reading is not\n  forbidden')
+		expect(text).toContain('line limit the brief states')
+	})
+})
+
+describe('design-consultant brief rule in delegation.md', () => {
+	it('requires file:line evidence, a reply limit and the measurement', () => {
+		const text = read('.claude/skills/workflow-commands/delegation.md')
+
+		expect(text).toContain('A design-consultant brief names its evidence and a reply limit')
+		expect(text).toContain('a reply line limit')
+		expect(text).toContain('goes to `investigator` (Sonnet) first')
+		expect(text).toContain('10.24')
+		expect(text).toContain('$0.196')
+	})
 })

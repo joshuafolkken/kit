@@ -128,7 +128,7 @@ describe('cost_audit_cause.causes_in — the rows add up to the cache write', ()
 	const records = [
 		request(0, { write_5m: CONTEXT, write_1h: CONTEXT }),
 		request(1, { read: CONTEXT, write_5m: APPENDED }),
-		request(20, { write_1h: CONTEXT }),
+		request(70, { write_1h: CONTEXT }),
 	]
 	const sessions = [
 		session('fullrun', records),

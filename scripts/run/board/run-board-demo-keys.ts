@@ -1,3 +1,4 @@
+import { run_board_arrows } from './run-board-arrows'
 import { run_board_theme_host_sample, type DemoKey } from './theme/host/run-board-theme-host-sample'
 import type { PartName } from './theme/host/run-board-theme-host-types'
 
@@ -43,28 +44,14 @@ const SWITCH_NAMES: ReadonlyMap<string, string> = new Map([
 
 const EVENTS = run_board_theme_host_sample.demo_events('')
 
-// The arrows as a terminal sends them in either cursor mode, each read as one key of its own, which
-// no key of demo mode plays: only the sound demo's steps read them (`run-board-theme-sound-demo.ts`).
-const ARROW = { up: '↑', down: '↓', right: '→', left: '←' } as const
-const ARROWS: ReadonlyArray<readonly [string, string]> = [
-	['\u{1B}[A', ARROW.up],
-	['\u{1B}OA', ARROW.up],
-	['\u{1B}[B', ARROW.down],
-	['\u{1B}OB', ARROW.down],
-	['\u{1B}[C', ARROW.right],
-	['\u{1B}OC', ARROW.right],
-	['\u{1B}[D', ARROW.left],
-	['\u{1B}OD', ARROW.left],
-]
+// The arrows, each read as one key of its own (`run-board-arrows.ts`), which no key of demo mode plays:
+// only the sound demo's steps read them (`run-board-theme-sound-demo.ts`).
+const { ARROW, arrows_read } = run_board_arrows
 
 // A chunk's keys as demo mode reads them: an arrow one key, a letter in capitals or not alike, so
 // Shift or Caps Lock plays what the key plays.
 function typed_keys(chunk: string): string {
-	let read = chunk
-
-	for (const [arrow, key] of ARROWS) read = read.split(arrow).join(key)
-
-	return read.toLowerCase()
+	return arrows_read(chunk).toLowerCase()
 }
 
 // A key as the footers name it: in capitals (`V`, `SPACE`).

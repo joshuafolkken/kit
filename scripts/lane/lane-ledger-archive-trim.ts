@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { lane_ledger } from './lane-ledger'
-import { lane_ledger_archive } from './lane-ledger-archive'
+import { lane_ledger_archive, type Cutoff } from './lane-ledger-archive'
 import { lane_ledger_write } from './lane-ledger-write'
 
 // **The archive's non-merge records past 30 days are dropped** (joshuafolkken/kit#9358): the archive
@@ -17,13 +17,13 @@ import { lane_ledger_write } from './lane-ledger-write'
 const ARCHIVE_RETENTION_DAYS = 30
 
 const { LINE_SEPARATOR } = lane_ledger_write
-const { LEDGER_FILE_MODE, MS_PER_DAY, archive_of, partition, with_rotation_lock } =
+const { LEDGER_FILE_MODE, archive_of, cutoff_at, partition, with_rotation_lock } =
 	lane_ledger_archive
 
-function trim_held(archive: string, cutoff_ms: number): number {
+function trim_held(archive: string, cutoff: Cutoff): number {
 	const text = readFileSync(archive, 'utf8')
 	const end = text.lastIndexOf(LINE_SEPARATOR) + 1
-	const split = partition(text.slice(0, end), cutoff_ms)
+	const split = partition(text.slice(0, end), cutoff)
 
 	if (split.count === 0) return 0
 
@@ -39,9 +39,9 @@ function trim(ledger: string, now_ms: number = Date.now()): number {
 
 	if (!existsSync(archive) || !stamp_file.is_own_regular_file(archive)) return 0
 
-	const cutoff_ms = now_ms - ARCHIVE_RETENTION_DAYS * MS_PER_DAY
+	const cutoff = cutoff_at(now_ms, ARCHIVE_RETENTION_DAYS)
 
-	return with_rotation_lock(ledger, () => trim_held(archive, cutoff_ms))
+	return with_rotation_lock(ledger, () => trim_held(archive, cutoff))
 }
 
 // This repository's archive trimmed; a test run has no ledger (`lane_ledger.target`).

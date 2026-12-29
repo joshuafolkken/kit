@@ -32,6 +32,15 @@ describe('run_board_hit.hits_in', () => {
 			{ row: 1, from: 0, to: 10, action: 'l' },
 		])
 	})
+
+	it('reads a section head’s span as a head, its key without the lead', () => {
+		const line = `${run_board_hit_mark.headed('q', '▾ queued')} ${marked('q', 'q')}`
+
+		expect(hits_in([line], [1])).toStrictEqual([
+			{ row: 1, from: 0, to: 8, action: 'q', is_head: true },
+			{ row: 1, from: 9, to: 10, action: 'q' },
+		])
+	})
 })
 
 describe('run_board_hit.action_at', () => {

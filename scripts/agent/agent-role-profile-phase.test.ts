@@ -5,7 +5,7 @@ const { DEFAULT_PROFILES, IMPLEMENTATION_PHASE, OPENAI_PROFILES, PRE_GATE_PHASE,
 	agent_role_profile
 const ANTHROPIC_ENV = { CLAUDE_CODE_SESSION_ID: 'claude-session' }
 const OPENAI_ENV = { CODEX_THREAD_ID: 'codex-thread' }
-const SHIP_DEFAULT_MODEL = 'claude-sonnet-5-5'
+const SHIP_DEFAULT_MODEL = 'sonnet'
 const SHIP_MODEL = 'claude-haiku-5-5'
 const SHIP_ENV = { ...ANTHROPIC_ENV, JOSH_WORKER_SHIP_MODEL: SHIP_MODEL }
 const ROLE_MODEL_ENV = { ...ANTHROPIC_ENV, JOSH_WORKER_MODEL: 'claude-opus-x' }

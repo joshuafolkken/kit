@@ -1,6 +1,7 @@
 import type { CommandEntry } from './josh-command-types'
 
 const PRE_TOOL_USE = 'run by the PreToolUse hook, the pending tool call as JSON on stdin'
+const POST_TOOL_USE = 'run by the PostToolUse hook, the tool call as JSON on stdin'
 
 // The Claude Code and Codex hook commands, split out of `josh-commands-development.ts` when each
 // command's usage moved onto its entry (#4185). `DEV_COMMANDS` spreads this in at the same place, so
@@ -21,11 +22,7 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Claude Code hook: format the file just edited (reads the tool call on stdin)',
 		category: 'Development',
 		reference: ['', 'automation', ['files', 'processes']],
-		usage: {
-			examples: [
-				{ arguments: '', note: 'run by the PostToolUse hook, the tool call as JSON on stdin' },
-			],
-		},
+		usage: { examples: [{ arguments: '', note: POST_TOOL_USE }] },
 	},
 	'pretool:guard': {
 		script: 'scripts/hooks/pretool-guard-cli.ts',
@@ -107,6 +104,14 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'subagent:model-notice': {
+		script: 'scripts/hooks/subagent-model-notice.ts',
+		description:
+			'Claude Code PostToolUse hook on the Agent tool: hand the main line the subagent name with the model and version that ran (reads the tool call on stdin)',
+		category: 'Development',
+		reference: ['', 'automation', ['none']],
+		usage: { examples: [{ arguments: '', note: POST_TOOL_USE }] },
+	},
 	'stop:guard': {
 		script: 'scripts/hooks/stop-guard.ts',
 		description:
@@ -121,6 +126,16 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		// **No `tsx_arguments`, deliberately**, the same as `pretool:guard` above: this runs at every
 		// turn end, so it must stay eligible for in-process dispatch rather than pay a second tsx start.
 		// It loads `.env` through the shared `hook-decision.ts` loader.
+	},
+	'stop:stall-check': {
+		script: 'scripts/backlog/backlog-stalled-main.ts',
+		description:
+			"The Stop hook's backlog stall check, started detached at most once a minute so the stop does not wait on its backlog read; leaves the stall marker on the run stream and prints nothing",
+		category: 'Development',
+		reference: ['', 'automation', ['none']],
+		usage: {
+			examples: [{ arguments: '', note: 'started detached by the Stop hook' }],
+		},
 	},
 	'session:lang': {
 		script: 'scripts/josh/session-language-main.ts',
@@ -148,7 +163,7 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 	'worktree:seed': {
 		script: 'scripts/lane/worktree-seed-main.ts',
 		description:
-			'Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist` (a kit consumer installs only), then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step)',
+			'Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`, `.eslintcache.untyped`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist` (a kit consumer installs only), then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step)',
 		category: 'Development',
 		reference: ['', 'automation', ['files']],
 		usage: {

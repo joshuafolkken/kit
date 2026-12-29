@@ -41,6 +41,7 @@ function context(
 		facts: (id) => ({ records: [rec(starts.get(id) ?? 0)], baseline_tokens: 0, is_readable: true }),
 		lane_issue: (file) => lanes.get(file.session_id),
 		lane_marks: () => NO_MARKS,
+		is_wake: () => true,
 	}
 }
 
@@ -154,6 +155,7 @@ function written(
 		}),
 		lane_issue: (file) => lanes.get(file.session_id),
 		lane_marks: () => NO_MARKS,
+		is_wake: () => true,
 	}
 }
 

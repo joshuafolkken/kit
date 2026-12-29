@@ -16,7 +16,7 @@ import { wip_verdict_resume } from '#scripts/run/wip-verdict/wip-verdict-resume'
 import { test_related_verdict } from '#scripts/test/test-related-verdict'
 import { removed_tests_check, type Removal } from './removed-tests-check'
 import { review_attest, type ReviewSlot } from './review-attest'
-import { review_brief } from './review-brief'
+import { review_brief, type BriefStamps } from './review-brief'
 import { review_checkout, type ReviewCheckout } from './review-checkout'
 import { review_code_tree } from './review-code-tree'
 import type { DiffParts } from './review-diff-parts'
@@ -25,6 +25,7 @@ import { review_fix_round, type RecordedRound } from './review-fix-round'
 import { review_interaction } from './review-interaction'
 import { review_level, type ReviewLevel } from './review-level'
 import { review_level_here } from './review-level-here'
+import { review_record_store } from './review-record-store'
 import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_round_one_blobs } from './review-round-one-blobs'
@@ -244,10 +245,8 @@ async function read_removed_tests(): Promise<Removal | undefined> {
 // the reviewer's own `prose:stale` run (joshuafolkken/kit#9993).
 async function read_dismissed(root: string): Promise<Array<string> | undefined> {
 	try {
-		const issue = git_branch.issue_from_branch(await git_command.branch())
-
-		if (issue === undefined) return undefined
-		const dismissed = await selfcheck_dismiss.recorded(root, issue)
+		const key = review_record_store.key_of_branch(await git_command.branch())
+		const dismissed = await selfcheck_dismiss.recorded(root, key)
 
 		return dismissed.map((dismissal) => selfcheck_dismiss.described(dismissal))
 	} catch {
@@ -269,6 +268,15 @@ async function read_readers(
 	}
 }
 
+function read_stamps(): BriefStamps {
+	return {
+		gate: review_stamps.gate_stamp.read(),
+		in_flight: review_stamps.in_flight_stamp.read(),
+		round_one: review_stamps.round_one_stamp.read(),
+		test_related: review_stamps.test_related_stamp.read(),
+	}
+}
+
 async function compose_brief(request: ComposeRequest): Promise<string> {
 	const { round, paths, tree, base, profile, interaction } = request
 	// The interaction review reads the whole change, never a resume's narrowing (joshuafolkken/kit#4276).
@@ -280,11 +288,7 @@ async function compose_brief(request: ComposeRequest): Promise<string> {
 		profile,
 		round,
 		tree,
-		stamps: {
-			gate: review_stamps.gate_stamp.read(),
-			in_flight: review_stamps.in_flight_stamp.read(),
-			round_one: review_stamps.round_one_stamp.read(),
-		},
+		stamps: read_stamps(),
 		// Resolved by the caller rather than printed as a `$(…)` the forked agent would expand: a
 		// subshell that fails expands to nothing, and the bare `git diff` left behind lists only the
 		// unstaged working tree — a review silently narrowed to a fraction of the change.
@@ -494,6 +498,7 @@ const review_brief_cli = {
 	format_reason: review_level.format_reason,
 	KEPT_NOTE_PREFIX,
 	parse_round: review_round.parse_round,
+	read_stamps,
 	record_review,
 	record_round_one,
 	report_error,

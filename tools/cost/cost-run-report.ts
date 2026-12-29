@@ -1,4 +1,5 @@
 import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
+import { cost_unpriced, type UnpricedModel } from '#scripts/cost-runtime/cost-unpriced'
 import { session_cite } from '#scripts/issue/session-cite'
 import { figure_format } from '#scripts/lib/figure-format'
 import { cost_run_issues, type IssueTotals } from './cost-run-issues'
@@ -31,6 +32,8 @@ interface RunCostReport {
 	unattributed_count: number
 	unreadable_count: number
 	total_usd: number
+	// The models whose requests `total_usd` and every dollar below leave out.
+	unpriced: ReadonlyArray<UnpricedModel>
 	total_elapsed_ms: number
 	roles: ReadonlyArray<RoleTotals>
 	sessions: ReadonlyArray<SessionRow>
@@ -59,6 +62,7 @@ function build(
 		unattributed_count,
 		unreadable_count: roles.unreadable_count,
 		total_usd: roles.total_usd,
+		unpriced: roles.unpriced,
 		total_elapsed_ms: roles.total_elapsed_ms,
 		roles: roles.roles,
 		sessions: roles.sessions,
@@ -76,6 +80,7 @@ function header_lines(report: RunCostReport): Array<string> {
 	return [
 		`run tree — ${String(report.session_count)} session(s), ${format_minutes(report.total_elapsed_ms)} active, ${format_usd(report.total_usd)}`,
 		`runs in store: ${count_or_missing(report.run_count)} · merges: ${count_or_missing(report.merged)} · transcripts outside this run: ${String(report.unattributed_count)} · unreadable: ${String(report.unreadable_count)}`,
+		...cost_unpriced.lines(report.unpriced),
 	]
 }
 

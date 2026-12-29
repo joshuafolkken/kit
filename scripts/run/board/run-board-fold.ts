@@ -9,7 +9,9 @@ import {
 	type SectionKey,
 	type TerminalSize,
 } from './run-board-fit'
+import type { ScrollHolder } from './run-board-fit-scroll'
 import { run_board_hit_mark } from './run-board-hit-mark'
+import { run_board_label_pair } from './run-board-label-pair'
 import { run_board_lamps, type PanelSpan } from './run-board-lamps'
 import { run_board_pinned_footer } from './run-board-pinned-footer'
 import { run_board_spot } from './run-board-spot'
@@ -40,12 +42,22 @@ const SECTIONS: ReadonlyArray<SectionKey> = [...SECTION_KEYS.values()]
 const KEY_OF_SECTION: ReadonlyMap<SectionKey, string> = new Map(
 	Array.from(SECTION_KEYS, ([key, section]) => [section, key] as const),
 )
-const { OPEN_MARK } = run_board_render_section
+const { HEAD_MARKS } = run_board_label_pair
+const OPEN_MARK = HEAD_MARKS.open
 const SOUND_ITEM = `${SOUND_KEY}: sound`
+const SCROLL_ITEM = '↑↓/wheel: scroll'
 
 // The key line with its sound item drawn as `sound`.
 function keys_line(sound: string): string {
-	return ` ${[...SECTION_KEYS.keys()].join(' ')}: fold · ${ALL_KEY}: all · ${sound} · Ctrl-C: quit`
+	const fold = `${[...SECTION_KEYS.keys()].join(' ')}: fold`
+
+	return ` ${fold} · ${ALL_KEY}: all · ${SCROLL_ITEM} · ${sound} · Ctrl-C: quit`
+}
+
+// The section a key folds, none for any other key: a click's action names its head so
+// (`run-board-mouse.ts`).
+function section_of(key: string): SectionKey | undefined {
+	return SECTION_KEYS.get(key)
 }
 
 const KEYS_LINE = keys_line(SOUND_ITEM)
@@ -71,12 +83,16 @@ interface FrameBounds {
 	pinned_footer?: ReadonlyArray<string> | undefined
 	// Whether a click is read off the frame, its heads then marked (joshuafolkken/kit#9191).
 	is_clickable?: boolean | undefined
+	// The sections a person scrolled, the active one's head marked (`run-board-fit-scroll.ts`).
+	scroll?: ScrollHolder | undefined
 }
 
-// The sections a person folded, and whether their heads are marked for a click.
+// The sections a person folded, whether their heads are marked for a click, and the section last
+// wheeled or clicked, its head marked as the one the arrows scroll.
 interface Fold {
 	folded: ReadonlySet<SectionKey>
 	is_clickable: boolean
+	active?: SectionKey | undefined
 }
 
 // A part's title and the section key that folds it.
@@ -113,16 +129,27 @@ function toggled(folded: ReadonlySet<SectionKey>, key: string): ReadonlySet<Sect
 function clickable(head: ReadonlyArray<string>, at: Heading): Array<string> {
 	const last = head.at(-1) ?? ''
 	const title = `${OPEN_MARK} ${at.label}`.length
-	const marked = run_board_hit_mark.marked(KEY_OF_SECTION.get(at.key) ?? '', last.slice(0, title))
+	const marked = run_board_hit_mark.headed(KEY_OF_SECTION.get(at.key) ?? '', last.slice(0, title))
 
 	return [...head.slice(0, -1), `${marked}${last.slice(title)}`]
 }
 
+// The heading of the open section the arrows scroll, its ▾ drawn as the larger ▼
+// (`run-board-label-pair.ts`); a folded one's ▸ as it was, with no rows to scroll.
+function activated(head: ReadonlyArray<string>): Array<string> {
+	const last = head.at(-1) ?? ''
+
+	if (!last.startsWith(OPEN_MARK)) return [...head]
+
+	return [...head.slice(0, -1), `${HEAD_MARKS.open_active}${last.slice(OPEN_MARK.length)}`]
+}
+
 // A part's heading: ▾ while it is open, empty when nothing is under it, its one ▸ line saying
-// `summary` once it is folded.
+// `summary` once it is folded; the active open section's ▼.
 function headed<Part extends Headed>(part: Part, at: Heading, fold: Fold, summary?: string): Part {
-	const head =
+	const drawn =
 		summary === undefined ? open_head(part.head, at.label) : folded_head(at.label, summary)
+	const head = fold.active === at.key ? activated(drawn) : drawn
 	const shown = fold.is_clickable ? clickable(head, at) : head
 
 	if (summary === undefined) return { ...part, head: shown, is_empty: part.lines.length === 0 }
@@ -179,8 +206,9 @@ function fold_parts(
 	parts: FrameParts,
 	folded: ReadonlySet<SectionKey>,
 	is_clickable = false,
+	active?: SectionKey,
 ): FrameParts {
-	const fold: Fold = { folded, is_clickable }
+	const fold: Fold = { folded, is_clickable, active }
 
 	return {
 		...parts,
@@ -347,15 +375,25 @@ function lamped_parts(parts: FrameParts): FrameParts {
 
 // A live frame is kept within its terminal, folded as a person folded it; any other is drawn whole.
 function bounded(parts: FrameParts, bounds: FrameBounds): Array<string> {
-	const { folded, is_clickable = false } = bounds
+	const { folded, is_clickable = false, scroll } = bounds
+	const active = scroll?.current.active
 	const ruled = widened_parts(
-		folded === undefined ? parts : fold_parts(parts, folded, is_clickable),
+		folded === undefined ? parts : fold_parts(parts, folded, is_clickable, active),
 	)
 
 	return run_board_pinned_footer.fitted(lamped_parts(ruled), bounds)
 }
 
-const run_board_fold = { KEYS_LINE, SECTIONS, SOUND_KEY, bounded, fold_parts, keys_of, toggled }
+const run_board_fold = {
+	KEYS_LINE,
+	SECTIONS,
+	SOUND_KEY,
+	bounded,
+	fold_parts,
+	keys_of,
+	section_of,
+	toggled,
+}
 
 export { run_board_fold }
 export type { FrameBounds }

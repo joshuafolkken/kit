@@ -14,6 +14,8 @@ const COMMAND = /`[^`\s]+\s[^`]*`/u
 const WARNING = `number with no source (add the command that measured it in backticks, or write ${PREDICTION}): `
 // Numbers that are not figures: issue and pull request references, dates and an ordered-list marker.
 const NOT_A_FIGURE = /#\d+|\d{4}-\d{2}-\d{2}|^\d+\.\s/gu
+// Nor are a file:line location (range or comma list), a round-N label or the digits of a bare code span.
+const LOCATION_OR_LABEL = /\.[a-z]+:\d[\d,-]*|\bround-\d+|`[^`\s]+`/gu
 // An urgent priority's condition number names a rule, not a figure.
 const CRITICAL_CONDITION = new RegExp(issue_priority.CRITICAL_BASIS.source, 'gu')
 const DIGIT = /\d/u
@@ -22,6 +24,7 @@ const DIGIT = /\d/u
 // The priority line is not one: the basis in its parenthetical is a figure like any other.
 const DECLARATION_KEYS = [
 	'size',
+	'no_split_reason',
 	'cause_lane',
 	'cause_loss',
 	'sample_gate',
@@ -49,7 +52,10 @@ function text_lines(body: string, heading: string): ReadonlyArray<string> {
 
 function has_no_source(line: string): boolean {
 	if (COMMAND.test(line) || line.includes(PREDICTION)) return false
-	const figures = line.replaceAll(NOT_A_FIGURE, '').replaceAll(CRITICAL_CONDITION, '')
+	const figures = line
+		.replaceAll(NOT_A_FIGURE, '')
+		.replaceAll(LOCATION_OR_LABEL, '')
+		.replaceAll(CRITICAL_CONDITION, '')
 
 	return DIGIT.test(figures)
 }

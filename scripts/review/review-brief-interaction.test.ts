@@ -23,6 +23,7 @@ import { review_code_tree } from './review-code-tree'
 import { review_diff_write } from './review-diff-write'
 import { review_fix_round, type RecordedRound } from './review-fix-round'
 import { review_interaction } from './review-interaction'
+import { review_record_store } from './review-record-store'
 import { review_record_store_fixture } from './review-record-store-fixture'
 import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
@@ -355,26 +356,45 @@ describe('review:brief --interaction after an issue update', () => {
 	})
 })
 
+const DISMISSED_TARGET = 'README.md:17'
+const DISMISSED_REASON = 'names the local-repos check'
+
+async function dismissal_lines(root: string): Promise<ReadonlyArray<string>> {
+	writeFileSync(path.join(root, 'README.md'), 'the `local-repos` check\n')
+
+	return await selfcheck_dismiss.record_lines(root, [
+		{ target: DISMISSED_TARGET, reason: DISMISSED_REASON },
+	])
+}
+
+async function expect_listed_on(root: string, branch: string): Promise<void> {
+	vi.mocked(review_checkout.read_checkout).mockResolvedValue({
+		root,
+		branch,
+		head: '0123456789abcdef0123456789abcdef01234567',
+	})
+	vi.spyOn(git_command, 'branch').mockResolvedValue(branch)
+	stub_change([OTHER_FILE])
+
+	await expect(review_brief_cli.run([])).resolves.toBe(0)
+	expect(printed()).toContain(`    - ${DISMISSED_TARGET} — ${DISMISSED_REASON}`)
+}
+
 // joshuafolkken/kit#9993: a q2 finding the child dismissed reaches the reviewer with its reason.
 describe('review:brief lists the q2 dismissals', () => {
 	it('prints each dismissal still current on the tree with its reason', async () => {
 		const root = make_directory('brief-dismissed-')
-
-		writeFileSync(path.join(root, 'README.md'), 'the `local-repos` check\n')
-		const lines = await selfcheck_dismiss.record_lines(root, [
-			{ target: 'README.md:17', reason: 'names the local-repos check' },
-		])
+		const lines = await dismissal_lines(root)
 
 		review_record_store_fixture.recorded_root(root, DISMISS_ISSUE, lines.join('\n'))
-		vi.mocked(review_checkout.read_checkout).mockResolvedValue({
-			root,
-			branch: '9993-lane',
-			head: '0123456789abcdef0123456789abcdef01234567',
-		})
-		vi.spyOn(git_command, 'branch').mockResolvedValue('9993-lane')
-		stub_change([OTHER_FILE])
+		await expect_listed_on(root, '9993-lane')
+	})
 
-		await expect(review_brief_cli.run([])).resolves.toBe(0)
-		expect(printed()).toContain('    - README.md:17 — names the local-repos check')
+	// joshuafolkken/kit#10079: a branch that names no issue keys its record by its name.
+	it('prints the dismissals recorded on a wip branch', async () => {
+		const root = review_record_store_fixture.kept_root(make_directory('brief-dismissed-wip-'))
+
+		await review_record_store.append('wip/x', await dismissal_lines(root))
+		await expect_listed_on(root, 'wip/x')
 	})
 })

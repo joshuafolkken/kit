@@ -16,7 +16,8 @@ interface PhaseModel {
 
 type PhaseTable<Value> = Readonly<Partial<Record<AgentRole, Partial<Record<AgentPhase, Value>>>>>
 
-const SONNET_MODEL = 'claude-sonnet-5-5'
+// The alias, so it follows the newest Sonnet (`agent-profile-schema.ts` → `ANTHROPIC_MODEL`).
+const SONNET_MODEL = 'sonnet'
 
 // **Effort as a function of the run phase, not the role alone**. For the first
 // merge only the mechanical ship/bookkeeping region is lowered: the pre-gate resume drives the gate,

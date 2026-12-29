@@ -153,9 +153,9 @@ describe("agent_worker_profile.read — kit's own setting (joshuafolkken/kit#876
 
 		expect(read.settings.route).toBe(true)
 		expect(read.settings.escalate).toBe(true)
-		expect(models).toEqual([SONNET_MODEL, OPUS_MODEL, FABLE_MODEL])
+		expect(models).toEqual(['sonnet', 'opus', 'fable'])
 		expect(agent_worker_profile.for_labels(read.settings, [])).toMatchObject({
-			worker: { agent: { model: OPUS_MODEL } },
+			worker: { agent: { model: 'opus' } },
 		})
 	})
 
@@ -170,7 +170,7 @@ describe("agent_worker_profile.read — kit's own setting (joshuafolkken/kit#876
 			async () => await body,
 		)
 
-		expect(result.kind === 'worker' ? result.worker.agent.model : result.kind).not.toBe(FABLE_MODEL)
+		expect(result.kind === 'worker' ? result.worker.agent.model : result.kind).not.toBe('fable')
 	})
 })
 

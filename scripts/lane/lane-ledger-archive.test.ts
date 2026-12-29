@@ -45,6 +45,22 @@ function dispatch(days: number): LedgerEntry {
 	return { kind: 'dispatch', at: days_ago(days), issue: days }
 }
 
+// joshuafolkken/kit#10021: a startup span past its own one-day retention.
+const STARTUP_OLD_DAYS = lane_ledger_archive.STARTUP_RETENTION_DAYS + 1
+const STARTUP_RECENT_DAYS = lane_ledger_archive.STARTUP_RETENTION_DAYS / 2
+
+function startup(days: number): LedgerEntry {
+	return {
+		kind: 'startup',
+		at: days_ago(days),
+		run: 'run',
+		attempt: 'attempt',
+		id: `span-${String(days)}`,
+		phase: 'phase',
+		edge: 'start',
+	}
+}
+
 function write(target: string, entries: ReadonlyArray<LedgerEntry>): void {
 	for (const entry of entries) lane_ledger_write.append(target, entry)
 }
@@ -64,6 +80,21 @@ describe('lane_ledger_archive.rotate', () => {
 		expect(lane_ledger.read_entries(lane_ledger_archive.archive_of(target))).toStrictEqual([
 			load(OLD_DAYS),
 			dispatch(OLD_DAYS),
+		])
+	})
+
+	it('moves a startup span past its one-day retention while other records keep the 14 days', () => {
+		const target = ledger('startup')
+
+		write(target, [startup(STARTUP_OLD_DAYS), load(STARTUP_OLD_DAYS), startup(STARTUP_RECENT_DAYS)])
+
+		expect(lane_ledger_archive.rotate(target, NOW)).toBe(1)
+		expect(lane_ledger.read_entries(target)).toStrictEqual([
+			load(STARTUP_OLD_DAYS),
+			startup(STARTUP_RECENT_DAYS),
+		])
+		expect(lane_ledger.read_entries(lane_ledger_archive.archive_of(target))).toStrictEqual([
+			startup(STARTUP_OLD_DAYS),
 		])
 	})
 

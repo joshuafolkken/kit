@@ -79,7 +79,8 @@ const LETTERS: ReadonlyArray<readonly [string, string]> = [
 	['🕒', 'NW'],
 	['🚀', 'T0'],
 ]
-const DISCLOSURE = '▾'
+// The open heading's marks, ▾ and the active ▼, read as the `V` that shares no tone with `☑`.
+const DISCLOSURES: ReadonlySet<string> = new Set(['▾', '▼'])
 const KANA = 'ｦｱｳｴｵｶｷｹｺｻ'
 const TEXTUAL = 'run_board_theme_glyphs.textual'
 
@@ -106,7 +107,7 @@ function texts_of(): Array<readonly [string, string, Tone]> {
 }
 
 function tones_of(text: string): Array<Tone> {
-	const entries = texts_of().filter(([glyph]) => glyph !== DISCLOSURE)
+	const entries = texts_of().filter(([glyph]) => !DISCLOSURES.has(glyph))
 
 	return entries.filter(([, drawn]) => drawn === text).map((entry) => entry[2])
 }

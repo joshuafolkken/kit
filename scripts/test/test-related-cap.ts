@@ -4,6 +4,7 @@ import { direct_importers } from './direct-importers'
 import { test_declared_logic } from './test-declared-logic'
 import { test_pinned_logic } from './test-pinned-logic'
 import type { ReachedCount } from './test-pinned-reach'
+import { test_related_deferred } from './test-related-deferred'
 import { related_scope } from './test-related-scope'
 import type { Selection } from './test-related-select'
 import { test_symbol_read } from './test-symbol-read'
@@ -84,7 +85,9 @@ function deferred_line(selection: Selection, own: ReadonlyArray<string>): string
 	const hub = hub_of(selection, own)
 	const hub_part = hub === undefined ? '' : `, hub ${hub}`
 
-	return `${COMMAND_LABEL}: ${String(tests.length)} test files run, ${String(deferred.length)} deferred to CI past the cap (${cap} test files)${hub_part}`
+	const { DEFERRED_MARK } = test_related_deferred
+
+	return `${COMMAND_LABEL}: ${String(tests.length)} test files run, ${String(deferred.length)} ${DEFERRED_MARK} (${cap} test files)${hub_part}`
 }
 
 function report_deferred(selection: Selection, own: ReadonlyArray<string>): void {

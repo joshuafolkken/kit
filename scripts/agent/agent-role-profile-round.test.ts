@@ -8,9 +8,9 @@ const ANTHROPIC_ENV = { CLAUDE_CODE_SESSION_ID: 'claude-session' }
 const OPENAI_ENV = { CODEX_THREAD_ID: 'codex-thread' }
 const ROUND_ONE = 1
 const ROUND_TWO = 2
-const OPUS = 'claude-opus-5-5'
+const OPUS = 'opus'
 const OPENAI_MODEL = 'gpt-6.1-sol'
-const SONNET = 'claude-sonnet-5-5'
+const SONNET = 'sonnet'
 const FABLE = 'claude-fable-5-1'
 const HAIKU = 'claude-haiku-4-5-20251001'
 const VERIFICATION = {
@@ -110,7 +110,7 @@ describe('the review round override refusals', () => {
 describe('describe_review', () => {
 	it('names the round beside the profile', () => {
 		expect(agent_role_profile.describe_review(ROUND_TWO, DEFAULT_PROFILES.reviewer)).toBe(
-			'review round 2 · provider=anthropic role=reviewer model=claude-opus-5-5 (opus) effort=medium',
+			'review round 2 · provider=anthropic role=reviewer model=opus effort=medium',
 		)
 	})
 })

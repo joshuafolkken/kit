@@ -6,6 +6,11 @@ persistent JSONL under the common git directory that `lane_ledger.target()` /
 ledger. Writes reuse the existing ownership check, O_APPEND and O_NOFOLLOW, and share the ship lap
 and the scope inheritance into child processes.
 
+The repository ledger keeps a startup span for one day only (joshuafolkken/kit#10021): the ledger
+rotation and the archive trim both drop it after `STARTUP_RETENTION_DAYS`
+(`scripts/lane/lane-ledger-archive.ts`). Read the spans within a day, or measure into a destination
+of your own, as `backlog-measurement.md` does.
+
 Filter `kind === 'startup'` out of `lane_ledger.read_entries(path)`, and read per-phase times,
 states and API/cache counts with `run_startup_store.summarize(rows)`.
 `concurrent_misses(rows)` returns the misses whose fills for the same key overlapped. The first miss

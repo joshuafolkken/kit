@@ -99,6 +99,29 @@ describe('test_related_verdict.run — individual stamp greens', () => {
 	})
 })
 
+// joshuafolkken/kit#10077: a reused green still says how many related test files the cap left to CI.
+describe('test_related_verdict.run — deferred count on a reused verdict', () => {
+	const DEFERRED = 7
+
+	it('keeps the deferred count from the preserved stamp and prints it', async () => {
+		await test_related_verdict.run([], fresh)
+		vi.mocked(review_stamps.test_related_stamp.read).mockReturnValue({
+			...TREE,
+			taken_at: 'now',
+			deferred: DEFERRED,
+		})
+		await test_related_verdict.run([], fresh)
+		expect(fresh).toHaveBeenCalledTimes(1)
+		expect(review_stamps.test_related_stamp.write).toHaveBeenLastCalledWith(
+			TREE.files,
+			expect.objectContaining({ deferred: DEFERRED }),
+		)
+		expect(process.stdout.write).toHaveBeenCalledWith(
+			expect.stringContaining(`${String(DEFERRED)} related test file(s)`),
+		)
+	})
+})
+
 describe('test_related_verdict.run — scoped stamp refresh', () => {
 	it('refreshes the bare scoped stamp when returning to a cached tree', async () => {
 		await test_related_verdict.run([], fresh)

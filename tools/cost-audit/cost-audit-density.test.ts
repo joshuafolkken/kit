@@ -5,7 +5,7 @@ import type { AuditSession } from './cost-audit-read'
 import type { ToolCategory } from './cost-audit-tool'
 
 const { record, session } = cost_audit_fixture
-const READ: ToolCategory = 'doc read'
+const READ: ToolCategory = 'file read'
 const RUN_KIND = 'fullrun'
 
 // A session whose n-th request `r<n>` issued `counts[n]` calls.

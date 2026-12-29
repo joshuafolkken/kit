@@ -3,15 +3,16 @@ import { cost_usage, type UsageRecord } from '#scripts/cost-runtime/cost-usage'
 
 // The full prompt-cache rewrites `josh cost:audit` counts (joshuafolkken/kit#5344): a request that
 // wrote the whole context again instead of reading it back, split by the gap since the request before
-// it. A gap of the 5-minute cache TTL or more is the wait a lane paid for; a rewrite inside the TTL is
-// a changed prefix.
+// it. A gap of the request's own cache TTL or more (the short TTL, or the long one when it wrote a
+// long-TTL cache) is the wait a lane paid for; a rewrite inside the TTL is a changed prefix.
 //
 // **A large write is not a rewrite by itself**: a long tool result or a subagent report is new
 // content appended after a prefix read back in full. A rewrite reads back under half of what the
 // request before it held, so an append is never counted however large.
 
 const REWRITE_FLOOR_TOKENS = 15_000
-const CACHE_TTL_MS = 300_000
+const SHORT_TTL_MS = 300_000
+const LONG_TTL_MS = 3_600_000
 const READ_BACK_SHARE = 0.5
 
 interface RewriteCount {
@@ -51,8 +52,12 @@ function write_cost(record: UsageRecord): number {
 	return cost_pricing.cost_of([{ model: record.model, totals }])
 }
 
+function ttl_ms_of(record: UsageRecord): number {
+	return record.totals.cache_write_1h_tokens > 0 ? LONG_TTL_MS : SHORT_TTL_MS
+}
+
 function is_after_wait(record: UsageRecord, before: UsageRecord): boolean {
-	return (record.at_ms ?? 0) - (before.at_ms ?? 0) >= CACHE_TTL_MS
+	return (record.at_ms ?? 0) - (before.at_ms ?? 0) >= ttl_ms_of(record)
 }
 
 // A full rewrite after a wait of the TTL or more — the cache write cause `cost-audit-cause.ts` reads.

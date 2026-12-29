@@ -1,5 +1,6 @@
 import { cost_pricing } from '#scripts/cost-runtime/cost-pricing'
 import { cost_transcript, type SessionFile } from '#scripts/cost-runtime/cost-transcript'
+import { cost_unpriced } from '#scripts/cost-runtime/cost-unpriced'
 import type { UsageRecord } from '#scripts/cost-runtime/cost-usage'
 import { run_carry, type CarryRead } from '#scripts/run/carry/run-carry'
 import { run_wake, type RunWake } from '#scripts/run/wake/run-wake'
@@ -44,7 +45,11 @@ function to_whiff(
 	// dollars cannot diverge from the rest of the report.
 	const cost_usd = cost_pricing.cost_of(records)
 
-	return { at: new Date(at_ms).toISOString(), cost_usd }
+	return {
+		at: new Date(at_ms).toISOString(),
+		cost_usd,
+		unpriced: cost_unpriced.unpriced_of(records),
+	}
 }
 
 function whiff_of(file: SessionFile): WhiffSession | undefined {

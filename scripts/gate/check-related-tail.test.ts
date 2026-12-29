@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { status_icons } from '#scripts/lib/status-icons'
 import { lint_related_scope } from '#scripts/lint/lint-related-scope'
+import { review_stamps } from '#scripts/review/review-stamps'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { check_related, type CheckResult } from './check-related'
@@ -75,5 +77,38 @@ describe('check_related.report_results tail', () => {
 			FULL_OUTPUT_LINE,
 			`${status_icons.FAIL_ICON} check:related failed: test:related`,
 		])
+	})
+})
+
+// joshuafolkken/kit#10077: a reused test:related prints the deferred count its green record carries.
+describe('check_related.report_results — a reused test:related', () => {
+	const DEFERRED = 3
+	const NOTE = test_related_deferred.note_of(DEFERRED) ?? ''
+	const LINT_ONLY: Array<CheckResult> = [
+		{ command: LINT_COMMAND ?? '', exit_code: 0, output: LINT_PASSED },
+	]
+
+	function reused_report(deferred: number | undefined): Array<string> {
+		const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+		const stamp = { taken_at: 'earlier', files: {}, ...(deferred !== undefined && { deferred }) }
+
+		vi.spyOn(review_stamps.test_related_stamp, 'read').mockReturnValue(stamp)
+		check_related.report_results(LINT_ONLY, {
+			log_target: LOG_TARGET,
+			reused: new Set([TEST_COMMAND ?? '']),
+		})
+
+		return write.mock.calls
+			.map(([chunk]) => String(chunk))
+			.join('')
+			.split('\n')
+	}
+
+	it('prints the count of the record it reused', () => {
+		expect(reused_report(DEFERRED)).toContain(NOTE)
+	})
+
+	it('prints no count when the record deferred nothing', () => {
+		expect(reused_report(undefined).join('\n')).not.toContain(test_related_deferred.DEFERRED_MARK)
 	})
 })

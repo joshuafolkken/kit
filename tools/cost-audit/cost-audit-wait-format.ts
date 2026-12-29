@@ -4,7 +4,7 @@ import type { WaitRow, WaitTable } from './cost-audit-wait'
 // The printed form of `cost-audit-wait.ts`'s tables (joshuafolkken/kit#8308): one table per key, each
 // row a count of the after-wait rewrites with their cache write in dollars and tokens.
 
-const TITLE_LEAD = 'Rewrites after a wait of 5 min or more by '
+const TITLE_LEAD = 'Rewrites after the cache TTL ran out by '
 const TITLE_FIGURES = ' (this period: rewrites · cache write dollars · tokens)'
 
 function row_line(row: WaitRow): string {

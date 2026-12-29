@@ -11,9 +11,11 @@ import { time_shell } from '#scripts/time-runtime/time-shell'
 
 type ToolCategory =
 	| 'code search'
-	| 'doc read'
+	| 'file read'
 	| 'orchestration'
+	| 'subagent handback'
 	| 'issue ops'
+	| 'git'
 	| 'edit'
 	| 'verification'
 	| 'other'
@@ -41,7 +43,7 @@ const CATEGORY_NAMES: ReadonlyArray<CategoryNames> = [
 		shell: ['grep', 'rg', 'find', 'ls'],
 	},
 	{
-		category: 'doc read',
+		category: 'file read',
 		tools: ['Read', 'WebFetch'],
 		josh: ['doc:', 'read:'],
 		shell: ['cat', 'sed', 'head', 'tail', 'wc'],
@@ -62,7 +64,10 @@ const CATEGORY_NAMES: ReadonlyArray<CategoryNames> = [
 		josh: [],
 		shell: [],
 	},
+	// A subagent's handback is its report arriving, not a dispatch the main line made.
+	{ category: 'subagent handback', tools: ['SubagentHandback'], josh: [], shell: [] },
 	{ category: 'issue ops', tools: [], josh: ['issue', 'epic'], shell: ['gh'] },
+	{ category: 'git', tools: [], josh: [], shell: ['git'] },
 	{
 		category: 'verification',
 		tools: [],

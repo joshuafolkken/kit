@@ -1,3 +1,4 @@
+import { cost_unpriced } from '#scripts/cost-runtime/cost-unpriced'
 import { figure_format } from '#scripts/lib/figure-format'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import type { CategoryCount } from '#scripts/review/review-finding-ledger'
@@ -164,6 +165,14 @@ function pick_lines(inputs: RetrospectiveInputs, guards: ReadonlyArray<GuardRow>
 	})
 }
 
+// One line for the digest: the run's cost, the guard friction and the investigation payback all price
+// these same sessions.
+function unpriced_lines(sessions: ReadonlyArray<SessionTranscript>): Array<string> {
+	return cost_unpriced.lines(
+		cost_unpriced.unpriced_of(sessions.flatMap((session) => [...session.node.records])),
+	)
+}
+
 // The four sections in a fixed order, separated by blank lines, then the ranked picks and the pointer
 // that hands the depth test to `retrospective.md`.
 function compose(inputs: RetrospectiveInputs): string {
@@ -171,6 +180,7 @@ function compose(inputs: RetrospectiveInputs): string {
 
 	return [
 		...cost_lines(inputs.cost),
+		...unpriced_lines(inputs.sessions),
 		inputs.audit_summary,
 		'',
 		...findings_lines(inputs.findings, inputs.zero_rounds),

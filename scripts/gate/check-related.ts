@@ -3,6 +3,8 @@ import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { review_record_pinned } from '#scripts/review/review-record-pinned'
+import { review_stamps } from '#scripts/review/review-stamps'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { test_related_touched } from '#scripts/test/test-related-touched'
 import { execa } from 'execa'
 import run_parallel from 'run-parallel'
@@ -166,6 +168,14 @@ function report_reused(reused: ReadonlySet<string>): void {
 	}
 }
 
+// A reused `test:related` was vouched for by its green record on this tree (`check-related-reuse.ts`),
+// so the count that record carries is this run's count too.
+function reused_deferred(reused: ReadonlySet<string>): string | undefined {
+	if (!reused.has(TEST_RELATED)) return undefined
+
+	return test_related_deferred.stamp_note(review_stamps.test_related_stamp.read())
+}
+
 interface ReportOptions {
 	pinned_notice?: string | undefined
 	unplanned_notice?: string | undefined
@@ -199,7 +209,8 @@ function report_results(results: ReadonlyArray<CheckResult>, options: ReportOpti
 	}
 
 	const log = { path: write_log(results, log_target) }
-	const tail = verdict_tail(results, log, verdict_line(results, reused))
+	const deferred = check_related_section.deferred_notice(results, reused_deferred(reused))
+	const tail = `${format_notices([deferred])}${verdict_tail(results, log, verdict_line(results, reused))}`
 
 	process.stdout.write(
 		`${format_notices([options.pinned_notice, options.unplanned_notice])}${tail}`,

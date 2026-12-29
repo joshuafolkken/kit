@@ -1,4 +1,6 @@
+import { agent_model_alias } from './agent-model-alias'
 import { agent_phase_profile } from './agent-phase-profile'
+import { agent_provider, type AgentEnvironment } from './agent-provider'
 import type { AgentProfile, ProfileResult } from './agent-role-profile'
 import type { WorkerResult } from './agent-worker-profile'
 
@@ -10,22 +12,49 @@ import type { WorkerResult } from './agent-worker-profile'
 
 type ResolvedWorker = Extract<WorkerResult, { kind: 'worker' }>
 
-function has_phase_model(profile: AgentProfile, phase: string): boolean {
-	return agent_phase_profile.phase_model(profile.role, profile.provider, phase, {}) !== undefined
+// The ship phase's resolved profile, and whether its model is the default rather than one its key names.
+interface ShipModel {
+	profile: AgentProfile
+	is_default: boolean
 }
 
-function weaker(profile: AgentProfile, resolved: ResolvedWorker): AgentProfile {
-	const { worker, settings } = resolved
-	const rank = settings.profiles.findIndex((entry) => entry.agent.model === profile.model)
+// The model's place in `profiles`: the profile naming exactly it, else the first of its family, so the
+// default `sonnet` ranks beside a profile pinned to `claude-sonnet-5-5`; -1 when neither exists.
+function rank_of(model: string, profiles: ResolvedWorker['settings']['profiles']): number {
+	const exact = profiles.findIndex((entry) => entry.agent.model === model)
+	if (exact !== -1) return exact
+	const family = agent_model_alias.family_of(model)
+
+	return profiles.findIndex((entry) => agent_model_alias.family_of(entry.agent.model) === family)
+}
+
+function is_above(model: string, { worker, settings }: ResolvedWorker): boolean {
 	const limit = settings.profiles.findIndex((entry) => entry.name === worker.name)
 
-	return rank <= limit ? profile : { ...profile, model: worker.agent.model }
+	return rank_of(model, settings.profiles) > limit
 }
 
-function capped_by(profile: AgentProfile, result: WorkerResult): ProfileResult {
-	if (result.kind === 'unset') return { kind: 'profile', profile }
+// **A version the Issue's profile pins holds in the ship phase too**: a default ship model, an alias,
+// gives way to the full id of its own family. A ship model its key names is kept as it is.
+function is_pinned_by(model: string, { worker }: ResolvedWorker): boolean {
+	return agent_model_alias.alias_of(worker.agent.model) === model
+}
 
-	return result.kind === 'rejected' ? result : { kind: 'profile', profile: weaker(profile, result) }
+function capped_profile(ship: ShipModel, resolved: ResolvedWorker): AgentProfile {
+	const { profile, is_default } = ship
+	const is_pinned = is_default && is_pinned_by(profile.model, resolved)
+
+	return is_pinned || is_above(profile.model, resolved)
+		? { ...profile, model: resolved.worker.agent.model }
+		: profile
+}
+
+function capped_by(ship: ShipModel, result: WorkerResult): ProfileResult {
+	if (result.kind === 'unset') return { kind: 'profile', profile: ship.profile }
+
+	return result.kind === 'rejected'
+		? result
+		: { kind: 'profile', profile: capped_profile(ship, result) }
 }
 
 // `worker` is called only for a phase with a model of its own, so every other relaunch reads nothing.
@@ -33,10 +62,15 @@ async function capped(
 	resolved: ProfileResult,
 	phase: string,
 	worker: () => Promise<WorkerResult>,
+	environment: AgentEnvironment = process.env,
 ): Promise<ProfileResult> {
-	if (resolved.kind === 'rejected' || !has_phase_model(resolved.profile, phase)) return resolved
+	if (resolved.kind === 'rejected') return resolved
+	const { profile } = resolved
+	const entry = agent_phase_profile.phase_model(profile.role, profile.provider, phase, {})
+	if (entry === undefined) return resolved
+	const is_default = agent_provider.trimmed(environment[entry.key]) === undefined
 
-	return capped_by(resolved.profile, await worker())
+	return capped_by({ profile, is_default }, await worker())
 }
 
 const agent_ship_cap = { capped }

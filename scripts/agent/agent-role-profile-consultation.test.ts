@@ -5,7 +5,7 @@ import { agent_role_profile } from './agent-role-profile'
 
 const KEY = agent_role_profile.INVESTIGATION_MODEL_KEY
 const OVERRIDE = 'claude-opus-5-5'
-const SONNET = 'claude-sonnet-5-5'
+const SONNET = 'sonnet'
 const SOL = 'gpt-6.1-sol'
 const FABLE = 'claude-fable-5-1'
 const ANTHROPIC = 'anthropic'

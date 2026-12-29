@@ -22,6 +22,10 @@ describe('run_board_theme_glyph_table', () => {
 		expect(SYMBOLS.get('✗')).toStrictEqual(['X', 'alert'])
 	})
 
+	it('reads the active open heading mark ▼ as the open ▾ reads', () => {
+		expect(SYMBOLS.get('▼')).toStrictEqual(SYMBOLS.get('▾'))
+	})
+
 	it('refuses a row naming no tone', () => {
 		expect(() => glyphs_of('🔄,RN,spinning')).toThrow('Glyph table names no tone "spinning"')
 	})

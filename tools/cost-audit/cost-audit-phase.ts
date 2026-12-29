@@ -37,7 +37,7 @@ const IMPLEMENT_KINDS: ReadonlyArray<readonly [ToolCategory, string]> = [
 	['verification', 'check'],
 	['edit', EDIT],
 	['code search', 'read'],
-	['doc read', 'read'],
+	['file read', 'read'],
 ]
 
 interface PhaseTokens {

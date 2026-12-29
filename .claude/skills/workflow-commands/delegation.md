@@ -61,16 +61,22 @@ with no `model` is given `sonnet` by the hook (the `agent-model` row of `pnpm jo
 Narrow checks of its own: up to 2 files read and not edited and 2 search turns per unit (a
 one-file `grep -n` is free; a dispatch resets both); the 3rd goes in the next brief — the
 `investigation` guard refuses it (`scripts/delegation/delegation-policy.ts`).
-Two separate guards: the count above applies to searches that name a file. A tree search
-(a directory argument or a recursive flag, `-l` locating included) is refused from the first call
-(`scripts/rules/consultation-investigation.ts`) — the 2-turn allowance never covers it. In
-the 30 days measured (`pnpm josh hook:ledger`), 47 of 477 consultation refusals (9.9%) were
-`-l` locating searches. To extract from or rewrite a temp
+A tree search printing file names only (`grep -rl` / `rg -l` / `--files-with-matches`, `| head`
+included) counts in that window: the 1st and 2nd pass, the 3rd is refused. Any other tree search
+(a directory argument or a recursive flag) is refused from the first call
+(`scripts/rules/consultation-investigation.ts`). To extract from or rewrite a temp
 file you wrote, use `Read` / `Write`; `node -e` always counts as broad.
 Terminal UI render → `verify-ui` (narrow).
-Design on `claude-opus-5-5` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
+Design on `opus` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
 A launched session's `### 方式の選択` plan or `needs-decision` park → the same unit first
 (`scripts/agent/design-consultation.ts`).
+
+### A design-consultant brief names its evidence and a reply limit
+
+A brief to `kit:design-consultant` states the `file:line` places the decision rests on and a reply line limit.
+A question that needs reading goes to `investigator` (Sonnet) first; its `file:line` conclusion goes into the brief.
+No hook caps the consultant's reads (`.claude/agents/design-consultant.md`).
+One week after merge, repeat the design-consultant cost measurement of `joshuafolkken/kit#10044` (its method is on that Issue) and record calls per consultation (was 10.24) and read cache write per consultation (was $0.196).
 
 ## A design decision goes to the design model
 

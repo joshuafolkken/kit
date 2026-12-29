@@ -2,7 +2,7 @@ import { hook_launch } from '#scripts/init/hook-launch'
 
 // `.codex/hooks.json` is derived from `.claude/settings.json`, never written by hand.
 // The hand copy carried every hook command twice, so a change to one side
-// left the other silently stale. Codex differs from Claude Code in three places only, and each is a
+// left the other silently stale. Codex differs from Claude Code in four places only, and each is a
 // rule applied here rather than a line maintained in the copy:
 //
 // 1. The pretool and posttool handlers run through the Codex input adapter, which translates the
@@ -10,6 +10,7 @@ import { hook_launch } from '#scripts/init/hook-launch'
 // 2. The PreToolUse and PostToolUse matchers also select `apply_patch`, Codex's edit tool, and
 //    `exec_command`, its shell, whose writes the posttool revert reads (`bash-revert.ts`).
 // 3. UserPromptSubmit carries no matcher — Codex documents that the event ignores it.
+// 4. The subagent model notice is left out (`CLAUDE_ONLY_COMMAND`).
 
 interface HookHandler {
 	type: string
@@ -52,6 +53,9 @@ const ADAPTED_COMMANDS: ReadonlyMap<string, string> = new Map([
 	[hook_launch.hook_launch_command('format-edited'), adapter_command('posttool')],
 ])
 
+// Reads the Agent tool's result, which no Codex tool returns.
+const CLAUDE_ONLY_COMMAND = hook_launch.hook_launch_command('subagent-model-notice')
+
 function codex_handler(handler: HookHandler): HookHandler {
 	const command =
 		ADAPTED_COMMANDS.get(handler.command) ?? hook_launch.codex_command(handler.command)
@@ -76,10 +80,14 @@ function codex_group(event: string, group: MatcherGroup): MatcherGroup {
 	return matcher === undefined ? { hooks } : { matcher, hooks }
 }
 
+function is_claude_only(group: MatcherGroup): boolean {
+	return group.hooks.every((handler) => handler.command === CLAUDE_ONLY_COMMAND)
+}
+
 function codex_hook_config(claude: HookConfig): HookConfig {
 	const events = Object.entries(claude.hooks).map(([event, groups]) => [
 		event,
-		groups.map((group) => codex_group(event, group)),
+		groups.filter((group) => !is_claude_only(group)).map((group) => codex_group(event, group)),
 	])
 
 	return { hooks: Object.fromEntries(events) as HookEvents }

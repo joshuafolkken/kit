@@ -26,10 +26,9 @@ describe('producer agent definition', () => {
 	})
 
 	it('runs on the alias of the worker profile default model', () => {
-		const alias = agent_model_alias.alias_of(worker_profile().model)
+		const alias = agent_model_alias.family_of(worker_profile().model)
 
-		expect(alias).toBeDefined()
-		expect(frontmatter()).toMatch(new RegExp(`^model: ${alias ?? ''}$`, 'mu'))
+		expect(frontmatter()).toMatch(new RegExp(`^model: ${alias}$`, 'mu'))
 	})
 
 	it('runs at the worker profile default effort', () => {

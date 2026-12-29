@@ -28,20 +28,11 @@ describe('agent_consultation_model.consultation_provider — which provider a co
 	})
 })
 
-// joshuafolkken/kit#6901: the consultation main line defaults to Opus, Fable stays for design units.
-describe('agent_consultation_model.CONSULTATION_MAIN_MODEL — the consultation main default', () => {
-	it('is Opus 5.5, not a consultation model', () => {
-		const model = agent_consultation_model.CONSULTATION_MAIN_MODEL
-
-		expect(model).toBe(OPUS)
-		expect(agent_consultation_model.consultation_provider(model)).toBeUndefined()
-	})
-})
-
 describe('agent_consultation_model.rated_provider — a main model above the investigation rate', () => {
 	it.each([
 		[OPUS, ANTHROPIC],
 		['claude-opus-4-1', ANTHROPIC],
+		['opus', ANTHROPIC],
 		[FABLE, ANTHROPIC],
 		[FABLE_NEXT, ANTHROPIC],
 		[FABLE_FUTURE, ANTHROPIC],
@@ -50,7 +41,7 @@ describe('agent_consultation_model.rated_provider — a main model above the inv
 		expect(agent_consultation_model.rated_provider(model)).toBe(provider)
 	})
 
-	it.each(['claude-sonnet-5-5', 'claude-haiku-4-5', SOL, '<synthetic>', ''])(
+	it.each(['claude-sonnet-5-5', 'sonnet', 'claude-haiku-4-5', SOL, '<synthetic>', ''])(
 		'places %s under no provider',
 		(model) => {
 			expect(agent_consultation_model.rated_provider(model)).toBeUndefined()

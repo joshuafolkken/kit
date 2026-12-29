@@ -7,7 +7,7 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { review_tree } from '#scripts/review/review-tree'
 import { test_read_map, type ReadMap } from '#scripts/test/test-read-map'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import fc from 'fast-check'
+import { array, assert, nat, noBias, property, tuple } from 'fast-check'
 import { describe, expect, it, vi } from 'vitest'
 import { check_reuse } from './check-reuse'
 import { gate_labels } from './gate-labels'
@@ -212,11 +212,9 @@ async function walk(choices: ReadonlyArray<readonly [number, number]>): Promise<
 describe('reusing a green result — every verdict agrees with the reference model at every step', () => {
 	it('reuses the gate, a check and the since-green narrowing only where nothing it reads moved', async () => {
 		const steps = { minLength: 1, maxLength: MAX_STEPS, size: 'max' } as const
-		const step = fc.tuple(fc.nat(), fc.nat())
-		const choices = fc.noBias(fc.array(step, steps))
+		const step = tuple(nat(), nat())
+		const choices = noBias(array(step, steps))
 
-		await expect(
-			fc.assert(fc.asyncProperty(choices, walk), { numRuns: NUM_RUNS }),
-		).resolves.toBeUndefined()
+		await expect(assert(property(choices, walk), { numRuns: NUM_RUNS })).resolves.toBeUndefined()
 	})
 })

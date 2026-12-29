@@ -6,6 +6,7 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { related_heavy_tests } from './related-heavy-tests'
 import { test_no_base } from './test-no-base'
 import { test_related_claim } from './test-related-claim'
+import { test_related_deferred } from './test-related-deferred'
 import {
 	test_related_record,
 	type RunInput,
@@ -145,6 +146,18 @@ async function run_and_record(
 	return measured.exit_code
 }
 
+// The digests of the passed files; an empty map says why on stdout (joshuafolkken/kit#10049).
+async function spoken_blobs(
+	root: string,
+	files: ReadonlyArray<string>,
+): Promise<Record<string, string>> {
+	const { blobs, reason } = await test_related_reuse.digested(root, files)
+
+	if (reason !== undefined) process.stdout.write(`no individual digest recorded: ${reason}\n`)
+
+	return blobs
+}
+
 // **A touched green leaves the digest of each test it passed** (joshuafolkken/kit#9163), which the
 // full-reach run reuses file by file; a touched red drops the record, so a test that just failed on
 // unchanged inputs is never reused.
@@ -161,8 +174,7 @@ async function record_touched(
 		return
 	}
 
-	const blobs =
-		tree === undefined ? {} : await test_related_reuse.blobs(input.root, input.passed ?? [])
+	const blobs = tree === undefined ? {} : await spoken_blobs(input.root, input.passed ?? [])
 
 	await scoped_green.record_if_green(stamp, {
 		before: tree,
@@ -199,10 +211,35 @@ function proven_files(input: RunInput): ReadonlyArray<string> {
 	return [...(input.passed ?? []), ...(input.reuse?.excluded ?? [])]
 }
 
+async function kept_files(root: string, tree: GateTree): Promise<ReadonlyArray<string>> {
+	const { retained, carried, touched } = test_related_reuse
+
+	return [
+		...(await retained(root, tree)),
+		...(await carried(root, tree)),
+		...(await touched(root, tree)),
+	]
+}
+
+// **A narrowed run leaves the tests the record before it deferred still not run** (joshuafolkken/kit#10077):
+// a since-green run selects only what moved, so its own count would drop the earlier one and the next
+// screen would read "all passed". The larger count carries forward — a count, not a set, so it may
+// over-state, never under-state.
+function recorded_deferred(): number {
+	return review_stamps.test_related_stamp.read()?.deferred ?? 0
+}
+
+function deferred_count(input: RunInput): number {
+	const own = input.deferred?.length ?? 0
+
+	return input.since_green === true ? Math.max(own, recorded_deferred()) : own
+}
+
 async function record_green(
 	input: RunInput,
 	tree: GateTree | undefined,
 	exit_code: number,
+	deferred: number,
 ): Promise<void> {
 	if (exit_code !== 0 || tree === undefined) {
 		await scoped_green.record_if_green(review_stamps.test_related_stamp, {
@@ -213,18 +250,16 @@ async function record_green(
 		return
 	}
 
-	const { retained, carried, touched } = test_related_reuse
-	const kept = [
-		...(await retained(input.root, tree)),
-		...(await carried(input.root, tree)),
-		...(await touched(input.root, tree)),
-	]
-	const blobs = await test_related_reuse.blobs(input.root, [...proven_files(input), ...kept])
+	const blobs = await spoken_blobs(input.root, [
+		...proven_files(input),
+		...(await kept_files(input.root, tree)),
+	])
 
 	await scoped_green.record_if_green(review_stamps.test_related_stamp, {
 		before: tree,
 		exit_code,
 		...(Object.keys(blobs).length > 0 && { blobs }),
+		...test_related_deferred.field_of(deferred),
 	})
 }
 
@@ -237,9 +272,10 @@ async function run_and_vouch(
 	const first_exit = measured.exit_code
 	const exit_code = await with_no_base_pass(input, command_arguments, first_exit)
 	const tree = conclusive_tree(before)
+	const deferred = deferred_count(input)
 
 	await record_measured(input, measured, exit_code)
-	await record_green(input, tree, exit_code)
+	await record_green(input, tree, exit_code, deferred)
 
 	await test_related_red.record_red({
 		before: tree,
@@ -250,6 +286,7 @@ async function run_and_vouch(
 		root: input.root,
 		passed: proven_files(input),
 	})
+	test_related_deferred.report(deferred)
 
 	return exit_code
 }

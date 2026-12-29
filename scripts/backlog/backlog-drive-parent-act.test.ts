@@ -70,6 +70,15 @@ const OUTCOME_WAIT = outcome('pnpm josh backlog:triage --apply 9533 --blocked-by
 
 // joshuafolkken/kit#9551: the act a park writes in its `josh:outcome` rather than its permission line,
 // and the extra final review round a spent, stale review asks for.
+// joshuafolkken/kit#10062: recording only the first would requeue the child while the rest are open.
+describe('backlog_drive_parent_act.pick — several blockers', () => {
+	it.each([['9441,9442'], ['9441, 9442']])('leaves --blocked-by %s to a person', (blockers) => {
+		const permission = `親（backlog:triage --apply 9443 --blocked-by ${blockers}）`
+
+		expect(backlog_drive_parent_act.pick(park('B', permission))).toBeUndefined()
+	})
+})
+
 describe('backlog_drive_parent_act.pick — other ways to write the act', () => {
 	it.each([
 		['no permission', park('A', 'なし') + OUTCOME_WAIT],

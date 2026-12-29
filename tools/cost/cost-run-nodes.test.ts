@@ -44,6 +44,7 @@ const LANES = new Map([
 const FACTS = new Map([
 	['p', [rec(MAIN, 100)]],
 	['p2', [rec(MAIN, 900)]],
+	['p3', [rec(MAIN, 950)]],
 	['L1', [rec(LANE_1913, 200)]],
 	['L2', [rec('1930-lane', 300)]],
 	['p/agent-1', [rec(MAIN, 210)]],
@@ -53,7 +54,12 @@ const FACTS = new Map([
 
 const CUT_SESSIONS = new Set(['p', 'L1', 'p/agent-1'])
 
+// Of the mains after the first, only `p2` opened with a supervisor's driver hand-off; `p3` is a
+// conversation the user ran in the same checkout.
+const WAKES = new Set(['p2'])
+
 const CONTEXT: NodeContext = {
+	is_wake: (file) => WAKES.has(file.session_id),
 	facts: (id) => ({ records: FACTS.get(id) ?? [], baseline_tokens: 100, is_readable: true }),
 	lane_issue: (file) => LANES.get(file.session_id),
 	// Answers cut and ship for a parent and a subagent too, so a test proves only a lane child is asked.
@@ -68,6 +74,7 @@ const CONTEXT: NodeContext = {
 const FILES: ReadonlyArray<SessionFile> = [
 	sf('p', false, 0),
 	sf('p2', false, 0),
+	sf('p3', false, 0),
 	sf('L1', false, 0),
 	sf('L2', false, 0),
 	sf('p/agent-1', true, 1),
@@ -123,6 +130,12 @@ describe('cost_run_nodes.build_nodes', () => {
 		expect(nodes.get('L2')?.took_cut).toBe(false)
 		expect(nodes.get('p')?.took_cut).toBe(false)
 		expect(nodes.get('p/agent-1')?.took_cut).toBe(false)
+	})
+})
+
+describe('cost_run_nodes.build_nodes wake role', () => {
+	it('does not call a later main-checkout session a wake unless the supervisor started it', () => {
+		expect(by_id().get('p3')).toMatchObject({ role: 'conversation', depth: 0, parent_id: 'p' })
 	})
 })
 

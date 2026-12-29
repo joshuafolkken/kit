@@ -480,6 +480,24 @@ pnpm josh plan:scaffold 123 scripts/a.ts scripts/b.ts   # the files this plan to
 
 <!-- /usage -->
 
+### `josh issue:close`
+
+<!-- usage: issue:close -->
+
+Close an issue whose measurement or decision is done, once a person approved it: post the reason, close it as completed.
+
+```bash
+pnpm josh issue:close 10044 --reason-file <path>   # reason comment, then the completed close
+```
+
+**Options:**
+
+- `--reason-file <path>` — the reason comment; an empty or missing file, a closed issue or a target not known to be ours is refused with nothing written
+
+<!-- /usage -->
+
+`gh issue close` stays refused by the implementation shell hook, whose refusal names this command. It is refused inside a lane: a lane child exits through `run:park`, `issue:premise-unmet` or `issue:already-done`.
+
 ### `josh issue:premise-unmet`
 
 <!-- usage: issue:premise-unmet -->
@@ -849,6 +867,8 @@ pnpm josh tree:sweep --apply
 
 Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree with no git write (index) for a day whose HEAD is in main or on a `wip/` branch, with its `worktree-agent-*` branch; a fresher one may be a live producer and is kept (`used within the last day`). Pruned: a gone directory, unlocked or under an `initializing` lock.
 
+`--apply` also deletes a `worktree-agent-*` branch that no work tree holds and main has moved past; an unmerged one, one level with main's tip and any other local branch stay. The list does not preview these.
+
 The tree containing the current directory is always kept (`contains the current directory`). No `--force`; a refusal exits 1. `--apply` also runs `git worktree prune` (any unlocked gone tree).
 
 ## Epics and backlog
@@ -1181,6 +1201,7 @@ pnpm josh backlog:triage --adopt-all 915:1,916:2 --reason "<why>"
 - `--apply <N> --lane|--solo --reason <text>` — comments the reason, then applies the run label (`auto-ok:judge --apply`).
 - `--clear` — clears the park (`run:park <N> --clear`) only when the issue answers its decision question.
 - `--blocked-by <M>` — records the native `blocked-by` relation on `#M` before the comment and the run label, declared in the epic tracking `#N` as `run:pause` does, except an `#M` another epic tracks, which gets the relation only (an issue belongs to one epic); it stands in for the run label or goes with it.
+- `--blocked-by <M>,<M>…` — records each in turn, stopping at the first refused; a value that is no other issue is named before any write, exit 1.
 - `--unblock <M>` — removes it instead, with the tracking epic's `#M -> #N` declaration (`epic --remove`'s path); `owner/repo#M` names one elsewhere, no epic. `--blocked-by` restores it. A failed write is named, exit 1.
 - `--adopt <k>` — takes option `<k>` of the child's latest park in one call: records the decision in its one tracking epic (`epic --decide`'s path), clears the park, then `run:add <N> --retry`. A park with no recommendation, an unlisted or tier C option, no single tracking epic, or no backlogrun running here is refused before any write.
 - `--done <text>` — what the parent did for an option whose `必要な権限` is `親` (e.g. `親（Issue 本文の編集）`): the parent carries the option out first, then adopts it with `--done <what was done>`, recorded with the decision. Without it such an option is refused before any write, so the child stays parked; on any other option it is refused.
@@ -1294,6 +1315,8 @@ pnpm josh backlog:drive [--max <n>] [--idle <minutes>] [--only]
 ```
 
 <!-- /usage -->
+
+Before it seeds lanes, each run executes `josh run:prime` once per run, only on a clean primary tree; a failure prints one stderr line and the drive continues.
 
 An open carry record supplies the start time, merged count and named issues. The first stdout line is a hand-back (`merge <token> #N`, `launch #N`, `offer`, `judge`, `watch`, `triage`, `retrospective` or `window`) or `stop <reason>`; the second carries resume flags. A `run` that owes a judgment opens its lanes first, then hands `triage` back in the same pass.
 

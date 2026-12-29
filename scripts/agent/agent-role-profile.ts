@@ -82,9 +82,9 @@ const VERIFICATION_KEYS = {
 }
 
 // The model a consultation main line hands its investigation to (joshuafolkken/kit#5351); the
-// consultation models themselves are `agent-consultation-model.ts`'s. The Claude one is the pinned id
-// of `.claude/agents/investigator.md`'s `model:` alias, which the Agent tool dispatches on — a test
-// holds the two together (joshuafolkken/kit#5944).
+// consultation models themselves are `agent-consultation-model.ts`'s. The Claude one is the
+// alias `.claude/agents/investigator.md` names as its `model:`, which the Agent tool dispatches on — a
+// test holds the two together (joshuafolkken/kit#5944).
 const INVESTIGATION_MODELS: Readonly<Record<AgentProvider, string>> = {
 	anthropic: SONNET_MODEL,
 	openai: OPENAI_MODEL,

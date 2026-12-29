@@ -20,6 +20,8 @@ const RETROSPECTIVE_HANDOFF_PROMPT = run_handoff_launch.prompt_of(
 	run_handoff_launch.scratch_directory('retrospective', 1),
 )
 const KICKOFF_HANDOFF = 'handoff:kickoff'
+const WAKE_PROMPT = 'backlogrun\nDriver handoff: Driver result: judge'
+const CONVERSATION_PROMPT = 'Why is the CPU at 100%?'
 const EARLIER_HANDOFF_PROMPT =
 	'kickoff new\n\nHanded over by a consultation session through `josh run:handoff`; the brief below is what was agreed there.'
 
@@ -30,7 +32,7 @@ describe('cost_audit_kind.kind_of — the kind is read off the opening prompt', 
 		[BRIEF_FILE_PROMPT, true, 'review'],
 		['Investigate how the gate works', true, 'subagent'],
 		['Resuming the lane child for issue #3923', false, 'resume'],
-		['backlogrun\nDriver handoff: Driver result: judge', false, 'wake'],
+		[WAKE_PROMPT, false, 'wake'],
 		// joshuafolkken/kit#5920: the `needs-human-review` section a hand-off carries names `/code-review`.
 		[
 			'backlogrun\nDriver handoff: Driver result: merge human-review #1\n/code-review',
@@ -47,9 +49,19 @@ describe('cost_audit_kind.kind_of — the kind is read off the opening prompt', 
 		[RETROSPECTIVE_HANDOFF_PROMPT, false, 'handoff:retrospective'],
 		['fullrun #5\n\nHanded over through `josh run:handoff`.', false, 'handoff:fullrun'],
 		['Handed over through `josh run:handoff`.', false, 'handoff'],
-		['Why is the CPU at 100%?', false, cost_audit_kind.CONVERSATION],
+		[CONVERSATION_PROMPT, false, cost_audit_kind.CONVERSATION],
 		['', false, cost_audit_kind.CONVERSATION],
 	])('reads %j (delegated: %s) as %s', (prompt, is_delegated, kind) => {
 		expect(cost_audit_kind.kind_of(prompt, is_delegated)).toBe(kind)
+	})
+})
+
+describe('cost_audit_kind.is_wake — only a supervisor wake carries the driver hand-off', () => {
+	it.each([
+		[WAKE_PROMPT, true],
+		[CONVERSATION_PROMPT, false],
+		['', false],
+	])('reads %j as wake: %s', (prompt, expected) => {
+		expect(cost_audit_kind.is_wake(prompt)).toBe(expected)
 	})
 })

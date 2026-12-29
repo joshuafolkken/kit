@@ -5,6 +5,7 @@ import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_ship_lap } from '#scripts/run/ship/run-ship-lap'
+import { tree_sweep_repo } from '#scripts/run/tree-sweep-repo'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_tidy_cli } from './run-tidy-cli'
 import { run_tidy_lanes } from './run-tidy-lanes'
@@ -22,6 +23,7 @@ vi.mock('#scripts/lane/lane-ledger-archive', () => ({
 vi.mock('#scripts/lane/lane-ledger-archive-trim', () => ({
 	lane_ledger_archive_trim: { trim_target: vi.fn() },
 }))
+vi.mock('#scripts/run/tree-sweep-repo', () => ({ tree_sweep_repo: { sweep: vi.fn() } }))
 vi.mock('#scripts/lane/lane-ledger-write', () => ({
 	lane_ledger_write: { record_ship_lap: vi.fn() },
 }))
@@ -43,6 +45,7 @@ beforeEach(() => {
 	vi.mocked(run_tidy_stashes.tidy_stashes).mockResolvedValue([])
 	vi.mocked(lane_ledger_archive.rotate_target).mockResolvedValue(0)
 	vi.mocked(lane_ledger_archive_trim.trim_target).mockResolvedValue(0)
+	vi.mocked(tree_sweep_repo.sweep).mockResolvedValue(0)
 })
 
 describe('run_tidy_cli.sweep timing', () => {
@@ -136,6 +139,24 @@ describe('run_tidy_cli.sweep — the lane ledger', () => {
 
 		await expect(run_tidy_cli.sweep()).resolves.toBeUndefined()
 		expect(errors.join('\n')).toContain('could not trim the lane ledger archive')
+	})
+})
+
+// joshuafolkken/kit#10019: agent work trees a cut-off session left are reclaimed on the same sweep.
+describe('run_tidy_cli.sweep — the agent work trees', () => {
+	it('applies the agent tree sweep even after a failed trim', async () => {
+		vi.mocked(lane_ledger_archive_trim.trim_target).mockRejectedValue(new Error('disk full'))
+
+		await run_tidy_cli.sweep()
+
+		expect(tree_sweep_repo.sweep).toHaveBeenCalledWith(true)
+	})
+
+	it('notes a failed agent tree sweep instead of throwing', async () => {
+		vi.mocked(tree_sweep_repo.sweep).mockRejectedValue(new Error('worktree locked'))
+
+		await expect(run_tidy_cli.sweep()).resolves.toBeUndefined()
+		expect(errors.join('\n')).toContain('could not sweep the agent work trees')
 	})
 })
 

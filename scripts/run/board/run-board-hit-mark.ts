@@ -7,6 +7,9 @@
 const OPEN = '\u{E009}'
 const SPLIT = '\u{E00A}'
 const CLOSE = '\u{E00B}'
+// Leads the action of a section head's span, so a wheel or a click finds the section it stands in by
+// its heads alone, never by a demo footer key of the same letter (`run-board-scroll.ts`).
+const HEAD = '\u{E00C}'
 const MARK = new RegExp(`${OPEN}[^${SPLIT}]*${SPLIT}|${CLOSE}`, 'gu')
 // A line holding a mark: an open one alone counts, as a line cut inside a span holds no close.
 const ANY_MARK = new RegExp(`[${OPEN}${CLOSE}]`, 'u')
@@ -27,10 +30,25 @@ function marked(action: string, text: string): string {
 	return `${OPEN}${action}${SPLIT}${text}${CLOSE}`
 }
 
+// `text` a section head's mark and title, a click on it typing `key` as `marked` does.
+function headed(key: string, text: string): string {
+	return marked(`${HEAD}${key}`, text)
+}
+
 function unmarked(line: string): string {
 	return ANY_MARK.test(line) ? line.replaceAll(MARK, '') : line
 }
 
-const run_board_hit_mark = { MARK, OPEN, SPLIT, is_mark, marked, split_marks, unmarked }
+const run_board_hit_mark = {
+	HEAD,
+	MARK,
+	OPEN,
+	SPLIT,
+	headed,
+	is_mark,
+	marked,
+	split_marks,
+	unmarked,
+}
 
 export { run_board_hit_mark }

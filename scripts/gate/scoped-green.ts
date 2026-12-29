@@ -276,18 +276,21 @@ function is_unmoved(before: GateTree, after: GateTree): boolean {
 	return JSON.stringify(before.files) === JSON.stringify(after.files)
 }
 
+interface GreenOptions {
+	target?: string | undefined
+	blobs?: Record<string, string> | undefined
+	deferred?: number | undefined
+}
+
 function record_green(
 	stamp: FileMapStampAccess,
 	tree: GateTree,
-	{
-		target,
-		blobs,
-	}: { target?: string | undefined; blobs?: Record<string, string> | undefined } = {},
+	{ target, blobs, deferred }: GreenOptions = {},
 ): void {
 	if (!is_describable(tree.files, tree.base)) return
 
 	try {
-		stamp.write(tree.files, { target, base: tree.base, blobs })
+		stamp.write(tree.files, { target, base: tree.base, blobs, deferred })
 	} catch {
 		/* a record that could not be written re-runs the checks rather than skipping them */
 	}
@@ -305,6 +308,8 @@ interface GreenRecord {
 	// write the real per-checkout record, so a suite exercising it would vouch for the surrounding
 	// run's own tree — the second-writer trap the gate and round-1 records close the same way.
 	target?: string
+	// The related test files the cap left to CI (`test-related-deferred.ts`, joshuafolkken/kit#10077).
+	deferred?: number
 }
 
 async function record_if_green(stamp: FileMapStampAccess, record: GreenRecord): Promise<void> {
@@ -318,7 +323,7 @@ async function record_if_green(stamp: FileMapStampAccess, record: GreenRecord): 
 		return
 	}
 
-	record_green(stamp, before, { target, blobs: record.blobs })
+	record_green(stamp, before, { target, blobs: record.blobs, deferred: record.deferred })
 }
 
 const scoped_green = {

@@ -6,8 +6,11 @@ import {
 	type FileMapStampAccess,
 } from '#scripts/josh/file-map-stamp'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { review_stamps } from '#scripts/review/review-stamps'
 import { review_tree } from '#scripts/review/review-tree'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { check_inputs } from './check-inputs'
+import { gate_labels } from './gate-labels'
 import { gate_report, type GateStepResult } from './gate-report'
 import type { GateTree } from './gate-tree'
 import { moved_paths } from './moved-paths'
@@ -129,8 +132,40 @@ function is_quiet_pass(result: GateStepResult): boolean {
 	return !gate_report.is_gate_step_failed(result) && gate_report.has_nothing_to_say(result)
 }
 
+interface RecordTarget {
+	tree: GateTree
+	records: CheckRecords
+	inputs_of: InputsOf
+}
+
+// `deferred` is the count of related test files the unit step left to CI, so a later reuse of this
+// record still prints it (`test-related-deferred.ts`, joshuafolkken/kit#10077).
+function write_label(label: string, target: RecordTarget, deferred?: number): void {
+	const inputs = target.inputs_of(label)
+
+	if (inputs === undefined) return
+	const { tree } = target
+
+	check_stamp(inputs).write(tree.files, {
+		target: target.records(label),
+		base: tree.base,
+		deferred,
+	})
+}
+
+// A carried verdict has no unit output to read the deferred count from, so it takes the count of the
+// `test:related` green record of this very tree — none when that record describes another tree.
+function carried_deferred(label: string, tree: GateTree): number | undefined {
+	if (label !== gate_labels.UNIT_LABEL) return undefined
+	const stamp = review_stamps.test_related_stamp.read()
+
+	if (stamp === undefined) return undefined
+
+	return file_map_stamp.changed_since(stamp, tree.files).length === 0 ? stamp.deferred : undefined
+}
+
 // Records these labels as green on this tree. A caller without gate results of its own must have
-// verified the tree first (`wip-verdict-carry.ts`).
+// verified the tree first (`wip-verdict-carry.ts`, `shared-gate-record.ts`).
 function write_green_labels(
 	labels: ReadonlyArray<string>,
 	tree: GateTree,
@@ -138,12 +173,19 @@ function write_green_labels(
 	inputs_of: InputsOf = declared_inputs,
 ): void {
 	for (const label of labels) {
-		const inputs = inputs_of(label)
-
-		if (inputs !== undefined) {
-			check_stamp(inputs).write(tree.files, { target: records(label), base: tree.base })
-		}
+		write_label(label, { tree, records, inputs_of }, carried_deferred(label, tree))
 	}
+}
+
+// The deferred count a check's record carries — `undefined` when none was deferred or no record exists.
+function recorded_deferred(
+	label: string,
+	records: CheckRecords = default_records,
+	inputs_of: InputsOf = declared_inputs,
+): number | undefined {
+	const inputs = inputs_of(label)
+
+	return inputs === undefined ? undefined : check_stamp(inputs).read(records(label))?.deferred
 }
 
 // The labels of the checks that passed silently — the ones a green record may answer for.
@@ -151,13 +193,15 @@ function quiet_labels(results: ReadonlyArray<GateStepResult>): Array<string> {
 	return results.filter((result) => is_quiet_pass(result)).map((result) => result.label)
 }
 
-function write_records(
-	results: ReadonlyArray<GateStepResult>,
-	tree: GateTree,
-	records: CheckRecords,
-	inputs_of: InputsOf,
-): void {
-	write_green_labels(quiet_labels(results), tree, records, inputs_of)
+// A run step states its deferred count in its output, a reused one in the note it carried forward.
+function deferred_of(result: GateStepResult): number | undefined {
+	return test_related_deferred.count_of(result.deferred_note ?? result.output)
+}
+
+function write_records(results: ReadonlyArray<GateStepResult>, target: RecordTarget): void {
+	for (const result of results) {
+		if (is_quiet_pass(result)) write_label(result.label, target, deferred_of(result))
+	}
 }
 
 // Every scoped check that passed silently, recorded against the tree it read — a red gate's green
@@ -174,7 +218,7 @@ async function record_green_checks(
 
 		if (JSON.stringify(after) !== JSON.stringify(tree.files)) return
 
-		write_records(results, { files: after, base: tree.base }, records, inputs_of)
+		write_records(results, { tree: { files: after, base: tree.base }, records, inputs_of })
 	} catch {
 		/* no record is the safe answer */
 	}
@@ -184,6 +228,7 @@ const check_reuse = {
 	DEFAULT_RECORDS: default_records,
 	quiet_labels,
 	record_green_checks,
+	recorded_deferred,
 	reusable_checks,
 	write_green_labels,
 }

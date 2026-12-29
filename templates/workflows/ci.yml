@@ -132,8 +132,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: eslint-cache
         with:
+          # joshuafolkken/kit#10040: `josh gate`'s untyped eslint pass keeps a cache of its own.
           path: |
             .eslintcache
+            .eslintcache.untyped
           # joshuafolkken/kit#1347: the config inputs are `.js`, and the glob used to name `.ts` — which
           # in `eslint/` is only the test files. So a rule edit left the key unchanged while a test edit
           # busted it, the exact inverse of what invalidates a cache entry. The fingerprint in

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { review_record_pinned } from '#scripts/review/review-record-pinned'
+import { test_related_deferred } from '#scripts/test/test-related-deferred'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { check_related, type CheckResult } from './check-related'
@@ -121,6 +122,25 @@ describe('check_related_section.format_section', () => {
 		expect(check_related_section.format_section(result_of(1, ''))).toBe(
 			'\n=== test:related: failed (1) ===\n',
 		)
+	})
+})
+
+// joshuafolkken/kit#10077: the cap's line prints long before the 5-line tail of a passed section.
+describe('check_related_section.deferred_notice', () => {
+	const CAP_LINE = `test:related: 3 related test file(s) ${test_related_deferred.DEFERRED_MARK}`
+
+	it('keeps the cap line from a passed output longer than the tail', () => {
+		const output = `${CAP_LINE}\n${numbered_output(LINE_COUNT)}`
+
+		expect(check_related_section.deferred_notice([result_of(0, output)])).toBe(CAP_LINE)
+	})
+
+	it('returns the note of a reused record', () => {
+		expect(check_related_section.deferred_notice([], CAP_LINE)).toBe(CAP_LINE)
+	})
+
+	it('says nothing when no line carries the mark', () => {
+		expect(check_related_section.deferred_notice([result_of(0)])).toBeUndefined()
 	})
 })
 

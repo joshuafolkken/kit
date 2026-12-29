@@ -20,6 +20,8 @@ const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const LINE_SEPARATOR = '\n'
 const WIP_REFS = 'refs/heads/wip/'
+const FOR_EACH_REF = 'for-each-ref'
+const AGENT_REFS = 'refs/heads/worktree-agent-*'
 const ORIGIN_PREFIX = 'refs/remotes/origin/'
 // Keeps git status from writing its refreshed stat cache back to the index of a tree it only reads.
 const NO_OPTIONAL_LOCKS_FLAG = '--no-optional-locks'
@@ -64,7 +66,7 @@ async function is_in_main(head: string, default_branch: string): Promise<boolean
 
 async function wip_branches(head: string): Promise<Array<string>> {
 	const output = await git_spawn.read([
-		'for-each-ref',
+		FOR_EACH_REF,
 		'--contains',
 		head,
 		'--format=%(refname:short)',
@@ -251,12 +253,83 @@ function report(entries: ReadonlyArray<Entry>, is_applied: boolean): void {
 	console.info([tree_sweep.summary(verdicts, outside, is_applied), ...rows].join(LINE_SEPARATOR))
 }
 
+interface TreelessBranch {
+	reference: string
+	tip: string
+}
+
+// `worktree-agent-*` branches left behind once their work tree went away by another route: every such
+// branch, minus those a work tree still has checked out.
+async function treeless_agent_branches(): Promise<Array<TreelessBranch>> {
+	const [porcelain, listed] = await Promise.all([
+		git_worktree.worktree_list(),
+		git_spawn.read([FOR_EACH_REF, '--format=%(refname) %(objectname)', AGENT_REFS]),
+	])
+	const checked_out = new Set(tree_sweep.parse(porcelain).map((entry) => entry.branch))
+
+	return lines_of(listed)
+		.map((line) => line.split(' '))
+		.map(([reference = '', tip = '']) => ({ reference, tip }))
+		.filter((branch) => !checked_out.has(branch.reference))
+}
+
+// A tip the default branch holds and has moved past. One level with it may be a branch whose work
+// tree `git worktree add -b` has not yet written, so it waits for the next sweep.
+async function is_behind_main(tip: string, default_branch: string): Promise<boolean> {
+	const references = [default_branch, `${ORIGIN_PREFIX}${default_branch}`]
+	const answers = await Promise.all(
+		references.map(async (reference) => {
+			if (!(await is_ancestor(tip, reference))) return false
+
+			return (await git_spawn.read(['rev-list', '-1', `${tip}..${reference}`])) !== ''
+		}),
+	)
+
+	return answers.includes(true)
+}
+
+// Deletes one branch the default branch has moved past, only while its tip is still the one read; an
+// unmerged one stays. Returns whether it failed.
+async function is_treeless_branch_failed(
+	branch: TreelessBranch,
+	default_branch: string,
+): Promise<boolean> {
+	if (!(await is_behind_main(branch.tip, default_branch))) return false
+
+	try {
+		await git_worktree.reference_delete_at(branch.reference, branch.tip)
+
+		return false
+	} catch (error: unknown) {
+		console.error(`tree:sweep: ${branch.reference}: ${error_text.message_of(error)}`)
+
+		return true
+	}
+}
+
+// Sequential, as `apply_all`: two ref deletions at once race on the refs. Any other local branch stays.
+async function sweep_treeless_branches(): Promise<number> {
+	const default_branch = await git_command.get_default_branch()
+	const branches = await treeless_agent_branches()
+	let failures = 0
+
+	for (const branch of branches) {
+		// eslint-disable-next-line no-await-in-loop -- sequential on purpose, see above
+		if (await is_treeless_branch_failed(branch, default_branch)) failures += 1
+	}
+
+	return failures
+}
+
 // Lists every tree in `scope` (all of them when `undefined`) with its verdict, and with `is_applied`
-// removes and prunes the actionable ones; the exit code counts a tree that failed to apply.
+// removes and prunes the actionable ones, then the merged branches no work tree holds; the exit code
+// counts a tree or branch that failed to apply.
 async function sweep(is_applied: boolean, scope?: ReadonlySet<string>): Promise<number> {
 	const entries = await read_entries(scope)
 	const actionable = entries.filter((entry) => entry.verdict.action !== 'keep')
-	const failures = is_applied ? await apply_all(actionable) : 0
+	const tree_failures = is_applied ? await apply_all(actionable) : 0
+	const branch_failures = is_applied ? await sweep_treeless_branches() : 0
+	const failures = tree_failures + branch_failures
 
 	report(entries, is_applied)
 

@@ -5,11 +5,12 @@ import { file_map_stamp, type FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { process_identity } from '#scripts/josh/process-identity'
 import { process_identity_fixture } from '#scripts/josh/process-identity-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_brief } from './review-brief'
 import { review_brief_cli } from './review-brief-cli'
 import type { ReviewCheckout } from './review-checkout'
 import { review_level } from './review-level'
+import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
 
 // joshuafolkken/kit#1241: `/code-review` runs in a forked process that reads none of this
@@ -107,12 +108,17 @@ function compose(input: {
 }
 
 function gate_line(
-	input: { gate?: FileMapStamp; in_flight?: FileMapStamp; base?: string },
+	input: {
+		gate?: FileMapStamp
+		in_flight?: FileMapStamp
+		test_related?: FileMapStamp
+		base?: string
+	},
 	tree: Tree,
 ): string {
-	const { gate, in_flight, base = BASE } = input
+	const { gate, in_flight, test_related, base = BASE } = input
 
-	return review_brief.gate_line({ gate, in_flight }, tree, base)
+	return review_brief.gate_line({ gate, in_flight, test_related }, tree, base)
 }
 
 describe('review_brief.compose — the level stays first', () => {
@@ -192,6 +198,41 @@ describe('review_brief.gate_line — never claims a gate that did not run on thi
 // joshuafolkken/kit#1537: matching digests are not enough. A merge of the default branch that touches
 // nothing the branch touches leaves every digest identical while the tree gains code the gate never
 // read, so the commit the gate measured against is compared too.
+// joshuafolkken/kit#10077: past the cap the gate ran only part of the related tests.
+describe('review_brief.gate_line — related tests deferred past the cap', () => {
+	const tree = { [FILE_A]: 'x' }
+	const DEFERRED = 3
+	const ALL_PASSED = 'all passed'
+
+	it('drops "all passed" and names the count when tests were deferred', () => {
+		const line = gate_line(
+			{ gate: stamp_of(tree), test_related: { ...stamp_of(tree), deferred: DEFERRED } },
+			tree,
+		)
+
+		expect(line).not.toContain(ALL_PASSED)
+		expect(line).toContain(`${String(DEFERRED)} related test file(s)`)
+	})
+
+	it('still says "all passed" when nothing was deferred', () => {
+		expect(gate_line({ gate: stamp_of(tree), test_related: stamp_of(tree) }, tree)).toContain(
+			ALL_PASSED,
+		)
+	})
+})
+
+describe('review_brief_cli.read_stamps', () => {
+	it('reads the test:related record beside the gate stamps', () => {
+		const related = { ...stamp_of({ [FILE_A]: 'x' }), deferred: 2 }
+
+		vi.spyOn(review_stamps.test_related_stamp, 'read').mockReturnValue(related)
+		const stamps = review_brief_cli.read_stamps()
+
+		vi.restoreAllMocks()
+		expect(stamps.test_related).toBe(related)
+	})
+})
+
 describe('review_brief.gate_line — the base the gate was green against', () => {
 	const tree = { [FILE_A]: 'x', [FILE_B]: 'y' }
 

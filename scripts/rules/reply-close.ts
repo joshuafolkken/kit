@@ -1,3 +1,4 @@
+import { subagent_label } from '#scripts/agent/subagent-label'
 import { session_language } from '#scripts/josh/session-language'
 import { concise_reply } from './concise-reply'
 import { decision_table } from './decision-table'
@@ -51,12 +52,21 @@ const PENDING_OPENING =
 // joshuafolkken/kit#9638: a turn a notice opened while a subagent delegated since the person's last
 // prompt is still out holds its close lines alone — the summary waits until every report from that
 // prompt is back. The loop-breaker passes the rewrite. A refused reply is already on screen, so the
-// remedy never sends it again: a resend shows the person the same reply twice.
+// remedy never sends it again: a resend shows the person the same reply twice. The refusal is sent
+// once per person prompt (joshuafolkken/kit#10037).
 const WAITING_OPENING =
 	"⛔ reply wait: a delegated report is out, so this reply waits until every report from the person's last prompt is back"
 // joshuafolkken/kit#9803: a close listing a decision the person must take, with no table laying it out.
 const TABLE_OPENING =
 	'⛔ reply close: your close lists a decision waiting on the user and this reply has no decision table'
+// joshuafolkken/kit#10038: most table refusals named labels an earlier reply's table held — the check
+// reads this reply alone, so an earlier row counts only when this reply repeats it.
+const EARLIER_ROW_NOTE =
+	"A row in an earlier reply's table does not count: repeat it in this reply with its cells unchanged."
+// joshuafolkken/kit#10026: a decision table whose option work lacks the filing mark — an answer picking
+// it could not file, so the miss surfaces when the reply is sent, not after the person answers.
+const MARK_OPENING =
+	'⛔ reply close: an option in your decision table has no filing mark in its work cell'
 // What a refused reply is rewritten as: its close, and a decision table only for a decision it lists
 // that no table has shown — so the rewrite of a reply that owed a table can carry one.
 const CLOSE_ONLY =
@@ -124,10 +134,12 @@ function is_buried(message: string): boolean {
 	return paragraphs.slice(0, -1).some((paragraph) => paragraph.some((line) => is_next(line)))
 }
 
+// The model a subagent's name must carry (`subagent-label.ts`) is not counted.
 function is_short_line(text: string): boolean {
 	if (text.includes('\n')) return false
+	const counted = subagent_label.without_models(text).match(COUNTED_PATTERN)
 
-	return (text.match(COUNTED_PATTERN)?.length ?? 0) <= QUIET_NOTICE_LIMIT
+	return (counted?.length ?? 0) <= QUIET_NOTICE_LIMIT
 }
 
 // One pending decision under the close lines: a short list item — no table row, code fence or prose.
@@ -247,6 +259,18 @@ function is_table_owed(message: string, prompt: string | undefined, facts: Close
 	return !decision_table.has_column_table(message, decision_table.DECISION_COLUMN)
 }
 
+// On a turn the person opened, the labels of decision-table rows with an option lacking the filing
+// mark (`decision_table.unmarked_rows`).
+function unmarked_rows(
+	message: string,
+	prompt: string | undefined,
+	facts: CloseFacts,
+): ReadonlyArray<string> {
+	if (facts.is_notice_turn || !is_checked(message, prompt)) return []
+
+	return decision_table.unmarked_rows(message)
+}
+
 // `is_pending` as in `CloseFacts`.
 function is_premature(message: string, prompt: string | undefined, is_pending: boolean): boolean {
 	if (!is_pending || !is_checked(message, prompt)) return false
@@ -279,6 +303,14 @@ function waiting_reason(
 	return `${WAITING_OPENING}. Your reply is already shown: send only \`${label}\` naming the wait; pending decisions: labels below \`${label}\`, no table — do not repeat your previous reply: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
+// joshuafolkken/kit#10037: the wait refusal is sent once per prompt of the person. Each notice of a long
+// delegation opens a new turn the loop-breaker does not cover, so refusing every one cost dozens of
+// rewrites in one session. `feedbacks` are the Stop-hook send-backs since the person's last prompt —
+// the harness's own lines only, so a quote of the refusal never counts.
+function is_wait_refused(feedbacks: ReadonlyArray<string>): boolean {
+	return feedbacks.some((feedback) => feedback.startsWith(WAITING_OPENING))
+}
+
 function next_form(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NEXT : EN_NEXT
 }
@@ -298,20 +330,54 @@ function pending_note(lang: string): string {
 	return ` Wait for the task (its completion notice resumes you), stop it, or close with ${next_form(lang)} naming it instead.`
 }
 
+function mark_phrase(): string {
+	return `\`起票: あり\`/\`起票: なし\` per option in ${decision_table.WORK_COLUMN}`
+}
+
 function table_request(): string {
 	const column = decision_table.DECISION_COLUMN
 
-	return `Send the table (${decision_table.DECISION_COLUMNS.join('｜')}; the column is ${column}（運用） when every row is an approval or whether to start; a design row goes to design-consultant first)`
+	return `Send the table (${decision_table.DECISION_COLUMNS.join('｜')}; ${column}（運用） for approvals only; a design row goes to design-consultant first) with ${mark_phrase()}`
 }
 
 // The labels the close lists with no row in a table of every decision column (`label_gaps`); empty
 // when every listed label has one.
 function gap_note(gaps: ReadonlyArray<string>): string {
-	return gaps.length === 0 ? '' : ` Not a row of a decision table: ${gaps.join(', ')}.`
+	return gaps.length === 0
+		? ''
+		: ` Not a row of a decision table: ${gaps.join(', ')}. ${EARLIER_ROW_NOTE}`
 }
 
 function build_table_reason(gaps: ReadonlyArray<string> = []): string {
 	return `${TABLE_OPENING}.${gap_note(gaps)} ${table_request()}, then the close paragraph — repeat nothing else: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+}
+
+function mark_request(rows: ReadonlyArray<string>): string {
+	return `Rows: ${rows.join(', ')}. Resend the table with ${mark_phrase()} — an answer files only on \`起票: あり\` (\`prompts/collaboration-workflow/report-format.md\`)`
+}
+
+function build_mark_reason(rows: ReadonlyArray<string>): string {
+	return `${MARK_OPENING}. ${mark_request(rows)}, then the close paragraph — repeat nothing else.`
+}
+
+function table_note(message: string, prompt: string | undefined, facts: CloseFacts): string {
+	const unmarked = unmarked_rows(message, prompt, facts)
+	if (unmarked.length > 0) return ` ${mark_request(unmarked)} above the close paragraph.`
+
+	return is_table_owed(message, prompt, facts)
+		? `${gap_note(label_gaps(message))} ${table_request()} above the close paragraph.`
+		: ''
+}
+
+function table_reason(
+	message: string,
+	prompt: string | undefined,
+	facts: CloseFacts,
+): string | undefined {
+	const unmarked = unmarked_rows(message, prompt, facts)
+	if (unmarked.length > 0) return build_mark_reason(unmarked)
+
+	return is_table_owed(message, prompt, facts) ? build_table_reason(label_gaps(message)) : undefined
 }
 
 // The instruction the over-long refusal carries too, so one rewrite fixes both; empty for a closed reply.
@@ -324,9 +390,7 @@ function note_of(
 	if (is_open(message, prompt)) return close_note(lang, facts)
 	if (is_premature(message, prompt, facts.is_pending)) return pending_note(lang)
 
-	return is_table_owed(message, prompt, facts)
-		? `${gap_note(label_gaps(message))} ${table_request()} above the close paragraph.`
-		: ''
+	return table_note(message, prompt, facts)
 }
 
 // The refusal carries the section itself, so the repair needs no read. The rest of the reply was
@@ -357,7 +421,7 @@ function reason_of(
 	if (is_open(message, prompt)) return build_reason(lang, facts, undefined, is_buried(message))
 	if (is_premature(message, prompt, facts.is_pending)) return build_pending_reason(lang)
 
-	return is_table_owed(message, prompt, facts) ? build_table_reason(label_gaps(message)) : undefined
+	return table_reason(message, prompt, facts)
 }
 
 const ROW: MeasuredRule = {
@@ -369,7 +433,7 @@ const ROW: MeasuredRule = {
 		"⛔ reply close: your reply's last paragraph has no close line",
 		'⛔ reply close: your close paragraph leaves out numbered rows of your reply that wait on the user',
 	],
-	stop_reasons: [PENDING_OPENING, WAITING_OPENING, TABLE_OPENING],
+	stop_reasons: [PENDING_OPENING, WAITING_OPENING, TABLE_OPENING, MARK_OPENING],
 	about: {
 		title: 'Reply close',
 		brief:
@@ -377,7 +441,7 @@ const ROW: MeasuredRule = {
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply on a turn the person opened whose close, in the list under its `次の一手:` / `Next:` line, names a recommendation, decision or approval still waiting while no table of the reply has a `推奨と理由` column or a label it lists (`D4`) is no row of a table naming every decision column (番号｜何の話か｜今の状態｜選択肢｜推奨と理由｜選んだ場合の作業 — a `推奨の扱いと理由` header is not one), or a reply other than its close lines (`次の一手:`, `エージェント指示:` optional) of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a subagent delegated since the person’s last prompt has not returned. Blocks the stop',
+			'a reply whose last paragraph lacks a `次の一手:` / `Next:` line, or whose `次の一手:` / `Next:` value says nothing is left (`なし` / `none`, or a nothing-left wording) while a background task (command, subagent or undelivered completion notice) is pending, or a reply on a turn the person opened whose close, in the list under its `次の一手:` / `Next:` line, names a recommendation, decision or approval still waiting while no table of the reply has a `推奨と理由` column or a label it lists (`D4`) is no row of a table naming every decision column (番号｜何の話か｜今の状態｜選択肢｜推奨と理由｜選んだ場合の作業 — a `推奨の扱いと理由` header is not one), or a reply on a turn the person opened with a decision-table option whose `選んだ場合の作業` carries neither `起票: あり` nor `起票: なし` (the `推奨と理由（運用）` table aside), or a reply other than its close lines (`次の一手:`, `エージェント指示:` optional) of at most `QUIET_NOTICE_LIMIT` letters each (a list of pending decision labels under them allowed, no table) on a turn a notice opened while a subagent delegated since the person’s last prompt has not returned (refused once per person prompt). Blocks the stop',
 		quiet:
 			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed by its label, its content in a table above), a close without an `エージェント指示:` / `Agent instructions:` line (written only when a gap was found), a numbered row the close does not cite, a close naming a decision in a reply with a `推奨と理由` / `推奨と理由（運用）` column table, each label it lists a row of a table naming every decision column, a recommendation on the `次の一手:` / `Next:` line itself, a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a reply that is only the close lines of at most `QUIET_NOTICE_LIMIT` letters each, with any pending decision labels listed under them and no table, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s within `prompt_reach` of the transcript, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
@@ -386,6 +450,7 @@ const ROW: MeasuredRule = {
 const reply_close = {
 	BURIED_NOTE,
 	JA_NEXT_LABEL,
+	MARK_OPENING,
 	NO_WAIT_PATTERN,
 	PENDING_OPENING,
 	QUIET_NOTICE_LIMIT,
@@ -394,6 +459,7 @@ const reply_close = {
 	SETTLED,
 	TABLE_OPENING,
 	WAITING_OPENING,
+	build_mark_reason,
 	build_pending_reason,
 	build_reason,
 	build_table_reason,
@@ -402,6 +468,7 @@ const reply_close = {
 	is_open,
 	is_premature,
 	is_quiet_notice,
+	is_wait_refused,
 	note_of,
 	pending_note,
 	reason_of,

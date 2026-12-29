@@ -119,6 +119,21 @@ describe('cost_run_report.format_report', () => {
 	})
 })
 
+describe('cost_run_report.format_report unpriced models', () => {
+	it('names an unpriced model under the header, and nothing when every request is priced', () => {
+		const priced = node('p', 'parent', undefined, 0)
+		const records = priced.records.map((record) => ({ ...record, model: 'claude-imaginary-9' }))
+		const report = cost_run_report.build(1, 0, [priced, { ...priced, records }])
+
+		expect(cost_run_report.format_report(report)).toContain(
+			'\nunpriced: claude-imaginary-9 — 1 requests / 1,100 tokens; totals are a lower bound\n',
+		)
+		expect(cost_run_report.format_report(cost_run_report.build(1, 0, NODES))).not.toContain(
+			'unpriced:',
+		)
+	})
+})
+
 describe('cost_run_report.format_report missing measurements', () => {
 	it('marks an unreadable session as not measured', () => {
 		const unreadable = {

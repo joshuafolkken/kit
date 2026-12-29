@@ -1,3 +1,4 @@
+import { josh_command } from '#scripts/josh/josh-run'
 import { lane_launch_cli } from '#scripts/lane/lane-launch-cli'
 import { lane_sampler } from '#scripts/lane/lane-sampler'
 import { run_carry } from '#scripts/run/carry/run-carry'
@@ -12,6 +13,7 @@ it.each([false, true])(
 
 		vi.spyOn(lane_sampler, 'start').mockReturnValue(vi.fn())
 		vi.spyOn(console, 'info').mockImplementation(vi.fn())
+		vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: '' })
 		if (should_throw) read.mockRejectedValue(new Error('git died'))
 		else read.mockResolvedValue(undefined)
 		await backlog_drive_cli.run(['--owner', '4242'])

@@ -20,7 +20,7 @@ test('a low review brief prints the resolved Opus reviewer default', () => {
 		rubric_path: RUBRIC_PATH,
 	})
 
-	expect(brief).toContain('model=claude-opus-5-5 (opus) effort=medium')
+	expect(brief).toContain('model=opus effort=medium')
 })
 
 test('the review brief hands orchestration the resolved reviewer profile', () => {
@@ -36,9 +36,7 @@ test('the review brief hands orchestration the resolved reviewer profile', () =>
 		rubric_path: RUBRIC_PATH,
 	})
 
-	expect(brief).toContain(
-		'provider=anthropic role=reviewer model=claude-opus-5-5 (opus) effort=medium',
-	)
+	expect(brief).toContain('provider=anthropic role=reviewer model=opus effort=medium')
 })
 
 test('the review brief hands orchestration the OpenAI reviewer profile', () => {
