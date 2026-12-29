@@ -1,7 +1,6 @@
 import { json_value } from '#scripts/lib/json-value'
 import {
 	transcript_record,
-	type TranscriptContent,
 	type TranscriptMessage,
 	type TranscriptRecord,
 } from '#scripts/lib/transcript-record'
@@ -78,11 +77,11 @@ function stop_feedback_of(data: TranscriptRecord): string {
 // is written as one line per content block with the message's id repeated on each, so the id is what
 // says which blocks belonged to the same turn.
 function message_fields(
-	message: TranscriptMessage | null | undefined,
+	message: TranscriptRecord['message'],
 ): Pick<TranscriptLine, 'message_id' | 'blocks'> {
 	return {
 		message_id: message?.id ?? NO_MESSAGE_ID,
-		blocks: time_transcript_block.to_blocks(message?.content),
+		blocks: time_transcript_block.to_blocks(message?.content ?? undefined),
 	}
 }
 
@@ -102,7 +101,7 @@ function notice_text(data: TranscriptRecord): string {
 
 // The task a `TaskStop` result on this line stopped, which is an end the harness writes no notice for.
 // Its result body is a plain string, so only string contents are read and nothing is flattened again.
-function stopped_background(content: TranscriptContent | null | undefined): string {
+function stopped_background(content: TranscriptMessage['content']): string {
 	if (!Array.isArray(content)) return time_background.NO_BACKGROUND
 
 	const ids = content.map((block) =>
@@ -128,7 +127,7 @@ function request_fields(data: TranscriptRecord): Pick<TranscriptLine, 'request_i
 	return { request_id: data.requestId ?? '', effort: data.effort ?? '' }
 }
 
-function carries_tool_result(content: TranscriptContent | null | undefined): boolean {
+function carries_tool_result(content: TranscriptMessage['content']): boolean {
 	if (!Array.isArray(content)) return false
 
 	return content.some((block) => block.type === transcript_record.TOOL_RESULT_TYPE)
@@ -151,7 +150,7 @@ function is_outside_input(data: TranscriptRecord, stop_feedback: string): boolea
 // A line without a parseable timestamp is dropped rather than dated: it has no place on a timeline,
 // and inventing one would move every span around it.
 function to_line(data: TranscriptRecord): TranscriptLine | undefined {
-	const timestamp_ms = time_instant.parse_instant(data.timestamp)
+	const timestamp_ms = time_instant.parse_instant(data.timestamp ?? undefined)
 
 	if (timestamp_ms === undefined) return undefined
 

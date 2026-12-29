@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -40,7 +40,7 @@ function fresh_target(): string {
 	return path.join(TEMPORARY, `${randomUUID()}.jsonl`)
 }
 
-async function run_writer(target: string, id: number): Promise<number | null> {
+async function run_writer(target: string, id: number): Promise<ChildProcess['exitCode']> {
 	const child = spawn(
 		process.execPath,
 		['--import', 'tsx', '--input-type=module', '--eval', WRITER_SOURCE, target, String(id)],

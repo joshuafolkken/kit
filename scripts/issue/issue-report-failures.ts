@@ -44,7 +44,7 @@ function report_failure(
 	kind: ReadFailureKind,
 	issue_number: string,
 	misreading: string,
-	hint: string | undefined,
+	hint: string = UNCLASSIFIED_CAUSE,
 ): void {
 	if (kind === 'missing') {
 		console.error(
@@ -52,7 +52,7 @@ function report_failure(
 		)
 	} else {
 		console.error(
-			`✖ could not read issue ${session_cite.issue(issue_number)} — ${hint ?? UNCLASSIFIED_CAUSE}. This is not "${misreading}"`,
+			`✖ could not read issue ${session_cite.issue(issue_number)} — ${hint}. This is not "${misreading}"`,
 		)
 	}
 }

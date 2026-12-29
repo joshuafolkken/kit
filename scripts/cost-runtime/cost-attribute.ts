@@ -92,13 +92,13 @@ function pick(
 	own: number,
 	carried: number,
 	next: number | undefined,
-	previous: number | undefined,
+	previous: number = UNATTRIBUTED_KEY,
 ): number {
 	if (is_attributed(own)) return own
 	if (is_attributed(carried)) return carried
 	if (is_attributed(next)) return next
 
-	return previous ?? UNATTRIBUTED_KEY
+	return previous
 }
 
 function announcements(records: ReadonlyArray<BranchBearing>): Array<number> {

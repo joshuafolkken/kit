@@ -1,3 +1,4 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_theme_roles } from '#scripts/run/board/theme/run-board-theme-roles'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
 import { run_board_theme_host_frame_fixture } from './run-board-theme-host-frame-fixture'
@@ -16,13 +17,14 @@ import type {
 	ThemeLayout,
 } from './run-board-theme-host-types'
 
+const { CSI } = run_board_control_characters
+
 // The confirmed theme demo's board for the theme host's tests (joshuafolkken/kit#8917): its frame
 // (`run-board-theme-host-frame-fixture.ts`, a copy of the demo's `fixed-v21-frame.ans`) read into
 // role cells exactly as the demo host reads it, the layout found by the host's own scanning, the
 // load-time edits the host makes, the demo's events as timelines, and the demo's snap text.
 // The screen is the demo's with no terminal: 60 rows, at most 199 columns.
 
-const ESC = '\u{1B}['
 const SCREEN_ROWS = 60
 const TERMINAL_COLUMNS = 200
 // eslint-disable-next-line no-control-regex -- an SGR opens with ESC
@@ -66,7 +68,7 @@ function cells_of(line: string): Array<Cell> {
 	for (const part of line.split(SGR_PARTS)) {
 		const key = key_of(style)
 
-		if (part.startsWith(ESC)) style += part
+		if (part.startsWith(CSI)) style += part
 		else cells.push(...part_cells(part, key))
 	}
 

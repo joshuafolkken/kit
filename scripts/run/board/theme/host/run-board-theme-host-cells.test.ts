@@ -1,4 +1,5 @@
 import { run_board_cells } from '#scripts/run/board/run-board-cells'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_theme_defs } from '#scripts/run/board/theme/run-board-theme-defs'
 import { run_board_theme_registry } from '#scripts/run/board/theme/run-board-theme-registry'
 import { describe, expect, it } from 'vitest'
@@ -10,6 +11,8 @@ import type { DemoKey } from './run-board-theme-host-sample'
 import { run_board_theme_host_snap_fixture } from './run-board-theme-host-snap-fixture'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Grid, ThemeModule } from './run-board-theme-host-types'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8917: a theme host frame's style ids, worked out in one pass over the drawn frame.
 // Each id is the whole SGR of the cell finished on its own — the painted style with the wash last —
@@ -36,9 +39,9 @@ const COLORS = {
 const PLAIN: ThemeModule = { name: 'PROBE', colors: COLORS, draw: () => undefined }
 // The first column unwashed, the rest washed '7;8;250' — '6;6;252' in steps of six.
 const WASHED: ThemeModule = { ...PLAIN, background: (x) => (x === 0 ? undefined : '7;8;250') }
-const WASH_SGR = '\u{1B}[48;2;6;6;252m'
-const RAW = '\u{1B}[38;2;1;2;3m'
-const RAW_ON_BACKGROUND = `${RAW}\u{1B}[48;2;4;5;6m`
+const WASH_SGR = `${CSI}48;2;6;6;252m`
+const RAW = `${CSI}38;2;1;2;3m`
+const RAW_ON_BACKGROUND = `${RAW}${CSI}48;2;4;5;6m`
 const GRID: Grid = [
 	[
 		['a', 'body'],
@@ -68,7 +71,7 @@ describe('run_board_theme_host_cells.styles_of', () => {
 	it('paints role keys, keeps raw styles, and washes only cells whose style sets no background', () => {
 		expect(codes_of(WASHED).slice(0, 4)).toStrictEqual([
 			fg(COLORS.body),
-			`${fg(COLORS.rule)}\u{1B}[2m${WASH_SGR}`,
+			`${fg(COLORS.rule)}${CSI}2m${WASH_SGR}`,
 			`${RAW}${WASH_SGR}`,
 			RAW_ON_BACKGROUND,
 		])
@@ -77,7 +80,7 @@ describe('run_board_theme_host_cells.styles_of', () => {
 	it('washes nothing for a theme with no background', () => {
 		expect(codes_of(PLAIN).slice(0, 4)).toStrictEqual([
 			fg(COLORS.body),
-			`${fg(COLORS.rule)}\u{1B}[2m`,
+			`${fg(COLORS.rule)}${CSI}2m`,
 			RAW,
 			RAW_ON_BACKGROUND,
 		])

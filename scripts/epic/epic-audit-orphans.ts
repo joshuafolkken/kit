@@ -24,6 +24,8 @@ const CAPPED_BY_MATCHES = `The open-issue scan filled its ${String(SEARCH_LIMIT)
 
 const searched_issue_schema = z.object({ number: z.number(), body: z.string().nullable() })
 
+type SearchedIssue = z.infer<typeof searched_issue_schema>
+
 // Whether an issue's body names this epic as its parent, in the shape the issue template uses.
 //
 // Both halves must be on the *same line*. An issue parented to a different epic routinely backlinks
@@ -42,7 +44,7 @@ function names_this_epic(line: string, epic_number: number, repo: string): boole
 		.some((reference) => reference.repo === repo && reference.number === epic_number)
 }
 
-function claims_parent(body: string | null, epic_number: number, repo: string): boolean {
+function claims_parent(body: SearchedIssue['body'], epic_number: number, repo: string): boolean {
 	return (body ?? '')
 		.split('\n')
 		.filter((line) => epic_audit_logic.has_parent_marker(line))

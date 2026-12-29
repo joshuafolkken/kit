@@ -62,7 +62,7 @@ const PULL_HTML_URL = pull_html_url(ISSUE_NUMBER)
 // does not have every row claiming to be the same one.
 function rest_pull_request(
 	number: number,
-	merged_at: string | null = NEVER_MERGED,
+	merged_at: string | typeof NEVER_MERGED = NEVER_MERGED,
 ): Record<string, unknown> {
 	return { number, pull_request: { merged_at }, html_url: pull_html_url(number) }
 }

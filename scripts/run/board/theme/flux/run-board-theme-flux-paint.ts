@@ -54,7 +54,7 @@ function paint(color: Rgb, back?: Rgb): string {
 const HEAD_BACK = scaled(ARC, HEAD_SHARE)
 const OLD_BACK = scaled(ARC, OLD_SHARE)
 
-function rgb_of(found: RegExpExecArray | null): Rgb | undefined {
+function rgb_of(found: ReturnType<RegExp['exec']>): Rgb | undefined {
 	const groups = found?.groups
 
 	if (!groups) return undefined

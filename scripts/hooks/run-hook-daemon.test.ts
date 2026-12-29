@@ -50,7 +50,7 @@ const CALLER_VARIABLE = 'HOOK_DAEMON_CALLER'
 const CALLERS = ['first', 'second\n line']
 
 interface LaunchResult {
-	status: number | null
+	status: ChildProcess['exitCode']
 	stdout: string
 	node_launches: number
 }
@@ -102,7 +102,9 @@ async function launch({
 		chunks.push(chunk)
 	})
 	child.stdin.end(PAYLOAD)
-	const status = await new Promise<number | null>((resolve) => child.on('close', resolve))
+	const status = await new Promise<ChildProcess['exitCode']>((resolve) =>
+		child.on('close', resolve),
+	)
 	const node_launches = read_log(NODE_LOG)
 		.split('\n')
 		.filter((line) => line === 'node').length
@@ -133,7 +135,7 @@ async function daemon_directory(launcher = LAUNCHER): Promise<string> {
 	})
 }
 
-async function exited(child: ChildProcess): Promise<NodeJS.Signals | null> {
+async function exited(child: ChildProcess): Promise<ChildProcess['signalCode']> {
 	return await new Promise((resolve) => child.on('exit', (_code, signal) => resolve(signal)))
 }
 

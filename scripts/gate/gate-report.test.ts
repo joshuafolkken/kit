@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { gate_report, type GateStepResult } from './gate-report'
 
+const ESC = '\u{1B}'
+
 // joshuafolkken/kit#2296: the failure-action summary is the tail line a `tail` of a red gate keeps.
 // The rest of `gate-report.ts` is exercised end to end by `verification-gate.test.ts`.
 
@@ -63,7 +65,7 @@ const VITE_DEPRECATION =
 	'Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.'
 const ESLINT_WARNING = 'src/a.ts:1:1  warning  Unexpected console statement'
 const SAFE_CHAIN_OUTPUT =
-	'All matched files use Prettier code style!\u{1B}[43;30mWarning:\u{1B}[0m safe-chain is not ' +
+	`All matched files use Prettier code style!${ESC}[43;30mWarning:${ESC}[0m safe-chain is not ` +
 	'available to protect you from installing malware. pnpm will run without it.'
 
 describe('has_checker_warning', () => {

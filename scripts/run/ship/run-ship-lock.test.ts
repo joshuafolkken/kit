@@ -3,6 +3,8 @@ import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const ESC = '\u{1B}'
+
 const make_directory = temporary_directory('suite')
 
 const run_mock = vi.hoisted(() => vi.fn())
@@ -58,7 +60,7 @@ describe('run_ship_lock.lock_problems', () => {
 describe("run_ship_lock.lock_problems — pnpm's reason", () => {
 	it("carries pnpm's first line without its color codes, so a refusal other than drift is told apart", async () => {
 		run_mock.mockResolvedValue({
-			output: '\n  Error: \u{1B}[31mERR_PNPM_UNSUPPORTED_ENGINE\u{1B}[0m\n\n  details',
+			output: `\n  Error: ${ESC}[31mERR_PNPM_UNSUPPORTED_ENGINE${ESC}[0m\n\n  details`,
 			exit_code: 1,
 			elapsed_ms: 1,
 		})

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { ci_yml_fixture } from '#scripts/ci/ci-yml-fixture'
@@ -17,7 +17,7 @@ if [ -p /dev/stdout ]; then exit 1; fi
 for i in $(seq 3000); do echo "${LISTING_LINE}"; done
 `
 
-function run_pack_step(): { status: number | null; directory: string } {
+function run_pack_step(): { status: SpawnSyncReturns<string>['status']; directory: string } {
 	const directory = make_directory('publish-pack-')
 	const pnpm = path.join(directory, 'pnpm')
 

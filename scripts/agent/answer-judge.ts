@@ -1,3 +1,4 @@
+import type { ChildProcess } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -120,7 +121,7 @@ function report_note(note: string): void {
 
 function exit_failure(
 	log_path: string,
-	exit_code: number | null,
+	exit_code: ChildProcess['exitCode'],
 	ports: JudgePorts,
 ): AnswerVerdict {
 	const transcript = ports.read_log(log_path)

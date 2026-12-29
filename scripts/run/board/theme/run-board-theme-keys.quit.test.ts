@@ -5,6 +5,8 @@ import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 
+const CTRL_C = '\u{3}'
+
 // A served page's power button: the quit switch the board hands its controls is Ctrl-C's — on a themed
 // board the ending plays first and the board leaves once it is over, at once on a second press, and at
 // once where there is no ending to play.
@@ -166,7 +168,7 @@ describe('run_board_theme_keys.read_theme_keys — the stop switch, again', () =
 		const { switch_of, type, left } = quitting(built_run(), true)
 
 		switch_of()?.stop(vi.fn())
-		type('\u{3}')
+		type(CTRL_C)
 
 		expect(left()).toBe(1)
 	})

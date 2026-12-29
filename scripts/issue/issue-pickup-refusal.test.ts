@@ -29,7 +29,7 @@ describe('issue_pickup_refusal.label_of', () => {
 		expect(issue_pickup_refusal.label_of(COMPANIONS)).toBeUndefined()
 		expect(issue_pickup_refusal.reason_of(COMPANIONS, ISSUE)).toBeUndefined()
 		expect(issue_pickup_refusal.refusal_text([], ISSUE)).toBeUndefined()
-		expect(issue_pickup_refusal.is_refused(undefined)).toBe(false)
+		expect(issue_pickup_refusal.is_refused()).toBe(false)
 	})
 })
 

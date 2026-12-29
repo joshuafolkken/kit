@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_motion_check_fixture, type MotionFrame } from './run-board-motion-check-fixture'
 import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
 
+const { BEL, CSI, ESC } = run_board_control_characters
+
 const { CELL_UNITS, GROWTH_MS, GROWTH_RUN, motion_failures } = run_board_motion_check_fixture
-const SYNC_START = '\u{1B}[?2026h'
-const SYNC_END = '\u{1B}[?2026l'
+const SYNC_START = `${CSI}?2026h`
+const SYNC_END = `${CSI}?2026l`
 const FRAME_MS = 80
 // Past the one refresh a frame may be made after it was due, whatever the board's ceiling.
 const LATE_MS = run_board_frame_pace.MIN_FRAME_MS + 1
@@ -70,14 +73,14 @@ describe('run_board_motion_check.motion_failures — the cell budget', () => {
 
 	it('budgets a link mark as written, however long its URL', () => {
 		const url = `https://example.com/${'a'.repeat(CELL_UNITS)}`
-		const linked = `\u{1B}]8;id=josh-run-board;${url}\u{1B}\\${'x'.repeat(CELL_UNITS * 2)}\u{1B}]8;;\u{7}`
+		const linked = `${ESC}]8;id=josh-run-board;${url}${ESC}\\${'x'.repeat(CELL_UNITS * 2)}${ESC}]8;;${BEL}`
 		const frames = [frame_of(0, linked, 2)]
 
 		expect(motion_failures({ label: LABEL, frames, due_ms: [0] })).toStrictEqual([])
 	})
 
 	it('still fails cells over budget beside a link mark', () => {
-		const linked = `\u{1B}]8;;https://example.com\u{7}${'x'.repeat(CELL_UNITS * 2 + 1)}`
+		const linked = `${ESC}]8;;https://example.com${BEL}${'x'.repeat(CELL_UNITS * 2 + 1)}`
 		const frames = [frame_of(0, linked, 2)]
 
 		expect(motion_failures({ label: LABEL, frames, due_ms: [0] })).toHaveLength(1)

@@ -1,6 +1,9 @@
 import { stripVTControlCharacters as node_strip, styleText as node_style } from 'node:util'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { describe, expect, it } from 'vitest'
 import { stripVTControlCharacters, styleText } from './run-board-web-style-text'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#9182: the browser's `styleText` and `stripVTControlCharacters` write what Node's
 // write, always in colour.
@@ -44,7 +47,7 @@ describe('run_board_web_style_text.styleText', () => {
 
 describe('run_board_web_style_text.stripVTControlCharacters', () => {
 	it('takes out what Node takes out', () => {
-		const painted = `${node_styled(['bold', '#ff8800'], TEXT)}\u{1B}]8;;https://x.test\u{7}link\u{1B}]8;;\u{7}`
+		const painted = `${node_styled(['bold', '#ff8800'], TEXT)}${ESC}]8;;https://x.test${BEL}link${ESC}]8;;${BEL}`
 
 		expect(stripVTControlCharacters(painted)).toBe(node_strip(painted))
 		expect(stripVTControlCharacters(painted)).toBe(`${TEXT}link`)

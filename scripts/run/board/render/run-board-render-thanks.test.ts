@@ -1,8 +1,11 @@
 import { stripVTControlCharacters } from 'node:util'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_label_pair } from '#scripts/run/board/run-board-label-pair'
 import type { Thanks } from '#scripts/run/board/run-board-thanks-csv'
 import { describe, expect, it } from 'vitest'
 import { run_board_render_thanks } from './run-board-render-thanks'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#3809: the reviewers are drawn as names alone on one line, a name with a page
 // wrapped in an OSC 8 link, and wrapped between names where the pane is too narrow.
@@ -16,19 +19,19 @@ const THANKS: Thanks = [
 ]
 
 function osc8(text: string, url: string): string {
-	return `\u{1B}]8;;${url}\u{7}${text}\u{1B}]8;;\u{7}`
+	return `${ESC}]8;;${url}${BEL}${text}${ESC}]8;;${BEL}`
 }
 
 describe('run_board_render_thanks.thanks_lines', () => {
 	it('draws every name on one line under a blank and one 🙏, linking a name with a page', () => {
-		expect(thanks_lines(THANKS, osc8, undefined)).toStrictEqual([
+		expect(thanks_lines(THANKS, osc8)).toStrictEqual([
 			'',
 			`  🙏 fish  ${osc8('KittenLab', KITTEN_URL)}`,
 		])
 	})
 
 	it('draws nothing with no one to thank', () => {
-		expect(thanks_lines([], osc8, undefined)).toStrictEqual([])
+		expect(thanks_lines([], osc8)).toStrictEqual([])
 	})
 
 	it('wraps between names, counting a linked name and the 🙏 by the columns they show', () => {
@@ -62,7 +65,7 @@ describe('run_board_render_thanks.thanks_lines with icons', () => {
 			{ name: 'unicorn🦄', url: undefined },
 			{ name: "📦 What's new", url: KITTEN_URL },
 		]
-		const [, line = ''] = thanks_lines(names, osc8, undefined)
+		const [, line = ''] = thanks_lines(names, osc8)
 
 		expect(line).toBe(
 			`  🙏 unicorn🦄  ${osc8(run_board_label_pair.pair('📦', "What's new"), KITTEN_URL)}`,

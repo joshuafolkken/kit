@@ -26,7 +26,7 @@ function spawn_with_hook(source: string, hook_url = HOOK_URL): SpawnSyncReturns<
 	})
 }
 
-function run_with_hook(source: string, hook_url = HOOK_URL): number | null {
+function run_with_hook(source: string, hook_url = HOOK_URL): SpawnSyncReturns<string>['status'] {
 	return spawn_with_hook(source, hook_url).status
 }
 

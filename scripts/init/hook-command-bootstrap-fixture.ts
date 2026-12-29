@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +16,7 @@ const { RUN_HOOK_SCRIPT } = hook_launch
 const RUN_HOOK_SOURCE = fileURLToPath(new URL(`../../${RUN_HOOK_SCRIPT}`, import.meta.url))
 
 interface HookResult {
-	status: number | null
+	status: SpawnSyncReturns<string>['status']
 	stdout: string
 	stderr: string
 }

@@ -1,5 +1,6 @@
 import { run_board_cells, type Cells } from '#scripts/run/board/run-board-cells'
 import { run_board_cells_ansi } from '#scripts/run/board/run-board-cells-ansi'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import type { TerminalSize } from '#scripts/run/board/run-board-fit'
 import type { Lamp } from '#scripts/run/board/run-board-lamp-spots'
 import type { KeyedLine } from '#scripts/run/board/run-board-type-rows'
@@ -8,11 +9,12 @@ import type { ThemeFactory, ThemeModule } from './host/run-board-theme-host-type
 import type { LayoutView } from './run-board-theme-layout'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 
+const { ESC } = run_board_control_characters
+
 // A small live board for the theme layer's tests (joshuafolkken/kit#8917): its base text in the
 // matrix palette, the places kit laid out on it, and a stand-in theme that writes its tick at the top
 // right, so a frame's moment can be read off the screen.
 
-const ESC = '\u{1B}'
 const BODY = `${ESC}[38;2;0;215;60m`
 const RULE = `${ESC}[38;2;0;100;22m`
 const RESET = `${ESC}[0m`

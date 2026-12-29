@@ -13,12 +13,12 @@ import { git_gh_exec } from './git-gh-exec'
 // applies its default budget, which would change what `init` / `sync` wait for.
 const NO_BUDGET = 0
 
-function fetch_repo_name(timeout_ms: number | undefined): string | undefined {
+function fetch_repo_name(timeout_ms: number = NO_BUDGET): string | undefined {
 	const stdout = git_gh_exec.read_gh_api_sync({
 		path: git_gh_api_path.repo_api_path(),
 		jq_filter: '.full_name',
 		cwd: PROJECT_ROOT,
-		timeout_ms: timeout_ms ?? NO_BUDGET,
+		timeout_ms,
 	})
 
 	const name = stdout?.trim()
@@ -31,7 +31,7 @@ function fetch_repo_name(timeout_ms: number | undefined): string | undefined {
 // `sonar-project.properties` entirely — so a latency spike would silently leave a consumer's Sonar
 // config stale. Waiting is the safer failure mode there.
 function get_repo_name_with_owner(): string | undefined {
-	return fetch_repo_name(undefined)
+	return fetch_repo_name()
 }
 
 // The bounded lookup, for callers that only report. Offered as a separate function rather than an

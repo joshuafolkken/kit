@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { agent_role_profile, type AgentProfile } from './agent-role-profile'
 
+const NUL = '\u{0}'
+
 const { REVIEWER, SCHEDULER, WORKER } = agent_role_profile
 const OPENAI_MODEL = 'gpt-6.1-sol'
 const ANTHROPIC_MODEL = 'opus'
@@ -275,7 +277,7 @@ describe('invalid overrides', () => {
 		expect(
 			agent_role_profile.resolve(REVIEWER, {
 				...ANTHROPIC_ENV,
-				JOSH_REVIEWER_MODEL: 'op\u{0}us',
+				JOSH_REVIEWER_MODEL: `op${NUL}us`,
 			}),
 		).toMatchObject({ kind: 'rejected' })
 	})

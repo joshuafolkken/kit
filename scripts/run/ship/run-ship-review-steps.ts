@@ -253,8 +253,8 @@ function round_one_phase(
 	unpinned_ok: ReadonlyArray<string>,
 	cause: RetryTrigger | undefined,
 ): RetryPhase {
-	return async (retry) =>
-		await run_phases(round_one_provider(issue, slots, unpinned_ok, retry ?? cause))
+	return async (retry = cause) =>
+		await run_phases(round_one_provider(issue, slots, unpinned_ok, retry))
 }
 
 // A recorded round 1 attested on this branch, its tree held or moved only where round 2 reads: the

@@ -87,7 +87,7 @@ describe('dependabot_cooldown.cooldown_days', () => {
 	})
 
 	it('uses the three-day default when no window is declared', () => {
-		expect(dependabot_cooldown.cooldown_days(undefined)).toBe(THREE_DAYS)
+		expect(dependabot_cooldown.cooldown_days()).toBe(THREE_DAYS)
 	})
 })
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_cells } from './run-board-cells'
+import { run_board_control_characters } from './run-board-control-characters'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8826: a screen as cells — characters and style ids in typed arrays.
 
@@ -24,11 +27,11 @@ describe('run_board_cells.cells_of', () => {
 
 describe('run_board_cells.style_id', () => {
 	it('gives the same id for the same style and another for another', () => {
-		const red = style_id('\u{1B}[31m', '')
+		const red = style_id(`${CSI}31m`, '')
 
-		expect(style_id('\u{1B}[31m', '')).toBe(red)
-		expect(style_id('\u{1B}[31m', 'https://example.com')).not.toBe(red)
-		expect(style_of(red)).toStrictEqual({ sgr: '\u{1B}[31m', link: '' })
+		expect(style_id(`${CSI}31m`, '')).toBe(red)
+		expect(style_id(`${CSI}31m`, 'https://example.com')).not.toBe(red)
+		expect(style_of(red)).toStrictEqual({ sgr: `${CSI}31m`, link: '' })
 	})
 
 	it('gives the default id for no style', () => {
@@ -60,7 +63,7 @@ describe('run_board_cells.copy', () => {
 		const from = cells_of(SIZE)
 		const to = cells_of(SIZE)
 
-		put(from, 1, char_id('x'), style_id('\u{1B}[1m', ''))
+		put(from, 1, char_id('x'), style_id(`${CSI}1m`, ''))
 		copy(from, to)
 
 		expect(to).toStrictEqual(from)

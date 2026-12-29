@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from 'node:util'
 import { run_board_render_throughput } from '#scripts/run/board/render/run-board-render-throughput'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { run_board_header_names } from '#scripts/run/board/run-board-header-names'
 import { run_board_label_pair } from '#scripts/run/board/run-board-label-pair'
@@ -11,17 +12,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_theme_glyphs } from './run-board-theme-glyphs'
 
+const { BEL, ESC } = run_board_control_characters
+
 // joshuafolkken/kit#7934: the board theme — which one a board takes, an alias read as its value
 // (joshuafolkken/kit#8917), and how a themed board draws its base: the base look every theme draws over.
 
-const ESCAPE = '\u{1B}'
-const RGB_PHOSPHOR = `${ESCAPE}[38;2;0;215;60m`
-const NAMED_GREEN = `${ESCAPE}[32m`
-const DEFAULT_FOREGROUND = `${ESCAPE}[39m`
-const RED = `${ESCAPE}[31m`
+const RGB_PHOSPHOR = `${ESC}[38;2;0;215;60m`
+const NAMED_GREEN = `${ESC}[32m`
+const DEFAULT_FOREGROUND = `${ESC}[39m`
+const RED = `${ESC}[31m`
 const RULED = '── LANES ─────\n  ■■■──── 3/7 ── 2 CPU'
-const LINK_OPEN = `${ESCAPE}]8;;https://github.com/joshuafolkken/kit/issues/1\u{7}`
-const LINK_CLOSE = `${ESCAPE}]8;;\u{7}`
+const LINK_OPEN = `${ESC}]8;;https://github.com/joshuafolkken/kit/issues/1${BEL}`
+const LINK_CLOSE = `${ESC}]8;;${BEL}`
 const PICTOGRAPHIC = /\p{Extended_Pictographic}/u
 const { TITLE_MARK } = run_board_label_pair
 
@@ -67,10 +69,10 @@ describe('run_board_theme.restyle', () => {
 
 	it('keeps a color a line gives and resumes the base green after it and after a reset', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
-		const line = `A ${RED}P1${DEFAULT_FOREGROUND} B ${RED}C${ESCAPE}[0m D`
+		const line = `A ${RED}P1${DEFAULT_FOREGROUND} B ${RED}C${ESC}[0m D`
 
 		expect(run_board_theme.restyle('wopr', line)).toBe(
-			`${RGB_PHOSPHOR}A ${RED}P1${RGB_PHOSPHOR} B ${RED}C${ESCAPE}[0m${RGB_PHOSPHOR} D${DEFAULT_FOREGROUND}`,
+			`${RGB_PHOSPHOR}A ${RED}P1${RGB_PHOSPHOR} B ${RED}C${ESC}[0m${RGB_PHOSPHOR} D${DEFAULT_FOREGROUND}`,
 		)
 	})
 })
@@ -182,7 +184,7 @@ const FRAME = [
 	...PROCESSES,
 	VALUES,
 ].join('\n')
-const SPINNER_WRITE = `${ESCAPE}[5;3H⠋ ${pair('🔨', 'build')} #1`
+const SPINNER_WRITE = `${ESC}[5;3H⠋ ${pair('🔨', 'build')} #1`
 
 // The frame as the theme drew it before the cache, on the whole frame at once.
 function whole_frame(frame: string): string {

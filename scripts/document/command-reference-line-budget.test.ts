@@ -21,7 +21,7 @@ describe('command_reference_line_budget.long_line_violation', () => {
 		const over = MAX_LONG_LINES + 1
 
 		expect(long_line_violation(over)).toContain(
-			`has ${over.toString()} lines over 400 characters, over its ceiling of ${MAX_LONG_LINES.toString()}`,
+			`has ${String(over)} lines over 400 characters, over its ceiling of ${String(MAX_LONG_LINES)}`,
 		)
 	})
 })

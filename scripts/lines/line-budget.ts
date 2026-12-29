@@ -180,13 +180,13 @@ function probe_command(project_root: string, probe_args: ReadonlyArray<string>):
 // `execa` directly rather than through `buffered-process.ts`: that helper merges stderr into stdout
 // and forces color, both of which a JSON reader cannot use.
 async function run_probe(group: ProbeGroup, project_root: string): Promise<string | undefined> {
-	const [bin, ...command_arguments] = probe_command(
+	const [bin = PNPM, ...command_arguments] = probe_command(
 		project_root,
 		probe_arguments(group, project_root),
 	)
 
 	try {
-		const result = await execa(bin ?? PNPM, command_arguments, {
+		const result = await execa(bin, command_arguments, {
 			cwd: project_root,
 			reject: false,
 			stdout: 'pipe',

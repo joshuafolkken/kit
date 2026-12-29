@@ -1,6 +1,9 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { describe, expect, it } from 'vitest'
 import { run_board_render_shed } from './run-board-render-shed'
+
+const { CSI, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8990: a lane row past the pane gives up its tail's cells in order until it fits.
 
@@ -17,7 +20,7 @@ function draw(shed: number): string {
 }
 
 function wide_draw(shed: number): string {
-	return `\u{1B}[2m${'x'.repeat(COLUMNS + shed)}\u{1B}[0m`
+	return `${CSI}2m${'x'.repeat(COLUMNS + shed)}${CSI}0m`
 }
 
 describe('run_board_render_shed.is_shed', () => {
@@ -53,7 +56,7 @@ describe('run_board_render_shed.shed_fitted', () => {
 		const line = shed_fitted(wide_draw(1), COLUMNS, wide_draw)
 
 		expect(line.endsWith('…')).toBe(true)
-		expect(line).not.toContain('\u{1B}')
+		expect(line).not.toContain(ESC)
 		expect(width_of(line)).toBeLessThanOrEqual(COLUMNS)
 	})
 })

@@ -41,7 +41,7 @@ function command_containing(fragment: string): string {
 		hooks.SubagentStop,
 	]
 	const commands = events
-		.flatMap((matchers) => matchers ?? [])
+		.flatMap((matchers = []) => matchers)
 		.flatMap((entry) => entry.hooks.map((handler) => handler.command))
 	const found = commands.find((command) => command.endsWith(` ${fragment}`))
 	if (found === undefined) throw new Error(`no hook command launches ${fragment}`)

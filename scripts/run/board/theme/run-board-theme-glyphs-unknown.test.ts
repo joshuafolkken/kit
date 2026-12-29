@@ -1,13 +1,19 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_theme_glyphs } from './run-board-theme-glyphs'
+
+const { BEL, ESC } = run_board_control_characters
+const EMOJI_PRESENTATION = '\u{FE0F}'
+const MEDIUM_SKIN_TONE = '\u{1F3FD}'
+const ZERO_WIDTH_JOINER = '\u{200D}'
 
 // joshuafolkken/kit#8974: an emoji the glyph table misses is blanks of its width, not `?`.
 const { textual } = run_board_theme_glyphs
 const FRAME = 'TY unicorn🦄 |'
 const SUBJECT = 'run_board_theme_glyphs.textual of an emoji the table misses'
-const OPEN = '\u{1B}]8;;https://example.com\u{7}'
-const CLOSE = '\u{1B}]8;;\u{7}'
+const OPEN = `${ESC}]8;;https://example.com${BEL}`
+const CLOSE = `${ESC}]8;;${BEL}`
 
 describe(SUBJECT, () => {
 	beforeEach(() => {
@@ -19,15 +25,17 @@ describe(SUBJECT, () => {
 		expect(textual('a🦄b')).toBe('a  b')
 	})
 
-	it.each(['🦄\u{FE0F}', '🧑\u{1F3FD}', '👨\u{200D}👩\u{200D}👧', '🏳\u{FE0F}\u{200D}🌈'])(
-		'draws the composed emoji %s as one run of blanks of its width',
-		(emoji) => {
-			const drawn = textual(`a${emoji}b`)
+	it.each([
+		`🦄${EMOJI_PRESENTATION}`,
+		`🧑${MEDIUM_SKIN_TONE}`,
+		`👨${ZERO_WIDTH_JOINER}👩${ZERO_WIDTH_JOINER}👧`,
+		`🏳${EMOJI_PRESENTATION}${ZERO_WIDTH_JOINER}🌈`,
+	])('draws the composed emoji %s as one run of blanks of its width', (emoji) => {
+		const drawn = textual(`a${emoji}b`)
 
-			expect(drawn).toBe(`a${' '.repeat(run_board_fit.width_of(emoji))}b`)
-			expect(run_board_fit.width_of(drawn)).toBe(run_board_fit.width_of(`a${emoji}b`))
-		},
-	)
+		expect(drawn).toBe(`a${' '.repeat(run_board_fit.width_of(emoji))}b`)
+		expect(run_board_fit.width_of(drawn)).toBe(run_board_fit.width_of(`a${emoji}b`))
+	})
 
 	it('keeps drawing a tabled emoji beside one the table misses', () => {
 		expect(textual('🦄🔄|')).toBe('  >>|')

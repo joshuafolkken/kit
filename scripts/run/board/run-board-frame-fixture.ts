@@ -1,10 +1,13 @@
 import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
+import { run_board_control_characters } from './run-board-control-characters'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_frame_loop, type FrameScreen } from './run-board-frame-loop'
 import { run_board_spin } from './run-board-spin'
 import type { SpinPorts, Turning } from './run-board-spin-turn'
 import type { StallStage } from './run-board-state'
+
+const { CSI } = run_board_control_characters
 
 // The frames `spin_to_second` writes (joshuafolkken/kit#8826) read back as a terminal shows them: each
 // write painted over the last onto a screen of cells, so a test asserts what is on screen rather than
@@ -211,8 +214,8 @@ function stage_log(writes: ReadonlyArray<unknown>): {
 	}
 }
 
-const SYNC_START = '\u{1B}[?2026h'
-const SYNC_END = '\u{1B}[?2026l'
+const SYNC_START = `${CSI}?2026h`
+const SYNC_END = `${CSI}?2026l`
 
 // Whether `write` is one synchronized block and nothing outside it.
 function is_synced_once(write: string): boolean {

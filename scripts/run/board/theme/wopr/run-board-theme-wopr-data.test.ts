@@ -1,5 +1,8 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
+
+const { CSI } = run_board_control_characters
 
 const { COLORS, GAMES, LEVEL_INKS, ORDER, SHADES, SPARK } = run_board_theme_wopr_data
 const { BEACON, BEACON_PINK, GROUND, STRIP_RANK, THE_CODE, WORLD } = run_board_theme_wopr_data
@@ -60,24 +63,24 @@ describe('run_board_theme_wopr_data — the film’s colors', () => {
 		const red = SHADES.at(-1)
 
 		expect(yellow).toStrictEqual({
-			lit: '\u{1B}[38;2;255;214;10m',
-			out: '\u{1B}[2m\u{1B}[38;2;128;107;5m',
+			lit: `${CSI}38;2;255;214;10m`,
+			out: `${CSI}2m${CSI}38;2;128;107;5m`,
 		})
 		expect(red).toStrictEqual({
-			lit: '\u{1B}[38;2;255;69;58m',
-			out: '\u{1B}[2m\u{1B}[38;2;128;38;40m',
+			lit: `${CSI}38;2;255;69;58m`,
+			out: `${CSI}2m${CSI}38;2;128;38;40m`,
 		})
 		expect(SHADES).toStrictEqual([yellow, yellow, yellow, red, red, yellow, red])
 	})
 
 	it('shades the beacon from its lobe’s hot centre out to the unlit lamp, and throws a pink light', () => {
 		expect(BEACON).toStrictEqual([
-			'\u{1B}[38;2;255;150;130m\u{1B}[1m',
-			'\u{1B}[38;2;224;48;32m\u{1B}[1m',
-			'\u{1B}[38;2;150;32;22m',
-			'\u{1B}[38;2;70;15;10m',
+			`${CSI}38;2;255;150;130m${CSI}1m`,
+			`${CSI}38;2;224;48;32m${CSI}1m`,
+			`${CSI}38;2;150;32;22m`,
+			`${CSI}38;2;70;15;10m`,
 		])
-		expect(BEACON_PINK).toBe('\u{1B}[38;2;255;150;175m\u{1B}[1m')
+		expect(BEACON_PINK).toBe(`${CSI}38;2;255;150;175m${CSI}1m`)
 	})
 
 	it('floods the spark white, white, lavender, dim lavender', () => {

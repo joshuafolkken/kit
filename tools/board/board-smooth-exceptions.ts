@@ -4,6 +4,8 @@ import { run_board_theme_host_frame } from '#scripts/run/board/theme/host/run-bo
 import { run_board_theme_host_settle } from '#scripts/run/board/theme/host/run-board-theme-host-settle'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 
+const ESC = '\u{1B}'
+
 // `josh board:smooth-check`'s accepted exceptions to "at every tick boundary the smooth-on picture equals
 // the smooth-off one" (`.claude-theme/skills/board-theme-author/theme-motion.md` → "The 20 fps mode"). Each is a
 // shape a differing cell must fit — which part of its style differs, by how much, and for the row tail
@@ -20,7 +22,7 @@ const EXCEPTIONS: ReadonlyArray<{ kind: Accepted; decision: string }> = [
 
 const { style_of } = run_board_cells
 const { ROW_SETTLE_TICKS, tail_of } = run_board_theme_host_settle
-const ESC_BRACKET = '\u{1B}['
+const ESC_BRACKET = `${ESC}[`
 const SEPARATOR = ';'
 const RGB_CHANNELS = 3
 // A true-color part's channels follow its code and `2` ('38;2;r;g;b').

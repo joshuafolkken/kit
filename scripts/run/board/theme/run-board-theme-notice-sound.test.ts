@@ -1,3 +1,4 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import type { TypingLine } from '#scripts/run/board/run-board-type-rows'
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_theme_host_state } from './host/run-board-theme-host-state'
@@ -6,6 +7,8 @@ import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8917: a themed board's event sounds play once as each event starts on the timeline
 // drawn, on the first frame at or past its start however many ticks were skipped; an event begun before
@@ -16,7 +19,6 @@ const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const { TICK_MS } = run_board_theme_host_state
 const ORIGIN_MS = 10_000
 const NOTICE_TICK = 5
-const ESC = '\u{1B}'
 
 type Timeline = NonNullable<ThemeRun['demo']>['timeline']
 

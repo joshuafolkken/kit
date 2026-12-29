@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { board_compare_report } from './board-compare-report'
 
+const ESC = '\u{1B}'
+
 const { beats_of, compared, report } = board_compare_report
 const SIZE = { columns: 8, rows: 2 }
 
 describe('board_compare_report.beats_of', () => {
 	it.each([
-		['raw terminal bytes', '\u{1B}[?1049h\u{1B}[2J'],
+		['raw terminal bytes', `${ESC}[?1049h${ESC}[2J`],
 		['a line without a wait', '{"text":"a"}\n'],
 		['a line holding a number', '1\n'],
 		['a line holding null', 'null\n'],

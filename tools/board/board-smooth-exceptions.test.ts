@@ -2,6 +2,8 @@ import { run_board_theme_host_settle } from '#scripts/run/board/theme/host/run-b
 import { describe, expect, it } from 'vitest'
 import { board_smooth_exceptions, type Kind } from './board-smooth-exceptions'
 
+const ESC = '\u{1B}'
+
 // The accepted exceptions to "smooth on equals smooth off at every tick boundary": each a named
 // decision, its reach read off the board's own code, and a differing cell judged by the part of its
 // style that differs and, for a row tail, where and for how long.
@@ -11,12 +13,12 @@ const { ROW_SETTLE_TICKS } = run_board_theme_host_settle
 const COLUMNS = 200
 // Row 16, columns 105-107 (0-based indices on a 200-column board).
 const TAIL = [3104, 3105, 3106]
-const FG = '\u{1B}[38;2;150;215;160m'
-const FG_EASED = '\u{1B}[38;2;235;255;235m'
-const BG = '\u{1B}[48;2;6;6;6m'
-const BG_NEAR = '\u{1B}[48;2;4;6;8m'
-const BG_FAR = '\u{1B}[48;2;18;6;6m'
-const BOLD = '\u{1B}[1m'
+const FG = `${ESC}[38;2;150;215;160m`
+const FG_EASED = `${ESC}[38;2;235;255;235m`
+const BG = `${ESC}[48;2;6;6;6m`
+const BG_NEAR = `${ESC}[48;2;4;6;8m`
+const BG_FAR = `${ESC}[48;2;18;6;6m`
+const BOLD = `${ESC}[1m`
 
 function kind_of(on: string, off: string): Kind {
 	return style_kind(parts_of(on), parts_of(off))

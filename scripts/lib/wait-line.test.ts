@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wait_line, type WaitOutput } from './wait-line'
 
+const ESC = '\u{1B}'
+
 const LABEL = 'Waiting for tag v1.342.0'
-const CLEAR_LINE = '\r\u{1B}[2K'
+const CLEAR_LINE = `\r${ESC}[2K`
 const TWO_TICKS = 2
 const TICKS_PAST_A_MINUTE = 62
 const RESULT = 'tagged'

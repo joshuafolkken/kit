@@ -135,8 +135,8 @@ function kit_target(latest: string): string {
 	return theme_kit_range.kit_range(latest)
 }
 
-function release_count(times: Readonly<Record<string, string>> | undefined): number {
-	return Object.keys(times ?? {}).filter((key) => semver.valid(key) === key).length
+function release_count(times: Readonly<Record<string, string>> = {}): number {
+	return Object.keys(times).filter((key) => semver.valid(key) === key).length
 }
 
 // Asked before the rest of the state is read: that reading reaches npm and GitHub.

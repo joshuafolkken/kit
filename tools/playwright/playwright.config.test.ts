@@ -175,12 +175,12 @@ const FLUSH_TREE_E2E = path.join(
 const PROJECT_E2E = path.join(CONFIG_ROOT, 'src/routes/security-headers.e2e.ts')
 
 async function load_test_ignore(): Promise<ReadonlyArray<string | RegExp>> {
-	const { testIgnore: test_ignore } = await playwright_config_fixture.import_config(
+	const { testIgnore: test_ignore = [] } = await playwright_config_fixture.import_config(
 		undefined,
 		undefined,
 	)
 
-	return [test_ignore ?? []].flat()
+	return [test_ignore].flat()
 }
 
 type FileMatcher = (file: string) => boolean

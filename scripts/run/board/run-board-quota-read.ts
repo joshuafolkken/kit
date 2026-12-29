@@ -98,7 +98,6 @@ const TIMED_LINE = z.looseObject({ timestamp: z.string() })
 type ClaudeWindow = NonNullable<
 	z.infer<typeof CLAUDE_EVENT>['rate_limit_info']['unifiedWindows']
 >['five_hour']
-type CodexWindow = z.infer<typeof CODEX_WINDOW>
 
 function claude_window(minutes: number, window: ClaudeWindow | undefined): Array<QuotaWindow> {
 	if (window === undefined) return []
@@ -123,11 +122,11 @@ function claude_line(line: string): QuotaReading | undefined {
 			...claude_window(FIVE_HOURS_MINUTES, five_hour),
 			...claude_window(SEVEN_DAYS_MINUTES, seven_day),
 		],
-		taken_ms: time_instant.parse_instant(event.timestamp),
+		taken_ms: time_instant.parse_instant(event.timestamp ?? undefined),
 	}
 }
 
-function codex_window(window: CodexWindow | null | undefined): Array<QuotaWindow> {
+function codex_window(window: z.infer<typeof CODEX_LIMITS>['primary']): Array<QuotaWindow> {
 	if (window === undefined || window === null) return []
 
 	const { used_percent, window_minutes, resets_at } = window
@@ -146,7 +145,7 @@ function codex_line(line: string): QuotaReading | undefined {
 
 	return {
 		windows: [...codex_window(primary), ...codex_window(secondary)],
-		taken_ms: time_instant.parse_instant(event.timestamp),
+		taken_ms: time_instant.parse_instant(event.timestamp ?? undefined),
 	}
 }
 

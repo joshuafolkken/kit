@@ -1,6 +1,9 @@
 import { crc32, deflateSync } from 'node:zlib'
 import { run_board_serve_logo } from './run-board-serve-logo'
 
+const HIGH_BYTE = '\u{89}'
+const SUBSTITUTE = '\u{1A}'
+
 // joshuafolkken/kit#9349: the logo's mark drawn white on black into a square PNG, for the icons an
 // installed served board is shown by (`run-board-serve-icons.ts`). The mark is six rectangles
 // (`run-board-serve-logo.ts` → `RECTS`), so it is drawn here with no image library: each pixel is
@@ -17,7 +20,7 @@ interface Frame {
 }
 
 const { BOX, ORIGIN, RECTS } = run_board_serve_logo
-const SIGNATURE = Buffer.from('\u{89}PNG\r\n\u{1A}\n', 'latin1')
+const SIGNATURE = Buffer.from(`${HIGH_BYTE}PNG\r\n${SUBSTITUTE}\n`, 'latin1')
 const HEADER_BYTES = 13
 const HEIGHT_AT = 4
 const DEPTH_AT = 8

@@ -1,6 +1,9 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import type { Grid } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8917: the BTTF theme mixes, paints and reads back colors as the demo did.
 
@@ -15,8 +18,8 @@ describe('run_board_theme_flux_paint', () => {
 	})
 
 	it('paints a foreground, and a ground when one is given', () => {
-		expect(paint(RED)).toBe('\u{1B}[38;2;255;70;50m')
-		expect(paint(RED, RED)).toBe('\u{1B}[38;2;255;70;50m\u{1B}[48;2;255;70;50m')
+		expect(paint(RED)).toBe(`${CSI}38;2;255;70;50m`)
+		expect(paint(RED, RED)).toBe(`${CSI}38;2;255;70;50m${CSI}48;2;255;70;50m`)
 	})
 
 	it('reads a cell’s look back from a raw style or a role', () => {

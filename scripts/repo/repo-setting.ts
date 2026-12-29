@@ -46,14 +46,14 @@ function classify_boolean_setting(payload: object | undefined, field: string): R
 
 // The repository a remediation command should address. Falls back to the placeholder rather than to
 // prose, because this value is pasted into a shell.
-function command_target(repo: string | undefined): string {
-	return repo ?? REPO_PLACEHOLDER
+function command_target(repo: string = REPO_PLACEHOLDER): string {
+	return repo
 }
 
 // The repository a status line should name. Falls back to prose rather than to the placeholder,
 // because this value is read, not pasted.
-function report_target(repo: string | undefined): string {
-	return repo ?? UNKNOWN_REPOSITORY
+function report_target(repo: string = UNKNOWN_REPOSITORY): string {
+	return repo
 }
 
 // The blank-line-separated report block, shared by every caller so the separator and the ordering

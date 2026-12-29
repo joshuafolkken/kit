@@ -29,8 +29,8 @@ interface UpdateEntry {
 	key_indent: string
 }
 
-function cooldown_days(minutes: number | undefined): number {
-	const days = Math.ceil((minutes ?? DEFAULT_RELEASE_AGE_MINUTES) / MINUTES_PER_DAY)
+function cooldown_days(minutes: number = DEFAULT_RELEASE_AGE_MINUTES): number {
+	const days = Math.ceil(minutes / MINUTES_PER_DAY)
 
 	return Math.min(MAX_DAYS, Math.max(MIN_DAYS, days))
 }

@@ -46,8 +46,8 @@ function compare_toolkits(left: string, right: string): number {
 	return by_rank === 0 ? left.localeCompare(right) : by_rank
 }
 
-function scoped_names(declared: Readonly<Record<string, string>> | undefined): Array<string> {
-	return Object.keys(declared ?? {}).filter((package_name) => is_toolkit_package(package_name))
+function scoped_names(declared: Readonly<Record<string, string>> = {}): Array<string> {
+	return Object.keys(declared).filter((package_name) => is_toolkit_package(package_name))
 }
 
 // Toolkits are development tooling, and the shared upgrade builder installs them with `pnpm add -D`

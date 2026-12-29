@@ -139,6 +139,7 @@ const decision_data_schema = z.looseObject({
 
 type RateLimit = z.infer<typeof rate_limit_schema>
 type RollupContext = z.infer<typeof context_schema>
+type Conclusion = z.infer<typeof check_run_schema>['conclusion']
 type CheckApp = z.infer<typeof app_schema>
 type ContextsPage = z.infer<typeof contexts_page_schema>
 type GraphqlPull = z.infer<typeof pull_schema>
@@ -193,7 +194,7 @@ function spent_on(previous: RateLimit, next: RateLimit): RateLimit {
 
 async function read_next_page(
 	commit_id: string,
-	after: string | null | undefined,
+	after: ContextsPage['pageInfo']['endCursor'],
 ): Promise<PageRead | undefined> {
 	const data = await query_data(CONTEXTS_PAGE_QUERY, { id: commit_id, after }, page_data_schema)
 
@@ -220,7 +221,7 @@ async function read_pages_from(
 }
 
 // REST answers an unfinished run's `conclusion` as `null`, kept as it came rather than dropped.
-function lower_case_of(value: string | null): string | null {
+function lower_case_of(value: Conclusion): Conclusion {
 	return value === null ? value : value.toLowerCase()
 }
 
@@ -242,7 +243,7 @@ function to_rest_context(context: RollupContext): Record<string, unknown> {
 }
 
 // An `{ id }` holder, as REST nests one, or nothing where GraphQL has no database id.
-function id_holder_of(database_id: number | null | undefined): { id: number } | undefined {
+function id_holder_of(database_id: z.infer<typeof database_id_schema>): { id: number } | undefined {
 	return database_id === null || database_id === undefined ? undefined : { id: database_id }
 }
 
@@ -293,7 +294,7 @@ function to_required_contexts(base_reference: GraphqlPull['baseRef']): Array<str
 // `REVIEW_REQUIRED` says no decision stands, which the REST fold answers as empty. **`null` is no
 // answer**: GitHub leaves it unset where the base branch requires no review, even beside a standing
 // change request, so the decision is handed to the REST review fold.
-function to_review_decision(decision: string | null): string | undefined {
+function to_review_decision(decision: GraphqlPull['reviewDecision']): string | undefined {
 	if (decision === null) return undefined
 
 	return DECISIONS.has(decision) ? decision : REVIEW_NONE
