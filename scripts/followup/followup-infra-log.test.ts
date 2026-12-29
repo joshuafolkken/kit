@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { followup_infra_log } from './followup-infra-log'
 import { IMPORT_LOG } from './followup-job-rerun-fixture'
 
+const ESC = '\u{1B}'
+
 // joshuafolkken/kit#6673: the runner timed out fetching `pnpm/setup` and no test ran, yet `followup`
 // stopped the lane on the red job; joshuafolkken/kit#6748: the same for a setup `curl` answered 504.
 const ARCHIVE = `'https://codeload.github.com/pnpm/setup/tar.gz/a0881977'`
@@ -21,7 +23,7 @@ function curl_failed(status: number): string {
 function installer_failed(status: number): string {
 	return [
 		`${CURL_ERROR} ${String(status)}`,
-		'2026-11-08T11:54:13.0207669Z \u{1B}[0;31m[ERROR]\u{1B}[0m Failed to download from https://github.com/AikidoSec/safe-chain/releases/download/1.5.27/safe-chain-linuxstatic-x64',
+		`2026-11-08T11:54:13.0207669Z ${ESC}[0;31m[ERROR]${ESC}[0m Failed to download from https://github.com/AikidoSec/safe-chain/releases/download/1.5.27/safe-chain-linuxstatic-x64`,
 		'2026-11-08T11:54:13.0242832Z ##[error]Process completed with exit code 1.',
 	].join('\n')
 }

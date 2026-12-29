@@ -29,8 +29,6 @@ import { MERGED_STATE, to_gh_state } from './git-gh-rest-state'
 const rest_repo_schema = z.looseObject({ full_name: z.string().optional() }).nullish()
 const rest_pull_side_schema = z.looseObject({ ref: z.string().optional(), repo: rest_repo_schema })
 
-type RestPullSide = z.infer<typeof rest_pull_side_schema>
-
 const rest_pull_schema = z.looseObject({
 	number: z.number(),
 	html_url: z.string().optional(),
@@ -114,7 +112,7 @@ function to_pr_state(pull: RestPull): string | undefined {
 // `git fetch origin <branch>` cannot: the fetch either fails outright, or — where `origin` happens to
 // carry a branch of the same name — succeeds on an unrelated branch. Both halves are read out of the
 // one response, so the test costs no second request.
-function to_repo_name(side: RestPullSide | null | undefined): string | undefined {
+function to_repo_name(side: RestPull['head']): string | undefined {
 	return side?.repo?.full_name
 }
 

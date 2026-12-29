@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { board_compare_diff, type Mode } from './board-compare-diff'
 import { board_compare_screen } from './board-compare-screen'
 
+const ESCAPE = '\u{1B}'
+
 const SIZE = { columns: 12, rows: 4 }
 const TICK_MS = 50
-const ESC = '\u{1B}['
+const ESC = `${ESCAPE}[`
 // Three frames a 12×4 board draws: the top row's text changes each beat, the second row stays.
 const FRAMES = [
 	['ab', 'status'],

@@ -1,4 +1,5 @@
 import { stripVTControlCharacters } from 'node:util'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { run_board_layout, type BoardPlan } from '#scripts/run/board/run-board-layout'
 import { run_board_link } from '#scripts/run/board/run-board-link'
@@ -6,6 +7,8 @@ import type { ItemStatus } from '#scripts/run/board/run-board-status'
 import { describe, expect, it } from 'vitest'
 import { run_board_render } from './run-board-render'
 import { run_board_render_fixture } from './run-board-render-fixture'
+
+const { BEL, ESC } = run_board_control_characters
 
 const { MINUTE, NOW, STARTED, header } = run_board_render_fixture
 const ISSUE = 6227
@@ -42,7 +45,7 @@ function line_of(state: ItemStatus['state'], reason?: string, columns = WIDTH): 
 }
 
 function osc8(text: string, url: string): string {
-	return `\u{1B}]8;;${url}\u{7}${text}\u{1B}]8;;\u{7}`
+	return `${ESC}]8;;${url}${BEL}${text}${ESC}]8;;${BEL}`
 }
 
 function linked_line(columns: number, is_linked = true): string {

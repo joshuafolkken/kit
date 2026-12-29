@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -212,7 +212,9 @@ describe('the daemon process', () => {
 	it('detaches a daemon that claims the directory it was launched for', async () => {
 		const directory = path.join(make_directory(ROOT_PREFIX), 'daemon')
 		const launcher = spawn(TSX_BIN, [DAEMON_SOURCE, '--detach', directory], { stdio: 'ignore' })
-		const launched = await new Promise<number | null>((resolve) => launcher.on('exit', resolve))
+		const launched = await new Promise<ChildProcess['exitCode']>((resolve) =>
+			launcher.on('exit', resolve),
+		)
 		const pid = await vi.waitFor(() => Number(readFileSync(path.join(directory, 'pid'), 'utf8')), {
 			timeout: DETACH_TIMEOUT_MS,
 		})

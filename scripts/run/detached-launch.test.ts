@@ -5,6 +5,8 @@ import { run_wake_session } from '#scripts/run/wake/run-wake-session'
 import { describe, expect, it, vi } from 'vitest'
 import { detached_launch } from './detached-launch'
 
+const NUL = '\u{0}'
+
 const INVOCATION = 'fullrun #2070'
 const PROFILE = agent_role_profile.DEFAULT_PROFILES.worker
 
@@ -27,7 +29,7 @@ describe('the shared detached launcher', () => {
 
 describe('the argv safety gate', () => {
 	it('refuses control characters and empty arguments', () => {
-		expect(detached_launch.is_safe_argv(built('backlogrun\u{0}--rm'))).toBe(false)
+		expect(detached_launch.is_safe_argv(built(`backlogrun${NUL}--rm`))).toBe(false)
 		expect(detached_launch.is_safe_argv(built('backlogrun\t--rm'))).toBe(false)
 		expect(detached_launch.is_safe_value('')).toBe(false)
 	})

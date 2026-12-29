@@ -38,9 +38,12 @@ const FOLLOWUP_CLOSER = 'pnpm josh followup'
 // command rather than from the pull request, so a reader of the issue is not left guessing. `closer`
 // names the command that closed it — `followup` at the merge, or `run:merge` when a `backlogrun`
 // finds the child still open afterwards.
-function build_close_comment(pr_url: string | undefined, closer: string = FOLLOWUP_CLOSER): string {
+function build_close_comment(
+	pr_url = 'the merged pull request',
+	closer: string = FOLLOWUP_CLOSER,
+): string {
 	return (
-		`Closed by \`${closer}\`: ${pr_url ?? 'the merged pull request'} merged, ` +
+		`Closed by \`${closer}\`: ${pr_url} merged, ` +
 		'but GitHub did not apply its ' +
 		'`closes #N` keyword (joshuafolkken/kit#2770).'
 	)

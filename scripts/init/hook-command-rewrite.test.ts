@@ -55,7 +55,7 @@ function hook_commands(settings_text: string): ReadonlyArray<string> {
 	]
 
 	return events
-		.flatMap((matchers) => matchers ?? [])
+		.flatMap((matchers = []) => matchers)
 		.flatMap((entry) => entry.hooks.map((handler) => handler.command))
 }
 

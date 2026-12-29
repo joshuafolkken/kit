@@ -1,3 +1,4 @@
+import type { ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { agent_argv, type AgentArgvResult } from '#scripts/agent/agent-argv'
@@ -145,7 +146,7 @@ function review_prompt(lane: LaneInfo, action: ReviewAction, slot: ReviewSlot): 
 
 // **A reviewer that could not authenticate names it** with `api_auth.AUTH_FAILURE_NOTE`, read off its
 // log's exit record, so the ship stop is not booked as a review finding (joshuafolkken/kit#4216).
-function exited_answer(exit_code: number | null, log_path: string): BrokerAnswer {
+function exited_answer(exit_code: ChildProcess['exitCode'], log_path: string): BrokerAnswer {
 	const exited = `the reviewer exited with code ${String(exit_code)}`
 
 	if (!api_auth.is_auth_failed_transcript(stamp_file.read_stamp_text(log_path))) {

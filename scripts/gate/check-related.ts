@@ -42,17 +42,29 @@ const REUSED = 'reused'
 const VERDICT_RECORD = tree_verdict.record_path('check-related')
 
 type CheckExecutor = (command: string) => Promise<CheckResult>
+
+interface RunOptions {
+	all: true
+	reject: false
+}
+
+// execa types `all` as always present, although a command that never started leaves it out.
+interface ProcessResult {
+	all: string | undefined
+	exitCode?: number
+}
+
 type ProcessRunner = (
 	file: string,
 	args: Array<string>,
-	options: { all: true; reject: false },
-) => Promise<{ all: string | null; exitCode?: number }>
+	options: RunOptions,
+) => Promise<ProcessResult>
 
 async function run_execa(
 	file: string,
 	args: Array<string>,
-	options: { all: true; reject: false },
-): Promise<{ all: string | null; exitCode?: number }> {
+	options: RunOptions,
+): Promise<ProcessResult> {
 	return await execa(file, args, options)
 }
 

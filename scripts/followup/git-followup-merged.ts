@@ -70,7 +70,7 @@ async function resolve_merged_branch(
 	return (await git_gh_command.pr_merged_head_of_issue(issue_number)) ?? branch_name
 }
 
-function is_completion_text(text: string | null | undefined, pr_url: string): boolean {
+function is_completion_text(text: IssueComment['body'], pr_url: string): boolean {
 	if (typeof text !== 'string' || !text.startsWith(COMPLETION_MARK)) return false
 
 	return text.split(LINE_SEPARATOR).includes(`${PR_LINE_PREFIX}${pr_url}`)

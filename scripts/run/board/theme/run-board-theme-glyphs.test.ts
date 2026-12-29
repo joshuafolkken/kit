@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { run_board_icons } from '#scripts/run/board/run-board-icons'
 import { run_board_labels } from '#scripts/run/board/run-board-labels'
@@ -9,6 +10,9 @@ import { run_board_theme } from './run-board-theme'
 import { run_board_theme_defs } from './run-board-theme-defs'
 import { run_board_theme_glyphs } from './run-board-theme-glyphs'
 import { run_board_theme_tones, type Tone } from './run-board-theme-tones'
+
+const { BEL, ESC } = run_board_control_characters
+const EMOJI_PRESENTATION = '\u{FE0F}'
 
 // joshuafolkken/kit#7988: the WarGames theme's icons as text; joshuafolkken/kit#8150: in their tones.
 
@@ -20,13 +24,12 @@ const BOARD = path.join(import.meta.dirname, '..')
 const PICTOGRAPHIC = /\p{Extended_Pictographic}/gu
 // Printable ASCII, or one box-drawing character as the rules and gauges the theme keeps (#8505).
 const TEXT_GLYPH = /^(?:[ -~]+|[\u{2500}-\u{257F}])$/u
-const ESCAPE = '\u{1B}'
-const RED = `${ESCAPE}[31m`
-const DEFAULT_FOREGROUND = `${ESCAPE}[39m`
-const RESET = `${ESCAPE}[0m`
-const DIM = `${ESCAPE}[2m`
-const BOLD = `${ESCAPE}[1m`
-const INTENSITY_OFF = `${ESCAPE}[22m`
+const RED = `${ESC}[31m`
+const DEFAULT_FOREGROUND = `${ESC}[39m`
+const RESET = `${ESC}[0m`
+const DIM = `${ESC}[2m`
+const BOLD = `${ESC}[1m`
+const INTENSITY_OFF = `${ESC}[22m`
 // The tone of each text the Issue's table names; `▾` reads as `V` too, but is a disclosure mark.
 const TABLE: Readonly<Record<Tone, ReadonlyArray<string>>> = {
 	alert: ['P1', 'FL', '[]', 'XX', '!!', 'XP', '##', 'NO', 'HT', 'X'],
@@ -161,9 +164,11 @@ describe(TEXTUAL, () => {
 	})
 
 	it('draws an emoji with its variation selector as text padded to the width it took', () => {
-		const emoji = '⚠\u{FE0F}'
+		const emoji = `⚠${EMOJI_PRESENTATION}`
 
-		expect(textual(`${emoji}|🚨\u{FE0F}|`)).toBe(`${'!'.padEnd(run_board_fit.width_of(emoji))}|P1|`)
+		expect(textual(`${emoji}|🚨${EMOJI_PRESENTATION}|`)).toBe(
+			`${'!'.padEnd(run_board_fit.width_of(emoji))}|P1|`,
+		)
 	})
 
 	it('draws the running, waiting and paused icons as shapes in their columns (#8505)', () => {
@@ -289,16 +294,16 @@ describe('run_board_theme_glyphs.textual in color', () => {
 // joshuafolkken/kit#8591: `mapped` hands `draw` a line's text only; its escapes pass as they came.
 describe('run_board_theme_glyphs.mapped', () => {
 	it('draws the text between escapes and keeps a link and a color escape whole', () => {
-		const link = `${ESCAPE}]8;id=josh-run-board;https://a.b/c-d\u{7}`
+		const link = `${ESC}]8;id=josh-run-board;https://a.b/c-d${BEL}`
 		const drawn: Array<[string, boolean]> = []
-		const line = `a-${RED}b-${link}c-${ESCAPE}]8;;\u{7}${DEFAULT_FOREGROUND}d-`
+		const line = `a-${RED}b-${link}c-${ESC}]8;;${BEL}${DEFAULT_FOREGROUND}d-`
 		const mapped = run_board_theme_glyphs.mapped(line, (text, open) => {
 			drawn.push([text, open.is_colored])
 
 			return text.toUpperCase()
 		})
 
-		expect(mapped).toBe(`A-${RED}B-${link}C-${ESCAPE}]8;;\u{7}${DEFAULT_FOREGROUND}D-`)
+		expect(mapped).toBe(`A-${RED}B-${link}C-${ESC}]8;;${BEL}${DEFAULT_FOREGROUND}D-`)
 		expect(drawn.filter(([text]) => text !== '')).toStrictEqual([
 			['a-', false],
 			['b-', true],
@@ -310,14 +315,14 @@ describe('run_board_theme_glyphs.mapped', () => {
 	// joshuafolkken/kit#8649: a cursor move is an escape that leaves bold, dim and color as they were.
 	it('keeps bold, dim and color across a cursor move and draws the text after it', () => {
 		const drawn: Array<[string, string, boolean]> = []
-		const line = `${BOLD}${RED}a${ESCAPE}[1;5Hb${ESCAPE}[2;5Hc`
+		const line = `${BOLD}${RED}a${ESC}[1;5Hb${ESC}[2;5Hc`
 		const mapped = run_board_theme_glyphs.mapped(line, (text, open) => {
 			drawn.push([text, open.intensity, open.is_colored])
 
 			return text.toUpperCase()
 		})
 
-		expect(mapped).toBe(`${BOLD}${RED}A${ESCAPE}[1;5HB${ESCAPE}[2;5HC`)
+		expect(mapped).toBe(`${BOLD}${RED}A${ESC}[1;5HB${ESC}[2;5HC`)
 		expect(drawn.filter(([text]) => text !== '')).toStrictEqual([
 			['a', BOLD, true],
 			['b', BOLD, true],
@@ -328,7 +333,7 @@ describe('run_board_theme_glyphs.mapped', () => {
 
 // joshuafolkken/kit#8649: a spinner write opens on a cursor move with no color before its glyph.
 describe('run_board_theme_glyphs.textual after a cursor move', () => {
-	const MOVE = `${ESCAPE}[3;5H`
+	const MOVE = `${ESC}[3;5H`
 
 	beforeEach(() => {
 		vi.stubEnv('FORCE_COLOR', '0')

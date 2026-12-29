@@ -220,8 +220,8 @@ function room_ports(script: Script): Pick<LoopPorts, 'free_lanes' | 'limit_room'
 }
 
 // One scripted answer queue, the last answer repeating.
-function queued(answers: ReadonlyArray<boolean> | undefined): () => Promise<boolean> {
-	const queue = [...(answers ?? [false])]
+function queued(answers: ReadonlyArray<boolean> = [false]): () => Promise<boolean> {
+	const queue = [...answers]
 
 	return async () => (queue.length > 1 ? queue.shift() : queue[0]) ?? false
 }

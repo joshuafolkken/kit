@@ -1,8 +1,11 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { run_board_render_fixture } from './render/run-board-render-fixture'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_link, type Link } from './run-board-link'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#7088: the repository's open and closed issues end the progress, on a screen and in
 // a chat alike, once the plan names the repository and the count has been read. joshuafolkken/kit#8514:
@@ -42,7 +45,6 @@ describe('run_board_header.lanes_tail issue count', () => {
 })
 
 // joshuafolkken/kit#7089: each count opens its issue list, and the repository's name its top.
-const ESCAPE = '\u{1B}'
 const ISSUES = `https://github.com/${REPO}/issues?q=is%3Aissue+is%3A`
 
 // A link drawn as text, naming the address it opens.
@@ -52,7 +54,7 @@ function bracketed(text: string, url: string): string {
 
 // A link as a terminal that opens one draws it: the escape draws nothing.
 function hyperlink(text: string, url: string): string {
-	return `${ESCAPE}]8;;${url}${ESCAPE}\\${text}${ESCAPE}]8;;${ESCAPE}\\`
+	return `${ESC}]8;;${url}${ESC}\\${text}${ESC}]8;;${ESC}\\`
 }
 
 // The header's lines with its links made as the board makes them for `repo`.

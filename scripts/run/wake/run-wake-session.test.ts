@@ -7,6 +7,8 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_wake_session, type LaunchResult } from './run-wake-session'
 
+const NUL = '\u{0}'
+
 const make_directory = temporary_directory()
 
 // joshuafolkken/kit#1719. What the supervisor spawns is the one place it could widen what may be run,
@@ -24,7 +26,7 @@ describe('run_wake_session — what may reach the operating system', () => {
 	// `execve` treats a NUL as the end of a string, so a value carrying one runs as a prefix of
 	// itself — the argument that runs is not the argument that was checked.
 	it('refuses an invocation carrying a NUL byte', () => {
-		expect(run_wake_session.wake_argv(`${INVOCATION}\u{0}--rm`)).toBeUndefined()
+		expect(run_wake_session.wake_argv(`${INVOCATION}${NUL}--rm`)).toBeUndefined()
 	})
 
 	it('refuses an invocation carrying any other control character', () => {
@@ -58,7 +60,7 @@ describe('run_wake_session — what may reach the operating system', () => {
 
 	it('refuses to launch an argument vector that does not pass', () => {
 		const result = run_wake_session.launch(
-			{ argv: { command: 'claude\u{0}', args: [] }, cwd: '.' },
+			{ argv: { command: `claude${NUL}`, args: [] }, cwd: '.' },
 			() => undefined,
 		)
 
@@ -275,7 +277,7 @@ describe('run_wake_session.launch — where no log is named', () => {
 	// The safety gate runs before anything is opened, so a refused vector leaves no file behind either.
 	it('opens no log for an argument vector it refuses', () => {
 		run_wake_session.launch(
-			{ argv: { command: 'claude\u{0}', args: [] }, cwd: '.', log_path: log_scratch.target },
+			{ argv: { command: `claude${NUL}`, args: [] }, cwd: '.', log_path: log_scratch.target },
 			() => undefined,
 		)
 

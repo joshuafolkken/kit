@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_sgr } from './run-board-sgr'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8826: SGR runs reduced to the style they leave.
 
 const { after } = run_board_sgr
-const ESC = '\u{1B}'
 const TEAL = '38;2;31;118;113'
 // Past the steps the reducer keeps known, so it has forgotten them at least once.
 const MANY_STEPS = 5000

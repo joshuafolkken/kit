@@ -18,8 +18,8 @@ function is_shell_interpreter(executable: string): boolean {
 // is what makes this permanent: a composite added later cannot reopen the hole by forgetting to
 // opt in. Non-composite entries (`pnpm exec prettier --check .`) append to the real tool and
 // forward correctly, so they keep doing so.
-function is_composite_shell(shell: ReadonlyArray<string> | undefined): boolean {
-	const [executable, flag] = shell ?? []
+function is_composite_shell(shell: ReadonlyArray<string> = []): boolean {
+	const [executable, flag] = shell
 	if (executable === undefined) return false
 
 	return is_shell_interpreter(executable) && flag === SHELL_COMMAND_FLAG

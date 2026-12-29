@@ -246,7 +246,7 @@ describe('review_round_one_blobs.unmoved — the paths a base move left alone', 
 
 describe('review_round2_cli.carried_reader — the carry over every path changed now', () => {
 	it('names a file the fix added after the merge, which no round-1 record holds', async () => {
-		const { blobs, from } = await read_round_one()
+		const { blobs = {}, from } = await read_round_one()
 
 		await land_on_main_and_merge(FOREIGN_ON_MAIN)
 		write_file(ADDED, ['added by the fix'])
@@ -254,7 +254,7 @@ describe('review_round2_cli.carried_reader — the carry over every path changed
 		const tree = Object.fromEntries([THING, ADDED].map((name) => [name, '']))
 		const read = review_round2_cli.carried_reader(to, tree)
 
-		expect(read({ taken_at: '', files: {}, base: from, blobs: blobs ?? {} })).toStrictEqual([ADDED])
+		expect(read({ taken_at: '', files: {}, base: from, blobs })).toStrictEqual([ADDED])
 	})
 })
 

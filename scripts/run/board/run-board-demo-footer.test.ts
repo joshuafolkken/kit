@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_demo_footer } from './run-board-demo-footer'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
@@ -9,6 +10,8 @@ import { run_board_theme_events } from './theme/run-board-theme-events'
 import { run_board_theme_layer } from './theme/run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './theme/run-board-theme-layer-fixture'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run-board-theme-run'
+
+const { ESC } = run_board_control_characters
 
 // Demo mode's footer: the work picked and what plays on it on one row, every key on the rows after it —
 // the works' on one, the rest on the next — those two lit, kept within the pane's width.
@@ -23,8 +26,7 @@ const SWITCHES_LIT = ['F SMOOTH', '125']
 const ITEMS = KEYS_ROWS.flatMap((row) => row.trim().split(/ {2,}/u)).filter(
 	(item) => item !== 'KEYS',
 )
-const ESCAPE = '\u{1B}'
-const LIT = new RegExp(String.raw`${ESCAPE}\[38;2;255;214;10m([^${ESCAPE}]*)`, 'gu')
+const LIT = new RegExp(String.raw`${ESC}\[38;2;255;214;10m([^${ESC}]*)`, 'gu')
 const NARROW = 40
 const TINY = 5
 const NOW_MS = 20_000

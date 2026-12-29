@@ -26,7 +26,7 @@ interface AliasRead<T> {
 
 interface ChunkData<T> {
 	rateLimit: z.infer<typeof rate_limit_schema>
-	repository: Record<string, T | null>
+	repository: Record<string, z.infer<z.ZodNullable<z.ZodType<T>>>>
 }
 
 function alias_of(issue_number: number): string {

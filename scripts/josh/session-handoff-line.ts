@@ -42,7 +42,7 @@ function keyword_of(prompt: string): string | undefined {
 // A transcript that cannot be read leaves the payload's `model` to decide. Claude Code's payload has
 // none, so its first prompt — no assistant turn yet — reads the model recorded at session start
 // (`session-model-record.ts`, joshuafolkken/kit#5761).
-function tail_of(transcript_path: string | null | undefined): string {
+function tail_of(transcript_path: PromptPayload['transcript_path']): string {
 	if (transcript_path === undefined || transcript_path === null) return ''
 
 	try {
@@ -63,6 +63,10 @@ function line_for(keyword: string): string {
 	)
 }
 
+function recorded_model({ transcript_path }: PromptPayload): string | undefined {
+	return session_model_record.recorded(transcript_path ?? undefined)
+}
+
 function line_of(payload: PromptPayload): string {
 	const keyword = keyword_of(payload.prompt ?? '')
 
@@ -70,7 +74,7 @@ function line_of(payload: PromptPayload): string {
 	const tail = tail_of(payload.transcript_path)
 
 	const model = payload.model ?? undefined
-	const recorded = session_model_record.recorded(payload.transcript_path)
+	const recorded = recorded_model(payload)
 
 	return consultation_handoff.is_consultation_main(tail, model, recorded) ? line_for(keyword) : ''
 }

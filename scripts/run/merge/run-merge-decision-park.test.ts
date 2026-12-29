@@ -12,6 +12,8 @@ import { run_merge_decision } from './run-merge-decision'
 import { run_merge_decision_fixture } from './run-merge-decision-fixture'
 import { run_merge_steps } from './run-merge-steps'
 
+const IDEOGRAPHIC_SPACE = '\u{3000}'
+
 const CHILD = '6268'
 const NEEDS_DECISION = 'needs-decision'
 const STALLED = 'run:stalled'
@@ -150,7 +152,7 @@ describe('run_merge_steps — a person’s work parks as run:manual', () => {
 
 // joshuafolkken/kit#10004: a wait on a person's answer is read from the fixed stop mark, not from prose.
 describe('run_merge_steps — the confirmation stop mark', () => {
-	it.each(['停止: 確認待ち', '停止：確認待ち\u{3000}'])(
+	it.each(['停止: 確認待ち', `停止：確認待ち${IDEOGRAPHIC_SPACE}`])(
 		'parks needs-decision on the mark with no question: %s',
 		async (mark) => {
 			vi.spyOn(run_ending, 'read_transcript').mockReturnValue(

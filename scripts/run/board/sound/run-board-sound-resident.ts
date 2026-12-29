@@ -1,7 +1,6 @@
-import { spawn, type SpawnOptions } from 'node:child_process'
+import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import type { Readable, Writable } from 'node:stream'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { unref_timer } from '#scripts/lib/unref-timer'
 import { run_board_sound_latency } from './run-board-sound-latency'
@@ -69,8 +68,8 @@ const BYTES_PER_SAMPLE = 2
 
 // The resident player's process: its stdin takes the commands, its stdout gives the latency report.
 interface ResidentChild {
-	stdin: Writable | null
-	stdout: Readable | null
+	stdin: ChildProcess['stdin']
+	stdout: ChildProcess['stdout']
 	on: (event: 'error' | 'exit', listener: () => void) => unknown
 	unref: () => unknown
 }
@@ -90,14 +89,14 @@ interface ResidentPorts {
 
 // A sound the resident player plays, seen as a spawned player is (`run-board-sound-player.ts`).
 interface ResidentPlaying {
-	on: (event: 'error' | 'exit', listener: (code?: number | null) => void) => unknown
+	on: (event: 'error' | 'exit', listener: (code?: ChildProcess['exitCode']) => void) => unknown
 	unref: () => unknown
 	kill: () => unknown
 }
 
 interface Sound {
 	id: number
-	exits: Array<(code?: number | null) => void>
+	exits: Array<(code?: ChildProcess['exitCode']) => void>
 	is_over: boolean
 }
 

@@ -225,7 +225,9 @@ function withheld_children(
 	return withheld
 }
 
-type EpicRow = Pick<OpenIssueData, 'number' | 'labels'> & { body?: string | null | undefined }
+type EpicRow = Pick<OpenIssueData, 'number' | 'labels'> & {
+	body?: z.infer<typeof epic_schema>['body'] | undefined
+}
 
 function to_epic({ number, body, labels }: EpicRow): FetchedEpic {
 	return { number, body: body ?? '', ...(labels && { labels }) }

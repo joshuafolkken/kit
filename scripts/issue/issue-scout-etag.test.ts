@@ -39,9 +39,9 @@ function sent_etags(): Array<string | undefined> {
 }
 
 async function scout_matches(): Promise<Array<number>> {
-	const { rows } = await issue_scout_closed.read_recently_closed()
+	const { rows = [] } = await issue_scout_closed.read_recently_closed()
 
-	return issue_scout.find_duplicates(TITLE, rows ?? []).candidates.map(({ number }) => number)
+	return issue_scout.find_duplicates(TITLE, rows).candidates.map(({ number }) => number)
 }
 
 beforeEach(() => {

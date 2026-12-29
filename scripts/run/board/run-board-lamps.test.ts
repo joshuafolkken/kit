@@ -1,7 +1,10 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_lamps } from './run-board-lamps'
 import { run_board_spot } from './run-board-spot'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8236: the lamp panel's pure parts — how many lamps fit, their colors, and the panel
 // run on to the rule's end.
@@ -11,9 +14,8 @@ const { PANEL_ROWS, count_of, expanded, is_colored, lamp_text, place_of, start_c
 const { LAMP, LAMP_START } = run_board_spot
 const LIT_YELLOW = '38;2;255;214;10'
 const LIT_RED = '38;2;255;69;58'
-const ESCAPE = '\u{1B}'
-const BLINK = `${ESCAPE}[5m`
-const DIM = `${ESCAPE}[2m`
+const BLINK = `${ESC}[5m`
+const DIM = `${ESC}[2m`
 // The red rows' out color before joshuafolkken/kit#8305, which no out lamp is drawn in now.
 const OUT_RED = '38;2;128;35;29'
 const OUT_YELLOW = '38;2;128;107;5'
@@ -112,7 +114,7 @@ describe('run_board_lamps colors', () => {
 		const lit = lamp_text(0, true)
 
 		expect(lit).not.toContain('38;2;')
-		for (const row of PANEL) expect(lamp_text(row, false)).toBe(`${DIM}${lit}${ESCAPE}[22m`)
+		for (const row of PANEL) expect(lamp_text(row, false)).toBe(`${DIM}${lit}${ESC}[22m`)
 	})
 
 	it('draws lamps only where stdout draws color', () => {

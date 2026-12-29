@@ -1,3 +1,4 @@
+import type { ChildProcess } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi, type Mock } from 'vitest'
@@ -19,7 +20,7 @@ const CLIP_SECONDS = 8
 const create_directory = temporary_directory()
 
 interface FakePlayer extends Playing {
-	exit: (code?: number | null) => void
+	exit: (code?: ChildProcess['exitCode']) => void
 	kill: Mock<() => unknown>
 }
 
@@ -31,7 +32,7 @@ interface Harness {
 }
 
 function fake_player(): FakePlayer {
-	const exits: Array<(code?: number | null) => void> = []
+	const exits: Array<(code?: ChildProcess['exitCode']) => void> = []
 
 	return {
 		on: (event, listener) => {

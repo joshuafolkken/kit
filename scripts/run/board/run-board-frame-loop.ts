@@ -2,6 +2,7 @@ import { poll } from '#scripts/lib/poll'
 import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
 import { run_board_cells_diff } from './run-board-cells-diff'
+import { run_board_control_characters } from './run-board-control-characters'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import type { Layer } from './run-board-layer'
@@ -9,6 +10,8 @@ import { run_board_screen } from './run-board-screen'
 import type { BoardPorts } from './run-board-state'
 import { run_board_switch_mark } from './run-board-switch-mark'
 import { run_board_timing_frames } from './run-board-timing-frames'
+
+const { CSI } = run_board_control_characters
 
 // The frames of a live `run:board` between redraws (joshuafolkken/kit#8826): every layer composed onto
 // one canvas and the cells that changed since the last frame written in one synchronized write, at the
@@ -64,7 +67,7 @@ const THIN_AFTER_MS = 50
 // How often a second that a switch can end checks for one, at most (joshuafolkken/kit#8917).
 const CHECK_MS = 50
 const DEFAULT_SIZE: TerminalSize = { rows: 24, columns: 80 }
-const CLEAR = '\u{1B}[H\u{1B}[2J'
+const CLEAR = `${CSI}H${CSI}2J`
 // Counts a frame's bytes wherever the board runs — a browser has no `Buffer` (joshuafolkken/kit#9182).
 const ENCODER = new TextEncoder()
 

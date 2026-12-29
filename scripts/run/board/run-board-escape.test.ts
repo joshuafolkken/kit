@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_escape } from './run-board-escape'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8567: a board line's escapes, tmux's passthrough-wrapped link among them.
 
-const ESC = '\u{1B}'
-const BEL = '\u{7}'
 const ST = `${ESC}\\`
 const DCS = `${ESC}P`
 const DOUBLED_ESC = `${ESC}${ESC}`

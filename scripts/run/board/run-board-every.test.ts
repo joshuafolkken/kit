@@ -2,11 +2,14 @@ import { randomUUID } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_cli } from './run-board-cli'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_every } from './run-board-every'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_store } from './run-board-frame-store'
 import type { LocalRead } from './run-board-read'
 import { run_board_tick } from './tick/run-board-tick'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#3569: `run:board --every <minutes>` pushes the chat frame off-screen each interval,
 // with no model in between, and ends with the run.
@@ -14,7 +17,6 @@ import { run_board_tick } from './tick/run-board-tick'
 const { LOCAL, START, harness, plan_titled } = run_board_fixture
 const { FRESH_STATE } = run_board_tick
 const { CHAT_KEY, once_key, path_of } = run_board_frame_store
-const ESCAPE = '\u{1B}'
 const FIVE_MINUTES_MS = 300_000
 const ENDED: LocalRead = { ...LOCAL, ended_ms: START + FIVE_MINUTES_MS }
 const PLANS = [plan_titled('a'), plan_titled('a'), plan_titled('a')]
@@ -46,7 +48,7 @@ describe('run_board_cli.run --every', () => {
 		await expect(run_board_cli.run(['--every', '5'], { ...ports, sleep })).resolves.toBe(0)
 
 		expect(pushes).toHaveLength(3)
-		expect(pushes.join('')).not.toContain(ESCAPE)
+		expect(pushes.join('')).not.toContain(ESC)
 		expect(pushes.slice(0, 2).join('')).not.toContain('■ josh-board')
 		expect(pushes[2]).toMatch(/^■ josh-board/u)
 		expect(sleep.mock.calls).toStrictEqual([[FIVE_MINUTES_MS], [FIVE_MINUTES_MS]])

@@ -111,8 +111,8 @@ const ESLINT_HEAP_MB = Math.ceil((ESLINT_HEAP_MIB * BYTES_PER_MIB) / BYTES_PER_M
 // **An eslint run's reservation: its measured peak, or the heap cap while none is measured.**
 // Without a ledger reading nothing bounds eslint below the heap it may grow to, so the claim falls
 // back to the whole cap — the safe side, at the cost of admitting one eslint at a time.
-function eslint_claim_mb(measured_peak_mb?: number): number {
-	return measured_peak_mb ?? ESLINT_HEAP_MB
+function eslint_claim_mb(measured_peak_mb: number = ESLINT_HEAP_MB): number {
+	return measured_peak_mb
 }
 
 const ESLINT_PEAK_MB = eslint_claim_mb(LEDGER_PEAK_MB.eslint)

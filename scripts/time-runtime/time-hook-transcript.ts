@@ -48,7 +48,7 @@ const AGENT_ID_PATTERN = /^[\w-]+$/u
 // **`null` is accepted alongside `undefined` rather than rejected**, because a payload spelling the
 // absent agent as `null` must read as "no fork" and not as a payload the caller's schema throws out —
 // which would take both hooks off the main line entirely, in silence.
-function is_agent_id(value: string | null | undefined): value is string {
+function is_agent_id(value: unknown): value is string {
 	return typeof value === 'string' && AGENT_ID_PATTERN.test(value)
 }
 
@@ -67,7 +67,7 @@ function fork_path(transcript_path: string, agent_id: string): string {
 //
 // **A path that is not a transcript is answered with itself**, since nothing can be derived from it and
 // guessing would name a file in some other layout entirely.
-function transcript_of(transcript_path: string, agent_id: string | null | undefined): string {
+function transcript_of(transcript_path: string, agent_id: unknown): string {
 	if (!is_agent_id(agent_id) || !transcript_path.endsWith(TRANSCRIPT_EXTENSION)) {
 		return transcript_path
 	}

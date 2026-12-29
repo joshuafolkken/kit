@@ -1,8 +1,11 @@
 import { figure_format } from '#scripts/lib/figure-format'
 import { describe, expect, it } from 'vitest'
 import { run_board_clocks, type ClockHeader } from './run-board-clocks'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_labels } from './run-board-labels'
 import { run_board_spot } from './run-board-spot'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8478: the header's clock column — the finish over now over the start, all dated once
 // one falls on another day, the finish `--:--` where none is known and the end once the run ended. The
@@ -111,7 +114,7 @@ describe('run_board_clocks.clocks_of colons', () => {
 			`🕒 ${marked(NOW)}`,
 			`🚀 ${marked(STARTED)}`,
 		])
-		expect(clocks_of(header(LIVE), finish).join('')).not.toContain('\u{1B}')
+		expect(clocks_of(header(LIVE), finish).join('')).not.toContain(ESC)
 	})
 
 	it('keeps the colons lit once the run ended, in a chat and with no spinner', () => {

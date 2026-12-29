@@ -8,9 +8,9 @@ const KEPT = { name: STYLISTIC, kept: STABLE_RANGE, offered: BETA_RANGE }
 
 function manifest(
 	dependencies: Record<string, string>,
-	development?: Record<string, string>,
+	development: Record<string, string> = {},
 ): string {
-	return JSON.stringify({ dependencies, devDependencies: development ?? {} }, undefined, '\t')
+	return JSON.stringify({ dependencies, devDependencies: development }, undefined, '\t')
 }
 
 describe('latest_prerelease.find_new_prereleases', () => {

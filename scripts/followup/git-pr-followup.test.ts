@@ -229,9 +229,9 @@ describe('git_pr_followup.run — --merge flag', () => {
 		await git_pr_followup.run({ ...BASE_INPUT, should_merge: true })
 
 		const [notify_order] = vi.mocked(telegram_notify.send_or_report).mock.invocationCallOrder
-		const [merge_order] = vi.mocked(git_gh_command.pr_merge).mock.invocationCallOrder
+		const [merge_order = Infinity] = vi.mocked(git_gh_command.pr_merge).mock.invocationCallOrder
 
-		expect(notify_order).toBeLessThan(merge_order ?? Infinity)
+		expect(notify_order).toBeLessThan(merge_order)
 	})
 
 	it('calls pr_merge with the branch name when should_merge is true', async () => {

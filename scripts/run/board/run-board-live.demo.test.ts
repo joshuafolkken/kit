@@ -1,6 +1,7 @@
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cells } from './run-board-cells'
+import { run_board_control_characters } from './run-board-control-characters'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_fold } from './run-board-fold'
@@ -15,6 +16,8 @@ import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-bo
 import { run_board_sound_preparer_fixture } from './sound/run-board-sound-preparer-fixture'
 import { run_board_sound_typing } from './sound/run-board-sound-typing'
 import { run_board_sound_wav } from './sound/run-board-sound-wav'
+
+const { CSI } = run_board_control_characters
 
 // Demo mode on a live board ends the frame on its own footer — the work picked and every key, the
 // picked work's lit — in place of the legend and the footer, and leaving it brings both back.
@@ -85,7 +88,7 @@ function sound_click(screen: Cells): string {
 	const row = lines.findIndex((line) => line.includes(SOUND_WORDS))
 	const column = (lines[row] ?? '').indexOf(SOUND_WORDS)
 
-	return `\u{1B}[<0;${String(column + 1)};${String(row + 1)}M`
+	return `${CSI}<0;${String(column + 1)};${String(row + 1)}M`
 }
 
 // The board watched while `presses` are typed, one as each redraw begins; the screen as each redraw

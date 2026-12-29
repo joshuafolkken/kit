@@ -1,4 +1,5 @@
 import { run_board_cells, type Cells } from '#scripts/run/board/run-board-cells'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fixture } from '#scripts/run/board/run-board-fixture'
 import { run_board_frame_fixture } from '#scripts/run/board/run-board-frame-fixture'
 import { run_board_frame_pace } from '#scripts/run/board/run-board-frame-pace'
@@ -13,6 +14,8 @@ import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_registry } from './run-board-theme-registry'
 import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_theme_sound } from './run-board-theme-sound'
+
+const { CSI } = run_board_control_characters
 
 const { LINK, TICK_AT, VIEW, base_canvas, row_text, ticking_run } = run_board_theme_layer_fixture
 const { theme_layer, after_frame } = run_board_theme_layer
@@ -372,7 +375,7 @@ describe('run_board_live.watch in 24-bit color', () => {
 
 		expect(drawn.length).toBeGreaterThan(0)
 		expect(drawn.every((frame) => run_board_frame_fixture.is_synced_once(frame))).toBe(true)
-		expect(drawn.slice(1).some((frame) => frame.includes('\u{1B}[2J'))).toBe(false)
+		expect(drawn.slice(1).some((frame) => frame.includes(`${CSI}2J`))).toBe(false)
 	})
 
 	it('draws the board in no theme as before where the terminal has no 24-bit color', async () => {

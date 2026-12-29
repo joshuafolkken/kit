@@ -1,3 +1,6 @@
+import { run_board_control_characters } from './run-board-control-characters'
+
+const { CSI } = run_board_control_characters
 // How `josh run:board` puts its frames on the terminal. A board kept open
 // draws on the alternate screen, as `top` and `less` do: clearing the normal screen pushes every
 // redraw into the scrollback, so the board would grow like a log. Leaving restores the screen and the
@@ -15,23 +18,22 @@ interface Screen {
 	leave: string
 }
 
-const ESC = '\u{1B}['
-const ALTERNATE_SCREEN_ON = `${ESC}?1049h`
-const ALTERNATE_SCREEN_OFF = `${ESC}?1049l`
-const CURSOR_HIDE = `${ESC}?25l`
-const CURSOR_SHOW = `${ESC}?25h`
-const CURSOR_HOME = `${ESC}H`
+const ALTERNATE_SCREEN_ON = `${CSI}?1049h`
+const ALTERNATE_SCREEN_OFF = `${CSI}?1049l`
+const CURSOR_HIDE = `${CSI}?25l`
+const CURSOR_SHOW = `${CSI}?25h`
+const CURSOR_HOME = `${CSI}H`
 // joshuafolkken/kit#8653: the alternate screen keeps the cursor's row, so the intro typed after
 // entering would land wherever the shell left it; the second row, first column, is where it goes.
-const CURSOR_SECOND_ROW = `${ESC}2;1H`
-const ERASE_BELOW = `${ESC}J`
-const ERASE_LINE = `${ESC}K`
-const SYNC_ON = `${ESC}?2026h`
-const SYNC_OFF = `${ESC}?2026l`
+const CURSOR_SECOND_ROW = `${CSI}2;1H`
+const ERASE_BELOW = `${CSI}J`
+const ERASE_LINE = `${CSI}K`
+const SYNC_ON = `${CSI}?2026h`
+const SYNC_OFF = `${CSI}?2026l`
 // joshuafolkken/kit#9191: the terminal reports a press and a release of a mouse button, never a move,
 // in SGR form (`run-board-mouse.ts`), while the live board is open.
-const MOUSE_ON = `${ESC}?1000h${ESC}?1006h`
-const MOUSE_OFF = `${ESC}?1000l${ESC}?1006l`
+const MOUSE_ON = `${CSI}?1000h${CSI}?1006h`
+const MOUSE_OFF = `${CSI}?1000l${CSI}?1006l`
 
 // joshuafolkken/kit#8125: bytes a terminal draws only once all have arrived (DEC 2026), so no
 // half-written state shows; a terminal without it ignores the markers. Nothing to write stays nothing.

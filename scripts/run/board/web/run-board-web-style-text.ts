@@ -1,3 +1,7 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
+
+const { CSI } = run_board_control_characters
+
 // joshuafolkken/kit#9182: `node:util`'s `styleText` and `stripVTControlCharacters` for a browser — the
 // two functions the board's painting files import, resolved to this module where the board's view is
 // bundled for one (`scripts/build/build-board-web.ts`). Each writes what Node's writes: the same SGR
@@ -14,11 +18,10 @@ interface Style {
 	is_close_kept: boolean
 }
 
-const ESC = '\u{1B}['
 const END = 'm'
 const NO_FORMAT = 'none'
 const HEX_MARK = '#'
-const HEX_CLOSE = `${ESC}39${END}`
+const HEX_CLOSE = `${CSI}39${END}`
 // The close bold and dim share.
 const SHARED_CLOSE = '22'
 const SHORT_HEX_LENGTH = 4
@@ -58,8 +61,8 @@ function named_style(name: string): Style | undefined {
 	if (open === undefined || close === undefined) return undefined
 
 	return {
-		open: `${ESC}${open}${END}`,
-		close: `${ESC}${close}${END}`,
+		open: `${CSI}${open}${END}`,
+		close: `${CSI}${close}${END}`,
 		is_close_kept: close === SHARED_CLOSE,
 	}
 }
@@ -80,7 +83,7 @@ function hex_style(format: string): Style {
 	)
 
 	return {
-		open: `${ESC}38;2;${String(red)};${String(green)};${String(blue)}${END}`,
+		open: `${CSI}38;2;${String(red)};${String(green)};${String(blue)}${END}`,
 		close: HEX_CLOSE,
 		is_close_kept: false,
 	}

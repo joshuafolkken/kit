@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
@@ -6,6 +7,8 @@ import { run_board_row_key } from './run-board-row-key'
 import { run_board_spin, type Spot } from './run-board-spin'
 import { run_board_type_rows } from './run-board-type-rows'
 import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#3495: where a frame's spinners are on screen, and the turns written between
 // redraws — a cursor move and one frame each, on the package's interval, until the next second.
@@ -16,15 +19,14 @@ const { SPINNER_INTERVAL_MS, spinner_of } = run_board_labels
 const { NO_TYPING } = run_board_type_rows
 const { marked } = run_board_hit_mark
 const { keyed } = run_board_row_key
-const ESCAPE = '\u{1B}'
-const GREEN = `${ESCAPE}[32m`
+const GREEN = `${ESC}[32m`
 const START = Date.parse('2026-10-08T09:00:00.000Z')
 const WIDE = { rows: 24, columns: 80 }
 // eslint-disable-next-line no-control-regex -- a turn is made of control characters
 const TURN = /^(?:\u{1B}\[\d+;\d+H(?:\u{1B}\[[\d;]*m)*.)+(?:\u{1B}\[0m)?$/u
 
-const SYNC_ON = `${ESCAPE}[?2026h`
-const SYNC_OFF = `${ESCAPE}[?2026l`
+const SYNC_ON = `${ESC}[?2026h`
+const SYNC_OFF = `${ESC}[?2026l`
 
 function places(spots: ReadonlyArray<Spot>): Array<[number, number]> {
 	return spots.map(({ row, column }) => [row, column])
@@ -59,7 +61,7 @@ describe('run_board_spin.spun', () => {
 	})
 
 	it('counts the rows a wrapped line takes and keeps the colors in effect at the spot', () => {
-		const lines = ['x'.repeat(25), `${GREEN}ab${SPOT}${ESCAPE}[39m`, `${'y'.repeat(12)}${SPOT}`]
+		const lines = ['x'.repeat(25), `${GREEN}ab${SPOT}${ESC}[39m`, `${'y'.repeat(12)}${SPOT}`]
 		const { spots } = spun(lines, '⠋', { size: { rows: 24, columns: 10 } })
 
 		expect(spots).toStrictEqual([

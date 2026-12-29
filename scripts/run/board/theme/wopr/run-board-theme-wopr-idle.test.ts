@@ -1,9 +1,12 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import type { Cell, Grid } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 import { run_board_theme_wopr_fixture } from './run-board-theme-wopr-fixture'
 import { run_board_theme_wopr_idle } from './run-board-theme-wopr-idle'
+
+const { CSI } = run_board_control_characters
 
 const { HOST, WOPR, board_grid, cell_of, row_text, state_at } = run_board_theme_wopr_fixture
 const { crack_row, draw_codes, draw_defcon, draw_lamps, draw_sweep, is_lit, out_ink } =
@@ -136,7 +139,7 @@ describe('run_board_theme_wopr_idle — the lamps', () => {
 				shade === 'yellow' ? '128;107;5' : '128;38;40',
 			),
 		)
-		expect(outs.every((out) => out.startsWith('\u{1B}[2m'))).toBe(true)
+		expect(outs.every((out) => out.startsWith(`${CSI}2m`))).toBe(true)
 	})
 
 	it('draws every lamp lit or out in its row’s shade', () => {
