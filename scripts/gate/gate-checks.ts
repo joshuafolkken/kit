@@ -140,6 +140,12 @@ const GATE_CHECKS: ReadonlyArray<GateCheck> = [
 	{ label: UNIT_LABEL, target: UNIT_TARGET, args: [], reserved_cores: 0 },
 ]
 
+function with_repository_memory(check: GateCheck, is_kit_repository: boolean): GateCheck {
+	if (is_kit_repository || check.is_kit_only_memory !== true) return check
+
+	return { ...check, memory_mb: 0 }
+}
+
 // **Selecting is not skipping, and the difference is where the unit suite runs rather than whether
 // it runs.** `josh gate --no-unit` exists for one caller — the CI job that has handed the unit suite
 // to a runner of its own — and every other entry point still gets all four. What makes the narrower
@@ -150,12 +156,6 @@ const GATE_CHECKS: ReadonlyArray<GateCheck> = [
 // A consumer's gate also drops the kit-only checks, whose commands its installed kit does not have.
 // The whole-tree checks are in by default only where the unit suite is out: CI's gate has always run
 // them, and a lane's local gate leaves them to the ship (joshuafolkken/kit#7030).
-function with_repository_memory(check: GateCheck, is_kit_repository: boolean): GateCheck {
-	if (is_kit_repository || check.is_kit_only_memory !== true) return check
-
-	return { ...check, memory_mb: 0 }
-}
-
 function select_gate_checks(
 	is_unit_included: boolean,
 	is_kit_repository = true,
