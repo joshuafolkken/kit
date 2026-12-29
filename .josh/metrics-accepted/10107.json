@@ -1,0 +1,7 @@
+{
+	"reason": "The constant, the ceiling helper and its import that keep memory for the OS and apps in the admission budget (#10107)",
+	"date": "2026-12-29",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}
