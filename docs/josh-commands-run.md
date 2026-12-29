@@ -186,7 +186,7 @@ pnpm josh run:prime   # prints `latest <scope>` and `stash <message>|clean`
 A `backlogrun`'s once-per-repository preparation in one call, in the primary checkout, never per lane. The steps run in order: `main:sync`, `latest:if-required`, then on `required` `stash:push "backlogrun: josh latest before lanes"`, `lane:prune` and `run:tidy`.
 
 - Stdout: two lines, `latest skip|required` and `stash backlogrun: josh latest before lanes` or `stash clean`. A `stash` other than `clean` is popped by the first lane's `lane:launch --stash` with that message. Each step's own output goes to stderr.
-- Failure: a failed step stops the run with a non-zero exit, and the steps after it do not run. A stash already pushed is kept.
+- Failure: a failed step stops the run with a non-zero exit, and the steps after it do not run. A stash already pushed is kept. A tree with uncommitted changes is refused before the first step. What a failed `latest:if-required` rewrote is stashed as `backlogrun: failed josh latest before lanes`, which no lane pops.
 
 ### `josh run:stale`
 
