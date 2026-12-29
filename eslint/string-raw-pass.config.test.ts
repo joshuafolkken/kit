@@ -89,7 +89,34 @@ describe('string-raw-pass config', () => {
 		await expect(reported_rules(code)).resolves.toEqual([])
 	})
 
+	it('leaves the untyped config eslint_d loads with its other rules', async () => {
+		const rules = await enabled_rules(create_linter())
+
+		expect(rules).toEqual(expect.arrayContaining([STRING_RAW_RULE, 'no-console', 'prefer-const']))
+	})
+})
+
+describe('string-raw-pass config, by project directory', () => {
+	it('keeps the rules a template’s disable comments are read through', async () => {
+		const directory = make_directory('eslint-string-raw-directives-')
+		const directives = { 'svelte/comment-directive': 'error', 'svelte/system': 'error' }
+		const rules = { ...directives, 'vue/comment-directive': 'error', 'no-console': 'error' }
+
+		write_file(
+			directory,
+			'eslint.config.mjs',
+			`export default [{ rules: ${JSON.stringify(rules)} }]`,
+		)
+		vi.spyOn(process, 'cwd').mockReturnValue(directory)
+		vi.resetModules()
+
+		const { default: config } = await import('./string-raw-pass.config.js')
+
+		expect(config[0]).toEqual({ rules: { ...directives, 'vue/comment-directive': 'error' } })
+	})
+
 	it('names the directory that holds no eslint config', async () => {
+		vi.resetModules()
 		const directory = make_directory('eslint-string-raw-none-')
 
 		vi.spyOn(process, 'cwd').mockReturnValue(directory)
@@ -97,11 +124,5 @@ describe('string-raw-pass config', () => {
 		await expect(import('./string-raw-pass.config.js')).rejects.toThrow(
 			`No eslint.config file in ${directory}`,
 		)
-	})
-
-	it('leaves the untyped config eslint_d loads with its other rules', async () => {
-		const rules = await enabled_rules(create_linter())
-
-		expect(rules).toEqual(expect.arrayContaining([STRING_RAW_RULE, 'no-console', 'prefer-const']))
 	})
 })

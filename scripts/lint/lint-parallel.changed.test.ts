@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { plain_config_file } from '#eslint/plain-config-file.js'
 import { untyped_environment } from '#eslint/untyped-environment.js'
 import { project_checks } from '#scripts/gate/project-checks'
 import { changed_paths } from '#scripts/git/changed-paths'
@@ -162,6 +163,20 @@ describe('lint_parallel.run_lint_command --changed untyped pass', () => {
 				env: expect.objectContaining(UNTYPED_SWITCH),
 			}),
 		)
+	})
+})
+
+describe('lint_parallel.run_lint_command --changed untyped pass, by project', () => {
+	it('runs the whole untyped config where the root holds no config the wrapper loads', async () => {
+		vi.spyOn(plain_config_file, 'locate').mockReturnValue(undefined)
+		mock_exit_codes(0, 0)
+
+		await lint_parallel.run_lint_command(CHANGED_ARGUMENTS)
+
+		const untyped = linter_arguments().at(-1)
+
+		expect(untyped).toContain(ESLINT_UNTYPED_CACHE_FILE)
+		expect(untyped).not.toContain('--config')
 	})
 
 	it('skips the untyped pass where eslint itself is skipped', async () => {
