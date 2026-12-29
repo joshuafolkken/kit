@@ -127,12 +127,15 @@ const ESLINT_PEAK_MB = eslint_claim_mb(LEDGER_PEAK_MB.eslint)
 //
 // `lint_related` holds the peak of a cold `lint:related` run plus a margin, rounded up to a hundred —
 // far under the whole-tree lint peak. The readings are on joshuafolkken/kit#10053.
+// `exports_unused` is the cold peak footprint of the check run alone, rounded up; the readings are on
+// joshuafolkken/kit#10096.
 const MEMORY_MB = {
 	lint: ESLINT_PEAK_MB,
 	lint_related: 3500,
 	metrics: 1900,
 	type_check: 2900,
 	spell_check: 350,
+	exports_unused: 3800,
 	eslint_scan: ESLINT_PEAK_MB,
 	unit_worker: 400,
 	format: 300,

@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 20
+	},
+	"reason": "exports:unused memory reservation and its two tests (#10096)",
+	"date": "2026-12-29"
+}

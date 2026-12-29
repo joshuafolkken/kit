@@ -251,6 +251,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		reference: ['', 'developer', ['none']],
 		// One TypeScript program, as the type check builds (joshuafolkken/kit#7030).
 		core_weight: core_weights.CORE_WEIGHTS.type_check,
+		memory_mb: core_weights.MEMORY_MB.exports_unused,
 		// Reads source files and prints only, so a consultation session can run it.
 		is_read_only: true,
 		usage: { examples: [{ arguments: '' }] },

@@ -96,11 +96,13 @@ const STATIC_CHECKS: ReadonlyArray<GateCheck> = [
 	},
 	{ label: BEHAVIOR_LABEL, target: BEHAVIOR_LABEL, reserved_cores: 0 },
 	// **The unused-member check builds one TypeScript program, as the type check does**, and reserves
-	// what the type check reserves: measured warm at 5.5s of wall for 9.0s of CPU, 1.6 cores rounded up.
+	// the type check's cores: measured warm at 5.5s of wall for 9.0s of CPU, 1.6 cores rounded up.
+	// Its memory is its own measured peak.
 	{
 		label: EXPORTS_LABEL,
 		target: 'exports:unused',
 		reserved_cores: core_weights.CORE_WEIGHTS.type_check,
+		memory_mb: core_weights.MEMORY_MB.exports_unused,
 		is_whole_tree: true,
 	},
 	// **The metrics ratchet is kit's own**: it holds kit's repository-wide
