@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { DEV_COMMANDS } from '#scripts/josh/josh-commands-development'
+import { describe, expect, it, vi } from 'vitest'
+import { core_weights } from './core-weights'
 import { gate_checks, type GateCheck } from './gate-checks'
 import { gate_labels } from './gate-labels'
+import { project_checks } from './project-checks'
 
 const { EXPORTS_LABEL, LOCKFILE_LABEL, METRICS_LABEL, UNIT_LABEL } = gate_labels
 
@@ -53,6 +56,34 @@ describe('gate_checks.whole_tree_labels', () => {
 	it('names both whole-tree checks in kit and only the shared one in a consumer', () => {
 		expect(gate_checks.whole_tree_labels()).toEqual([EXPORTS_LABEL, METRICS_LABEL])
 		expect(gate_checks.whole_tree_labels(false)).toEqual([EXPORTS_LABEL])
+	})
+})
+
+// joshuafolkken/kit#10096: an unnamed `memory_mb` is admitted as 0, so a dropped one is silent.
+describe('the exports:unused memory reservation', () => {
+	it('is held by the gate check', () => {
+		const check = gate_checks.STATIC_CHECKS.find((entry) => entry.label === EXPORTS_LABEL)
+
+		expect(check?.memory_mb).toBe(core_weights.MEMORY_MB.exports_unused)
+	})
+
+	it('is held by the direct command', () => {
+		const declared = DEV_COMMANDS['exports:unused']?.memory_mb
+
+		expect(typeof declared === 'function' && declared([])).toBe(
+			core_weights.MEMORY_MB.exports_unused,
+		)
+	})
+
+	it('is not held in a consumer, whose run only prints a skip notice', () => {
+		vi.spyOn(project_checks, 'is_kit_repository').mockReturnValueOnce(false)
+		const declared = DEV_COMMANDS['exports:unused']?.memory_mb
+		const check = gate_checks
+			.select_gate_checks(false, false)
+			.find((entry) => entry.label === EXPORTS_LABEL)
+
+		expect(typeof declared === 'function' && declared([])).toBe(0)
+		expect(check?.memory_mb).toBe(0)
 	})
 })
 
