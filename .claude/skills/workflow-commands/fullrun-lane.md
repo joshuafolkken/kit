@@ -11,6 +11,6 @@
 - A decision, split, prerequisite or failure that needs a person or parent → read `backlogrun-park.md` → "park and continue". Do not ask a person, send a confirmation notification, or file follow-up Issues; return observations to the parent.
 - Stopping without `run:park` while waiting on a person → last line `停止: 確認待ち` / `停止: 人の作業` (`scripts/run/merge/run-merge-decision.ts`).
 - Do not start a progress watcher, update dependencies, run the parent's retrospective, or merge/carry the batch. The parent owns those actions.
-- Exception: the acceptance criteria name a package to update → `pnpm update --latest <package>` in the lane, that one package only, any hold on it lifted in the same diff.
-- After that update → `.claude/skills/dependency-update/SKILL.md`; `josh latest` stays refused in a lane.
+- Exception: the acceptance criteria name a package to update → `pnpm update --latest <package>` in the lane, that one package only, its `HELD_BACK_PACKAGE_NAMES` entry (never an `overrides` one) lifted in the same diff.
+- After that update → in kit, regenerate `THIRD-PARTY-NOTICES` (`tools/license/notices-cli.ts`); then `.claude/skills/dependency-update/SKILL.md`; `josh latest` stays refused in a lane.
 - Files passed as `*-file` arguments go under `.josh/tmp/`. Fetch one document per call with `pnpm josh doc:read <file>`; a pointer `X.md` → "Heading" is read with `pnpm josh doc:section <file.md> "<heading>"` at that section only.
