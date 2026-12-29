@@ -48,12 +48,12 @@ function wrapped(names: ReadonlyArray<string>, columns: number): Array<string> {
 }
 
 // The lines under a blank that parts them from what is above; none with no one to thank.
-function thanks_lines(thanks: Thanks, link: Link, columns: number | undefined): Array<string> {
+function thanks_lines(thanks: Thanks, link: Link, columns = Infinity): Array<string> {
 	if (thanks.length === 0) return []
 
 	const [first = '', ...rest] = thanks.map((thanker) => named(thanker, link))
 
-	return ['', ...wrapped([`${MARK}${first}`, ...rest], columns ?? Infinity)]
+	return ['', ...wrapped([`${MARK}${first}`, ...rest], columns)]
 }
 
 const run_board_render_thanks = { thanks_lines }

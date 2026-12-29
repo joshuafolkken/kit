@@ -70,8 +70,8 @@ function columns_cut(text: string, columns: number): string {
 
 // The reason's tail, ` — paused since 01:28 by lane:pause` after it where its holder's lane is paused,
 // in this board's local time (joshuafolkken/kit#9182).
-function tail_of(reason: BoardRow['reason']): string | undefined {
-	const { tail, paused } = reason ?? {}
+function tail_of(reason: BoardRow['reason'] = {}): string | undefined {
+	const { tail, paused } = reason
 
 	if (paused === undefined) return tail
 

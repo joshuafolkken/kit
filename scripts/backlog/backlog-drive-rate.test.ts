@@ -185,11 +185,11 @@ describe('backlog_drive_rate.offer_run lane:prune', () => {
 		stub_emit()
 
 		await backlog_drive_rate.offer_run(OFFER_ARGV)
-		const [first_read, last_read] = api.mock.invocationCallOrder
+		const [first_read = Infinity, last_read = -Infinity] = api.mock.invocationCallOrder
 		const [prune_call] = run.mock.invocationCallOrder
 
-		expect(prune_call).toBeGreaterThan(first_read ?? Infinity)
-		expect(prune_call).toBeLessThan(last_read ?? -Infinity)
+		expect(prune_call).toBeGreaterThan(first_read)
+		expect(prune_call).toBeLessThan(last_read)
 	})
 
 	it('still reads the offer when lane:prune fails', async () => {

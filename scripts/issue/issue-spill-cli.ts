@@ -83,8 +83,8 @@ function issue_number_of(positionals: ReadonlyArray<string>): number | undefined
 	return is_one_number ? Number(issue_number) : undefined
 }
 
-function distinct_of(values: ReadonlyArray<string> | undefined): ReadonlyArray<string> {
-	return values ?? []
+function distinct_of(values: ReadonlyArray<string> = []): ReadonlyArray<string> {
+	return values
 }
 
 // A malformed `--estimate` or a blank `--reason` is `undefined`, the usage refusal.

@@ -1,9 +1,10 @@
+const BEL = '\u{7}'
 const OCTAL_RADIX = 8
 const OCTAL_WIDTH = 3
 const SPACE_CODE = 32
 const DELETE_CODE = 127
 const ESCAPES: ReadonlyMap<string, string> = new Map([
-	['\u{7}', 'a'],
+	[BEL, 'a'],
 	['\b', 'b'],
 	['\t', 't'],
 	['\n', 'n'],

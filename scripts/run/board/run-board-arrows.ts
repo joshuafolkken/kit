@@ -1,3 +1,7 @@
+import { run_board_control_characters } from './run-board-control-characters'
+
+const { CSI, ESC } = run_board_control_characters
+
 // The arrow keys as a terminal sends them in either cursor mode, each read as one key of its own: demo
 // mode's sound demo steps by them (`run-board-demo-keys.ts`), and a live board scrolls a section by ↑
 // and ↓ (`run-board-scroll.ts`). ↑ or ↓ with a modifier (Ctrl, Alt, Shift) and Home or End are read as
@@ -7,14 +11,14 @@
 const ARROW = { up: '↑', down: '↓', right: '→', left: '←' } as const
 const JUMP = { top: '⤒', bottom: '⤓' } as const
 const ARROWS: ReadonlyArray<readonly [string, string]> = [
-	['\u{1B}[A', ARROW.up],
-	['\u{1B}OA', ARROW.up],
-	['\u{1B}[B', ARROW.down],
-	['\u{1B}OB', ARROW.down],
-	['\u{1B}[C', ARROW.right],
-	['\u{1B}OC', ARROW.right],
-	['\u{1B}[D', ARROW.left],
-	['\u{1B}OD', ARROW.left],
+	[`${CSI}A`, ARROW.up],
+	[`${ESC}OA`, ARROW.up],
+	[`${CSI}B`, ARROW.down],
+	[`${ESC}OB`, ARROW.down],
+	[`${CSI}C`, ARROW.right],
+	[`${ESC}OC`, ARROW.right],
+	[`${CSI}D`, ARROW.left],
+	[`${ESC}OD`, ARROW.left],
 ]
 // The modified arrows (`ESC [ 1 ; m A`), and Home and End in each form terminals send.
 const MODIFIED: ReadonlyArray<readonly [RegExp, string]> = [

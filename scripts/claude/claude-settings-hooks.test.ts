@@ -385,7 +385,7 @@ function all_hooks(): ReadonlyArray<HookHandler> {
 		hooks.SubagentStop,
 	]
 
-	return events.flatMap((matchers) => matchers ?? []).flatMap((entry) => entry.hooks)
+	return events.flatMap((matchers = []) => matchers).flatMap((entry) => entry.hooks)
 }
 
 // joshuafolkken/kit#1930: the language hook fired on both SessionStart and UserPromptSubmit, so the

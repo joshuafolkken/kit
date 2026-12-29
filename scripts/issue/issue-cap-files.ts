@@ -75,9 +75,9 @@ async function near_cap_by_body(
 }
 
 async function near_cap(body: string, project_root: string): Promise<ReadonlyArray<FileBudget>> {
-	const [near] = await near_cap_by_body([body], project_root)
+	const [near = []] = await near_cap_by_body([body], project_root)
 
-	return near ?? []
+	return near
 }
 
 function described(entry: FileBudget): string {

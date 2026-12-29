@@ -38,15 +38,15 @@ const permission_schema = z.looseObject({
 // keeps a write role in the cross-process record (`gh-permission-cache.ts`, joshuafolkken/kit#6613).
 interface Author {
 	login: string | undefined
-	association: string | null | undefined
+	association: AuthorFields['author_association']
 	timeout_ms?: number | undefined
 	repo?: string | undefined
 	is_shared?: boolean | undefined
 }
 
 interface AuthorFields {
-	author_association?: string | null | undefined
-	user?: { login: string } | null | undefined
+	author_association?: z.infer<typeof author_fields_schema.author_association>
+	user?: z.infer<typeof author_fields_schema.user>
 }
 
 type AskedAuthor = Author & { login: string }

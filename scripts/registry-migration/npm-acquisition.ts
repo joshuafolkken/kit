@@ -57,8 +57,8 @@ function is_npm_only(root: string): boolean {
 	return is_project_npm(root) && fix_gh_packages_logic.parse_gh_scopes(npmrc).size === 0
 }
 
-function has_scoped_name(dependencies: Record<string, string> | undefined): boolean {
-	return Object.keys(dependencies ?? {}).some((name) => name.startsWith(migrate_lock.SCOPE))
+function has_scoped_name(dependencies: Record<string, string> = {}): boolean {
+	return Object.keys(dependencies).some((name) => name.startsWith(migrate_lock.SCOPE))
 }
 
 function has_scoped_dependencies(content: string): boolean {

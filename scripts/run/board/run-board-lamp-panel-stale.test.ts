@@ -2,6 +2,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_quota } from './render/run-board-render-quota'
 import { run_board_render_throughput } from './render/run-board-render-throughput'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fit, type DetailPart, type FrameParts } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
 import { run_board_quota_lamps } from './run-board-quota-lamps'
@@ -10,6 +11,8 @@ import { run_board_spot } from './run-board-spot'
 import type { ThroughputRow } from './run-board-throughput'
 import type { Theme } from './theme/run-board-theme-defs'
 import { run_board_tick_draw } from './tick/run-board-tick-draw'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8644: a stale reading's age that would reach the lamp panel is left off the usage
 // rows so both keep their panel; one that fits stays, and a board with no panel draws it as before.
@@ -202,7 +205,7 @@ describe('run_board_render_quota.usage_part’s age aside (joshuafolkken/kit#864
 		vi.stubEnv('FORCE_COLOR', '1')
 		const lit = codex_line(true)
 		const plain = codex_line(false)
-		const aside = ` \u{1B}[2m${String(FOUR_DIGITS)}′\u{1B}[22m`
+		const aside = ` ${CSI}2m${String(FOUR_DIGITS)}′${CSI}22m`
 
 		expect(lit.aside).toBe(aside)
 		expect(plain.aside).toBeUndefined()

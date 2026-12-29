@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_cells } from './run-board-cells'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_frame_loop, type FramePorts, type FrameRun } from './run-board-frame-loop'
 import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_repaint, type Repaint } from './run-board-repaint'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8826: one frame loop composes every layer and writes only what changed, in one
 // synchronized write, at the first moment a layer changes.
@@ -12,7 +15,6 @@ const { CHECK_MS, MIN_FRAME_MS, THIN_AFTER_MS, base_layer, revealed, run, screen
 const { boundary_after } = run_board_layer
 const { char_id, put } = run_board_cells
 const { current_of, repaint_of, request } = run_board_repaint
-const ESC = '\u{1B}'
 const SYNC_ON = `${ESC}[?2026h`
 const SYNC_OFF = `${ESC}[?2026l`
 const CLEAR = `${ESC}[H${ESC}[2J`

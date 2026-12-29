@@ -7,6 +7,8 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { vitest_failure_summary } from './vitest-failure-summary'
 
+const ESC = '\u{1B}'
+
 const { FAIL_ICON, PASS_ICON } = status_icons
 
 // joshuafolkken/kit#4869: a failed `josh test:related` piped through `tail` kept the last stack and
@@ -25,7 +27,7 @@ const FAILED_OUTPUT = [
 	'',
 	` FAIL  ${FIRST}`,
 	ASSERTION_ERROR,
-	` \u{1B}[31mFAIL\u{1B}[39m  ${SECOND}`,
+	` ${ESC}[31mFAIL${ESC}[39m  ${SECOND}`,
 	` FAIL  ${FIRST}`,
 	' Test Files  2 failed (2)',
 ].join('\n')
@@ -117,7 +119,7 @@ describe('vitest_failure_summary.failed_files', () => {
 
 	// joshuafolkken/kit#5171: a colored run prints the label as a badge, which stripping leaves bare.
 	it('drops the project badge a colored run prints', () => {
-		const output = ' FAIL  \u{1B}[46m isolated \u{1B}[49m tools/d.test.ts > suite > lists'
+		const output = ` FAIL  ${ESC}[46m isolated ${ESC}[49m tools/d.test.ts > suite > lists`
 		const names = vitest_failure_summary.failed_tests(output)
 
 		expect(vitest_failure_summary.failed_files(names)).toStrictEqual(['tools/d.test.ts'])

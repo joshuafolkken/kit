@@ -85,8 +85,8 @@ function is_platform_bound(manifest: Manifest): boolean {
 }
 
 // Sorted under one fixed locale whatever the machine's, so the order is the same everywhere.
-function sorted_entries(map: Record<string, string> | undefined): Array<[string, string]> {
-	return Object.entries(map ?? {}).toSorted(([left], [right]) => left.localeCompare(right, 'en'))
+function sorted_entries(map: Record<string, string> = {}): Array<[string, string]> {
+	return Object.entries(map).toSorted(([left], [right]) => left.localeCompare(right, 'en'))
 }
 
 function edge_steps(

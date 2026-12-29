@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fit_scroll, type ScrollHolder } from './run-board-fit-scroll'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_hit, type HitHolder } from './run-board-hit'
@@ -6,16 +7,17 @@ import { run_board_hit_mark } from './run-board-hit-mark'
 import type { KeyInput } from './run-board-keys'
 import { run_board_mouse } from './run-board-mouse'
 
+const { ESC } = run_board_control_characters
+
 // joshuafolkken/kit#9191: the mouse reports a live board reads are taken out of its keys — a report a
 // chunk cut held for the next — and a left press acts as the key under it, or opens the link under it.
 
 const { clickable, clicking, read_mouse } = run_board_mouse
 const { LOCAL, harness } = run_board_fixture
-const ESCAPE = '\u{1B}'
 const URL = 'https://github.com/o/r/issues/12'
 
 function press(column: number, row: number): string {
-	return `${ESCAPE}[<0;${String(column)};${String(row)}M`
+	return `${ESC}[<0;${String(column)};${String(row)}M`
 }
 
 interface Clicked {
@@ -65,7 +67,7 @@ describe('run_board_mouse.read_mouse', () => {
 	})
 
 	it('reads a wheel turned up or down as the arrow it scrolls by', () => {
-		const turns = `${ESCAPE}[<64;3;2M${ESCAPE}[<65;4;5M`
+		const turns = `${ESC}[<64;3;2M${ESC}[<65;4;5M`
 
 		expect(read_mouse('', turns).clicks).toStrictEqual([
 			{ column: 3, row: 2, wheel: '↑' },
@@ -74,16 +76,16 @@ describe('run_board_mouse.read_mouse', () => {
 	})
 
 	it('holds a report a chunk ended within and reads it whole with the next', () => {
-		const first = read_mouse('', `x${ESCAPE}[<0;3`)
+		const first = read_mouse('', `x${ESC}[<0;3`)
 
 		expect([first, read_mouse(first.held, ';2My')]).toStrictEqual([
-			{ keys: 'x', clicks: [], held: `${ESCAPE}[<0;3` },
+			{ keys: 'x', clicks: [], held: `${ESC}[<0;3` },
 			{ keys: 'y', clicks: [{ column: 3, row: 2, wheel: undefined }], held: '' },
 		])
 	})
 
 	it('drops a release, another button and a bad report without a key or a click', () => {
-		const reports = [`${ESCAPE}[<0;3;2m`, `${ESCAPE}[<2;3;2M`, `${ESCAPE}[<0;3M`]
+		const reports = [`${ESC}[<0;3;2m`, `${ESC}[<2;3;2M`, `${ESC}[<0;3M`]
 
 		expect(read_mouse('', reports.join(''))).toStrictEqual({ keys: '', clicks: [], held: '' })
 	})
@@ -110,7 +112,7 @@ describe('run_board_mouse.clicking', () => {
 		const board = clicked()
 
 		board.type(press(40, 1))
-		board.type(`${ESCAPE}[<0;1`)
+		board.type(`${ESC}[<0;1`)
 		board.type(';5M')
 
 		expect([board.typed, board.opened]).toStrictEqual([[], []])
@@ -160,7 +162,7 @@ describe('run_board_mouse.clicking — the wheel', () => {
 	it('scrolls the section under it, handing no key on to the key takers', () => {
 		const board = wheeled()
 
-		board.type(`${ESCAPE}[<65;2;2M${ESCAPE}[<65;2;2M${ESCAPE}[<64;2;2M`)
+		board.type(`${ESC}[<65;2;2M${ESC}[<65;2;2M${ESC}[<64;2;2M`)
 
 		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 1 } })
 		expect(board.typed).toStrictEqual([])
@@ -169,8 +171,8 @@ describe('run_board_mouse.clicking — the wheel', () => {
 	it('scrolls nothing over a section that never scrolls, the active one left as it was', () => {
 		const board = wheeled()
 
-		board.type(`${ESCAPE}[<65;2;2M`)
-		board.type(`${ESCAPE}[<65;2;5M`)
+		board.type(`${ESC}[<65;2;2M`)
+		board.type(`${ESC}[<65;2;5M`)
 
 		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 1 } })
 		expect(board.typed).toStrictEqual([])
@@ -180,8 +182,8 @@ describe('run_board_mouse.clicking — the wheel', () => {
 	it('scrolls nothing over a demo footer key of a head’s letter, the active one left as it was', () => {
 		const board = wheeled()
 
-		board.type(`${ESCAPE}[<65;2;2M`)
-		board.type(`${ESCAPE}[<65;1;6M`)
+		board.type(`${ESC}[<65;2;2M`)
+		board.type(`${ESC}[<65;1;6M`)
 
 		expect(board.scroll.current).toStrictEqual({ active: 'queued', offsets: { queued: 1 } })
 		expect(board.typed).toStrictEqual([])
@@ -191,7 +193,7 @@ describe('run_board_mouse.clicking — the wheel', () => {
 		const board = wheeled()
 
 		board.scroll.current = { ...board.scroll.current, target: 'queued' }
-		board.type(`${ESCAPE}[<65;2;0M`)
+		board.type(`${ESC}[<65;2;0M`)
 
 		expect(board.scroll.current).toStrictEqual({ target: 'queued', offsets: {} })
 	})

@@ -1,4 +1,7 @@
 import { run_board_cells, type Cells, type Style } from './run-board-cells'
+import { run_board_control_characters } from './run-board-control-characters'
+
+const { CSI, ESC, NUL } = run_board_control_characters
 
 // The bytes that turn the terminal's screen (`front`) into the composed one (`back`), the same size
 // (joshuafolkken/kit#8826): only the cells that differ, each run of them after one cursor move, a style
@@ -9,8 +12,6 @@ import { run_board_cells, type Cells, type Style } from './run-board-cells'
 // writes nothing.
 
 const { CONTINUATION, DEFAULT_STYLE, char_text, copy, style_of } = run_board_cells
-const ESC = '\u{1B}'
-const CSI = `${ESC}[`
 const RESET = `${CSI}0m`
 // joshuafolkken/kit#8242, #9069: every link opens with the same `id=`, so a terminal keying links by
 // id and URL (xterm.js, VSCode's) keeps one record per URL however many frames redraw it — an id-less
@@ -20,14 +21,14 @@ const RESET = `${CSI}0m`
 const LINK_OPEN_WITH_ID = '8;id=josh-run-board;'
 const LINK_CLOSE = `${ESC}]8;;`
 const LINK_OPEN = `${ESC}]${LINK_OPEN_WITH_ID}`
-const ST = '\u{1B}\\'
+const ST = `${ESC}\\`
 const UNKNOWN = -1
 const WIDE = 2
 // The most unchanged cells a run writes through rather than moving the cursor over them.
 const MAX_GAP = 3
 const BACKGROUND_TAIL = new RegExp(String.raw`${ESC}\[48;2;\d+;\d+;\d+m$`, 'u')
 const DEFAULT_BACKGROUND = `${CSI}49m`
-const LOOK_JOIN = '\u{0}'
+const LOOK_JOIN = NUL
 
 // Where the cursor is after the bytes written so far, and the style and link they left it in.
 interface Writer {

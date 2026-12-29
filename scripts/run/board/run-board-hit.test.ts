@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_hit, type HitMap } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#9191: where each marked span of the final frame stands on screen, and what a click
 // on a cell does — read off the frame as drawn, never laid out again.
 
 const { action_at, hits_in, holder_of, is_url } = run_board_hit
 const { marked } = run_board_hit_mark
-const GREEN = '\u{1B}[32m'
-const RESET = '\u{1B}[0m'
+const GREEN = `${CSI}32m`
+const RESET = `${CSI}0m`
 const URL = 'https://github.com/o/r/issues/12'
 
 describe('run_board_hit.hits_in', () => {

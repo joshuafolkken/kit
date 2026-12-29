@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_fit } from './run-board-fit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 
+const { BEL, ESC } = run_board_control_characters
+
 // joshuafolkken/kit#8003: a drawn line cut to its first columns with its colors and links kept.
 
 const { cut_styled } = run_board_cut_styled
-const ESC = '\u{1B}'
-const BEL = '\u{7}'
 const GREEN = `${ESC}[32m`
 const DEFAULT = `${ESC}[39m`
 const RESET = `${ESC}[0m`

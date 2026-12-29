@@ -1,7 +1,10 @@
 import { run_board_cells_ansi } from './run-board-cells-ansi'
+import { run_board_control_characters } from './run-board-control-characters'
 import type { TerminalSize } from './run-board-fit'
 import type { Layer } from './run-board-layer'
 import { run_board_paint } from './run-board-paint'
+
+const { CSI } = run_board_control_characters
 
 // The mark a live board shows in the middle of the screen while its preparer makes the sounds of a
 // showing the store lacks: a theme's sounds are made the first time it is shown after the sound
@@ -31,11 +34,11 @@ const SIDES = '││'
 const BOX_WIDTH = INNER_WIDTH + SIDES.length
 const BOX_ROWS = 3
 const HALF = 2
-const BOLD = '\u{1B}[1m'
+const BOLD = `${CSI}1m`
 // The box takes no theme's look: it shows before a theme is loaded, at the start and at a switch, so it
 // is white wherever the screen draws color, on a terminal and in a browser alike.
-const WHITE = '\u{1B}[97m'
-const RESET = '\u{1B}[0m'
+const WHITE = `${CSI}97m`
+const RESET = `${CSI}0m`
 // A screen of unknown size: the mark is not drawn.
 const NO_ROOM: TerminalSize = { rows: 0, columns: 0 }
 
@@ -51,7 +54,7 @@ function box_lines(words: string): Array<string> {
 }
 
 function moved(row: number, column: number): string {
-	return `\u{1B}[${String(row + 1)};${String(column + 1)}H`
+	return `${CSI}${String(row + 1)};${String(column + 1)}H`
 }
 
 // The mark as positioned text, centered on `size`, bold, and white where the screen draws color; none

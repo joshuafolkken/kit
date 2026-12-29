@@ -63,7 +63,7 @@ async function delivered(
 
 	if (answers.includes(undefined)) return undefined
 
-	return new Set(answers.flatMap((answer) => answer ?? []))
+	return new Set(answers.flatMap((answer = []) => answer))
 }
 
 const rework_reference_state = { delivered }

@@ -51,8 +51,8 @@ function refusal_text(labels: ReadonlyArray<string>, issue: number): string | un
 }
 
 /** The same refusal for a listing row, which carries its labels as objects. */
-function is_refused(labels: ReadonlyArray<{ name: string }> | undefined): boolean {
-	return label_of((labels ?? []).map((label) => label.name)) !== undefined
+function is_refused(labels: ReadonlyArray<{ name: string }> = []): boolean {
+	return label_of(labels.map((label) => label.name)) !== undefined
 }
 
 const issue_pickup_refusal = { label_of, reason_of, refusal_text, is_refused }

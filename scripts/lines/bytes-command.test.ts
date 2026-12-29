@@ -68,7 +68,7 @@ describe('argument_row — a path handed on the command line', () => {
 describe('argument_row — the resident CLAUDE.md', () => {
 	it('counts the resident CLAUDE.md against the resident limit', () => {
 		const row = argument_row(CLAUDE_MD)
-		const limit = resident_budget.RESIDENT_LIMIT_BYTES.toString()
+		const limit = String(resident_budget.RESIDENT_LIMIT_BYTES)
 
 		expect(row).not.toContain(NOT_BUDGETED)
 		expect(row).toMatch(
@@ -86,7 +86,7 @@ describe('argument_row — the resident CLAUDE.md', () => {
 		)
 		const row = argument_row(CLAUDE_MD, package_root)
 
-		expect(row).toContain(`over by ${overage.toString()}`)
+		expect(row).toContain(`over by ${String(overage)}`)
 		expect(row).not.toContain('raise recorded')
 	})
 })
@@ -134,11 +134,9 @@ describe('entry_row — the primary per-entry budget', () => {
 			const message = over_budget_message(entry, current, recorded_bytes_for(entry) ?? NOTHING)
 
 			expect(entry_rows()[index]).toContain(
-				`entry ${entry}  ${current.toString()}/${bytes.toString()} bytes`,
+				`entry ${entry}  ${String(current)}/${String(bytes)} bytes`,
 			)
-			expect(message).toContain(
-				`reads ${current.toString()} bytes, over its ${bytes.toString()}-byte`,
-			)
+			expect(message).toContain(`reads ${String(current)} bytes, over its ${String(bytes)}-byte`)
 		}
 	})
 })

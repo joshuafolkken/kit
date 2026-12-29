@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
-import { transcript_record, type TranscriptBlock } from '#scripts/lib/transcript-record'
+import {
+	transcript_record,
+	type TranscriptBlock,
+	type TranscriptRecord,
+} from '#scripts/lib/transcript-record'
 import { review_prompt_level } from '#scripts/review/review-prompt-level'
 import { z } from 'zod'
 
@@ -70,11 +74,9 @@ interface ToolResult {
 	is_error: boolean
 }
 
-interface TextPart {
-	text?: string | null | undefined
-}
+const TEXT_PARTS_SCHEMA = z.array(z.object({ text: z.string().nullish() }))
 
-function join_parts(parts: ReadonlyArray<TextPart>): string {
+function join_parts(parts: z.infer<typeof TEXT_PARTS_SCHEMA>): string {
 	return parts.map((part) => part.text ?? '').join('\n')
 }
 
@@ -141,7 +143,7 @@ function brief_of(value: unknown): Pick<Subagent, 'level' | 'pass'> {
 	return { level: level_of(prompt), pass: pass_of(prompt) }
 }
 
-function subagent_of(input: RawInput | null | undefined): Subagent {
+function subagent_of(input: RawInput | undefined): Subagent {
 	return {
 		type: named(input?.subagent_type) ?? GENERAL_PURPOSE,
 		model: named(input?.model),
@@ -151,13 +153,13 @@ function subagent_of(input: RawInput | null | undefined): Subagent {
 
 // The fields that only label or bound a call are left out, so a re-issue that reworded its
 // description is still the same call made again.
-function input_key_of(input: RawInput | null | undefined): string {
-	const kept = Object.entries(input ?? {}).filter(([key]) => !COSMETIC_FIELDS.has(key))
+function input_key_of(input: RawInput = {}): string {
+	const kept = Object.entries(input).filter(([key]) => !COSMETIC_FIELDS.has(key))
 
 	return createHash(INPUT_DIGEST).update(JSON.stringify(kept)).digest('hex')
 }
 
-function to_input(input: RawInput | null | undefined): CallInput {
+function to_input(input: RawInput | undefined): CallInput {
 	return {
 		background: input?.run_in_background === true,
 		command: string_or_undefined(input?.command),
@@ -168,7 +170,6 @@ function to_input(input: RawInput | null | undefined): CallInput {
 	}
 }
 
-const TEXT_PARTS_SCHEMA = z.array(z.object({ text: z.string().nullish() }))
 const INPUT_SCHEMA = z
 	.object({
 		command: z.unknown(),
@@ -196,7 +197,7 @@ function output_of(content: unknown): string {
 }
 
 // A line's time in ms; `NaN` for a missing or unreadable timestamp, which `record_line` skips.
-function timestamp_of(timestamp: string | null | undefined): number {
+function timestamp_of(timestamp: TranscriptRecord['timestamp']): number {
 	return Date.parse(timestamp ?? '')
 }
 

@@ -129,11 +129,11 @@ type OptionPart = Readonly<{ option: string; work: string }>
 type DecisionRow = Readonly<{ row: string; recommended: string; work: string }>
 
 // A named group of a match; empty when there is no match or the group did not take part.
-function group_of(match: RegExpMatchArray | null | undefined, name: string): string {
+function group_of(match: ReturnType<RegExp['exec']> | undefined, name: string): string {
 	return match?.groups?.[name] ?? ''
 }
 
-function option_of(match: RegExpMatchArray | null | undefined): string {
+function option_of(match: ReturnType<RegExp['exec']> | undefined): string {
 	return group_of(match, 'option').toLowerCase()
 }
 

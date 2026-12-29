@@ -7,6 +7,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { run_wake_driver } from './run-wake-driver'
 import { run_wake_session } from './run-wake-session'
 
+const NUL = '\u{0}'
+const ESC = '\u{1B}'
+
 // joshuafolkken/kit#1719. What the supervisor spawns is the one place it could widen what may be run,
 // so the argument vector is pinned rather than left to reading.
 
@@ -189,14 +192,11 @@ describe('run_wake_session.wake_argv — a judgment handoff', () => {
 describe('run_wake_session.wake_argv — handoff material the launch check would refuse', () => {
 	// joshuafolkken/kit#2931: the material is the driver's own output, so a control character in it is
 	// flattened to a space rather than failing the launch and stopping the supervisor.
-	it.each(['\t', '\r', '\u{0}', '\u{1B}'])(
-		'flattens a %j in handoff material into a launch',
-		(unsafe) => {
-			const prompt = handoff_prompt_of(`resume: --owner 83431${unsafe}--only`)
+	it.each(['\t', '\r', NUL, ESC])('flattens a %j in handoff material into a launch', (unsafe) => {
+		const prompt = handoff_prompt_of(`resume: --owner 83431${unsafe}--only`)
 
-			expect(prompt).toContain(EPIC_RESUME)
-		},
-	)
+		expect(prompt).toContain(EPIC_RESUME)
+	})
 
 	// joshuafolkken/kit#2931: a driver that ran for a while hands on tens of kilobytes of stderr.
 	it('launches a handoff whose driver stderr is far past the argv cap, keeping its verdict and resume line', () => {

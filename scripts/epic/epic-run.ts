@@ -46,8 +46,8 @@ async function apply_dependencies(
 const ISSUE_URL_NUMBER = /\/(?<number>\d+)\s*$/u
 
 function parse_created_number(url: string): number | undefined {
-	const { groups } = ISSUE_URL_NUMBER.exec(url.trim()) ?? {}
-	const { number: raw } = groups ?? {}
+	const { groups = {} } = ISSUE_URL_NUMBER.exec(url.trim()) ?? {}
+	const { number: raw } = groups
 	if (raw === undefined) return undefined
 	const parsed = Number(raw)
 

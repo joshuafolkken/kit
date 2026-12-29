@@ -3,10 +3,13 @@ import path from 'node:path'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import xterm from '@xterm/headless'
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fit } from './run-board-fit'
 import { run_board_heading_icons } from './run-board-heading-icons'
 import { run_board_labels } from './run-board-labels'
 import { run_board_theme_glyph_table } from './theme/run-board-theme-glyph-table'
+
+const { CSI } = run_board_control_characters
 
 // Every glyph the board draws takes the same cells in the board's measure as in xterm.js's Unicode 11
 // table — the table VS Code's terminal draws by, as older terminals' do. A glyph newer than Unicode 11
@@ -19,7 +22,7 @@ const BOARD = import.meta.dirname
 const COLUMNS = 80
 const ROWS = 2
 // The cursor home and the line erased, so each glyph is measured from the first column.
-const FROM_HOME = '\u{1B}[H\u{1B}[2K'
+const FROM_HOME = `${CSI}H${CSI}2K`
 const SEGMENTER = new Intl.Segmenter()
 // What a source holds that is no glyph drawn: ASCII, and the controls and spaces.
 const NOT_A_GLYPH = /^[\p{ASCII}\p{Cc}\p{Zs}]+$/u

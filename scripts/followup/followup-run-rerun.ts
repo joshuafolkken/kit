@@ -22,10 +22,7 @@ import { followup_job_rerun, MAX_CHECK_RERUNS } from './followup-job-rerun'
 const PAGE = 'per_page=100'
 const FAILED_CONCLUSIONS: ReadonlySet<string> = new Set(['failure', 'cancelled', 'timed_out'])
 // A run GitHub ended before it created its jobs: `failure`, or `startup_failure` (joshuafolkken/kit#9516).
-const TRUNCATED_CONCLUSIONS: ReadonlySet<string | null | undefined> = new Set([
-	'failure',
-	'startup_failure',
-])
+const TRUNCATED_CONCLUSIONS: ReadonlySet<Conclusion> = new Set(['failure', 'startup_failure'])
 
 // A `needs:`-gated job appears only once its prerequisites finish, and the longest `timeout-minutes`
 // in `ci.yml` is 10. The poll backs off while the latest jobs stay the same (`poll.ts`).
@@ -42,6 +39,7 @@ const run_schema = z.looseObject({
 })
 const runs_page_schema = z.looseObject({ workflow_runs: z.array(run_schema) })
 
+type Conclusion = z.infer<typeof run_schema>['conclusion']
 type Job = z.infer<typeof job_schema>
 
 interface RunJobs {

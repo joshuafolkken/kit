@@ -34,8 +34,8 @@ function heard(sound: Sound | undefined): Samples {
 	return sound === undefined ? new Float64Array(0) : run_board_sound_voice.sound_samples(sound)
 }
 
-function heard_cues(cues: ReadonlyArray<Cue> | undefined): Array<[number, Samples]> {
-	return (cues ?? []).map(({ at_ms, sound }) => [at_ms, heard(sound)])
+function heard_cues(cues: ReadonlyArray<Cue> = []): Array<[number, Samples]> {
+	return cues.map(({ at_ms, sound }) => [at_ms, heard(sound)])
 }
 
 function ms_of(samples: { length: number }): number {

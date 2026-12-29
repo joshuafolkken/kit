@@ -167,7 +167,7 @@ describe('theme_launch_plan readers', () => {
 		const times = { created: 'c', modified: 'm', '0.1.0': 'a', '0.2.0': 'b' }
 
 		expect(theme_launch_plan.release_count(times)).toBe(2)
-		expect(theme_launch_plan.release_count(undefined)).toBe(0)
+		expect(theme_launch_plan.release_count()).toBe(0)
 	})
 
 	it('targets the minor of the registry kit', () => {

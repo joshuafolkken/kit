@@ -180,7 +180,7 @@ function to_record(data: ParsedLine, usage: RawUsage): UsageRecord {
 		request_id: request_id_of(data, usage),
 		model: data.message?.model ?? UNKNOWN_MODEL,
 		branch: data.gitBranch ?? UNKNOWN_BRANCH,
-		at_ms: time_instant.parse_instant(data.timestamp),
+		at_ms: time_instant.parse_instant(data.timestamp ?? undefined),
 		totals: to_totals(usage),
 	}
 }

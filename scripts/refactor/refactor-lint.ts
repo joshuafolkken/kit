@@ -124,7 +124,7 @@ const RULE_INDEX = rule_index()
 
 type Message = z.infer<typeof message_schema>
 
-function message_category(rule_id: string | null | undefined): RefactorCategory | undefined {
+function message_category(rule_id: Message['ruleId']): RefactorCategory | undefined {
 	return rule_id === null || rule_id === undefined ? undefined : RULE_INDEX.get(rule_id)
 }
 
@@ -219,9 +219,9 @@ async function run_eslint_json(
 ): Promise<Array<LintResult>> {
 	if (files.length === 0) return []
 
-	const [bin, ...command_arguments] = eslint_command(root, files)
+	const [bin = PNPM, ...command_arguments] = eslint_command(root, files)
 
-	const result = await execa(bin ?? PNPM, command_arguments, {
+	const result = await execa(bin, command_arguments, {
 		cwd: root,
 		env: eslint_heap.environment(),
 		extendEnv: false,

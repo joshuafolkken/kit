@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { claude_token_output } from './claude-token-output'
 
+const ESC = '\u{1B}'
+
 const TOKEN = 'sk-ant-oat01-exampleTokenValue_1-2'
 const BEFORE = 'Long-lived authentication token created successfully!'
 const AFTER = 'Store this token securely. You will not be able to see it again.'
@@ -32,7 +34,7 @@ describe('claude_token_output.capture', () => {
 	})
 
 	it('reads through the terminal styling around the token', () => {
-		const captured = claude_token_output.capture(`\u{1B}[1m${TOKEN}\u{1B}[22m\r\n`)
+		const captured = claude_token_output.capture(`${ESC}[1m${TOKEN}${ESC}[22m\r\n`)
 
 		expect(captured.token).toBe(TOKEN)
 		expect(captured.shown).not.toContain(TOKEN)

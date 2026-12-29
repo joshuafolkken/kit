@@ -28,7 +28,7 @@ const LEAD = /^\s*(?:P\d\s+)?(?:(?:\*\*|BG)\s+)?/u
 
 // The lane's title as its row writes it: what follows its number — from where the number itself
 // stands, not where its digits first show in an earlier column — its priority and marker.
-function title_of(text: string, number: RegExpExecArray | null): string {
+function title_of(text: string, number: ReturnType<RegExp['exec']>): string {
 	if (number === null) return ''
 
 	return text

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_screen } from './run-board-screen'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#3441: a board kept open on a terminal draws on the alternate screen and restores
 // the screen it found; one frame, or a pipe, carries no control bytes at all.
-
-const ESCAPE = '\u{1B}'
 
 describe('run_board_screen.mode_of', () => {
 	it.each([
@@ -24,8 +25,8 @@ describe('run_board_screen.screen_of', () => {
 		const screen = run_board_screen.screen_of('live')
 
 		expect([screen.enter, screen.leave]).toStrictEqual([
-			`${ESCAPE}[?1049h${ESCAPE}[?25l${ESCAPE}[2;1H`,
-			`${ESCAPE}[?25h${ESCAPE}[?1049l`,
+			`${ESC}[?1049h${ESC}[?25l${ESC}[2;1H`,
+			`${ESC}[?25h${ESC}[?1049l`,
 		])
 	})
 
@@ -35,8 +36,8 @@ describe('run_board_screen.screen_of', () => {
 		const screen = run_board_screen.screen_of('live', true)
 
 		expect([screen.enter, screen.leave]).toStrictEqual([
-			`${ESCAPE}[?1049h${ESCAPE}[?1000h${ESCAPE}[?1006h${ESCAPE}[?25l${ESCAPE}[2;1H`,
-			`${ESCAPE}[?25h${ESCAPE}[?1000l${ESCAPE}[?1006l${ESCAPE}[?1049l`,
+			`${ESC}[?1049h${ESC}[?1000h${ESC}[?1006h${ESC}[?25l${ESC}[2;1H`,
+			`${ESC}[?25h${ESC}[?1000l${ESC}[?1006l${ESC}[?1049l`,
 		])
 	})
 
@@ -54,11 +55,11 @@ describe('run_board_screen.screen_of', () => {
 
 // joshuafolkken/kit#8125: a frame is written over the last one in one synchronized write, never after
 // a cleared screen.
-const SYNC_ON = `${ESCAPE}[?2026h`
-const SYNC_OFF = `${ESCAPE}[?2026l`
-const HOME = `${ESCAPE}[H`
-const ERASE_LINE = `${ESCAPE}[K`
-const ERASE_BELOW = `${ESCAPE}[J`
+const SYNC_ON = `${ESC}[?2026h`
+const SYNC_OFF = `${ESC}[?2026l`
+const HOME = `${ESC}[H`
+const ERASE_LINE = `${ESC}[K`
+const ERASE_BELOW = `${ESC}[J`
 
 describe('run_board_screen — a live frame', () => {
 	const { frame, held } = run_board_screen.screen_of('live')

@@ -1,9 +1,12 @@
+import { run_board_control_characters } from './run-board-control-characters'
+
+const { ESC, NUL } = run_board_control_characters
+
 // SGR runs reduced to the style they leave (joshuafolkken/kit#8826): the foreground, the background,
 // the underline color and each attribute held once, so a run that sets a color after resetting it,
 // character after character, names the same style as one that set it once instead of a longer one.
 // The style is written back as one SGR sequence per part, in the order the parts were first set.
 
-const ESC = '\u{1B}'
 const SEPARATOR = ';'
 const SUB_SEPARATOR = ':'
 const RESET = '0'
@@ -104,7 +107,7 @@ const steps = new Map<string, string>()
 
 // The style `style` (as `text_of` writes it) leaves after the SGR sequence with `parameters`.
 function after(style: string, parameters: string): string {
-	const key = `${style}\u{0}${parameters}`
+	const key = `${style}${NUL}${parameters}`
 	const known = steps.get(key)
 
 	if (known !== undefined) return known

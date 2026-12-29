@@ -45,7 +45,11 @@ interface Opened {
 	index: number
 }
 
-function wait_of(reason: string, at: string, answered_at?: string | null): HumanWait {
+function wait_of(
+	reason: string,
+	at: string,
+	answered_at?: ConfirmationEntry['answered_at'],
+): HumanWait {
 	return typeof answered_at === 'string' ? { reason, at, answered_at } : { reason, at }
 }
 
@@ -67,7 +71,7 @@ function wait_from(opened: Opened, events: ReadonlyArray<TimelineEvent>): HumanW
 	const from = opened.index
 	const offset = events.slice(from + 1).findIndex((event) => is_end(event, opened.label))
 	const to = offset === -1 ? events.length : from + 1 + offset
-	const wait = wait_of(opened.label, opened.at, events[to]?.created_at)
+	const wait = wait_of(opened.label, opened.at, events[to]?.created_at ?? undefined)
 	const span = { from, to }
 
 	return {
