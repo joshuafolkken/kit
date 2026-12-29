@@ -345,8 +345,8 @@ describe('format_edited_file — a daemon its commands started', () => {
 			payload_for(file_path),
 			async () => {
 				writeFileSync(
-					eslint_daemon_environment.record_file(eslint_directory, root),
-					'token 1 2 hash',
+					eslint_daemon_environment.record_file(eslint_directory, root, 'c'.repeat(16)),
+					'token 1 2 hash {}',
 				)
 
 				return { exit_code: 0, stdout: '' }

@@ -24,6 +24,7 @@ const CLI = '/kit/node_modules/eslint_d/bin/eslint_d.js'
 const PNPM_ESLINT = ['exec', 'eslint', '--quiet', 'src/a.ts']
 const ESLINT_DIRECTORY = 'node_modules/eslint'
 const DAEMON = 'token 4321 77 hash'
+const DAEMON_ID = 'c'.repeat(16)
 const REPORT = 'report'
 const ESLINT_HEAP = `--max-old-space-size=${String(ESLINT_HEAP_MIB)}`
 const COLD_OPTIONS = `${ESLINT_HEAP} --import=${new URL('eslint-memory.js', import.meta.url).href}`
@@ -44,7 +45,7 @@ function installed(): void {
 // A running daemon recorded under `recorded_under`, or under the fingerprint the checkout has now.
 function running(recorded_under?: string): void {
 	installed()
-	write_file(project_root, record_file(ESLINT_DIRECTORY, project_root), DAEMON)
+	write_file(project_root, record_file(ESLINT_DIRECTORY, project_root, DAEMON_ID), DAEMON)
 	const current = recorded_under ?? eslint_daemon.fingerprint(project_root)
 
 	write_file(
