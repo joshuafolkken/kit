@@ -127,9 +127,14 @@ describe('gate_plan the whole-tree checks', () => {
 describe('gate_plan in a consumer repository', () => {
 	it('drops only the kit-only checks', () => {
 		const checks = gate_plan.select_gate_checks(true, false, true)
+		const shared = gate_plan.GATE_CHECKS.filter((check) => check.is_kit_only !== true)
+		// The one difference in a shared check: a consumer reserves no memory for the skipped scan.
+		const expected = shared.map((check) =>
+			check.label === gate_labels.EXPORTS_LABEL ? { ...check, memory_mb: 0 } : check,
+		)
 
 		expect(labels(checks)).not.toContain(gate_labels.METRICS_LABEL)
-		expect(checks).toEqual(gate_plan.GATE_CHECKS.filter((check) => check.is_kit_only !== true))
+		expect(checks).toEqual(expected)
 	})
 
 	it('marks a check kit-only exactly when its josh command is', () => {
