@@ -88,20 +88,20 @@ function rate_text(reading: RuleReading): string {
 
 	if (rate === undefined) return UNREACHED
 
-	return `${rate.toString()}${PERCENT_SIGN} unaided`
+	return `${String(rate)}${PERCENT_SIGN} unaided`
 }
 
 // A count column only where it is non-zero, so the rows of rules it never touched keep their shape.
 function optional_column(label: string, value: number): Array<string> {
-	return value > 0 ? [`${label} ${value.toString()}`] : []
+	return value > 0 ? [`${label} ${String(value)}`] : []
 }
 
 // `rephrased` is the runs where the next call of a refused tool was allowed — the guard's
 // false-positive proxy, in the same unit as `refused` (`rule-rephrase.ts`).
 function row(reading: RuleReading, rephrased = 0): string {
 	const id = reading.id.padEnd(ID_WIDTH)
-	const reached = `reached ${reading.sessions.toString()}`
-	const refused = `refused ${reading.refusals.toString()}`
+	const reached = `reached ${String(reading.sessions)}`
+	const refused = `refused ${String(reading.refusals)}`
 	const rewritten = optional_column('rewritten', reading.rewrites)
 
 	return [

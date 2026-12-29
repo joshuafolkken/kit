@@ -4,6 +4,7 @@ import type { TableRead } from '#scripts/lane/lane-process-table'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { vi } from 'vitest'
 import type { ClosedAnswer } from './run-board-closed'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_display } from './run-board-display'
 import {
 	run_board_gather,
@@ -21,6 +22,8 @@ import type { BoardPorts, BoardState, DataPorts } from './run-board-state'
 import type { ThroughputRow } from './run-board-throughput'
 import { run_board_tick } from './tick/run-board-tick'
 import { run_board_tick_draw, type Redraw } from './tick/run-board-tick-draw'
+
+const { CSI } = run_board_control_characters
 
 // What the `run:board` redraw suites share: the ports a test drives the board
 // through — a clock it moves by hand, the frames it wrote, and counted reads.
@@ -232,7 +235,7 @@ function round_ports(board: Harness): GatherPorts & DataPorts {
 
 // joshuafolkken/kit#8224: the first frame is revealed a block at a time, its first write the wipe
 // from the top.
-const WIPE = '\u{1B}[H\u{1B}[J'
+const WIPE = `${CSI}H${CSI}J`
 
 // The index of the first frame's first write.
 function first_frame(frames: ReadonlyArray<string>): number {

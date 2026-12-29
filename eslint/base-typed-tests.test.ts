@@ -127,7 +127,10 @@ async function production_config(): Promise<ESLint.CalculatedConfig> {
 	return config_for_file(reference, SOURCE_FILE)
 }
 
-async function diagnostics(linter: ESLint, file: string): Promise<Array<string | null>> {
+async function diagnostics(
+	linter: ESLint,
+	file: string,
+): Promise<Array<Linter.LintMessage['ruleId']>> {
 	const [result] = await linter.lintFiles([file])
 
 	expect(result?.fatalErrorCount).toBe(0)

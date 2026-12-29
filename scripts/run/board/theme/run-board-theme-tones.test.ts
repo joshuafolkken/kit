@@ -1,20 +1,22 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_labels } from '#scripts/run/board/run-board-labels'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_theme_defs } from './run-board-theme-defs'
 import { run_board_theme_tones } from './run-board-theme-tones'
 
+const { ESC } = run_board_control_characters
+
 // joshuafolkken/kit#8150: the colors of a themed board's icon text.
 
 const { TONE_PAINTS, toned } = run_board_theme_tones
-const ESCAPE = '\u{1B}'
-const DEFAULT_FOREGROUND = `${ESCAPE}[39m`
-const BOLD = `${ESCAPE}[1m`
-const BOLD_OFF = `${ESCAPE}[22m`
+const DEFAULT_FOREGROUND = `${ESC}[39m`
+const BOLD = `${ESC}[1m`
+const BOLD_OFF = `${ESC}[22m`
 const TEXT = 'XX'
 const IDLE_RGB = '31;118;113'
 
 function rgb(value: string): string {
-	return `${ESCAPE}[38;2;${value}m${TEXT}${DEFAULT_FOREGROUND}`
+	return `${ESC}[38;2;${value}m${TEXT}${DEFAULT_FOREGROUND}`
 }
 
 afterEach(() => {
@@ -37,8 +39,8 @@ describe('run_board_theme_tones.toned idle', () => {
 	it.each([
 		{ idle: 'base', force: '3', expected: rgb('0;150;36') },
 		{ idle: 'default', force: '3', expected: rgb(IDLE_RGB) },
-		{ idle: 'base', force: '1', expected: `${ESCAPE}[32m${TEXT}${DEFAULT_FOREGROUND}` },
-		{ idle: 'default', force: '1', expected: `${ESCAPE}[2m${TEXT}${BOLD_OFF}` },
+		{ idle: 'base', force: '1', expected: `${ESC}[32m${TEXT}${DEFAULT_FOREGROUND}` },
+		{ idle: 'default', force: '1', expected: `${ESC}[2m${TEXT}${BOLD_OFF}` },
 	] as const)('draws the $idle idle at depth $force', ({ idle, force, expected }) => {
 		vi.stubEnv('FORCE_COLOR', force)
 		const paint = idle === 'base' ? run_board_theme_defs.BASE_LOOK.idle : undefined

@@ -160,10 +160,8 @@ function to_block(raw: TranscriptBlock): Block {
 
 // A user turn written as a bare string carries no blocks, which is exactly right: it is a prompt,
 // and a prompt has no tool result to match.
-function to_blocks(content: TranscriptContent | null | undefined): Array<Block> {
-	return typeof content === 'string' || content === null || content === undefined
-		? []
-		: content.map((block) => to_block(block))
+function to_blocks(content: TranscriptContent = []): Array<Block> {
+	return typeof content === 'string' ? [] : content.map((block) => to_block(block))
 }
 
 const time_transcript_block = {

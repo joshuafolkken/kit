@@ -79,10 +79,8 @@ function ports(): PlanPorts {
 	}
 }
 
-function wave_numbers(
-	waves: ReadonlyArray<ReadonlyArray<EpicChild>> | undefined,
-): Array<Array<number>> {
-	return (waves ?? []).map((wave) => wave.map((entry) => entry.number))
+function wave_numbers(waves: ReadonlyArray<ReadonlyArray<EpicChild>> = []): Array<Array<number>> {
+	return waves.map((wave) => wave.map((entry) => entry.number))
 }
 
 beforeEach(() => {

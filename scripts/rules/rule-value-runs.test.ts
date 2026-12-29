@@ -52,7 +52,7 @@ function written_corpus(): Corpus {
 
 	for (const [owner, texts] of CORPUS) {
 		const files = texts.map((text, index) => {
-			const file = path.join(directory, `${owner}-${index.toString()}.jsonl`)
+			const file = path.join(directory, `${owner}-${String(index)}.jsonl`)
 
 			writeFileSync(file, text)
 

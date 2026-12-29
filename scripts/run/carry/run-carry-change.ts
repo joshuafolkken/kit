@@ -33,7 +33,7 @@ function is_duplicate_merge(carry: RunCarry, change: CarryChange): boolean {
 // or the retrospective mark.
 function has_other_change(change: CarryChange): boolean {
 	const amounts = [change.filed, change.cuts, change.failures, change.outages]
-	const has_amount = amounts.some((amount) => (amount ?? NO_INCREMENT) > NO_INCREMENT)
+	const has_amount = amounts.some((amount = NO_INCREMENT) => amount > NO_INCREMENT)
 
 	return has_amount || change.done !== undefined || change.retrospective === true
 }

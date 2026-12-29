@@ -185,7 +185,7 @@ function longest(samples: ReadonlyArray<number>): number {
 function stall_row(stall: Stall, index: number): [string, string] {
 	const cpu = stall.cpu_ms === undefined ? '' : ` · cpu ${stall.cpu_ms.toFixed(1)}`
 	const gc = stall.gc_ms > 0 ? `gc ${stall.gc_ms.toFixed(1)}` : 'no gc'
-	const at = `at ${Math.round(stall.at_ms).toString()}`
+	const at = `at ${String(Math.round(stall.at_ms))}`
 
 	return [
 		`stall ${String(index + 1)}`,

@@ -62,9 +62,9 @@ function loudest_between(samples: Samples, from_ms: number, to_ms: number): numb
 
 // Cues as they sound — each one's start, peak and samples — so cues built afresh compare by value.
 function heard(
-	cues: ReadonlyArray<Cue> | undefined,
+	cues: ReadonlyArray<Cue> = [],
 ): Array<{ at_ms: number; peak: number; samples: Samples }> {
-	return (cues ?? []).map(({ at_ms, sound }) => ({
+	return cues.map(({ at_ms, sound }) => ({
 		at_ms,
 		peak: sound.peak,
 		samples: run_board_sound_voice.sound_samples(sound),

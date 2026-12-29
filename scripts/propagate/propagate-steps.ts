@@ -322,8 +322,8 @@ const ISSUE_NUMBER_PATTERN = /\/(?<number>\d+)\s*$/u
 
 // The creation returns the issue's browser URL; its last path segment supplies the number `josh git` needs.
 function parse_issue_number(issue_url: string): string | undefined {
-	const { groups } = ISSUE_NUMBER_PATTERN.exec(issue_url.trim()) ?? {}
-	const { number: issue_number } = groups ?? {}
+	const { groups = {} } = ISSUE_NUMBER_PATTERN.exec(issue_url.trim()) ?? {}
+	const { number: issue_number } = groups
 
 	return issue_number
 }

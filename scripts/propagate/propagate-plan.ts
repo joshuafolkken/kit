@@ -105,10 +105,10 @@ function base_releases(project_root: string, supplier: Supplier): BaseResolution
 // The releases one run carries: the base toolkits first, then the supplier at its own version, so the
 // sync runs base first and the supplier's overlay is written last.
 function build_plan(project_root: string, version: string): PlanResolution {
-	const { supplier, refusal } = resolve_supplier(project_root)
-	if (supplier === undefined) return { refusal: refusal ?? SUPPLIER_REFUSAL }
-	const { bases, cause } = base_releases(project_root, supplier)
-	if (bases === undefined) return { refusal: `${REFUSAL_PREFIX} ${cause ?? UNRESOLVED_CAUSE}` }
+	const { supplier, refusal = SUPPLIER_REFUSAL } = resolve_supplier(project_root)
+	if (supplier === undefined) return { refusal }
+	const { bases, cause = UNRESOLVED_CAUSE } = base_releases(project_root, supplier)
+	if (bases === undefined) return { refusal: `${REFUSAL_PREFIX} ${cause}` }
 	const releases = [...bases, { ...supplier, version }]
 
 	return { plan: { releases, origin: propagate_steps.PROPAGATE_ORIGIN } }

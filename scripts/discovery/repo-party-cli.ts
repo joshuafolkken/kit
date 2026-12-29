@@ -24,8 +24,8 @@ interface Decision {
 	detail: string
 }
 
-function owner_label(owner: string | undefined): string {
-	return owner ?? UNREADABLE
+function owner_label(owner: string = UNREADABLE): string {
+	return owner
 }
 
 // No argument targets the session's own repository, so both owners are the session's and the answer

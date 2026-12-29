@@ -91,11 +91,11 @@ function capped_layers(
 function seeds_of(
 	root: string,
 	scope: RelatedScope,
-	changed: ReadonlyArray<string> | undefined,
+	changed: ReadonlyArray<string> = [],
 ): Array<string> {
 	if (scope.mode === 'related') return scope.files.map((file) => path.relative(root, file))
 
-	return (changed ?? []).filter((file) => existsSync(path.join(root, file)))
+	return changed.filter((file) => existsSync(path.join(root, file)))
 }
 
 // The pinned tests (`test-related-pins.ts`) of the scope's files and the run's own change, code or not:
@@ -125,11 +125,8 @@ async function outer_of(
 	return tests.map((test) => path.relative(root, path.resolve(test)))
 }
 
-function reach_of(
-	root: string,
-	reached: ReadonlyArray<ReachedTests> | undefined,
-): Array<ReachedCount> {
-	return (reached ?? []).map(({ file, tests }) => ({
+function reach_of(root: string, reached: ReadonlyArray<ReachedTests> = []): Array<ReachedCount> {
+	return reached.map(({ file, tests }) => ({
 		file: path.relative(root, file),
 		count: tests.length,
 	}))

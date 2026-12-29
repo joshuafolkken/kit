@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fit } from './run-board-fit'
 import { run_board_row_key } from './run-board-row-key'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8003: a row's key rides its text from where it is drawn to where its place is
 // recorded, comes out whole and takes no column.
@@ -9,7 +12,7 @@ const { keyed, rekeyed, split_key, without_key } = run_board_row_key
 const INDENT = '  '
 const PIN = '    ✅ 8505 10:18'
 const ROW = '#7 a title'
-const GREEN = '\u{1B}[32m'
+const GREEN = `${CSI}32m`
 const WRAP_COLUMNS = 22
 
 describe('run_board_row_key flash metadata', () => {

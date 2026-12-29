@@ -41,8 +41,8 @@ function record(raw_payload: string): string | undefined {
 }
 
 // The model recorded for this transcript, or `undefined` when it has no readable record.
-function recorded(transcript_path: string | null | undefined): string | undefined {
-	if (transcript_path === undefined || transcript_path === null) return undefined
+function recorded(transcript_path: string | undefined): string | undefined {
+	if (transcript_path === undefined) return undefined
 	const model = stamp_file.read_stamp_text(record_path(transcript_path))?.trim()
 
 	return model === '' ? undefined : model

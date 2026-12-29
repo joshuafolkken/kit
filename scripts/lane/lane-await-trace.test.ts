@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { git_common_directory } from '#scripts/git/git-common-directory'
 import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/liveness/run-liveness'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
@@ -16,7 +16,7 @@ const PGREP_ERROR = 2
 // eslint-disable-next-line unicorn/no-null -- spawnSync reports a probe killed by its timeout as null
 const KILLED: number | null = null
 
-function arrange_pgrep(status: number | null): void {
+function arrange_pgrep(status: SpawnSyncReturns<string>['status']): void {
 	vi.mocked(spawnSync).mockReturnValue({
 		output: [],
 		pid: 0,

@@ -40,9 +40,13 @@ function moved_tests(
 
 // The main-side commit is the latest on main's own line that touched the first moved path.
 async function latest_commit(file: string, main_reference: string): Promise<string> {
-	const [commit] = await git_command.log_first_parent(LATEST_COMMIT, file, main_reference)
+	const [commit = main_reference] = await git_command.log_first_parent(
+		LATEST_COMMIT,
+		file,
+		main_reference,
+	)
 
-	return commit ?? main_reference
+	return commit
 }
 
 // **The failed test files main moved since the branch point**, `undefined` when main did not move or

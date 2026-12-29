@@ -46,8 +46,8 @@ function read(epic: number, children: ReadonlyArray<EpicChild>): EpicRead {
 	return { reference: { number: epic }, snapshot }
 }
 
-function numbers(children: ReadonlyArray<EpicChild> | undefined): Array<number> {
-	return (children ?? []).map((entry) => entry.number)
+function numbers(children: ReadonlyArray<EpicChild> = []): Array<number> {
+	return children.map((entry) => entry.number)
 }
 
 function views_of(first: EpicChild, second: EpicChild): ReadonlyArray<EpicView> {

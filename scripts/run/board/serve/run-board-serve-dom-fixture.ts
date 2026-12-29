@@ -12,6 +12,8 @@ const TAG = /<(\/?)([a-z]+)([^>]*)>|([^<]+)/gu
 const ATTRIBUTE = /([a-z-]+)(?:="([^"]*)")?/gu
 // A class selector and the tag under it, `.name tag`.
 const SELECTOR_PARTS = 2
+// eslint-disable-next-line unicorn/no-null -- the DOM's own answer for no element
+const NO_NODE = null
 
 function ignore(): void {
 	// the stub keeps no listener of the window's or the document's own
@@ -133,9 +135,8 @@ class StubNode {
 	}
 
 	// The DOM's `closest` answers null for none, which the page's script compares against.
-	closest(tag: string): StubNode | null {
-		// eslint-disable-next-line unicorn/no-null -- the DOM's own answer for none
-		return this.lineage().find((node) => node.tag === tag) ?? null
+	closest(tag: string): StubNode | typeof NO_NODE {
+		return this.lineage().find((node) => node.tag === tag) ?? NO_NODE
 	}
 
 	all(): Array<StubNode> {
@@ -234,15 +235,13 @@ function by_id(root: StubNode, id: string): StubNode | undefined {
 
 function document_of(root: StubNode, is_full: boolean): object {
 	return {
-		// eslint-disable-next-line unicorn/no-null -- the DOM's `getElementById` answers null for none
-		getElementById: (id: string) => by_id(root, id) ?? null,
+		getElementById: (id: string) => by_id(root, id) ?? NO_NODE,
 		createElement: (tag: string) => new StubNode(tag),
 		documentElement: new StubNode('html'),
 		body: root,
 		addEventListener: ignore,
 		fullscreenEnabled: is_full,
-		// eslint-disable-next-line unicorn/no-null -- no element is full screen
-		fullscreenElement: null,
+		fullscreenElement: NO_NODE,
 	}
 }
 

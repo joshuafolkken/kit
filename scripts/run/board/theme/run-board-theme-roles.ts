@@ -1,6 +1,9 @@
 import { run_board_cells, type Cells } from '#scripts/run/board/run-board-cells'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import type { Cell, Grid } from './host/run-board-theme-host-types'
 import { run_board_theme_tones } from './run-board-theme-tones'
+
+const { CSI } = run_board_control_characters
 
 // A board's cells read back as the theme host's roles (joshuafolkken/kit#8917). A themed live board
 // draws its base in the matrix theme's palette — the palette the confirmed demo's frame was captured
@@ -9,7 +12,6 @@ import { run_board_theme_tones } from './run-board-theme-tones'
 
 const { CONTINUATION, char_text, style_of } = run_board_cells
 const { MARK_PAINTS, TONE_PAINTS } = run_board_theme_tones
-const ESC = '\u{1B}['
 const COLOR_PREFIX = '38;2;'.length
 // eslint-disable-next-line no-control-regex -- an SGR opens with ESC
 const COLOR_SGR = /\u{1B}\[(38;2;\d+;\d+;\d+|32)m/gu
@@ -46,10 +48,10 @@ function role_of(style: string): string {
 // A cell's style as a role key ('body', 'rule:dim', 'hi:bold').
 function key_of(style: string): string {
 	const role = role_of(style)
-	const reset = style.lastIndexOf(`${ESC}22m`)
+	const reset = style.lastIndexOf(`${CSI}22m`)
 
-	if (style.lastIndexOf(`${ESC}2m`) > reset) return `${role}:dim`
-	if (style.lastIndexOf(`${ESC}1m`) > reset) return `${role}:bold`
+	if (style.lastIndexOf(`${CSI}2m`) > reset) return `${role}:dim`
+	if (style.lastIndexOf(`${CSI}1m`) > reset) return `${role}:bold`
 
 	return role
 }

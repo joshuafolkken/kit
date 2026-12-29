@@ -97,8 +97,8 @@ async function read_lockfile_importers(
 	return importers.some((file) => WHOLE_SUITE_FILES.has(file)) ? undefined : importers
 }
 
-function documents_of(changed: ReadonlyArray<string> | undefined): Array<string> {
-	return (changed ?? []).filter((file) => !related_scope.is_relatable(file))
+function documents_of(changed: ReadonlyArray<string> = []): Array<string> {
+	return changed.filter((file) => !related_scope.is_relatable(file))
 }
 
 async function read(root: string, changed: ReadonlyArray<string> | undefined): Promise<Narrowing> {

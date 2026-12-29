@@ -1,10 +1,13 @@
 import type { IUnicodeVersionProvider } from '@xterm/xterm'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_preparing } from '#scripts/run/board/run-board-preparing'
 import { run_board_screen } from '#scripts/run/board/run-board-screen'
 import { run_board_wire_message } from '#scripts/run/board/wire/run-board-wire-message'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Page } from './run-board-web-ports'
 import { run_board_web_widths } from './run-board-web-widths'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#9182: the browser bundle's entry — its socket says `draw` as it opens and nothing
 // else, and a hello of another wire version stops the page with the reload notice and opens no socket
@@ -14,7 +17,7 @@ const OPEN = 1
 const CLOSED = 3
 const RETRY_MS = 1000
 const OUTDATED = 'run:board was updated: reload the page to draw it'
-const WHITE = '\u{1B}[97m'
+const WHITE = `${CSI}97m`
 
 type Listener = (event: { data?: unknown }) => void
 

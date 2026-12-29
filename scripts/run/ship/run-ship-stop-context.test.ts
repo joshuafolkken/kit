@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const ESC = '\u{1B}'
+const BEL = '\u{7}'
+
 const changed_mock = vi.hoisted(() => vi.fn())
 const repository_mock = vi.hoisted(() => vi.fn())
 const replace_mock = vi.hoisted(() => vi.fn())
@@ -30,8 +33,8 @@ const { EXCERPT_LINE_LIMIT, CHANGED_PATH_LIMIT } = run_ship_stop_context
 const FULL_OUTPUT_PATH = `/tmp/josh-ship-stop-${ISSUE}-key.log`
 const EXTRA_LINES = 5
 const CHANGED_FILE = 'scripts/a.ts'
-const RED = '\u{1B}[31m'
-const RESET = '\u{1B}[0m'
+const RED = `${ESC}[31m`
+const RESET = `${ESC}[0m`
 const LINE_PADDING = 100
 const BUDGET = 1000
 // Room for the tail line, the heading and two padded earlier findings, not three.
@@ -220,7 +223,7 @@ describe('run_ship_stop_context.describe — an omitted head', () => {
 describe('run_ship_stop_context — fit for one argv element', () => {
 	it('turns control characters a check printed into spaces and cuts an overlong line', async () => {
 		const wide = 'w'.repeat(agent_role_profile.MAX_VALUE_LENGTH)
-		const context = await run_ship_stop_context.build(ISSUE, `FAIL\tgate\u{7}\n${wide}\n`)
+		const context = await run_ship_stop_context.build(ISSUE, `FAIL\tgate${BEL}\n${wide}\n`)
 
 		expect(context.excerpt[0]).toBe('FAIL gate ')
 		expect(context.excerpt[1]?.length).toBeLessThan(wide.length)

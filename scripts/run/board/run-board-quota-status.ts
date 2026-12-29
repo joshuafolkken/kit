@@ -17,7 +17,10 @@ const RECORD = z.object({
 	at: z.string(),
 })
 
-function window_of(minutes: number, window: z.infer<typeof WINDOW> | null): Array<QuotaWindow> {
+function window_of(
+	minutes: number,
+	window: z.infer<typeof RECORD>['five_hour'],
+): Array<QuotaWindow> {
 	if (window === null) return []
 
 	return [

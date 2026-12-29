@@ -1,3 +1,4 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_theme_host_fonts } from '#scripts/run/board/theme/host/run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
@@ -11,6 +12,8 @@ import type {
 import type { Codec, Paint } from './run-board-theme-codec-context'
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 import { run_board_theme_codec_radar } from './run-board-theme-codec-radar'
+
+const { CSI } = run_board_control_characters
 
 // The codec theme's alert (joshuafolkken/kit#8917), ported from the confirmed theme demo: a NOTICE
 // is ALERT while it types and a second after, then EVASION, then CAUTION — each with its
@@ -293,7 +296,7 @@ function alert_pulse(codec: Codec, paint: Paint): void {
 	if (paint.s.notice.age % PULSE.every >= PULSE.lit) return
 	restyle(
 		paint.grid,
-		([, style], _, y) => y > codec.layout.area_end && !style.startsWith('\u{1B}['),
+		([, style], _, y) => y > codec.layout.area_end && !style.startsWith(CSI),
 		() => fg('255;70;60'),
 	)
 }

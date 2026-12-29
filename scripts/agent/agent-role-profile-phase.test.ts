@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { agent_role_profile, type AgentProfile, type ProfileResult } from './agent-role-profile'
 
+const NUL = '\u{0}'
+
 const { DEFAULT_PROFILES, IMPLEMENTATION_PHASE, OPENAI_PROFILES, PRE_GATE_PHASE, WORKER } =
 	agent_role_profile
 const ANTHROPIC_ENV = { CLAUDE_CODE_SESSION_ID: 'claude-session' }
@@ -9,7 +11,7 @@ const SHIP_DEFAULT_MODEL = 'sonnet'
 const SHIP_MODEL = 'claude-haiku-5-5'
 const SHIP_ENV = { ...ANTHROPIC_ENV, JOSH_WORKER_SHIP_MODEL: SHIP_MODEL }
 const ROLE_MODEL_ENV = { ...ANTHROPIC_ENV, JOSH_WORKER_MODEL: 'claude-opus-x' }
-const UNSAFE_SHIP_ENV = { ...ANTHROPIC_ENV, JOSH_WORKER_SHIP_MODEL: 'son\u{0}net' }
+const UNSAFE_SHIP_ENV = { ...ANTHROPIC_ENV, JOSH_WORKER_SHIP_MODEL: `son${NUL}net` }
 
 function profile_of(result: ProfileResult): AgentProfile {
 	if (result.kind === 'rejected') throw new Error(result.note)

@@ -70,15 +70,15 @@ function recorded_citations_for(relative_path: string): number {
 }
 
 function over_budget_message(relative_path: string, current: number, recorded: number): string {
-	const hint = `move the history to the procedure's section in docs/maintainers/overview-rationale.md or workflow-commands-rationale.md (another procedure: its <topic>-rationale.md), or record ${current.toString()} in ${BUDGET_FILE} so the reason shows in the PR diff`
+	const hint = `move the history to the procedure's section in docs/maintainers/overview-rationale.md or workflow-commands-rationale.md (another procedure: its <topic>-rationale.md), or record ${String(current)} in ${BUDGET_FILE} so the reason shows in the PR diff`
 
-	return `${relative_path} cites ${current.toString()} issue numbers, over its ceiling of ${recorded.toString()}. Cut the citations — ${hint}.`
+	return `${relative_path} cites ${String(current)} issue numbers, over its ceiling of ${String(recorded)}. Cut the citations — ${hint}.`
 }
 
 function stale_budget_message(relative_path: string, current: number, recorded: number): string {
-	const hint = `lower its entry to ${current.toString()} in ${BUDGET_FILE} (remove the entry at 0) so the ratchet holds the reduction`
+	const hint = `lower its entry to ${String(current)} in ${BUDGET_FILE} (remove the entry at 0) so the ratchet holds the reduction`
 
-	return `${relative_path} cites ${current.toString()} issue numbers but records ${recorded.toString()}. ${hint}.`
+	return `${relative_path} cites ${String(current)} issue numbers but records ${String(recorded)}. ${hint}.`
 }
 
 // The failure for one document, or undefined when its count equals its record. Growth and a

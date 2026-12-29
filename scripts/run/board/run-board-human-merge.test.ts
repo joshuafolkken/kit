@@ -10,6 +10,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_condition } from './render/run-board-render-condition'
 import { run_board_render_fixture } from './render/run-board-render-fixture'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fit } from './run-board-fit'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_human_merge } from './run-board-human-merge'
@@ -17,6 +18,8 @@ import { run_board_layout, type BoardPlan, type BoardRow } from './run-board-lay
 import { run_board_link } from './run-board-link'
 import { run_board_reason } from './run-board-reason'
 import { run_board_tick } from './tick/run-board-tick'
+
+const { BEL, ESC } = run_board_control_characters
 
 const ISSUE = 6221
 const PR = 6225
@@ -192,7 +195,7 @@ const PULL_URL = 'https://github.com/joshuafolkken/kit/pull/6225'
 const NARROW_CUT = 3
 
 function osc_link(text: string, url: string): string {
-	return `\u{1B}]8;;${url}\u{7}${text}\u{1B}]8;;\u{7}`
+	return `${ESC}]8;;${url}${BEL}${text}${ESC}]8;;${BEL}`
 }
 
 const LINKED = run_board_render_fixture.header({

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync } from 'node:fs'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -10,7 +10,10 @@ const DIGEST = createHash('sha256').update(PAYLOAD).digest('hex')
 const ctx = { directory: '' }
 const make_directory = temporary_directory()
 
-function run_download(curl: string): { status: number | null; stdout: string } {
+function run_download(curl: string): {
+	status: SpawnSyncReturns<string>['status']
+	stdout: string
+} {
 	const command = verified_download.command(
 		'https://example.invalid/artifact',
 		DIGEST,

@@ -1,3 +1,4 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_escape } from '#scripts/run/board/run-board-escape'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import type { Icons } from '#scripts/run/board/run-board-icons'
@@ -6,6 +7,8 @@ import { run_board_link_blanks } from '#scripts/run/board/run-board-link-blanks'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_glyph_table, type Glyph } from './run-board-theme-glyph-table'
 import { run_board_theme_tones, type Tone } from './run-board-theme-tones'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#7988: the WarGames theme draws the board as a text terminal would, so every icon is
 // drawn as ASCII text of the width the icon took — the columns line up as they do without the theme.
@@ -22,7 +25,6 @@ const { BASE_LOOK } = run_board_theme_defs
 // name from a roster never reads as a question.
 const UNKNOWN: Glyph = ['', 'info']
 const VARIATION_SELECTOR = '\u{FE0F}'
-const ESC = '\u{1B}'
 // A color escape after its ESC; the codes that open a foreground color and that end one; the codes
 // that turn bold or dim on and that end them.
 const SGR_BODY = /^\[([\d;]*)m/u

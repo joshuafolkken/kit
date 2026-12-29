@@ -4,6 +4,8 @@ import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-f
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { split_measure } from './split-measure'
 
+const SOH = '\u{1}'
+
 const { git, MAIN_BRANCH } = git_fixture_workspace
 const ORIGINAL_LINES = 150
 const EXTRA_LINES = 60
@@ -15,7 +17,7 @@ const SPECIAL_FILES = [
 	'quote"name.ts',
 	String.raw`back\slash.ts`,
 	'line\nname.ts',
-	'control\u{1}.ts',
+	`control${SOH}.ts`,
 	'日本語.ts',
 ]
 const STAGE_ALL = ['add', '--all']

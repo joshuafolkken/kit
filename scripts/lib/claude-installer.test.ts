@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -33,7 +33,10 @@ function fixture_command(): string {
 		.replace(ARM64_SHA256, () => digest)
 }
 
-function run_installer(architecture: string, fail_download = 'no'): number | null {
+function run_installer(
+	architecture: string,
+	fail_download = 'no',
+): SpawnSyncReturns<string>['status'] {
 	return spawnSync('sh', ['-c', `false || ${fixture_command()}`], {
 		env: {
 			...process.env,

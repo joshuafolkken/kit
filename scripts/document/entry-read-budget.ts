@@ -110,10 +110,10 @@ function recorded_bytes_for(entry: string): number | undefined {
 // block multiple to record — the same shape the per-document budget uses so a reader raises a ceiling
 // by copying rather than computing.
 function over_budget_message(entry: string, current_bytes: number, recorded_bytes: number): string {
-	const next = block_ceiling(current_bytes).toString()
+	const next = String(block_ceiling(current_bytes))
 	const raise_hint = `raise its recorded size to ${next} in scripts/document/entry-read-budget.ts so the reason shows in the PR diff`
 
-	return `entry ${entry} reads ${current_bytes.toString()} bytes, over its ${recorded_bytes.toString()}-byte ceiling. Trim what it reads, or ${raise_hint}. Recheck with \`${RECHECK_COMMAND}\`.`
+	return `entry ${entry} reads ${String(current_bytes)} bytes, over its ${String(recorded_bytes)}-byte ceiling. Trim what it reads, or ${raise_hint}. Recheck with \`${RECHECK_COMMAND}\`.`
 }
 
 // The stale-ratchet message: a recorded ceiling more than a block above the entry's actual total was
@@ -123,10 +123,10 @@ function stale_budget_message(
 	recorded_bytes: number,
 	current_bytes: number,
 ): string {
-	const next = block_ceiling(current_bytes).toString()
+	const next = String(block_ceiling(current_bytes))
 	const lower_hint = `lower its recorded size to ${next} in scripts/document/entry-read-budget.ts so the ratchet holds the reduction`
 
-	return `entry ${entry} records ${recorded_bytes.toString()} bytes but reads ${current_bytes.toString()}, more than a block above actual. ${lower_hint}.`
+	return `entry ${entry} records ${String(recorded_bytes)} bytes but reads ${String(current_bytes)}, more than a block above actual. ${lower_hint}.`
 }
 
 const entry_read_budget = {

@@ -14,6 +14,8 @@ import {
 	UNNAMED_VERDICT,
 } from './followup-failed-tests'
 
+const ESC = '\u{1B}'
+
 const STAMP = '2026-10-27T10:00:00.1234567Z '
 const BUDGET_TEST = 'scripts/run/board/run-board-frame-budget.test.ts'
 const CLAIM_TEST = 'scripts/test/test-related.claim.test.ts'
@@ -73,7 +75,7 @@ describe('followup_failed_tests.read_failed_tests', () => {
 		const log = [
 			`${STAMP}::group::Run pnpm josh test:unit --shard=5/6`,
 			`${STAMP} FAIL  ${BUDGET_NAME}`,
-			`${STAMP}\u{1B}[31m FAIL \u{1B}[39m ${CLAIM_NAME}`,
+			`${STAMP}${ESC}[31m FAIL ${ESC}[39m ${CLAIM_NAME}`,
 			`${STAMP} FAIL  ${BUDGET_NAME}`,
 		].join('\n')
 

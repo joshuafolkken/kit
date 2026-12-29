@@ -1,8 +1,11 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import type { TypingLine } from '#scripts/run/board/run-board-type-rows'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_events, type BoardEvent } from './run-board-theme-events'
 import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
+
+const { CSI } = run_board_control_characters
 
 // An event whose sound a preparer still renders waits for its answer, however long, then starts with
 // its timeline shifted to the tick it is released on; held events go out in arrival order, an event
@@ -16,8 +19,8 @@ const TICK_MS = 50
 // Far past the cap an effect once waited at most (joshuafolkken/kit#9399).
 const LONG_WAIT_MS = 10_000
 const ORIGIN_MS = 1000
-const YELLOW = '\u{1B}[33m'
-const RESET = '\u{1B}[0m'
+const YELLOW = `${CSI}33m`
+const RESET = `${CSI}0m`
 
 function line(key: string, start_ms: number, text: string): TypingLine {
 	return { key, index: 0, row: 1, text: `  ${text}`, prefix_columns: 2, start_ms }

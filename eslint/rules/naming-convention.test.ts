@@ -3,7 +3,7 @@ import { naming_convention_rules } from './naming-convention.js'
 
 interface NamingSelector {
 	selector: string
-	format: ReadonlyArray<string> | null
+	format: unknown
 	modifiers?: ReadonlyArray<string>
 	types?: ReadonlyArray<string>
 	filter?: { regex: string; match: boolean }

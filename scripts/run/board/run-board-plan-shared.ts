@@ -23,7 +23,7 @@ const PLAN_CACHE: CacheSlot = {
 }
 
 type EntriesCodec<T, I> = z.ZodCodec<
-	z.ZodArray<z.ZodTuple<[z.ZodNumber, z.ZodType<T, I>], null>>,
+	z.ZodArray<z.ZodTuple<[z.ZodNumber, z.ZodType<T, I>]>>,
 	z.ZodReadonly<z.ZodMap<z.ZodNumber, z.ZodCustom<T, T>>>
 >
 

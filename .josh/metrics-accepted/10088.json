@@ -1,0 +1,8 @@
+{
+	"reason": "run:prime refuses a dirty tree and stashes a failed update, and latest-gate.md names the pop that brings a moved pin back",
+	"date": "2026-12-29",
+	"growth": {
+		"scripts.code_lines": 22,
+		"ai_cost.on_demand_bytes": 57
+	}
+}

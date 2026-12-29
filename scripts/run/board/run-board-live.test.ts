@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import type { KeyInput } from './run-board-keys'
@@ -11,12 +12,13 @@ import type { TypingSound } from './sound/run-board-sound-typing'
 import { run_board_sound_wav } from './sound/run-board-sound-wav'
 import type { Theme } from './theme/run-board-theme'
 
+const { ESC } = run_board_control_characters
+
 // joshuafolkken/kit#8145: the live loop enters the alternate screen, hands its leave to the exit
 // handler, and leaves the screen once when the redraw stops — however many paths reach the leave.
 
 const { LOCAL, STOPPED, harness, plan_titled } = run_board_fixture
 const SCREEN = run_board_screen.screen_of('live')
-const ESCAPE = '\u{1B}'
 const { WORDS } = run_board_labels
 const { attributes_of, cell_at, is_synced_once, lines_of, rule_cells, terminal_of } =
 	run_board_frame_fixture
@@ -66,7 +68,7 @@ describe('run_board_live.watch', () => {
 		expect(drawn.every((frame) => is_synced_once(frame))).toBe(true)
 		expect(rules.length).toBeGreaterThan(0)
 		expect(rules.every(({ sgr }) => attributes_of(sgr).is_dim)).toBe(true)
-		expect(rules.filter(({ sgr }) => sgr.includes(`${ESCAPE}[2m${ESCAPE}[2m`))).toStrictEqual([])
+		expect(rules.filter(({ sgr }) => sgr.includes(`${ESC}[2m${ESC}[2m`))).toStrictEqual([])
 	})
 
 	it('enters the alternate screen first and leaves it last when the redraw stops', async () => {

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcess } from 'node:child_process'
 import { readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { repository_lock } from '#scripts/git/repository-lock'
@@ -243,7 +243,7 @@ function writer_script(to: string): string {
 	].join('\n')
 }
 
-async function run_writer(to: string): Promise<number | null> {
+async function run_writer(to: string): Promise<ChildProcess['exitCode']> {
 	const child = spawn(
 		process.execPath,
 		['--import', 'tsx', '--input-type=module', '-e', writer_script(to)],

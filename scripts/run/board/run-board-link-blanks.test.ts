@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_link_blanks } from './run-board-link-blanks'
 
-const OPEN = '\u{1B}]8;;https://example.com\u{7}'
-const CLOSE = '\u{1B}]8;;\u{7}'
+const { BEL, ESC } = run_board_control_characters
+
+const OPEN = `${ESC}]8;;https://example.com${BEL}`
+const CLOSE = `${ESC}]8;;${BEL}`
 const { settled } = run_board_link_blanks
 
 describe('run_board_link_blanks.settled', () => {

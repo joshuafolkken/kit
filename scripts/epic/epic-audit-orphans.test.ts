@@ -44,7 +44,7 @@ function levels(search: ClaimingSearch): Array<string> {
 	return epic_audit_orphans.search_findings(search).map((finding) => finding.level)
 }
 
-function claims(body: string | null): boolean {
+function claims(body: Parameters<typeof epic_audit_orphans.claims_parent>[0]): boolean {
 	return epic_audit_orphans.claims_parent(body, EPIC, REPO)
 }
 

@@ -1,10 +1,13 @@
 import { stripVTControlCharacters, styleText } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_fixture } from './render/run-board-render-fixture'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import { run_board_theme_defs } from './theme/run-board-theme-defs'
+
+const { CSI } = run_board_control_characters
 
 const { field_of, level_of } = run_board_header_defcon
 const { EMPTY_LAYOUT, NOW, header } = run_board_render_fixture
@@ -16,7 +19,6 @@ const ASKING = 2
 const CRITICAL_IDLE = 3
 const OVER_LIMIT = 4
 const CALM = 5
-const ESCAPE = '\u{1B}['
 const QUOTA_HOLD = { reset_ms: NOW, parked: 0 }
 
 type State = BoardRow['state']
@@ -169,13 +171,13 @@ describe('run_board_header_defcon.field_of', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 
 		expect(field_of(step)).toContain(styleText(color, `[${String(step)}]`))
-		expect(field_of(step)).toContain(ESCAPE)
+		expect(field_of(step)).toContain(CSI)
 	})
 
 	it('draws no escape where stdout draws no color', () => {
 		vi.stubEnv('FORCE_COLOR', '0')
 
-		expect(field_of(HALTED)).not.toContain(ESCAPE)
+		expect(field_of(HALTED)).not.toContain(CSI)
 	})
 })
 

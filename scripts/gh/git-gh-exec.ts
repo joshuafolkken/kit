@@ -61,8 +61,8 @@ const GH_REQUEST_TIMEOUT_MS = 60_000
 // The two `gh`-command entries take it as a plain forwarded parameter instead: they have no call
 // site outside this module — they exist as `exec_gh_api`'s transport — so there is no calling
 // convention out there for them to keep consistent with.
-function to_timeout_option(timeout_ms?: number): { timeout: number } {
-	return { timeout: timeout_ms ?? GH_REQUEST_TIMEOUT_MS }
+function to_timeout_option(timeout_ms: number = GH_REQUEST_TIMEOUT_MS): { timeout: number } {
+	return { timeout: timeout_ms }
 }
 
 // **`gh` dials GitHub directly, never through a proxy this machine stood up on loopback**.

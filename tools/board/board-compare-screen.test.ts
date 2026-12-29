@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { board_compare_screen } from './board-compare-screen'
 
+const ESCAPE = '\u{1B}'
+
 const SIZE = { columns: 4, rows: 2 }
-const ESC = '\u{1B}['
+const ESC = `${ESCAPE}[`
 const TICK_MS = 50
 
 describe('board_compare_screen.shots_of', () => {
