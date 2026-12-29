@@ -1,6 +1,7 @@
 import { ports } from '#ports'
 import { core_weights } from '#scripts/gate/core-weights'
 import { gate_plan } from '#scripts/gate/gate-plan'
+import { project_checks } from '#scripts/gate/project-checks'
 import { GATE_COMMAND, type CommandEntry } from './josh-command-types'
 import { AGENT_HOOK_COMMANDS } from './josh-commands-agent-hooks'
 import { TEST_CHECK_COMMANDS } from './josh-commands-test-check'
@@ -251,7 +252,9 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		reference: ['', 'developer', ['none']],
 		// One TypeScript program, as the type check builds (joshuafolkken/kit#7030).
 		core_weight: core_weights.CORE_WEIGHTS.type_check,
-		memory_mb: core_weights.MEMORY_MB.exports_unused,
+		// A consumer's run only prints a skip notice, so it waits for no memory.
+		memory_mb: () =>
+			project_checks.is_kit_repository(process.cwd()) ? core_weights.MEMORY_MB.exports_unused : 0,
 		// Reads source files and prints only, so a consultation session can run it.
 		is_read_only: true,
 		usage: { examples: [{ arguments: '' }] },

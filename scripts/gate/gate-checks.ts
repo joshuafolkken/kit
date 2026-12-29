@@ -19,6 +19,8 @@ interface GateCheck {
 	// The memory this check holds while it runs, `core_weights.MEMORY_MB`'s measured peak; none declared is
 	// none waited for. The unit suite's is per worker, so it is derived instead.
 	memory_mb?: number
+	// A check a consumer's gate runs only as a skip notice, so it reserves `memory_mb` in kit alone.
+	is_kit_only_memory?: boolean
 	// A check whose `josh` command is kit-only, so a consumer's gate leaves it out rather than running
 	// a command that is not in the published package. It restates the command
 	// entry's own `is_kit_only`, because the command map imports this module;
@@ -103,6 +105,7 @@ const STATIC_CHECKS: ReadonlyArray<GateCheck> = [
 		target: 'exports:unused',
 		reserved_cores: core_weights.CORE_WEIGHTS.type_check,
 		memory_mb: core_weights.MEMORY_MB.exports_unused,
+		is_kit_only_memory: true,
 		is_whole_tree: true,
 	},
 	// **The metrics ratchet is kit's own**: it holds kit's repository-wide
@@ -147,18 +150,25 @@ const GATE_CHECKS: ReadonlyArray<GateCheck> = [
 // A consumer's gate also drops the kit-only checks, whose commands its installed kit does not have.
 // The whole-tree checks are in by default only where the unit suite is out: CI's gate has always run
 // them, and a lane's local gate leaves them to the ship (joshuafolkken/kit#7030).
+function with_repository_memory(check: GateCheck, is_kit_repository: boolean): GateCheck {
+	if (is_kit_repository || check.is_kit_only_memory !== true) return check
+
+	return { ...check, memory_mb: 0 }
+}
+
 function select_gate_checks(
 	is_unit_included: boolean,
 	is_kit_repository = true,
 	is_whole_tree_included = !is_unit_included,
 ): ReadonlyArray<GateCheck> {
 	const checks = is_unit_included ? GATE_CHECKS : STATIC_CHECKS
-
-	return checks.filter(
+	const selected = checks.filter(
 		(check) =>
 			(is_kit_repository || check.is_kit_only !== true) &&
 			(is_whole_tree_included || check.is_whole_tree !== true),
 	)
+
+	return selected.map((check) => with_repository_memory(check, is_kit_repository))
 }
 
 // What a lane's own `josh gate` runs with no flag: the plan's defaults size this set.

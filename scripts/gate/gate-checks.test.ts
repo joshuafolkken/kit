@@ -1,8 +1,9 @@
 import { DEV_COMMANDS } from '#scripts/josh/josh-commands-development'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { core_weights } from './core-weights'
 import { gate_checks, type GateCheck } from './gate-checks'
 import { gate_labels } from './gate-labels'
+import { project_checks } from './project-checks'
 
 const { EXPORTS_LABEL, LOCKFILE_LABEL, METRICS_LABEL, UNIT_LABEL } = gate_labels
 
@@ -67,10 +68,22 @@ describe('the exports:unused memory reservation', () => {
 	})
 
 	it('is held by the direct command', () => {
-		expect(DEV_COMMANDS['exports:unused']).toHaveProperty(
-			'memory_mb',
+		const declared = DEV_COMMANDS['exports:unused']?.memory_mb
+
+		expect(typeof declared === 'function' && declared([])).toBe(
 			core_weights.MEMORY_MB.exports_unused,
 		)
+	})
+
+	it('is not held in a consumer, whose run only prints a skip notice', () => {
+		vi.spyOn(project_checks, 'is_kit_repository').mockReturnValueOnce(false)
+		const declared = DEV_COMMANDS['exports:unused']?.memory_mb
+		const check = gate_checks
+			.select_gate_checks(false, false)
+			.find((entry) => entry.label === EXPORTS_LABEL)
+
+		expect(typeof declared === 'function' && declared([])).toBe(0)
+		expect(check?.memory_mb).toBe(0)
 	})
 })
 

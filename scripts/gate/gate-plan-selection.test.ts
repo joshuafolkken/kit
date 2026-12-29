@@ -127,9 +127,10 @@ describe('gate_plan the whole-tree checks', () => {
 describe('gate_plan in a consumer repository', () => {
 	it('drops only the kit-only checks', () => {
 		const checks = gate_plan.select_gate_checks(true, false, true)
+		const shared = gate_plan.GATE_CHECKS.filter((check) => check.is_kit_only !== true)
 
 		expect(labels(checks)).not.toContain(gate_labels.METRICS_LABEL)
-		expect(checks).toEqual(gate_plan.GATE_CHECKS.filter((check) => check.is_kit_only !== true))
+		expect(labels(checks)).toEqual(labels(shared))
 	})
 
 	it('marks a check kit-only exactly when its josh command is', () => {
