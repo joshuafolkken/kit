@@ -35,7 +35,7 @@ function write_record(file: string, pid: number): void {
 }
 
 function current_record(): string {
-	return eslint_daemon_environment.record_file(eslint_directory, project_root)
+	return eslint_daemon_environment.record_file(eslint_directory, project_root, 'c'.repeat(16))
 }
 
 beforeEach(() => {
@@ -86,14 +86,25 @@ describe('eslint_daemon_replaced.stop_replaced — records it leaves or drops', 
 	// process, which a signal would end.
 	it('drops the record of a pid that is not a daemon without signalling it', () => {
 		write_record(REPLACED, process.pid)
+		write_record(current_record(), process.pid)
 
 		eslint_daemon_replaced.stop_replaced(eslint_directory, project_root)
 
 		expect(existsSync(REPLACED)).toBe(false)
 	})
 
+	it('drops nothing while no current record is readable', () => {
+		write_record(REPLACED, process.pid)
+		writeFileSync(current_record(), '')
+
+		eslint_daemon_replaced.stop_replaced(eslint_directory, project_root)
+
+		expect(existsSync(REPLACED)).toBe(true)
+	})
+
 	it('keeps a record still being written', () => {
 		writeFileSync(REPLACED, '')
+		write_record(current_record(), process.pid)
 
 		eslint_daemon_replaced.stop_replaced(eslint_directory, project_root)
 

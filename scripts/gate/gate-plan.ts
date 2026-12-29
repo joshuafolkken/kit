@@ -262,9 +262,11 @@ function direct_unit_weight(
 	return Math.max(unit_worker_share.MIN_WORKERS, workers) + unit_worker_share.MAIN_PROCESS_CORES
 }
 
-// Related suites give each worker about half a minute of files at the recorded median file duration,
-// so small suites avoid unnecessary workers (joshuafolkken/kit#5135 records the arithmetic).
-const FILES_PER_WORKER = 285
+// Related suites give each worker about half a minute of files, so small suites avoid unnecessary
+// workers (joshuafolkken/kit#5135). The files counted are those the imports reach, heavy tests the
+// run excludes among them. Measured on one worker, a scope reaching 84 files took 60.2 s, or 0.72 s
+// a reached file: 30 s a worker / 0.72 = 42 files (joshuafolkken/kit#10095).
+const FILES_PER_WORKER = 42
 
 // The cores a narrowed `josh test:related` reserves once its scope is known: one worker for each
 // `FILES_PER_WORKER` related files, at least `MIN_WORKERS` and at most the share `direct_unit_weight`

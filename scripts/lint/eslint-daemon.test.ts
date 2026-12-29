@@ -50,13 +50,20 @@ function answer(exit_code: number, stdout: string): ExecaResult {
 	return { exitCode: exit_code, stdout, all: stdout } as unknown as ExecaResult
 }
 
+// The running daemon's record, holding the variables it has read so far.
+function write_daemon(reads: string): void {
+	const record = record_file(ESLINT_DIRECTORY, project_root, 'c'.repeat(16))
+
+	write_file(project_root, record, `${DAEMON} ${reads}`)
+}
+
 // A checkout with an installed eslint whose daemon runs, recorded under nothing yet.
 function checkout(): void {
 	for (const input of ['package.json', `${ESLINT_DIRECTORY}/package.json`, RULE_MODULE]) {
 		write_file(project_root, input, JSON_BODY)
 	}
 
-	write_file(project_root, record_file(ESLINT_DIRECTORY, project_root), DAEMON)
+	write_daemon('{}')
 }
 
 // git under one commit, listing `files` as the ones the type program can resolve.
@@ -168,6 +175,18 @@ describe('eslint_daemon.read_record', () => {
 			daemon: undefined,
 			recorded: undefined,
 		})
+	})
+})
+
+describe('eslint_daemon.is_stale', () => {
+	// `eslint_d` 15.1.2 rewrites a record each time its daemon reads another variable.
+	it('keeps a recorded daemon that has read another variable since', () => {
+		current_checkout()
+		write_daemon('{"UNSET_IN_THE_DAEMON_ENVIRONMENT":""}')
+
+		const current = eslint_daemon.fingerprint(project_root)
+
+		expect(eslint_daemon.is_stale(eslint_daemon.read_record(project_root), current)).toBe(false)
 	})
 })
 
