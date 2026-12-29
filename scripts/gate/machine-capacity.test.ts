@@ -102,11 +102,12 @@ describe('machine_capacity.machine_budget — claims under their declared memory
 	})
 })
 
-// joshuafolkken/kit#10107: the add-back reached the whole machine, so two heap-cap ESLint claims ran at
-// once and left the OS and apps nothing.
+// joshuafolkken/kit#10107: the add-back reached the whole machine, so two ESLint claims ran at once and
+// left the OS and apps nothing.
 const EIGHTEEN_GB_MB = 18_432
 const SIXTEEN_GB_MB = 16_384
-const ESLINT_MB = 8000
+const TEN_GB_MB = 10_240
+const ESLINT_MB = core_weights.MEMORY_MB.lint
 const SPELLING_MB = 350
 const FREE_MB = 10_137.6
 
@@ -120,6 +121,18 @@ function entry(key: string, memory_mb: number, admitted_at?: number): LedgerEntr
 	return { key, reservation: { weight: 1, memory_mb, claimed_at: 0, admitted_at } }
 }
 
+describe('machine_capacity.machine_budget — a machine near one lint’s size', () => {
+	it('lets a second lint wait its turn instead of stalling it', () => {
+		const memory_mb = budget_mb(TEN_GB_MB, TEN_GB_MB - ESLINT_MB, ESLINT_MB)
+		const waiting = entry('second', ESLINT_MB)
+		const claims = [entry('lint', ESLINT_MB, 0), waiting]
+		const budget = { cores: CORES, memory_mb }
+
+		expect(core_admission.is_memory_stalled(waiting.reservation, budget)).toBe(false)
+		expect(core_admission.is_admitted('second', claims, budget)).toBe(false)
+	})
+})
+
 describe('machine_capacity.machine_budget — memory kept for the OS and apps', () => {
 	it('holds the second ESLint claim at the recorded reading (ac-a73c9e0e) (ac-dc59a62f)', () => {
 		const running = [entry('lint', ESLINT_MB, 0), entry('spelling', SPELLING_MB, 0)]
@@ -127,6 +140,10 @@ describe('machine_capacity.machine_budget — memory kept for the OS and apps', 
 		const claims = [...running, entry('second', ESLINT_MB)]
 
 		expect(core_admission.is_admitted('second', claims, { cores: CORES, memory_mb })).toBe(false)
+	})
+
+	it('adds back too little for two ESLint claims with no other claim running', () => {
+		expect(budget_mb(EIGHTEEN_GB_MB, FREE_MB, ESLINT_MB)).toBeLessThan(ESLINT_MB * 2)
 	})
 
 	it('stays the free memory when nothing is added back (ac-c99fa667)', () => {

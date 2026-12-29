@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { availableParallelism, cpus, loadavg, totalmem } from 'node:os'
 import { PROBE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { execa } from 'execa'
+import { core_weights } from './core-weights'
 
 // What the machine has free right now, read for the core budget's admission.
 //
@@ -34,8 +35,8 @@ const SAMPLE_WINDOW_MS = 250
 // editor load #4313 stopped holding a solo gate stays far below it, so neither its starvation nor the
 // lanes' speed comes back, while a machine whose queue beyond the ledger passes two per core waits.
 const OVERLOAD_FACTOR = 2
-// Memory the add-back leaves to the OS and apps. Large enough that the lanes' machine never holds two
-// heap-cap ESLint claims, small enough that the next size down still runs lint, the type check, metrics
+// Memory the add-back leaves to the OS and apps. Large enough that the lanes' machine never adds
+// back room for two ESLint claims, small enough that the next size down still runs lint, the type check, metrics
 // and the spell check side by side — both bounds are derived in joshuafolkken/kit#10107.
 const OS_RESERVE_MB = 3000
 const BYTES_PER_MB = 1_048_576
@@ -381,14 +382,20 @@ function is_overloaded(
 // let a second ESLint claim through (joshuafolkken/kit#8473). An unread total adds the ledger back whole.
 //
 // The add-back also stops `OS_RESERVE_MB` short of the machine. The free figure itself is never reduced:
-// with nothing to add back, the budget stays `available_mb`.
+// with nothing to add back, the budget stays `available_mb`. On a small machine the ceiling stays at the
+// largest single claim: below it, a lint waiting behind a running one would read as memory-stalled
+// (`core_admission.is_memory_stalled`) and be refused instead of taking its turn.
+function add_back_ceiling(total_mb: number): number {
+	return Math.max(total_mb - OS_RESERVE_MB, Math.min(total_mb, core_weights.MEMORY_MB.lint))
+}
+
 function memory_budget(reading: MachineReading, ledger_mb: number): number {
 	const { available_mb, total_mb } = reading
 
 	if (available_mb === undefined) return Infinity
 	if (total_mb === undefined) return available_mb + ledger_mb
 
-	return available_mb + Math.min(ledger_mb, Math.max(0, total_mb - OS_RESERVE_MB - available_mb))
+	return available_mb + Math.min(ledger_mb, Math.max(0, add_back_ceiling(total_mb) - available_mb))
 }
 
 function machine_budget(cores: number, reading: MachineReading, ledger: LedgerLoad): MachineBudget {
