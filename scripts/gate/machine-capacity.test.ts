@@ -102,6 +102,75 @@ describe('machine_capacity.machine_budget — claims under their declared memory
 	})
 })
 
+// joshuafolkken/kit#10107: the add-back reached the whole machine, so two ESLint claims ran at once and
+// left the OS and apps nothing.
+const EIGHTEEN_GB_MB = 18_432
+const SIXTEEN_GB_MB = 16_384
+const TEN_GB_MB = 10_240
+const ESLINT_MB = core_weights.MEMORY_MB.lint
+const SPELLING_MB = 350
+const FREE_MB = 10_137.6
+
+function budget_mb(total_mb: number | undefined, available_mb: number, memory_mb: number): number {
+	const reading = { busy_cores: 0, available_mb, total_mb }
+
+	return machine_capacity.machine_budget(CORES, reading, { cores: 0, memory_mb }).memory_mb
+}
+
+function entry(key: string, memory_mb: number, admitted_at?: number): LedgerEntry {
+	return { key, reservation: { weight: 1, memory_mb, claimed_at: 0, admitted_at } }
+}
+
+describe('machine_capacity.machine_budget — a machine near one lint’s size', () => {
+	it('lets a second lint wait its turn instead of stalling it', () => {
+		const memory_mb = budget_mb(TEN_GB_MB, TEN_GB_MB - ESLINT_MB, ESLINT_MB)
+		const waiting = entry('second', ESLINT_MB)
+		const claims = [entry('lint', ESLINT_MB, 0), waiting]
+		const budget = { cores: CORES, memory_mb }
+
+		expect(core_admission.is_memory_stalled(waiting.reservation, budget)).toBe(false)
+		expect(core_admission.is_admitted('second', claims, budget)).toBe(false)
+	})
+})
+
+describe('machine_capacity.machine_budget — memory kept for the OS and apps', () => {
+	it('holds the second ESLint claim at the recorded reading (ac-a73c9e0e) (ac-dc59a62f)', () => {
+		const running = [entry('lint', ESLINT_MB, 0), entry('spelling', SPELLING_MB, 0)]
+		const memory_mb = budget_mb(EIGHTEEN_GB_MB, FREE_MB, ESLINT_MB + SPELLING_MB)
+		const claims = [...running, entry('second', ESLINT_MB)]
+
+		expect(core_admission.is_admitted('second', claims, { cores: CORES, memory_mb })).toBe(false)
+	})
+
+	it('adds back too little for two ESLint claims with no other claim running', () => {
+		expect(budget_mb(EIGHTEEN_GB_MB, FREE_MB, ESLINT_MB)).toBeLessThan(ESLINT_MB * 2)
+	})
+
+	it('stays the free memory when nothing is added back (ac-c99fa667)', () => {
+		const idle_free_mb = EIGHTEEN_GB_MB - 1
+
+		expect(budget_mb(EIGHTEEN_GB_MB, FREE_MB, 0)).toBe(FREE_MB)
+		expect(budget_mb(EIGHTEEN_GB_MB, idle_free_mb, 0)).toBe(idle_free_mb)
+		expect(budget_mb(EIGHTEEN_GB_MB, idle_free_mb, ESLINT_MB)).toBe(idle_free_mb)
+	})
+
+	it('leaves a 16GB machine room for one gate’s checks side by side (ac-84699112)', () => {
+		const side_by_side_mb = 13_150
+
+		expect(budget_mb(SIXTEEN_GB_MB, AVAILABLE_MB, side_by_side_mb)).toBeGreaterThanOrEqual(
+			side_by_side_mb,
+		)
+	})
+
+	it('keeps nothing back when the total or the free memory is unread (ac-b6e7c0c8)', () => {
+		const ledger = { cores: 0, memory_mb: ESLINT_MB }
+		const unread_free = { ...UNREAD, total_mb: EIGHTEEN_GB_MB }
+
+		expect(budget_mb(undefined, FREE_MB, ESLINT_MB)).toBe(FREE_MB + ESLINT_MB)
+		expect(machine_capacity.machine_budget(CORES, unread_free, ledger).memory_mb).toBe(Infinity)
+	})
+})
+
 // joshuafolkken/kit#4361: lanes took the 11-core machine to a load average of 25–34 while the first
 // waiter ignored outside load. A run queue past twice the cores beyond the ledger now holds it too.
 describe('machine_capacity.machine_budget — a run queue past twice the cores', () => {

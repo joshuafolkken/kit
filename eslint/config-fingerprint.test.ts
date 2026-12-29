@@ -80,6 +80,20 @@ describe('config_fingerprint.compute_config_fingerprint', () => {
 	})
 })
 
+function fingerprint_at(version: string): string {
+	return config_fingerprint.compute_config_fingerprint(write_preset(wired()), undefined, version)
+}
+
+describe('config_fingerprint.compute_config_fingerprint typescript version', () => {
+	it('changes when only the typescript version changes', () => {
+		expect(fingerprint_at('6.0.1')).not.toBe(fingerprint_at('6.0.0'))
+	})
+
+	it('stays the same for the same typescript version', () => {
+		expect(fingerprint_at('6.0.0')).toBe(fingerprint_at('6.0.0'))
+	})
+})
+
 // joshuafolkken/kit#5380: a rule module the config does not import yet changes no lint result, so it
 // must not throw the warm cache away until the commit that wires it in.
 describe('config_fingerprint.compute_config_fingerprint before a module is wired in', () => {
