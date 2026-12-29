@@ -60,7 +60,8 @@ async function set_failed_aside(): Promise<void> {
 	if (result === undefined || first_line(result) !== STASHED_VERDICT) return
 
 	console.error(
-		`run:prime: the failed update is stashed as "${FAILED_STASH_MESSAGE}" — no lane pops it`,
+		`run:prime: the failed update is stashed as "${FAILED_STASH_MESSAGE}" — no lane pops it, and a rerun may answer skip without it. ` +
+			`To inspect or finish it: \`pnpm josh stash:pop "${FAILED_STASH_MESSAGE}"\``,
 	)
 }
 
@@ -122,7 +123,9 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	}
 
 	if (await git_stash.has_stashable_changes()) {
-		console.error('run:prime: refused — commit or stash the uncommitted changes first')
+		console.error(
+			'run:prime: refused — commit or stash the uncommitted changes first (an interrupted `run:prime` may have left dependency files)',
+		)
 
 		return FAILURE_EXIT_CODE
 	}

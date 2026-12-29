@@ -189,5 +189,6 @@ describe('run_prime_cli.run — a failed update', () => {
 
 		expect(lines[0]).toContain('latest:if-required` failed')
 		expect(lines.some((line) => line.includes(`stashed as "${FAILED_MESSAGE}"`))).toBe(is_named)
+		expect(lines.some((line) => line.includes(`stash:pop "${FAILED_MESSAGE}"`))).toBe(is_named)
 	})
 })
