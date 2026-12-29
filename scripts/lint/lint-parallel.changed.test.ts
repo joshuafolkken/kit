@@ -52,6 +52,7 @@ const ESLINT_HEAP = `--max-old-space-size=${String(ESLINT_HEAP_MIB)}`
 const COLD_OPTIONS = `${ESLINT_HEAP} --import=${new URL('eslint-memory.js', import.meta.url).href}`
 const TYPED_ESLINT_CALL = 1
 const TYPED_AND_UNTYPED = 2
+const CONFIG_ARGUMENTS = ['--config', path.join(ROOT, 'eslint/string-raw-pass.config.js')]
 const UNTYPED_SWITCH = { [untyped_environment.ENVIRONMENT_VARIABLE]: '1' }
 
 function mock_exit_codes(prettier_code: number, eslint_code: number): void {
@@ -149,6 +150,8 @@ describe('lint_parallel.run_lint_command --changed untyped pass', () => {
 
 		expect(untyped).toEqual(expect.arrayContaining([ABSOLUTE_CHANGED, ESLINT_UNTYPED_CACHE_FILE]))
 		expect(untyped).not.toContain(ESLINT_CACHE_FILE)
+		expect(untyped?.slice(-CONFIG_ARGUMENTS.length)).toEqual(CONFIG_ARGUMENTS)
+		expect(linter_arguments()[1]).not.toContain('--config')
 		expect(process.stdout.write).toHaveBeenCalledWith(
 			expect.stringMatching(/ · untyped eslint \d+\.\d s\n$/u),
 		)
