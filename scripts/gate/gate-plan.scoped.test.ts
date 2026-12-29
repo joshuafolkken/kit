@@ -8,6 +8,7 @@ const { MAIN_PROCESS_CORES, MIN_WORKERS } = unit_worker_share
 // The two related scopes joshuafolkken/kit#5135 measured: a typical narrowed run and the whole suite.
 const NARROW_FILES = 69
 const SUITE_FILES = 2080
+const NARROW_WORKERS = 3
 
 function weight_of(files: number): number {
 	return gate_plan.scoped_unit_weight(files, MEASURED_CORES, 0, 0)
@@ -21,7 +22,23 @@ describe('gate_plan.scoped_unit_weight — the cores a narrowed related run rese
 	})
 
 	it('claims at least the minimum workers and vitest itself', () => {
-		expect(weight_of(NARROW_FILES)).toBe(MIN_WORKERS + MAIN_PROCESS_CORES)
+		expect(weight_of(gate_plan.FILES_PER_WORKER)).toBe(MIN_WORKERS + MAIN_PROCESS_CORES)
+	})
+
+	// joshuafolkken/kit#10095: 29 files a worker, so 69 files want three.
+	it('opens three workers for a 69-file scope', () => {
+		expect(weight_of(NARROW_FILES)).toBe(NARROW_WORKERS + MAIN_PROCESS_CORES)
+	})
+
+	it('caps a 69-file scope at the share the live lanes leave', () => {
+		const lanes = MEASURED_CORES
+
+		expect(gate_plan.scoped_unit_weight(NARROW_FILES, MEASURED_CORES, 0, lanes)).toBe(
+			gate_plan.direct_unit_weight(MEASURED_CORES, 0, lanes),
+		)
+		expect(gate_plan.direct_unit_weight(MEASURED_CORES, 0, lanes)).toBeLessThan(
+			NARROW_WORKERS + MAIN_PROCESS_CORES,
+		)
 	})
 
 	it('never claims more than a direct unit run does', () => {
