@@ -1,17 +1,17 @@
-import { readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { readFileSync, realpathSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { execaSync } from 'execa'
 import { eslint_daemon_environment } from './eslint-daemon-environment'
 
-// A daemon whose record name is not the current one was started under another environment — a caller
-// from before kit fixed the environment, or an older kit — and nothing else stops it: `eslint_d stop`
-// reaches only its own environment's record (joshuafolkken/kit#8848). Left alone it stays resident
+// A daemon whose record is not the current one was started under another environment — a caller from
+// before kit fixed the environment — or by an older `eslint_d`, and no lint run stops it: each reaches
+// only the daemon its own environment matches (joshuafolkken/kit#8848). Left alone it stays resident
 // until its idle timeout. A record outlives a daemon killed outright, and its pid can be reused, so
 // only a pid that is still an `eslint_d` process is signalled; the record of any other pid is dropped.
 // An eslint installed outside the project root — a store several checkouts share — holds the records
 // of every checkout that resolves it, so nothing is stopped there.
 
-// `eslint_d` writes `<token> <port> <pid> <hash>`.
+// `eslint_d` starts a record with `<token> <port> <pid> <hash>`.
 const PID_FIELD = 2
 const FIELD_SEPARATOR = ' '
 // The process title `eslint_d` gives its daemon (`eslint_d/lib/daemon.js`).
@@ -53,31 +53,24 @@ function stop_one(record: string): void {
 	rmSync(record, { force: true })
 }
 
-function list_records(eslint_directory: string): ReadonlyArray<string> {
-	try {
-		return readdirSync(eslint_directory).filter((name) =>
-			eslint_daemon_environment.is_record_name(name),
-		)
-	} catch {
-		return []
-	}
-}
-
 function is_own_install(eslint_directory: string, project_root: string): boolean {
 	const relative = path.relative(realpathSync(project_root), realpathSync(eslint_directory))
 
 	return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)
 }
 
-// Stops every daemon recorded beside the project's current record other than its own.
+// Stops every daemon recorded beside the project's current record other than its own, and none while
+// no record reads as current: the current one may be mid-write, and would be stopped with the rest.
 function stop_replaced(eslint_directory: string, project_root: string): void {
 	if (!is_own_install(eslint_directory, project_root)) return
-	const current = eslint_daemon_environment.record_file(eslint_directory, project_root)
+	const current = eslint_daemon_environment.find_current(eslint_directory, project_root)
+	if (current === undefined) return
 
-	for (const name of list_records(eslint_directory)) {
-		const record = path.join(eslint_directory, name)
-		if (record !== current) stop_one(record)
-	}
+	const replaced = eslint_daemon_environment
+		.list_records(eslint_directory)
+		.filter((record) => record !== current.record)
+
+	for (const record of replaced) stop_one(record)
 }
 
 const eslint_daemon_replaced = { stop_replaced }

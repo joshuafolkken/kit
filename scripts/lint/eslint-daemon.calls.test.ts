@@ -18,6 +18,7 @@ const { eslint_daemon } = await import('./eslint-daemon')
 const PNPM_ESLINT = ['exec', 'eslint', '--quiet', 'src/a.ts']
 const ESLINT_DIRECTORY = 'node_modules/eslint'
 const DAEMON = 'token 4321 77 hash'
+const DAEMON_ID = 'c'.repeat(16)
 const { CALLS_RECORD } = eslint_daemon_calls
 const { record_file } = eslint_daemon_environment
 const CALL = { caller: eslint_daemon_calls.DAEMON_CALLER.PRE_COMMIT, files: 1 }
@@ -31,7 +32,7 @@ function current_checkout(): void {
 		write_file(project_root, input, '{}')
 	}
 
-	write_file(project_root, record_file(ESLINT_DIRECTORY, project_root), DAEMON)
+	write_file(project_root, record_file(ESLINT_DIRECTORY, project_root, DAEMON_ID), DAEMON)
 	write_file(
 		project_root,
 		`${ESLINT_DIRECTORY}/.eslint_d-toolchain`,
@@ -72,7 +73,7 @@ describe('eslint_daemon — the call record', () => {
 
 		// An eslint the borrowing checkout resolves, so only the borrowed-install guard holds the record back.
 		write_file(lender, 'eslint/package.json', '{}')
-		write_file(lender, record_file('eslint', project_root), DAEMON)
+		write_file(lender, record_file('eslint', project_root, DAEMON_ID), DAEMON)
 		symlinkSync(lender, path.join(project_root, 'node_modules'), 'dir')
 
 		eslint_daemon.record_call(project_root, CALL)

@@ -1,38 +1,47 @@
 import { createHash } from 'node:crypto'
-import { realpathSync } from 'node:fs'
+import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { untyped_environment } from '#eslint/untyped-environment.js'
+import { z } from 'zod'
 import { eslint_heap } from './eslint-heap'
 
-// `eslint_d` 15.1 keys a daemon on its forwarder's cwd, `--config` and whole environment: the record
-// beside the eslint it resolves is `.eslint_d-<sha256(JSON [cwd, config, environment hash])>`
-// (`eslint_d/lib/config.js` → `configFile`, `lib/hash.js` → `environmentHash`), and the daemon it
-// launches inherits that environment. A caller passing its own environment — the edit hook under the
-// agent, `josh lint:related` under pnpm — reaches a daemon of its own, so a checkout kept two or three
+// `eslint_d` 15.1.2 keys a daemon on its forwarder's cwd and `--config`, then on the environment
+// variables the daemon has read: the record beside the eslint it resolves is
+// `.eslint_d-<sha256(JSON [cwd, config])>-<random daemon id>` (`eslint_d/lib/config.js` → `configFile`),
+// its text is `<token> <port> <pid> <hash> <JSON of the variables read, each value hashed>`, and a
+// forwarder uses the first daemon whose variables match its own (`lib/environment.js` →
+// `matchesEnvironment`). A caller passing its own environment — the edit hook under the agent,
+// `josh lint:related` under pnpm — reaches a daemon of its own, so a checkout kept two or three
 // resident (joshuafolkken/kit#8848). Every kit launch of `eslint_d` passes this one environment, built
 // from nothing the caller varies, so every caller reaches the same daemon.
-// The record name is computed here rather than imported: `eslint_d` is kit's dev dependency, which a
-// consumer need not resolve. `eslint-daemon-environment.test.ts` runs `eslint_d`'s own resolver under
+// The record is located here rather than through an import: `eslint_d` is kit's dev dependency, which a
+// consumer need not resolve. `eslint-daemon-environment.test.ts` runs `eslint_d`'s own modules under
 // this environment, so a format change fails there.
 
 const RECORD_PREFIX = '.eslint_d-'
-const RECORD_NAME = /^\.eslint_d-[\da-f]{64}$/u
+// The daemon id is absent from the record of an `eslint_d` before 15.1.2.
+const RECORD_NAME = /^\.eslint_d-[\da-f]{64}(?:-[\da-f]{16})?$/u
 const DIGEST_ALGORITHM = 'sha256'
-// What `environmentHash` leaves out: DEBUG is forwarded per request, and pnpm puts a command's
-// arguments in `npm_lifecycle_script`.
-const NOT_HASHED: ReadonlySet<string> = new Set(['DEBUG', 'npm_lifecycle_script'])
+const FIELD_SEPARATOR = ' '
+// `<token> <port> <pid> <hash>`, written once per daemon. The variables after them are rewritten
+// whenever the daemon reads another one.
+const IDENTITY_FIELDS = 4
+const NO_READS = '{}'
+const READS = z.record(z.string(), z.string())
 // kit passes no `--config` to the daemon, which `eslint_d` reads as an empty config path.
 const NO_ESLINT_CONFIG = ''
 // The caller variables passed on: the same for every process of one user's checkout. macOS adds
-// `__CF_USER_TEXT_ENCODING` to a process environment that lacks it, so the forwarder would hash a
-// variable kit left out; passing the caller's value keeps the two hashes one.
+// `__CF_USER_TEXT_ENCODING` to a process environment that lacks it, so the daemon could read a
+// variable kit left out; passing the caller's value keeps the two environments one.
 const INHERITED: ReadonlyArray<string> = ['HOME', '__CF_USER_TEXT_ENCODING']
 // The node running kit, then the system tools a rule or plugin may spawn — never the caller's PATH,
 // which pnpm prefixes with the project's `.bin` directories.
 const SYSTEM_PATH: ReadonlyArray<string> = ['/usr/bin', '/bin']
 
-function digest_of(text: string): string {
-	return createHash(DIGEST_ALGORITHM).update(text).digest('hex')
+interface CurrentDaemon {
+	record: string
+	// The record's fixed fields, which name one started daemon.
+	identity: string
 }
 
 function inherited(): NodeJS.ProcessEnv {
@@ -58,28 +67,12 @@ function environment(): NodeJS.ProcessEnv {
 	}
 }
 
-function by_code_unit(left: string, right: string): number {
-	return left < right ? -1 : 1
-}
-
-function environment_hash(variables: NodeJS.ProcessEnv): string {
-	const entries = Object.keys(variables)
-		.toSorted(by_code_unit)
-		.filter((name) => !NOT_HASHED.has(name) && variables[name] !== undefined)
-		.map((name) => [name, variables[name]])
-
-	return digest_of(JSON.stringify(entries))
-}
-
 // The forwarder's cwd is the physical directory it runs in, so a symlinked root is resolved first.
-function record_file(eslint_directory: string, project_root: string): string {
-	const key = JSON.stringify([
-		realpathSync(project_root),
-		NO_ESLINT_CONFIG,
-		environment_hash(environment()),
-	])
+function record_file(eslint_directory: string, project_root: string, daemon_id: string): string {
+	const key = JSON.stringify([realpathSync(project_root), NO_ESLINT_CONFIG])
+	const digest = createHash(DIGEST_ALGORITHM).update(key).digest('hex')
 
-	return `${eslint_directory}/${RECORD_PREFIX}${digest_of(key)}`
+	return `${eslint_directory}/${RECORD_PREFIX}${digest}-${daemon_id}`
 }
 
 // A daemon's record, as against kit's own records beside it (`.eslint_d-toolchain`, `.eslint_d-calls`).
@@ -87,6 +80,66 @@ function is_record_name(name: string): boolean {
 	return RECORD_NAME.test(name)
 }
 
-const eslint_daemon_environment = { environment, is_record_name, record_file }
+// The order `eslint_d`'s own `.sort()` gives; no two names in one directory are equal.
+function by_code_unit(left: string, right: string): number {
+	return left < right ? -1 : 1
+}
+
+function list_records(eslint_directory: string): ReadonlyArray<string> {
+	try {
+		return readdirSync(eslint_directory)
+			.filter((name) => is_record_name(name))
+			.toSorted(by_code_unit)
+			.map((name) => `${eslint_directory}/${name}`)
+	} catch {
+		return []
+	}
+}
+
+function hash_value(value: string | undefined): string {
+	if (value === undefined) return ''
+
+	return createHash(DIGEST_ALGORITHM).update(value).digest('base64url')
+}
+
+function matches_environment(reads: string): boolean {
+	const variables = environment()
+
+	return Object.entries(READS.parse(JSON.parse(reads))).every(
+		([name, hash]) => hash_value(variables[name]) === hash,
+	)
+}
+
+// Nothing for a daemon of another environment, and for a record removed or still being written.
+function read_current(record: string): CurrentDaemon | undefined {
+	try {
+		const fields = readFileSync(record, 'utf8').split(FIELD_SEPARATOR)
+		if (fields.length < IDENTITY_FIELDS) return undefined
+		const reads = fields.slice(IDENTITY_FIELDS).join(FIELD_SEPARATOR) || NO_READS
+		if (!matches_environment(reads)) return undefined
+
+		return { record, identity: fields.slice(0, IDENTITY_FIELDS).join(FIELD_SEPARATOR) }
+	} catch {
+		return undefined
+	}
+}
+
+// The daemon a kit launch reaches: `eslint_d` takes the first usable record in name order.
+function find_current(eslint_directory: string, project_root: string): CurrentDaemon | undefined {
+	const prefix = record_file(eslint_directory, project_root, '')
+
+	return list_records(eslint_directory)
+		.filter((record) => record.startsWith(prefix))
+		.map((record) => read_current(record))
+		.find((current) => current !== undefined)
+}
+
+const eslint_daemon_environment = {
+	environment,
+	find_current,
+	is_record_name,
+	list_records,
+	record_file,
+}
 
 export { eslint_daemon_environment }
