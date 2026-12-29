@@ -100,7 +100,8 @@ describe('string-raw-pass config, by project directory', () => {
 	it('keeps the rules a template’s disable comments are read through', async () => {
 		const directory = make_directory('eslint-string-raw-directives-')
 		const directives = { 'svelte/comment-directive': 'error', 'svelte/system': 'error' }
-		const rules = { ...directives, 'vue/comment-directive': 'error', 'no-console': 'error' }
+		const with_options = ['error', { reportUnusedDisableDirectives: true }]
+		const rules = { ...directives, 'vue/comment-directive': with_options, 'no-console': 'error' }
 
 		write_file(
 			directory,

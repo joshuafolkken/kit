@@ -9,12 +9,23 @@ const STRING_RAW_RULE = 'unicorn/prefer-string-raw'
 
 // Rules that report nothing of their own: the Svelte and Vue processors read a template's
 // `eslint-disable` comments through them, so without them a suppressed finding comes back.
-const DIRECTIVE_RULES = ['svelte/comment-directive', 'svelte/system', 'vue/comment-directive']
-const KEPT_RULES = new Set([STRING_RAW_RULE, ...DIRECTIVE_RULES])
+// Kept by severity alone: their options can have them report the comments left with nothing to suppress.
+const DIRECTIVE_RULES = new Set([
+	'svelte/comment-directive',
+	'svelte/system',
+	'vue/comment-directive',
+])
+
+function kept_entries([rule, setting]) {
+	if (rule === STRING_RAW_RULE) return [[rule, setting]]
+	if (DIRECTIVE_RULES.has(rule)) return [[rule, [setting].flat()[0]]]
+
+	return []
+}
 
 function only_kept_rules(block) {
 	if (block.rules === undefined) return block
-	const kept = Object.entries(block.rules).filter(([rule]) => KEPT_RULES.has(rule))
+	const kept = Object.entries(block.rules).flatMap((entry) => kept_entries(entry))
 
 	return { ...block, rules: Object.fromEntries(kept) }
 }
