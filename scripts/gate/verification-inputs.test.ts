@@ -20,6 +20,11 @@ const ESLINT_CONFIG = 'eslint.config.js'
 const ESLINT_BASE = 'eslint/base.js'
 const WIRED_MODULE = 'eslint/rules/wired.js'
 const WIRED_SPECIFIER = './eslint/rules/wired.js'
+const PENDING_MODULE = 'eslint/rules/pending.js'
+const PLUGIN_RULE = 'eslint/rules/plugin-rule.js'
+const OXLINT_CONFIG = 'oxlint.config.ts'
+const OXLINT_PLUGIN = 'tools/oxlint/kit-plugin.ts'
+const OXLINT_PLUGIN_TEST = 'tools/oxlint/kit-plugin.test.ts'
 const PACKAGE_IMPORT = '#rule'
 const PACKAGE_EXPORT = './rule'
 const README = 'README.md'
@@ -99,10 +104,47 @@ describe('verification_inputs.configures for the eslint config modules', () => {
 
 	it('leaves a rule module the config does not import yet out', () => {
 		const root = write_project()
-		const relatives = ['eslint/rules/pending.js']
+		const relatives = [PENDING_MODULE]
 
 		expect(verification_inputs.configures(gate_labels.LINT_LABEL, relatives, root)).toBe(false)
 	})
+})
+
+// A project linted by Oxlint alone. The config names its plugin by a path string, so the rule that only
+// the plugin imports is on no import chain from the config.
+function write_oxlint_project(): string {
+	const root = make_directory('kit-oxlint-config-reach-')
+
+	mkdirSync(path.join(root, 'eslint', 'rules'), { recursive: true })
+	mkdirSync(path.join(root, 'tools', 'oxlint'), { recursive: true })
+	writeFileSync(path.join(root, OXLINT_CONFIG), `import '${WIRED_SPECIFIER}'\n`)
+	writeFileSync(path.join(root, WIRED_MODULE), '')
+	writeFileSync(path.join(root, PLUGIN_RULE), '')
+	writeFileSync(path.join(root, PENDING_MODULE), '')
+	writeFileSync(path.join(root, OXLINT_PLUGIN), "import '../../eslint/rules/plugin-rule.js'\n")
+	writeFileSync(path.join(root, OXLINT_PLUGIN_TEST), '')
+
+	return root
+}
+
+describe('verification_inputs.configures for the Oxlint config modules', () => {
+	it.each([OXLINT_CONFIG, OXLINT_PLUGIN, WIRED_MODULE, PLUGIN_RULE])(
+		'reads %j, which Oxlint loads, as a lint configuration',
+		(relative) => {
+			const root = write_oxlint_project()
+
+			expect(verification_inputs.configures(gate_labels.LINT_LABEL, [relative], root)).toBe(true)
+		},
+	)
+
+	it.each([PENDING_MODULE, OXLINT_PLUGIN_TEST])(
+		'leaves %j, which Oxlint never loads, out',
+		(relative) => {
+			const root = write_oxlint_project()
+
+			expect(verification_inputs.configures(gate_labels.LINT_LABEL, [relative], root)).toBe(false)
+		},
+	)
 })
 
 describe('verification_inputs.configures for local import forms', () => {
@@ -211,6 +253,23 @@ describe('verification_inputs.fingerprint', () => {
 
 		expect(verification_inputs.fingerprint(labels, { root, environment: {} })).not.toBe(before)
 	})
+})
+
+describe('verification_inputs.fingerprint for the linters', () => {
+	it.each(['eslint', 'oxlint', 'oxlint-plugin-eslint', 'oxlint-tsgolint'])(
+		'moves the lint fingerprint when %s is installed at another version',
+		(tool) => {
+			const root = make_directory('verification-inputs-linter-')
+			const labels = [gate_labels.LINT_LABEL]
+
+			install(root, tool, '1.0.0')
+			const before = verification_inputs.fingerprint(labels, { root, environment: {} })
+
+			install(root, tool, '1.1.0')
+
+			expect(verification_inputs.fingerprint(labels, { root, environment: {} })).not.toBe(before)
+		},
+	)
 })
 
 describe('verification_inputs.fingerprint defaults', () => {

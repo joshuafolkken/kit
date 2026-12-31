@@ -25,13 +25,16 @@ const PACKAGE_FILES: ReadonlyArray<string> = [
 	'.npmrc',
 	'node_modules/.modules.yaml',
 ]
-// The root entries of the eslint flat config and of the TypeScript program, and the directories of
-// the rule modules and the shared compiler options they import.
+const OXLINT_CONFIG = 'oxlint.config.ts'
+const OXLINT_DIRECTORY = 'tools/oxlint'
+// The root entries of the linters' configs and of the TypeScript program, and the directories of the
+// rule modules and the shared compiler options they load.
 const CONFIG_ENTRIES: ReadonlyArray<RegExp> = [
 	/^eslint\.config\.[cm]?[jt]s$/u,
+	/^oxlint\.config\.ts$/u,
 	/^tsconfig(?:\.[\w-]+)?\.json$/u,
 ]
-const CONFIG_DIRECTORIES: ReadonlySet<string> = new Set(['eslint', 'tsconfig'])
+const CONFIG_DIRECTORIES: ReadonlyArray<string> = ['eslint', OXLINT_DIRECTORY, 'tsconfig']
 // A test beside the rule modules configures nothing.
 const TEST_MARKER = '.test.'
 const SEPARATOR = '/'
@@ -53,9 +56,9 @@ function is_config_entry(name: string): boolean {
 }
 
 function is_config_module(relative: string): boolean {
-	const [top = ''] = relative.split(SEPARATOR, 1)
+	if (path.basename(relative).includes(TEST_MARKER)) return false
 
-	return CONFIG_DIRECTORIES.has(top) && !path.basename(relative).includes(TEST_MARKER)
+	return CONFIG_DIRECTORIES.some((directory) => relative.startsWith(`${directory}${SEPARATOR}`))
 }
 
 // Whether the root-relative `relative` is a toolchain input.
@@ -77,11 +80,17 @@ function modules_under(root: string, directory: string): ReadonlyArray<string> {
 		.filter((relative) => is_config_module(relative))
 }
 
+// The Oxlint config and the modules beside it, listed because the config names its own plugin by a
+// path string, which no import chain from the config reaches.
+function oxlint_entries(root: string): ReadonlyArray<string> {
+	return [OXLINT_CONFIG, ...modules_under(root, OXLINT_DIRECTORY)]
+}
+
 // The root-relative toolchain inputs present under `root`, in code-unit order.
 function paths(root: string): ReadonlyArray<string> {
 	const present = PACKAGE_FILES.filter((relative) => existsSync(path.join(root, relative)))
 	const entries = readdirSync(root).filter((name) => is_config_entry(name))
-	const modules = [...CONFIG_DIRECTORIES].flatMap((directory) => modules_under(root, directory))
+	const modules = CONFIG_DIRECTORIES.flatMap((directory) => modules_under(root, directory))
 
 	return [...present, ...entries, ...modules].toSorted(by_code_unit)
 }
@@ -110,6 +119,6 @@ function digest(root: string): string {
 	return hash.digest('hex')
 }
 
-const toolchain_inputs = { digest, is_input, PACKAGE_FILES, paths }
+const toolchain_inputs = { digest, is_input, oxlint_entries, PACKAGE_FILES, paths }
 
 export { toolchain_inputs }

@@ -159,6 +159,17 @@ describe('project_checks eslint readiness', () => {
 		expect(project_checks.eslint_skip_reason(root)).toBeUndefined()
 	})
 
+	it('lints a basic project whose only linter configuration is Oxlint’s', () => {
+		const root = fixture()
+
+		writeFileSync(path.join(root, PACKAGE_JSON), BASIC_MANIFEST)
+		writeFileSync(path.join(root, 'oxlint.config.ts'), '')
+		expect(project_checks.eslint_skip_reason(root)).toContain('oxlint is not installed')
+		mkdirSync(path.join(root, NODE_MODULES, '.bin'), { recursive: true })
+		writeFileSync(path.join(root, NODE_MODULES, '.bin', 'oxlint'), '')
+		expect(project_checks.eslint_skip_reason(root)).toBeUndefined()
+	})
+
 	it('never skips ESLint on a full project', () => {
 		expect(project_checks.eslint_skip_reason(fixture())).toBeUndefined()
 	})
