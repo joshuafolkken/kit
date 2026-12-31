@@ -14,6 +14,7 @@ import { resolve_spawn_exit } from '#scripts/lib/spawn-exit'
 import { eslint_cache_dependencies } from '#scripts/lint/eslint-cache-dependencies'
 import { eslint_daemon } from '#scripts/lint/eslint-daemon'
 import { eslint_daemon_calls } from '#scripts/lint/eslint-daemon-calls'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { execa } from 'execa'
 
 // The pre-commit hook's cspell, prettier and eslint runs over the staged files. They go through here
@@ -42,6 +43,7 @@ const TOOL_ARGUMENTS: Readonly<Record<string, ReadonlyArray<string>>> = {
 	prettier: ['exec', 'prettier', '--check', '--ignore-unknown', ...PRETTIER_CACHE_FLAGS],
 	eslint: ['exec', 'eslint', '--quiet', ...ESLINT_COMMIT_CACHE_FLAGS],
 }
+const OXLINT_ARGUMENTS = [...linter_choice.oxlint_arguments([]), '--quiet']
 
 // **Each tool claims its place in the core budget** (joshuafolkken/kit#3944): lefthook starts the three
 // in parallel, and off the ledger every other lane's admission saw them only as foreign load. Each is
@@ -59,13 +61,19 @@ const SUCCESS_EXIT_CODE = 0
 const USAGE = `Usage: josh pre-commit-lint <${Object.keys(TOOL_ARGUMENTS).join('|')}> [files...]`
 const END_OF_OPTIONS = '--'
 
+// `eslint` names the lint step in every project's `lefthook/base.yml`; the project's configuration
+// says which linter answers it.
+function runs_oxlint(tool: string): boolean {
+	return tool === ESLINT && linter_choice.uses_oxlint()
+}
+
 // The staged files follow `--`, so a file named `--plugin=x.mjs` is read as a file, never as an
 // option that loads code (joshuafolkken/kit#4634).
 function build_arguments(
 	tool: string,
 	staged_files: ReadonlyArray<string>,
 ): ReadonlyArray<string> | undefined {
-	const tool_arguments = TOOL_ARGUMENTS[tool]
+	const tool_arguments = runs_oxlint(tool) ? OXLINT_ARGUMENTS : TOOL_ARGUMENTS[tool]
 	if (tool_arguments === undefined) return undefined
 
 	return [...tool_arguments, END_OF_OPTIONS, ...staged_files]
@@ -99,9 +107,9 @@ async function run_tool(command_arguments: ReadonlyArray<string>): Promise<numbe
 
 async function run_reserved(tool: string, staged_files: ReadonlyArray<string>): Promise<number> {
 	const command_arguments = build_arguments(tool, staged_files) ?? []
-	if (tool === ESLINT) return await run_eslint(command_arguments, staged_files.length)
+	if (tool !== ESLINT || runs_oxlint(tool)) return await run_tool(command_arguments)
 
-	return await run_tool(command_arguments)
+	return await run_eslint(command_arguments, staged_files.length)
 }
 
 function is_switched_on(): boolean {
