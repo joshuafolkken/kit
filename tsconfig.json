@@ -4,7 +4,9 @@
 		"target": "ES2022",
 		"lib": ["ES2023"],
 		"types": ["node"],
-		"allowJs": true
+		"allowJs": true,
+		// Oxlint reads this file as it stands and refuses a program that would overwrite its own `.js`.
+		"noEmit": true
 	},
 	"include": [
 		"playwright.config.ts",
