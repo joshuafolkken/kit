@@ -10,7 +10,7 @@ const LINT_COMMANDS: Record<string, CommandEntry> = {
 	'lint:rule': {
 		script: 'scripts/lint/lint-rule.ts',
 		description:
-			"Run one eslint rule over the whole repository, or with --paths a subset, on a cache of its own and write the rule's violations to a file",
+			"Run one rule of the project's linter over the whole repository, or with --paths a subset, and write the rule's violations to a file",
 		category: 'Development',
 		reference: [
 			'<rule> [--config <path>] [--output <path>] [--paths <path>...]',

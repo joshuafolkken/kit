@@ -29,31 +29,32 @@ import { eslint_reuse, type EslintReuse } from './eslint-reuse'
 import { import_cycles } from './import-cycles'
 import { lint_cache_fact } from './lint-cache-fact'
 import { lint_gate_scope } from './lint-gate-scope'
-import { lint_shard, type LintShard } from './lint-shard'
 import { lint_timing } from './lint-timing'
 import { linter_choice } from './linter-choice'
+
+const WHOLE_TREE = '.'
 
 // This — not the `lint:eslint` map entry — is the eslint invocation `josh gate` reaches, so the
 // cache flags come from the same constant the ignore rules are asserted against.
 // A copy here would keep writing the old location the day that constant
 // moves, with every test still green.
-function eslint_args_of(shard: LintShard | undefined): ReadonlyArray<string> {
+function whole_eslint_args(): ReadonlyArray<string> {
 	return [
 		'exec',
 		'eslint',
-		...lint_shard.eslint_targets(shard),
+		WHOLE_TREE,
 		...ESLINT_CACHE_FLAGS,
 		...eslint_concurrency.from_environment(),
 	]
 }
 
-const ESLINT_ARGS = eslint_args_of(undefined)
+const ESLINT_ARGS = whole_eslint_args()
 
-// The same targets for the linter this project runs (`linter-choice.ts`).
-function linter_args_of(shard: LintShard | undefined): ReadonlyArray<string> {
+// The whole tree for the linter this project runs (`linter-choice.ts`).
+function whole_linter_args(): ReadonlyArray<string> {
 	return linter_choice.uses_oxlint()
-		? linter_choice.oxlint_arguments(lint_shard.eslint_targets(shard))
-		: eslint_args_of(shard)
+		? linter_choice.oxlint_arguments([WHOLE_TREE])
+		: whole_eslint_args()
 }
 
 // Prettier's cache stays this checkout's own, never shared through `lane_cache_run` as eslint's is:
@@ -62,27 +63,11 @@ function prettier_check_args(targets: ReadonlyArray<string>): ReadonlyArray<stri
 	return ['exec', 'prettier', '--check', ...targets, ...PRETTIER_CACHE_FLAGS]
 }
 
-const PRETTIER_ARGS = prettier_check_args([lint_shard.WHOLE_TREE])
+const PRETTIER_ARGS = prettier_check_args([WHOLE_TREE])
 
 // The whole tree as this project formats it (`project_checks.prettier_targets`).
 function project_prettier_args(): ReadonlyArray<string> {
-	return prettier_check_args(
-		project_checks.prettier_targets(process.cwd(), [lint_shard.WHOLE_TREE]),
-	)
-}
-
-// `undefined` is a shard that leaves formatting to the other one (`lint-shard.ts`).
-type PrettierArguments = ReadonlyArray<string> | undefined
-
-// Not a skip notice: prettier is used here, only by the other shard.
-const LEFT_TO_FORMATTING_SHARD: BufferedProcessResult = {
-	output: `josh prettier: ${lint_shard.FORMATTING_SHARD_REASON}.\n`,
-	exit_code: 0,
-	elapsed_ms: 0,
-}
-
-function prettier_args_of(shard: LintShard | undefined): PrettierArguments {
-	return lint_shard.checks_formatting(shard) ? project_prettier_args() : undefined
+	return prettier_check_args(project_checks.prettier_targets(process.cwd(), [WHOLE_TREE]))
 }
 
 // What one eslint run is made of: the child's arguments and the cache file they name.
@@ -166,10 +151,8 @@ function skipped(check: string, reason: string): BufferedProcessResult {
 
 async function run_prettier(
 	directory: string,
-	prettier_args: PrettierArguments,
+	prettier_args: ReadonlyArray<string>,
 ): Promise<BufferedProcessResult> {
-	if (prettier_args === undefined) return LEFT_TO_FORMATTING_SHARD
-
 	const reason = project_checks.prettier_skip_reason(directory)
 	if (reason !== undefined) return skipped('prettier', reason)
 
@@ -221,7 +204,7 @@ function lint_exit_code(prettier: BufferedProcessResult, linter: BufferedProcess
 // run would have skipped. The skip reasons answer nothing for a full
 // project, so the one path serves both profiles.
 async function run_lint_pair(
-	prettier_args: PrettierArguments,
+	prettier_args: ReadonlyArray<string>,
 	linter_args: ReadonlyArray<string>,
 	cache_file: string,
 	options: LintRunOptions,
@@ -272,7 +255,7 @@ function eslint_facts(facts: ReadonlyArray<string>): ReadonlyArray<string> {
 // A run that names a `timing` prints its line after the linters' output: the tools' seconds, then
 // what it read, the daemon it found and the cache it started from (joshuafolkken/kit#5712).
 async function run_lint_checks(
-	prettier_args: PrettierArguments,
+	prettier_args: ReadonlyArray<string>,
 	linter_args: ReadonlyArray<string>,
 	cache_file: string,
 	options: LintRunOptions = COLD_RUN,
@@ -348,7 +331,7 @@ function write_untyped(untyped: BufferedProcessResult, exit_code: number): numbe
 }
 
 async function run_timed_lint_checks(
-	prettier_args: PrettierArguments,
+	prettier_args: ReadonlyArray<string>,
 	linter_args: ReadonlyArray<string>,
 	cache_file: string,
 	reuse: EslintReuse,
@@ -372,67 +355,41 @@ async function run_timed_lint_checks(
 }
 
 async function run_lint_parallel_checks(options: LintRunOptions = COLD_RUN): Promise<number> {
-	const linter_args = linter_args_of(undefined)
+	const linter_args = whole_linter_args()
 
 	return await run_lint_checks(project_prettier_args(), linter_args, ESLINT_CACHE_FILE, options)
 }
 
 // `josh lint --changed`, the gate's lint: the branch's changed files on the gate's own caches, or the
-// whole tree — or its `--shard` — where `lint-gate-scope.ts` cannot narrow. The line naming the
-// decision is printed first, so a narrowed run is never read as a whole one. A narrowed run reads the
-// changed files whatever the shard: both shards then lint them, which costs a repeat and loses nothing.
-async function run_whole_lint_checks(
-	scope_line: string,
-	shard: LintShard | undefined,
-): Promise<number> {
-	process.stdout.write(`${scope_line}${lint_shard.describe(shard)}\n`)
-
-	return await run_timed_lint_checks(
-		prettier_args_of(shard),
-		linter_args_of(shard),
-		ESLINT_CACHE_FILE,
-		{ record: shard === undefined },
-	)
-}
-
-async function run_changed_lint_checks(shard: LintShard | undefined): Promise<number> {
+// whole tree where `lint-gate-scope.ts` cannot narrow. The line naming the decision is printed first,
+// so a narrowed run is never read as a whole one.
+async function run_changed_lint_checks(): Promise<number> {
 	const root = await changed_file_scope.repository_root_or_cwd()
 	const files = await changed_file_scope.read_changed_files(root)
 	const scope = lint_gate_scope.resolve_gate_scope(files, root, process.env)
-	const scope_line = lint_gate_scope.describe_scope(scope, root)
 
-	if (scope.mode === 'all') return await run_whole_lint_checks(scope_line, shard)
+	process.stdout.write(`${lint_gate_scope.describe_scope(scope, root)}\n`)
 
-	process.stdout.write(`${scope_line}\n`)
-	const { prettier, linter, eslint_cache_file } = lint_gate_scope.narrowed_run(scope.files)
+	const { prettier, linter, eslint_cache_file } =
+		scope.mode === 'all'
+			? {
+					prettier: project_prettier_args(),
+					linter: whole_linter_args(),
+					eslint_cache_file: ESLINT_CACHE_FILE,
+				}
+			: lint_gate_scope.narrowed_run(scope.files)
 
 	return await run_timed_lint_checks(prettier, linter, eslint_cache_file, { record: true })
 }
 
-async function run_scoped_lint(
-	command_arguments: ReadonlyArray<string>,
-	shard: LintShard | undefined,
-): Promise<number> {
-	if (command_arguments.includes(lint_gate_scope.CHANGED_FLAG)) {
-		return await run_changed_lint_checks(shard)
-	}
-
-	return await run_lint_checks(prettier_args_of(shard), linter_args_of(shard), ESLINT_CACHE_FILE)
-}
-
 // The import cycles are the whole tree's whatever files the run lints: a changed file's new import can
-// close a cycle through unchanged ones. So they are read once, beside the shard that checks formatting.
-async function run_import_cycles(shard: LintShard | undefined): Promise<BufferedProcessResult> {
-	if (!lint_shard.checks_formatting(shard)) return NO_OUTPUT
-
-	return await import_cycles.run(process.cwd())
-}
-
+// close a cycle through unchanged ones.
+//
 // The cycle check runs in this process while eslint runs in its own, and prints after the linters.
 // `josh lint` and `josh lint:related` both go through it, since a `lint:related` green stands in for
 // the gate's lint (`check-related-reuse.ts`).
-async function with_import_cycles(lint: Promise<number>, shard?: LintShard): Promise<number> {
-	const [exit_code, cycles] = await Promise.all([lint, run_import_cycles(shard)])
+async function with_import_cycles(lint: Promise<number>): Promise<number> {
+	const [exit_code, cycles] = await Promise.all([lint, import_cycles.run(process.cwd())])
 
 	write_output(cycles)
 
@@ -440,9 +397,11 @@ async function with_import_cycles(lint: Promise<number>, shard?: LintShard): Pro
 }
 
 async function run_lint_command(command_arguments: ReadonlyArray<string>): Promise<number> {
-	const shard = lint_shard.shard_of(command_arguments)
+	const is_changed = command_arguments.includes(lint_gate_scope.CHANGED_FLAG)
 
-	return await with_import_cycles(run_scoped_lint(command_arguments, shard), shard)
+	return await with_import_cycles(
+		is_changed ? run_changed_lint_checks() : run_lint_parallel_checks(),
+	)
 }
 
 const lint_parallel = {

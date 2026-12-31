@@ -11,6 +11,7 @@ import {
 import { FAIL_EXIT_CODE } from '#scripts/lib/buffered-process'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { lint_rule_oxlint } from './lint-rule-oxlint'
 
 vi.mock('./lint-parallel', () => ({ lint_parallel: { run_eslint: vi.fn() } }))
 
@@ -28,7 +29,8 @@ const ESLINT_OUTPUT = 'eslint said this'
 const DEFAULT_REPORT = `${LINT_RULE_DIRECTORY}/kit-no-measurement-comment.txt`
 const PATHS_REPORT = `${LINT_RULE_DIRECTORY}/kit-no-measurement-comment.paths.txt`
 const PATHS_FLAG = '--paths'
-const FIRST_VIOLATION = 'scripts/a.ts:3:5'
+const FIRST_FILE = 'scripts/a.ts'
+const FIRST_VIOLATION = `${FIRST_FILE}:3:5`
 const SUBSET = ['scripts/lint/lint-rule.ts', 'scripts/lint/lint-parallel.ts']
 const ESLINT_FOUND_EXIT_CODE = 1
 const ESLINT_FATAL_EXIT_CODE = 2
@@ -63,7 +65,7 @@ function two_file_report(): string {
 
 	return JSON.stringify([
 		{
-			filePath: path.join(root, 'scripts/a.ts'),
+			filePath: path.join(root, FIRST_FILE),
 			messages: [message(RULE, FIRST_LINE), message(OTHER_RULE, SECOND_LINE)],
 		},
 		{ filePath: path.join(root, 'scripts/b.ts'), messages: [message(RULE, SECOND_LINE)] },
@@ -208,6 +210,32 @@ describe('lint_rule.run_lint_rule — a --paths report', () => {
 		expect(readFileSync(path.join(fixture.root, PATHS_REPORT), 'utf8')).toContain(FIRST_VIOLATION)
 		expect(existsSync(path.join(fixture.root, DEFAULT_REPORT))).toBe(false)
 		expect(process.stdout.write).toHaveBeenCalledWith(expect.stringContaining(PATHS_REPORT))
+	})
+})
+
+describe('lint_rule.run_lint_rule — a project that lints with Oxlint', () => {
+	beforeEach(() => {
+		writeFileSync(path.join(fixture.root, 'oxlint.config.ts'), '')
+	})
+
+	it("writes Oxlint's violations, without running eslint", async () => {
+		const violation = { file: FIRST_FILE, line: FIRST_LINE, column: COLUMN, message: 'found' }
+
+		vi.spyOn(lint_rule_oxlint, 'answer').mockResolvedValue({ violations: [violation] })
+
+		await expect(lint_rule.run_lint_rule([RULE], fixture.root)).resolves.toBe(0)
+		expect(default_report()).toBe(`${FIRST_VIOLATION}  found\n`)
+		expect(mocked_run_eslint).not.toHaveBeenCalled()
+	})
+
+	it('fails with the reason and writes no report when Oxlint does not run the rule', async () => {
+		const failure = 'no such rule'
+
+		vi.spyOn(lint_rule_oxlint, 'answer').mockResolvedValue({ failure })
+
+		await expect(lint_rule.run_lint_rule([RULE], fixture.root)).resolves.toBe(FAIL_EXIT_CODE)
+		expect(process.stderr.write).toHaveBeenCalledWith(`${failure}\n`)
+		expect(existsSync(path.join(fixture.root, DEFAULT_REPORT))).toBe(false)
 	})
 })
 

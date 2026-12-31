@@ -8,10 +8,8 @@ import { project_checks } from '#scripts/gate/project-checks'
 
 type Linter = 'eslint' | 'oxlint'
 
-const OXLINT_CONFIG = 'oxlint.config.ts'
-
 function linter_of(directory: string = process.cwd()): Linter {
-	return project_checks.has_config(directory, [OXLINT_CONFIG]) ? 'oxlint' : 'eslint'
+	return project_checks.has_config(directory, project_checks.OXLINT_CONFIGS) ? 'oxlint' : 'eslint'
 }
 
 function uses_oxlint(directory: string = process.cwd()): boolean {

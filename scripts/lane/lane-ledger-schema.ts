@@ -41,6 +41,9 @@ const check_schema = z.object({
 	// The lint check started from an empty cache, or one that lost at least half its entries, so its
 	// time is the cache's and not the change's (joshuafolkken/kit#9243). Absent on a warm one.
 	is_cold: z.boolean().optional(),
+	// Which linter the lint check ran — absent on every other check and on rows written before it, all
+	// of them ESLint's.
+	linter: lint_related_schema.shape.linter,
 	// The width the check asked the core budget for, the width it ran at and how long it waited, so a
 	// unit claim's wait for room is read per run (joshuafolkken/kit#4451). Absent on a check that
 	// claimed none — a reused one, or one inside another gate's claim.

@@ -10,7 +10,6 @@ import { eslint_daemon } from './eslint-daemon'
 import { eslint_reuse } from './eslint-reuse'
 import { lint_cache_fact } from './lint-cache-fact'
 import { lint_parallel } from './lint-parallel'
-import { lint_shard } from './lint-shard'
 import { linter_choice } from './linter-choice'
 
 // The lint commands of a project with an Oxlint configuration. ESLint's own route is
@@ -74,14 +73,6 @@ describe('josh lint under Oxlint', () => {
 
 		await expect(lint_parallel.run_lint_command([])).resolves.toBe(1)
 		expect(written_output()).toContain(FINDING)
-	})
-
-	it('hands oxlint the targets of a shard', async () => {
-		await lint_parallel.run_lint_command(['--shard=1'])
-
-		expect(spawned()[1]).toEqual(
-			expect.arrayContaining(['oxlint', ...lint_shard.FIRST_SHARD_DIRECTORIES]),
-		)
 	})
 })
 

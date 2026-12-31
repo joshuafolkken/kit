@@ -56,7 +56,6 @@ const TIMING_LINE =
 const ESLINT_HEAP = `--max-old-space-size=${String(ESLINT_HEAP_MIB)}`
 const COLD_OPTIONS = `${ESLINT_HEAP} --import=${new URL('eslint-memory.js', import.meta.url).href}`
 const TYPED_ESLINT_CALL = 1
-const TYPED_AND_UNTYPED = 2
 const CONFIG_ARGUMENTS = ['--config', path.join(ROOT, 'eslint/string-raw-pass.config.js')]
 const UNTYPED_SWITCH = { [untyped_environment.ENVIRONMENT_VARIABLE]: '1' }
 
@@ -192,34 +191,6 @@ describe('lint_parallel.run_lint_command --changed untyped pass, by project', ()
 	})
 })
 
-// joshuafolkken/kit#6997: CI's sharded gate lint reaches eslint with the shard's targets, and its
-// scope line names the shard.
-describe('lint_parallel.run_lint_command --changed --shard in CI', () => {
-	it('lints shard 1 directories and the whole tree’s formatting', async () => {
-		vi.stubEnv('CI', 'true')
-		mock_exit_codes(0, 0)
-
-		await lint_parallel.run_lint_command([...CHANGED_ARGUMENTS, '--shard=1'])
-
-		expect(linter_arguments()[1]).toContain('scripts/run')
-		expect(linter_arguments()[1]).not.toContain(WHOLE_TREE)
-		expect(process.stdout.write).toHaveBeenCalledWith(expect.stringContaining(' · shard 1 of 2\n'))
-	})
-
-	it('lints shard 2 with eslint alone, ignoring shard 1 directories', async () => {
-		vi.stubEnv('CI', 'true')
-		mocked_execa.mockResolvedValueOnce(fake_result(0))
-
-		await expect(lint_parallel.run_lint_command([...CHANGED_ARGUMENTS, '--shard=2'])).resolves.toBe(
-			0,
-		)
-
-		// The typed pass, then the untyped one (joshuafolkken/kit#10040).
-		expect(mocked_execa).toHaveBeenCalledTimes(TYPED_AND_UNTYPED)
-		expect(linter_arguments()[0]).toEqual(expect.arrayContaining([WHOLE_TREE, 'scripts/run/']))
-	})
-})
-
 describe('CI whole-tree resource settings', () => {
 	it('preserves CI whole-tree violations and gives eslint its heap (ac-2027cb4a)', async () => {
 		vi.stubEnv('CI', 'true')
@@ -242,7 +213,7 @@ describe('CI whole-tree resource settings', () => {
 		)
 	})
 
-	// joshuafolkken/kit#8885: kit's CI lint legs name two eslint workers through the environment.
+	// joshuafolkken/kit#8885: a CI job names its eslint workers through the environment.
 	it('hands eslint the workers JOSH_ESLINT_CONCURRENCY names', async () => {
 		vi.stubEnv('CI', 'true')
 		vi.stubEnv('JOSH_ESLINT_CONCURRENCY', '2')

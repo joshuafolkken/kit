@@ -10,6 +10,8 @@ words:
   # Core ESLint rule names `tools/oxlint/rule-names.ts` lists (`no-nonoctal-decimal-escape`, `no-new-native-nonconstructor`).
   - nonoctal
   - nonconstructor
+  # `oxlint-tsgolint`, the package Oxlint runs its type-aware rules with (`package.json`).
+  - tsgolint
   # `rg -t` with its file type attached, the content searches `broad-investigation-shell.test.ts` keeps from locating (#9981).
   - thtml
   - tlua

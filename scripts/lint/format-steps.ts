@@ -6,7 +6,6 @@ import { execa } from 'execa'
 import { eslint_cache_dependencies } from './eslint-cache-dependencies'
 import { eslint_heap } from './eslint-heap'
 import { lint_related_scope } from './lint-related-scope'
-import { lint_shard } from './lint-shard'
 import { linter_choice, type Linter } from './linter-choice'
 
 interface FormatStep {
@@ -80,7 +79,7 @@ async function run(
 
 // The resolved lint scope is authoritative; never replace a file list with the whole tree.
 async function run_scoped(scope: ChangedFileScope, directory: string): Promise<number> {
-	const files = scope.mode === 'all' ? [lint_shard.WHOLE_TREE] : scope.files
+	const files = scope.mode === 'all' ? ['.'] : scope.files
 	const caches = lint_related_scope.RELATED_FIX_CACHES
 	const check = linter_choice.linter_of(directory)
 	const args = [...lint_related_scope.linter_arguments(files, caches, directory), '--fix']

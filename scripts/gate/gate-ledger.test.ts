@@ -4,6 +4,7 @@ import type { ProcessOwner } from '#scripts/josh/process-owner'
 import { lane_ledger, type LedgerEntry } from '#scripts/lane/lane-ledger'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_paths } from '#scripts/lane/lane-paths'
+import { linter_choice, type Linter } from '#scripts/lint/linter-choice'
 import { related_scope } from '#scripts/test/test-related-scope'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,6 +27,7 @@ const MID_GATE_CORES = 2
 const SAMPLES = 3
 const CHECK_CPU_MS = 6812.4
 const CHECK_CPU_ROUNDED = 6812
+const LINTER = linter_choice.linter_of()
 const OWN: ProcessOwner = process_identity.own_fields()
 const FOREIGN: ProcessOwner = { pid: process.pid + 1, process_start: 'another lane' }
 const LANE_ISSUE = 5319
@@ -100,7 +102,7 @@ describe('gate_ledger — the external load a gate ran beside', () => {
 		const [entry] = lane_ledger.read_entries(ledger_path)
 
 		expect(entry?.kind === 'gate' ? entry.checks : undefined).toStrictEqual([
-			{ label: 'lint', elapsed_ms: 5, is_passed: false, is_reused: false },
+			{ label: 'lint', elapsed_ms: 5, is_passed: false, is_reused: false, linter: LINTER },
 			{ label: 'check', elapsed_ms: 0, is_passed: true, is_reused: true },
 		])
 	})
@@ -156,16 +158,11 @@ describe('gate_ledger — each check CPU', () => {
 		await gate_ledger.record(await gate_ledger.start(ledger_path), [measured, unread], OUTCOME)
 
 		const [entry] = lane_ledger.read_entries(ledger_path)
+		const row = { elapsed_ms: 5, is_passed: true, is_reused: false }
 
 		expect(entry?.kind === 'gate' ? entry.checks : undefined).toStrictEqual([
-			{
-				label: 'lint',
-				elapsed_ms: 5,
-				is_passed: true,
-				is_reused: false,
-				cpu_ms: CHECK_CPU_ROUNDED,
-			},
-			{ label: 'check', elapsed_ms: 5, is_passed: true, is_reused: false },
+			{ ...row, label: 'lint', linter: LINTER, cpu_ms: CHECK_CPU_ROUNDED },
+			{ ...row, label: 'check' },
 		])
 	})
 
@@ -302,6 +299,33 @@ describe('gate_ledger — a cold lint cache', () => {
 			undefined,
 			undefined,
 		])
+	})
+})
+
+describe('gate_ledger — the linter', () => {
+	it.each<Linter>(['eslint', 'oxlint'])('names %s on the lint row alone', async (linter) => {
+		reads(QUIET_BUSY, QUIET_BUSY)
+		vi.spyOn(linter_choice, 'linter_of').mockReturnValueOnce(linter)
+
+		const ledger_path = path.join(scratch, `linter-${linter}.jsonl`)
+		const lint = {
+			label: gate_labels.LINT_LABEL,
+			command: '',
+			exit_code: 0,
+			output: '',
+			elapsed_ms: 9,
+		}
+
+		await gate_ledger.record(
+			await gate_ledger.start(ledger_path),
+			[lint, { ...lint, label: 'check' }],
+			OUTCOME,
+		)
+
+		const [entry] = lane_ledger.read_entries(ledger_path)
+		const checks = entry?.kind === 'gate' ? (entry.checks ?? []) : []
+
+		expect(checks.map((check) => check.linter)).toStrictEqual([linter, undefined])
 	})
 })
 

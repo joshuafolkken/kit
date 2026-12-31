@@ -50,16 +50,16 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 	},
 	lint: {
 		script: 'scripts/lint/lint-parallel-main.ts',
-		description: 'Check code with prettier and eslint (skips a tool a basic project lacks)',
+		description:
+			'Check code with prettier and eslint, or Oxlint where configured (skips a tool a basic project lacks)',
 		category: 'Development',
-		reference: ['[--changed] [--shard=<n>]', 'developer', ['processes']],
+		reference: ['[--changed]', 'developer', ['processes']],
 		core_weight: core_weights.CORE_WEIGHTS.lint,
 		memory_mb: core_weights.MEMORY_MB.lint,
 		usage: {
 			examples: [
 				{ arguments: '' },
 				{ arguments: '--changed', note: "the branch's changed files — the gate's form" },
-				{ arguments: '--shard=1', note: 'one of two fixed halves of the tree (1 or 2) — a CI leg' },
 			],
 		},
 	},
