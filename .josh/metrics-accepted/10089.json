@@ -1,8 +1,0 @@
-{
-	"reason": "The one-package lane update exception and its pointer; eslint_d 15.1.2 records (random daemon id, variables read) need the daemon lookup to parse and match them, and secretlint 15 needs token fixtures with a valid checksum (#10089)",
-	"date": "2026-12-29",
-	"growth": {
-		"ai_cost.on_demand_bytes": 509,
-		"scripts.code_lines": 70
-	}
-}

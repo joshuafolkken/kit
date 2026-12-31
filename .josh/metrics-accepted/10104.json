@@ -1,7 +1,0 @@
-{
-	"reason": "One new stop rule for lane children in fullrun-lane.md (#10104 acceptance criterion); the condition must be read by the child at stop time",
-	"date": "2026-12-29",
-	"growth": {
-		"ai_cost.on_demand_bytes": 125
-	}
-}

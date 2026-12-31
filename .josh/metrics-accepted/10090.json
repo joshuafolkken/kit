@@ -1,7 +1,0 @@
-{
-	"reason": "unicorn 81 requires control characters to be named constants: the shared run-board-control-characters leaf and the per-file constants add lines, with no behaviour added",
-	"date": "2026-12-29",
-	"growth": {
-		"scripts.code_lines": 76
-	}
-}
