@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto'
-import { statSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { find_local_bin_upwards } from '#scripts/build/local-bin'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { json_value } from '#scripts/lib/json-value'
 import { LINT_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { lint_rule_oxlint } from '#scripts/lint/lint-rule-oxlint'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { execa } from 'execa'
 import { z } from 'zod'
 import { effective_limit, type LineRuleOptions } from './effective-limit'
@@ -18,6 +21,7 @@ import { effective_limit, type LineRuleOptions } from './effective-limit'
 // workaround. So the number is not computed — it is *asked of the project's own eslint*, the same
 // invocation `pnpm josh lint` reaches, with `max-lines` lowered to 0 so the rule reports
 // unconditionally and its message carries the count it would have compared against the real limit.
+// Where the project lints with Oxlint (`linter-choice.ts`), Oxlint's `max-lines` is asked the same way.
 //
 // **The count comes from the `eslint` CLI, not the in-process API.** `new Linter().verify(...)` and
 // `new ESLint().lintFiles(...)` both answer **one line lower than the CLI on any file that starts with
@@ -83,6 +87,8 @@ const RULE_FLAG = '--rule'
 const CACHE_PREFIX = 'josh-lines-eslint-cache-'
 const CACHE_LOCATION_FLAG = '--cache-location'
 const CACHE_KEY_LENGTH = 8
+const OXLINT_PROBE_PREFIX = 'josh-lines-oxlint-'
+const OXLINT_PROBE_FILE = 'max-lines.json'
 
 // Only the two fields this reads. `ruleId` is nullable on a parse error or an ignore warning, and
 // both of those are answers — "no count for this path" — rather than failures.
@@ -300,24 +306,69 @@ function grouped(
 	return groups
 }
 
+async function eslint_counts(
+	group: ProbeGroup,
+	project_root: string,
+): Promise<ReadonlyMap<string, number>> {
+	return parse_counts(await run_probe(group, project_root))
+}
+
+// Oxlint takes a rule's options from a configuration file alone, so the probe is one that holds this
+// rule and nothing else. It lies outside the tree, so the project's `ignorePatterns` do not reach it.
+async function with_probe_config<Answer>(
+	options: LineRuleOptions,
+	ask: (config: string) => Promise<Answer>,
+): Promise<Answer> {
+	const directory = mkdtempSync(path.join(os.tmpdir(), OXLINT_PROBE_PREFIX))
+	const config = path.join(directory, OXLINT_PROBE_FILE)
+
+	try {
+		writeFileSync(
+			config,
+			JSON.stringify({ categories: { correctness: 'off' }, rules: probe_rules(options) }),
+		)
+
+		return await ask(config)
+	} finally {
+		rmSync(directory, { recursive: true, force: true })
+	}
+}
+
+// Keyed as `counts_from` keys it, with one difference: Oxlint has no `--no-inline-config` and names no
+// file it skipped, so a file it reports nothing on is left out — a disable comment, an ignored file or
+// no code at all — and the caller decides what that means.
+async function oxlint_counts(
+	group: Pick<ProbeGroup, 'options' | 'paths'>,
+	project_root: string,
+): Promise<ReadonlyMap<string, number>> {
+	const paths = group.paths.map((file_path) => path.relative(project_root, file_path))
+	const answer = await with_probe_config(
+		group.options,
+		async (config) =>
+			await lint_rule_oxlint.answer({ rule: MAX_LINES_RULE, config, paths }, project_root),
+	)
+	if ('failure' in answer) throw new Error(answer.failure)
+
+	return new Map(
+		answer.violations.flatMap(({ file, message }) => {
+			const count = count_in_message(message)
+
+			return count === undefined ? [] : [[path.resolve(project_root, file), count] as const]
+		}),
+	)
+}
+
 async function counts_for(
 	options_by_path: ReadonlyMap<string, LineRuleOptions>,
 	project_root: string,
 ): Promise<ReadonlyMap<string, number>> {
-	const groups: Array<ProbeGroup> = []
-
-	for (const [, group] of grouped(options_by_path)) groups.push(group)
-
-	const outputs = await Promise.all(
-		groups.map(async (group) => await run_probe(group, project_root)),
+	const groups = [...grouped(options_by_path).values()]
+	const group_counts = linter_choice.uses_oxlint(project_root) ? oxlint_counts : eslint_counts
+	const counted = await Promise.all(
+		groups.map(async (group) => await group_counts(group, project_root)),
 	)
-	const counts = new Map<string, number>()
 
-	for (const output of outputs) {
-		for (const [file_path, code_lines] of parse_counts(output)) counts.set(file_path, code_lines)
-	}
-
-	return counts
+	return new Map(counted.flatMap((counts) => [...counts]))
 }
 
 function budget_for(
@@ -382,6 +433,7 @@ const line_budget = {
 	is_lintable_path,
 	near_limit_percent,
 	near_limit_threshold,
+	oxlint_counts,
 	parse_counts,
 	probe_arguments,
 	probe_command,
