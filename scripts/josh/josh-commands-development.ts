@@ -81,7 +81,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: [REQUIRED_FILE_ARGUMENTS, 'developer', ['none']],
 		core_weight: core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: core_weights.MEMORY_MB.eslint_scan,
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: {
 			examples: [{ arguments: 'scripts/hooks/format-edited-file.ts scripts/josh/josh-logic.ts' }],
 		},
@@ -117,7 +117,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: ['', 'automation', ['processes']],
 		core_weight: core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: core_weights.MEMORY_MB.eslint_scan,
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: { examples: [{ arguments: '' }] },
 	},
 	'refactor:single-importer': {
