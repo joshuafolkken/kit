@@ -1,3 +1,4 @@
+import { core_weights } from '#scripts/gate/core-weights'
 import { project_checks } from '#scripts/gate/project-checks'
 
 // Which linter a project's lint commands run: Oxlint when an `oxlint.config.ts` sits at its root,
@@ -22,7 +23,12 @@ function oxlint_arguments(targets: ReadonlyArray<string>): ReadonlyArray<string>
 	return ['exec', 'oxlint', ...targets, '--format=unix', '--no-error-on-unmatched-pattern']
 }
 
-const linter_choice = { linter_of, oxlint_arguments, uses_oxlint }
+// What one run of the project's linter reserves (`core_weights.MEMORY_MB`).
+function memory_mb(directory: string = process.cwd()): number {
+	return core_weights.MEMORY_MB[uses_oxlint(directory) ? 'oxlint' : 'lint']
+}
+
+const linter_choice = { linter_of, memory_mb, oxlint_arguments, uses_oxlint }
 
 export type { Linter }
 export { linter_choice }

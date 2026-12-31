@@ -13,13 +13,10 @@ import type { BufferedProcessResult } from '#scripts/lib/buffered-process'
 // `reusing_stage` is the same reuse for any `lint:related` stage with a declared label — the structural
 // guard tests and the unused members scan (`lint-related-reuse.ts`, joshuafolkken/kit#9499).
 
-interface EslintReuse {
-	record: boolean
-}
-
-interface StageReuse extends EslintReuse {
+interface StageReuse {
 	label: string
 	command: string
+	record: boolean
 }
 
 interface ReuseStore {
@@ -76,10 +73,9 @@ async function reusing_stage<T extends BufferedProcessResult>(
 
 async function reusing<T extends BufferedProcessResult>(
 	run: () => Promise<T>,
-	reuse: EslintReuse,
 	store: ReuseStore = DEFAULT_STORE,
 ): Promise<T | BufferedProcessResult> {
-	const stage = { ...reuse, label: gate_labels.ESLINT_LABEL, command: ESLINT_COMMAND }
+	const stage = { label: gate_labels.ESLINT_LABEL, command: ESLINT_COMMAND, record: true }
 
 	return await reusing_stage(run, stage, store)
 }
@@ -90,4 +86,4 @@ const eslint_reuse = {
 }
 
 export { eslint_reuse }
-export type { EslintReuse, ReuseStore, StageReuse }
+export type { ReuseStore, StageReuse }

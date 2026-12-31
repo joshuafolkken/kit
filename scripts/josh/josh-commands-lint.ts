@@ -1,10 +1,20 @@
 import { core_weights } from '#scripts/gate/core-weights'
 import { lint_rule_arguments } from '#scripts/lint/lint-rule-arguments'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import type { CommandEntry } from './josh-command-types'
 
 // The linters for the fixed-shape artifacts a run writes by hand, plus `lint:rule`. They are
 // `AI tools` by category, like every other automation command. Spread into `COMMAND_MAP` in
 // `josh-command-map.ts` ahead of `CLONE_COMMANDS`.
+
+// ESLint holds its peak once per worker; Oxlint is one threaded process, so its claim is per run.
+function lint_rule_memory(command_arguments: ReadonlyArray<string>): number {
+	if (linter_choice.uses_oxlint()) return core_weights.MEMORY_MB.oxlint
+
+	return (
+		lint_rule_arguments.argument_workers(command_arguments) * core_weights.MEMORY_MB.eslint_scan
+	)
+}
 
 const LINT_COMMANDS: Record<string, CommandEntry> = {
 	'lint:rule': {
@@ -20,8 +30,7 @@ const LINT_COMMANDS: Record<string, CommandEntry> = {
 		core_weight: (command_arguments) =>
 			lint_rule_arguments.argument_workers(command_arguments) *
 			core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: (command_arguments) =>
-			lint_rule_arguments.argument_workers(command_arguments) * core_weights.MEMORY_MB.eslint_scan,
+		memory_mb: lint_rule_memory,
 		usage: {
 			examples: [
 				{ arguments: 'kit/no-measurement-comment' },

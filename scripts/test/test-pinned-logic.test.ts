@@ -239,7 +239,7 @@ describe('test_pinned_logic.report_text', () => {
 		const report = { ...EMPTY_REPORT, unparsed: ['added.ts'] }
 
 		expect(printed(report)).toBe(
-			`unchecked 1 — an added file, and typescript is not installed to read its functions\n${one_unchecked}`,
+			`unchecked 1 — an added file, and @typescript/typescript6 is not installed to read its functions\n${one_unchecked}`,
 		)
 	})
 

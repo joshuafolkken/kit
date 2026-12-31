@@ -50,7 +50,9 @@ const OXLINT_ARGUMENTS = [...linter_choice.oxlint_arguments([]), '--quiet']
 // one process over the staged files — the one-process shape the whole-tree scan's weight already
 // names.
 // The key is the one `CORE_WEIGHTS` and `MEMORY_MB` both declare the tool under.
-const TOOL_BUDGETS: Readonly<Record<string, 'spell_check' | 'format' | 'eslint_scan'>> = {
+type ToolBudget = 'spell_check' | 'format' | 'eslint_scan'
+
+const TOOL_BUDGETS: Readonly<Record<string, ToolBudget>> = {
 	cspell: 'spell_check',
 	prettier: 'format',
 	eslint: 'eslint_scan',
@@ -65,6 +67,10 @@ const END_OF_OPTIONS = '--'
 // says which linter answers it.
 function runs_oxlint(tool: string): boolean {
 	return tool === ESLINT && linter_choice.uses_oxlint()
+}
+
+function memory_of(tool: string, budget: ToolBudget): number {
+	return core_budget.MEMORY_MB[runs_oxlint(tool) ? 'oxlint' : budget]
 }
 
 // The staged files follow `--`, so a file named `--plugin=x.mjs` is read as a file, never as an
@@ -131,7 +137,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return await core_budget.with_command_reservation(
 		core_budget.CORE_WEIGHTS[budget],
 		async () => await run_reserved(tool, staged_files),
-		{ memory_mb: core_budget.MEMORY_MB[budget], command: `pre-commit ${tool}` },
+		{ memory_mb: memory_of(tool, budget), command: `pre-commit ${tool}` },
 	)
 }
 

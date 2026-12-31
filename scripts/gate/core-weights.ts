@@ -129,8 +129,11 @@ const ESLINT_PEAK_MB = eslint_claim_mb(LEDGER_PEAK_MB.eslint)
 // far under the whole-tree lint peak. The readings are on joshuafolkken/kit#10053.
 // `exports_unused` is the cold peak footprint of the check run alone, rounded up; the readings are on
 // joshuafolkken/kit#10096.
+// `oxlint` is one run, not one worker: the Oxlint process, its `tsgolint` child and the prettier
+// `josh lint` runs beside them, each at its own whole-tree peak, plus a margin.
 const MEMORY_MB = {
 	lint: ESLINT_PEAK_MB,
+	oxlint: 4500,
 	lint_related: 3500,
 	metrics: 1900,
 	type_check: 2900,
@@ -149,6 +152,7 @@ const MEMORY_MB = {
 // `pnpm` wrapper (`git_argv.program_of`).
 const TOOL_MEMORY: Readonly<Partial<Record<string, keyof typeof MEMORY_MB>>> = {
 	eslint: 'lint',
+	oxlint: 'oxlint',
 	tsc: 'type_check',
 	cspell: 'spell_check',
 	vitest: 'unit_worker',
