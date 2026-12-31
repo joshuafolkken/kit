@@ -98,8 +98,8 @@ const results_schema = z.array(result_schema)
 
 type LintResult = z.infer<typeof result_schema>
 
-// The rule entry the probe hands eslint — as `--rule` JSON to the CLI, as `overrideConfig` rules to
-// the Node API.
+// The rule entry the probe hands the linter — as `--rule` JSON to eslint, in a configuration file to
+// Oxlint.
 type ProbeRules = Record<string, [typeof PROBE_SEVERITY, LineRuleOptions & { max: number }]>
 
 interface LineBudget {
@@ -236,8 +236,6 @@ function count_or_zero(
 
 // Keyed by the absolute path eslint reports, so the caller's spelling of a path does not have to
 // match it. A path eslint refused is simply absent, and the caller reports that rather than a number.
-// The results are eslint's own objects whether they arrived as the CLI's JSON or from the Node API,
-// so `josh metrics` reads its in-process run through this same reading.
 function counts_from(results: ReadonlyArray<LintResult>): ReadonlyMap<string, number> {
 	const counts = new Map<string, number>()
 
@@ -427,7 +425,6 @@ const line_budget = {
 	advice,
 	budget_of,
 	budgets_for,
-	counts_from,
 	describe,
 	grouped,
 	is_lintable_path,
@@ -438,7 +435,6 @@ const line_budget = {
 	probe_arguments,
 	probe_command,
 	probe_rule,
-	probe_rules,
 	NEAR_LIMIT_FRACTION,
 }
 

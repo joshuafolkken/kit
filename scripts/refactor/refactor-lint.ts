@@ -36,81 +36,81 @@ interface RefactorCategory {
 	label: string
 	priority: Priority
 	rules: ReadonlyArray<string>
+	// The same rules as Oxlint's findings name them; `kit` is the plugin of kit's `oxlint.config.ts`.
+	oxlint_codes: ReadonlyArray<string>
 }
 
-// The refactoring priorities ESLint decides, each with the rules that populate it — the high- and
+// The refactoring priorities the linter decides, each with the rules that populate it — the high- and
 // medium-priority convergence items plus the one low-priority item (unused code), which is reported
-// but never counted toward convergence. `pnpm josh command:derive` writes this list into the prompt.
+// but never counted toward convergence. `pnpm josh command:derive` writes `rules` into the prompt.
 const CATEGORIES: ReadonlyArray<RefactorCategory> = [
 	{
 		key: 'lines-complexity',
 		label: 'lines & complexity',
 		priority: HIGH,
 		rules: ['max-lines-per-function', 'complexity', 'sonarjs/cognitive-complexity'],
+		oxlint_codes: [
+			'eslint(max-lines-per-function)',
+			'eslint(complexity)',
+			'sonarjs(cognitive-complexity)',
+		],
 	},
 	{
 		key: 'type-safety',
 		label: 'type safety',
 		priority: HIGH,
 		rules: ['@typescript-eslint/no-explicit-any'],
+		oxlint_codes: ['typescript(no-explicit-any)'],
 	},
 	{
 		key: 'namespace-export',
 		label: 'namespace-object export',
 		priority: HIGH,
 		rules: ['local/namespace-object-export'],
+		oxlint_codes: ['kit(namespace-object-export)'],
 	},
 	{
 		key: 'duplicate-code',
 		label: 'duplicate code',
 		priority: HIGH,
 		rules: ['sonarjs/no-identical-functions'],
+		oxlint_codes: ['sonarjs(no-identical-functions)'],
 	},
 	{
 		key: 'duplicate-string',
 		label: 'duplicate string',
 		priority: MEDIUM,
 		rules: ['sonarjs/no-duplicate-string'],
+		oxlint_codes: ['sonarjs(no-duplicate-string)'],
 	},
 	{
 		key: 'magic-number',
 		label: 'magic number',
 		priority: MEDIUM,
 		rules: ['@typescript-eslint/no-magic-numbers'],
+		oxlint_codes: ['eslint(no-magic-numbers)'],
 	},
 	{
 		key: 'naming-convention',
 		label: 'variable naming',
 		priority: MEDIUM,
 		rules: ['@typescript-eslint/naming-convention'],
+		oxlint_codes: ['kit(naming-convention)'],
 	},
 	{
 		key: 'unused-code',
 		label: 'unused code',
 		priority: LOW,
 		rules: ['@typescript-eslint/no-unused-vars'],
+		oxlint_codes: ['eslint(no-unused-vars)'],
 	},
 ]
 
-// The code Oxlint reports each category rule under → the rule's ESLint name, which the categories, the
-// report and the prompt use. `kit` is the plugin kit's `oxlint.config.ts` names.
-const OXLINT_CODES: ReadonlyMap<string, string> = new Map([
-	['eslint(max-lines-per-function)', 'max-lines-per-function'],
-	['eslint(complexity)', 'complexity'],
-	['sonarjs(cognitive-complexity)', 'sonarjs/cognitive-complexity'],
-	['typescript(no-explicit-any)', '@typescript-eslint/no-explicit-any'],
-	['kit(namespace-object-export)', 'local/namespace-object-export'],
-	['sonarjs(no-identical-functions)', 'sonarjs/no-identical-functions'],
-	['sonarjs(no-duplicate-string)', 'sonarjs/no-duplicate-string'],
-	['eslint(no-magic-numbers)', '@typescript-eslint/no-magic-numbers'],
-	['kit(naming-convention)', '@typescript-eslint/naming-convention'],
-	['eslint(no-unused-vars)', '@typescript-eslint/no-unused-vars'],
-])
-
+const label_schema = z.object({ span: z.object({ line: z.number() }) })
 const diagnostic_schema = z.object({
 	code: z.string().optional(),
 	filename: z.string(),
-	labels: z.array(z.object({ span: z.object({ line: z.number() }) })),
+	labels: z.array(label_schema),
 })
 const oxlint_report_schema = z.object({ diagnostics: z.array(diagnostic_schema) })
 
@@ -140,7 +140,9 @@ interface CategoryResult {
 function rule_index(): ReadonlyMap<string, RefactorCategory> {
 	const index = new Map<string, RefactorCategory>()
 
-	for (const category of CATEGORIES) for (const rule of category.rules) index.set(rule, category)
+	for (const category of CATEGORIES) {
+		for (const rule of [...category.rules, ...category.oxlint_codes]) index.set(rule, category)
+	}
 
 	return index
 }
@@ -261,10 +263,10 @@ async function run_eslint_json(
 }
 
 function oxlint_result(
-	{ code = '', filename, labels }: z.infer<typeof diagnostic_schema>,
+	{ code, filename, labels }: z.infer<typeof diagnostic_schema>,
 	root: string,
 ): LintResult {
-	const message = { ruleId: OXLINT_CODES.get(code), line: labels[0]?.span.line }
+	const message = { ruleId: code, line: labels[0]?.span.line }
 
 	return { filePath: path.resolve(root, filename), messages: [message] }
 }

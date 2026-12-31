@@ -1,72 +1,34 @@
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { stamp_file } from '#scripts/josh/stamp-file'
 import type { LineRuleOptions } from '#scripts/lines/effective-limit'
 import { line_budget } from '#scripts/lines/line-budget'
-import { ESLint } from 'eslint'
 import { metrics_line_cache, type LineStore } from './metrics-line-cache'
 
-// The code-line count `josh metrics` totals, asked of eslint's own `max-lines` exactly as
-// `line_budget` asks it, but **in process and with every other rule filtered out**.
-// The CLI probe `josh lines` spawns runs the project's whole rule set over the files, because the
-// CLI has no way to run one rule; the API's `ruleFilter` makes the same count cheap enough for the
-// gate to run it.
+// The code-line count `josh metrics` totals, asked of Oxlint's own `max-lines` through the probe
+// `josh lines` uses (`line_budget.oxlint_counts`), so there is one way to count a line.
 //
-// **It reads one line lower than `josh lines` on a file that starts with `#!`.** `line-budget.ts`
-// records why the API counts a hashbang as a comment where the CLI counts it as code, and why a
-// per-file budget must therefore stay on the CLI. A total compared only against its own baseline
-// needs the same method on both sides, not the CLI's, so the difference never reaches a verdict.
-//
-// **The same method has to mean the same number on every machine, so type-aware parsing is off.**
-// With `project` set, typescript-eslint infers a "single run" whenever `CI=true` (or the process is
-// the eslint bin) and then takes each file's AST from a program it read from disk, where TypeScript
-// keeps `#!` as trivia instead of the comment ESLint rewrote it to — so CI counted every hashbang as
-// code and saw `scripts.code_lines` 150 above the baseline a local run had just written. That
-// inference is also the CLI/API difference above. `max-lines` reads no type information, so parsing
-// without a program gives one answer everywhere, and in a fraction of the time.
-const UNTYPED_PARSE = {
-	languageOptions: { parserOptions: { project: false, projectService: false } },
-}
+// **Every tree is counted under the probe's one-rule configuration, never its own.** The merge-base's
+// tree borrows this checkout's `node_modules` (`base-tree.ts`), so its own lint configuration may name
+// a package the branch dropped and fail to load.
 
-const MAX_LINES_RULE = 'max-lines'
+const NO_CODE_LINES = 0
 // The ruler is the metric's own, not the lint config's: kit sets no file line limit
 // (joshuafolkken/kit#9524), so no config entry is left to read the skips from. They are the ones the
 // file cap used, and `max` is the probe's to overwrite, so the stored counts keep their keys.
 const CODE_LINE_RULER: LineRuleOptions = { max: 300, skipBlankLines: true, skipComments: true }
-// The API deletes whatever `cacheLocation` names whenever `cache` is off, and its default is the
-// `.eslintcache` the gate's lint runs beside this step on — the same wipe the CLI does. Pointed outside the checkout, it removes a file nothing ever writes.
-const CACHE_PREFIX = 'josh-metrics-eslint-cache-'
-// **Every tree is counted under this checkout's configuration, never its own.** The merge-base's tree
-// borrows this checkout's `node_modules` (`base-tree.ts`), so its own `eslint.config.js` cannot load
-// once the branch drops a package that file imports or bumps a plugin past a rule it names — and CI
-// would then refuse that pull request on every run, with nothing the branch could change. It is also
-// the same ruler `metrics-base.ts` asks for, so both counts read one `CODE_LINE_RULER`. The file is found beside this module because `josh metrics` is kit-only, so the checkout
-// that runs it is the one whose configuration it is.
-const CONFIG_FILE = fileURLToPath(new URL('../../eslint.config.js', import.meta.url))
-// That checkout's ruler keys the stored counts (`metrics-line-cache.ts`), whatever tree is counted.
-const RULER_ROOT = path.dirname(CONFIG_FILE)
+// This checkout's ruler keys the stored counts (`metrics-line-cache.ts`), whatever tree is counted.
+const RULER_ROOT = path.resolve(import.meta.dirname, '..', '..')
 
-function is_max_lines(rule: { ruleId: string }): boolean {
-	return rule.ruleId === MAX_LINES_RULE
-}
-
+// At `max: 0` a file Oxlint is silent on holds no code line.
 async function group_counts(
 	root: string,
-	group: { options: Parameters<typeof line_budget.probe_rules>[0]; paths: Array<string> },
+	group: { options: LineRuleOptions; paths: Array<string> },
 ): Promise<ReadonlyMap<string, number>> {
-	const eslint = new ESLint({
-		cwd: root,
-		overrideConfigFile: CONFIG_FILE,
-		cacheLocation: stamp_file.stamp_path(CACHE_PREFIX, root),
-		allowInlineConfig: false,
-		ruleFilter: is_max_lines,
-		overrideConfig: { ...UNTYPED_PARSE, rules: line_budget.probe_rules(group.options) },
-	})
+	const counted = await line_budget.oxlint_counts(group, root)
 
-	return line_budget.counts_from(await eslint.lintFiles(group.paths))
+	return new Map(group.paths.map((file) => [file, counted.get(file) ?? NO_CODE_LINES]))
 }
 
-async function eslint_counts(
+async function fresh_counts(
 	options: ReadonlyMap<string, LineRuleOptions>,
 	root: string,
 ): Promise<ReadonlyMap<string, number>> {
@@ -96,7 +58,7 @@ function fresh_entries(
 	)
 }
 
-// Only the files the store holds no count for go to eslint; the answer keeps the order eslint was
+// Only the files the store holds no count for go to Oxlint; the answer keeps the order the files were
 // asked in, whichever side each count came from.
 async function stored_counts(
 	options: ReadonlyMap<string, LineRuleOptions>,
@@ -112,7 +74,7 @@ async function stored_counts(
 			return count === undefined ? [] : [[file, count] as const]
 		}),
 	)
-	const counted = await eslint_counts(
+	const counted = await fresh_counts(
 		new Map([...options].filter(([file]) => !cached.has(file))),
 		root,
 	)
@@ -128,9 +90,8 @@ async function stored_counts(
 	)
 }
 
-// Keyed by absolute path, as `line_budget.counts_from` keys it. A file eslint does not lint reports no
-// count, so it is left out of every total rather than counted as zero code lines. A configuration that
-// fails to load fails the lint itself, so it can no longer read as a tree with no code.
+// Keyed by the absolute path each file was asked under. An Oxlint run that leaves no report throws, so
+// it can never read as a tree with no code.
 async function code_line_counts(
 	file_paths: ReadonlyArray<string>,
 	root: string,

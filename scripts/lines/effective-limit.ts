@@ -63,10 +63,9 @@ type LimitEntry = [string, LineRuleOptions]
 // names none; it leaves that default out of the printed entry.
 const OXLINT_OFF = 'allow'
 const OXLINT_DEFAULT_MAX = 300
-const oxlint_option_schema = z.union([
-	max_schema,
-	options_schema.extend({ max: max_schema.default(OXLINT_DEFAULT_MAX) }),
-])
+const oxlint_option_schema = z
+	.union([max_schema, options_schema.extend({ max: max_schema.default(OXLINT_DEFAULT_MAX) })])
+	.default(OXLINT_DEFAULT_MAX)
 const rules_schema = z.record(z.string(), z.unknown())
 const override_schema = z.object({
 	files: z.array(z.string()),
@@ -111,13 +110,18 @@ function oxlint_options(entries: ReadonlyArray<unknown>): LineRuleOptions | unde
 	if (severity === undefined || severity === OXLINT_OFF) return undefined
 	const option: unknown = spelled.findLast((entry) => entry.length > 1)?.[1]
 
-	return normalized(oxlint_option_schema.parse(option ?? OXLINT_DEFAULT_MAX))
+	return normalized(oxlint_option_schema.parse(option))
+}
+
+function is_matched(relative_path: string, globs: ReadonlyArray<string>): boolean {
+	return globs.some((glob) => path.matchesGlob(relative_path, glob))
 }
 
 function is_overridden(override: OxlintOverride, relative_path: string): boolean {
-	const matches = (glob: string): boolean => path.matchesGlob(relative_path, glob)
-
-	return override.files.some(matches) && !(override.excludeFiles ?? []).some(matches)
+	return (
+		is_matched(relative_path, override.files) &&
+		!is_matched(relative_path, override.excludeFiles ?? [])
+	)
 }
 
 function oxlint_entry(

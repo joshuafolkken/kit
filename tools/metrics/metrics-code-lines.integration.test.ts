@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { metrics_code_lines } from './metrics-code-lines'
 import { metrics_line_cache } from './metrics-line-cache'
 
-// A real hashbang entry point verifies that CI single-run inference and local parsing agree about
-// which lines count as code (joshuafolkken/kit#3408).
+// A real hashbang entry point verifies that a CI run and a local one agree about which lines count as
+// code (joshuafolkken/kit#3408).
 const HASHBANG_FILE = path.resolve('tools/metrics/metrics-command.ts')
 const make_directory = temporary_directory()
 
@@ -31,14 +31,13 @@ const SOURCE = ['// a comment', '', 'const a = 1', 'const b = 2', ''].join('\n')
 const SOURCE_CODE_LINES = 2
 const COUNT_TIMEOUT_MS = 120_000
 
-// Resolved, because eslint reports a file by its real path and macOS keeps its temp directory behind
-// a symlink.
+// Resolved, because macOS keeps its temp directory behind a symlink.
 function broken_tree(): string {
 	const made = make_directory(TREE_PREFIX)
 	const tree = realpathSync(made)
 
 	mkdirSync(path.join(tree, path.dirname(SCRIPT_FILE)))
-	writeFileSync(path.join(tree, 'eslint.config.js'), BROKEN_CONFIG)
+	writeFileSync(path.join(tree, 'oxlint.config.ts'), BROKEN_CONFIG)
 	writeFileSync(path.join(tree, SCRIPT_FILE), SOURCE)
 	symlinkSync(path.resolve('node_modules'), path.join(tree, 'node_modules'), 'dir')
 
@@ -47,7 +46,7 @@ function broken_tree(): string {
 
 describe('metrics_code_lines.code_line_counts on a tree whose own configuration cannot load', () => {
 	it(
-		'counts it under this checkout’s configuration instead of refusing the tree',
+		'counts it under the probe’s own configuration instead of refusing the tree',
 		async () => {
 			const tree = broken_tree()
 			const file = path.join(tree, SCRIPT_FILE)
@@ -63,7 +62,7 @@ describe('metrics_code_lines.code_line_counts on a tree whose own configuration 
 	)
 })
 
-// joshuafolkken/kit#8205: a stored count stands in for eslint's, so it has to be eslint's answer.
+// joshuafolkken/kit#8205: a stored count stands in for Oxlint's, so it has to be Oxlint's answer.
 const STORED_FILES = [HASHBANG_FILE, path.resolve('tools/metrics/metrics-base-cache.ts')]
 
 describe('metrics_code_lines.code_line_counts with stored counts', () => {

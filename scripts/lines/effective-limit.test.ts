@@ -1,7 +1,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { buffered_process } from '#scripts/lib/buffered-process'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { effective_limit } from './effective-limit'
 import { line_budget } from './line-budget'
 import { lines_command } from './lines-command'
@@ -160,6 +162,84 @@ describe('effective_limit.options_for — the consumer’s own eslint answers', 
 		const options = await effective_limit.options_for([], FIXTURE_ROOT)
 
 		expect(options.size).toBe(0)
+	})
+})
+
+const OXLINT_ROOT = path.resolve('/oxlint-project')
+const EXCLUDED = 'src/kept.gen.ts'
+const RAW_COUNTING = { skipBlankLines: false, skipComments: false }
+
+// The limit of `file` in a project whose `oxlint --print-config` prints `config`.
+async function oxlint_limit(config: unknown, file = 'src/a.ts'): Promise<unknown> {
+	const output = typeof config === 'string' ? config : JSON.stringify(config)
+	const result = { exit_code: 0, elapsed_ms: 0, output }
+
+	vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
+	vi.spyOn(buffered_process, 'run_buffered_direct').mockResolvedValue(result)
+	const target = path.join(OXLINT_ROOT, file)
+
+	const limits = await effective_limit.options_for([target], OXLINT_ROOT)
+
+	return limits.get(target)
+}
+
+describe('effective_limit.options_for — a project that lints with Oxlint', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('reads the limit and its counting options out of the resolved configuration', async () => {
+		const options = { max: 50, skipBlankLines: true }
+
+		expect(await oxlint_limit({ rules: { 'max-lines': ['deny', options] } })).toEqual(options)
+	})
+
+	it.each([
+		['no max-lines', {}],
+		['max-lines off', { 'max-lines': 'allow' }],
+	])('answers no limit for a configuration with %s', async (_label, rules) => {
+		expect(await oxlint_limit({ rules })).toBeUndefined()
+	})
+
+	it('answers Oxlint’s default for a rule that names no limit', async () => {
+		expect(await oxlint_limit({ rules: { 'max-lines': 'deny' } })).toEqual({
+			max: 300,
+			...RAW_COUNTING,
+		})
+	})
+
+	it('throws where the configuration cannot be read, never answers no limit', async () => {
+		await expect(oxlint_limit('Failed to parse oxlint configuration file.')).rejects.toThrow(
+			'Oxlint could not read its configuration',
+		)
+	})
+})
+
+describe('effective_limit.options_for — an Oxlint override', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	const overridden = {
+		rules: { 'max-lines': ['deny', { max: 50 }] },
+		overrides: [
+			{
+				files: ['**/*.gen.ts'],
+				excludeFiles: [EXCLUDED],
+				rules: { 'max-lines': ['deny', { max: 900 }] },
+			},
+			{ files: ['**/*.off.ts'], excludeFiles: null, rules: { 'max-lines': 'allow' } },
+			{ files: ['**/*.bare.ts'], rules: { 'max-lines': 'warn' } },
+		],
+	}
+
+	it.each([
+		['src/a.gen.ts', { max: 900 }],
+		[EXCLUDED, { max: 50 }],
+		['src/a.off.ts', undefined],
+		['src/a.bare.ts', { max: 50 }],
+	])('answers %s with its own limit', async (file, expected) => {
+		expect(await oxlint_limit(overridden, file)).toEqual(expected)
 	})
 })
 
