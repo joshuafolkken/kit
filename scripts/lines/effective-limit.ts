@@ -105,7 +105,7 @@ function options_in(config: unknown): LineRuleOptions | undefined {
 // The entries `rules` tables give the rule, base first: the last severity decides whether it runs, and
 // a bare severity keeps the options an earlier entry set, as Oxlint applies them.
 function oxlint_options(entries: ReadonlyArray<unknown>): LineRuleOptions | undefined {
-	const spelled = entries.map((entry) => (Array.isArray(entry) ? entry : [entry]))
+	const spelled = entries.map((entry): Array<unknown> => (Array.isArray(entry) ? entry : [entry]))
 	const severity: unknown = spelled.at(-1)?.[0]
 	if (severity === undefined || severity === OXLINT_OFF) return undefined
 	const option: unknown = spelled.findLast((entry) => entry.length > 1)?.[1]
