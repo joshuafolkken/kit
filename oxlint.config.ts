@@ -20,12 +20,17 @@ import {
 } from './eslint/rules/test-helper-bans.js'
 import { typescript_rules } from './eslint/rules/typescript.js'
 import { unicorn_rules } from './eslint/rules/unicorn.js'
+import { untyped_environment } from './eslint/untyped-environment.js'
+import { untyped_lint } from './eslint/untyped.js'
 import { rule_names } from './tools/oxlint/rule-names.ts'
 import { translate_rules } from './tools/oxlint/translate-rules.ts'
 
 const { translate, switch_all } = translate_rules
 const TEST_FILES = ['**/*.test.ts', '**/*.e2e.ts']
 const CONSOLE_FOR_TOOLS = ['error', { allow: ['warn', 'error', 'info'] }]
+const NAMING = 'kit/naming-convention'
+// The selectors edit-time ESLint runs, without the ones that ask for a type.
+const UNTYPED_NAMING = untyped_lint.naming_convention(untyped_environment.environment())
 
 // The rule stays on everywhere else. Lines Oxlint reports and ESLint passes:
 const LONE_DIFFERENCES = {
@@ -37,8 +42,16 @@ const LONE_DIFFERENCES = {
 	'scripts/run/board/theme/run-board-theme-shapes.test.ts': 'unicorn/no-useless-spread',
 	'scripts/run/wait/run-wait-cli.ts': 'typescript/prefer-optional-chain',
 }
-// Lines an `eslint-disable` comment already excuses, which names the rule without `eslint-js/`:
+// Lines an `eslint-disable` comment already excuses under the name the rule has in ESLint:
 const UNREAD_DISABLES = {
+	'scripts/cost-runtime/cost-pricing.ts': NAMING,
+	'scripts/followup/git-followup-workflow.ts': NAMING,
+	'scripts/git/git-schemas.ts': NAMING,
+	'scripts/git/git-workflow.ts': NAMING,
+	'scripts/issue/issue-run-verdict.ts': NAMING,
+	'scripts/notify/telegram-test-logic.ts': NAMING,
+	'scripts/run/board/web/run-board-web-node.ts': NAMING,
+	'scripts/security/security-audit-provision-logic.ts': NAMING,
 	'scripts/lines/effective-limit.test.ts': 'eslint-js/no-restricted-syntax',
 	'scripts/run/board/run-board-gather-loop.ts': 'eslint-js/require-atomic-updates',
 	'scripts/run/board/run-board-live.ts': 'eslint-js/require-atomic-updates',
@@ -88,6 +101,7 @@ export default defineConfig({
 			...promise_rules,
 			...formatting_rules,
 		}),
+		[NAMING]: UNTYPED_NAMING['@typescript-eslint/naming-convention'],
 		// Oxlint rejects the options ESLint's versions take here.
 		'unicorn/filename-case': ['error', { case: 'kebabCase' }],
 		'unicorn/no-empty-file': 'error',
@@ -122,7 +136,19 @@ export default defineConfig({
 				'init-declarations': 'off',
 			},
 		},
-		{ files: ['eslint/**/*.ts', 'eslint/rules/**/*.js'], rules: { 'no-magic-numbers': 'off' } },
+		{
+			files: ['eslint/**/*.ts', 'eslint/rules/**/*.js'],
+			rules: { 'no-magic-numbers': 'off', [NAMING]: 'off' },
+		},
+		{
+			files: [
+				...TEST_FILES,
+				'**/*.{js,mjs,cjs}',
+				'scripts/josh/josh-commands-*.ts',
+				'scripts/**/*-fixture.ts',
+			],
+			rules: { [NAMING]: 'off' },
+		},
 		{
 			files: ['**/*.{js,mjs,cjs}'],
 			rules: {
