@@ -3,6 +3,7 @@ import { code_quality_rules, code_quality_test_rules } from './eslint/rules/code
 import { JAPANESE_RATIONALE_DIRECTORY } from './eslint/rules/english-only-prose.js'
 import { formatting_rules } from './eslint/rules/formatting.js'
 import { import_rules } from './eslint/rules/import.js'
+import { untyped_naming_convention } from './eslint/rules/naming-convention.js'
 import { promise_rules } from './eslint/rules/promise.js'
 import { sonarjs_rules } from './eslint/rules/sonarjs.js'
 import {
@@ -21,7 +22,6 @@ import {
 import { typescript_rules } from './eslint/rules/typescript.js'
 import { unicorn_rules } from './eslint/rules/unicorn.js'
 import { untyped_environment } from './eslint/untyped-environment.js'
-import { untyped_lint } from './eslint/untyped.js'
 import { rule_names } from './tools/oxlint/rule-names.ts'
 import { translate_rules } from './tools/oxlint/translate-rules.ts'
 
@@ -29,8 +29,6 @@ const { translate, switch_all } = translate_rules
 const TEST_FILES = ['**/*.test.ts', '**/*.e2e.ts']
 const CONSOLE_FOR_TOOLS = ['error', { allow: ['warn', 'error', 'info'] }]
 const NAMING = 'kit/naming-convention'
-// The selectors edit-time ESLint runs, without the ones that ask for a type.
-const UNTYPED_NAMING = untyped_lint.naming_convention(untyped_environment.environment())
 
 // The rule stays on everywhere else. Lines Oxlint reports and ESLint passes:
 const LONE_DIFFERENCES = {
@@ -66,7 +64,8 @@ function restrict_syntax(...entries) {
 }
 
 export default defineConfig({
-	options: { typeAware: true },
+	// The edit hook sets the switch: on a half-made edit, a typed rule reports what is yet to be written.
+	options: { typeAware: !untyped_environment.is_requested(process.env) },
 	plugins: ['eslint', 'typescript', 'unicorn', 'import', 'promise'],
 	jsPlugins: [
 		{ name: 'eslint-js', specifier: 'oxlint-plugin-eslint' },
@@ -101,7 +100,7 @@ export default defineConfig({
 			...promise_rules,
 			...formatting_rules,
 		}),
-		[NAMING]: UNTYPED_NAMING['@typescript-eslint/naming-convention'],
+		[NAMING]: untyped_naming_convention,
 		// Oxlint rejects the options ESLint's versions take here.
 		'unicorn/filename-case': ['error', { case: 'kebabCase' }],
 		'unicorn/no-empty-file': 'error',

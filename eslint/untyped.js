@@ -1,5 +1,5 @@
 import ts from 'typescript-eslint'
-import { naming_convention_rules } from './rules/naming-convention.js'
+import { naming_convention_rules, untyped_naming_convention } from './rules/naming-convention.js'
 import { untyped_environment } from './untyped-environment.js'
 
 // joshuafolkken/kit#6768: the config the edit-time eslint runs — the `PostToolUse` hook, `josh
@@ -31,17 +31,12 @@ const TYPE_GUESSING_RULES = [
 // passes an escaped `\` whose `String.raw` form would widen a literal type (a `const` string, a
 // template), and SonarCloud's S7780 reports exactly those. The untyped run is the one that matches.
 
-// A `types` selector asks the type checker what a name holds, and typescript-eslint throws on the
-// first file when no program answers. The selector's names are still checked by the ones beside it.
-// Filtered where the rule is set rather than overridden after it, so the blocks that switch the rule
-// off for some files still do.
+// typescript-eslint throws on a `types` selector when no program answers. Chosen where the rule is
+// set rather than overridden after it, so the blocks that switch the rule off for some files still do.
 function naming_convention(variables) {
 	if (!is_requested(variables)) return naming_convention_rules
-	const [severity, ...selectors] = naming_convention_rules[NAMING_CONVENTION]
 
-	return {
-		[NAMING_CONVENTION]: [severity, ...selectors.filter((selector) => !('types' in selector))],
-	}
+	return { [NAMING_CONVENTION]: untyped_naming_convention }
 }
 
 // Appended after every other block of the shared config, so no earlier block — the test files' own

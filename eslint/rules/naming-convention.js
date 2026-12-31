@@ -1,7 +1,7 @@
 const SVELTEKIT_HTTP_METHODS_PATTERN = '^(GET|POST|PUT|DELETE|PATCH|OPTIONS|HEAD)$'
 const SVELTEKIT_PAGE_OPTIONS_PATTERN = '^(ssr|csr|prerender|trailingSlash)$'
 
-export const naming_convention_rules = {
+const naming_convention_rules = {
 	'@typescript-eslint/naming-convention': [
 		'error',
 		// 変数は snake_case
@@ -107,3 +107,14 @@ export const naming_convention_rules = {
 		},
 	],
 }
+
+// The rule for a run without a type program: a `types` selector asks the type checker what a name
+// holds. That selector's names are still checked by the ones beside it.
+const [severity, ...selectors] = naming_convention_rules['@typescript-eslint/naming-convention']
+
+const untyped_naming_convention = [
+	severity,
+	...selectors.filter((selector) => !('types' in selector)),
+]
+
+export { naming_convention_rules, untyped_naming_convention }
