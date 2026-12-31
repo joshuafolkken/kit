@@ -17,6 +17,7 @@ const { COMMAND_MAP, josh_logic, SPAWN_ERROR_EXIT_CODE, USAGE_ERROR_EXIT_CODE } 
 	await import('./josh-logic')
 const { core_budget } = await import('#scripts/gate/core-budget')
 const { gate_plan } = await import('#scripts/gate/gate-plan')
+const { linter_choice } = await import('#scripts/lint/linter-choice')
 const { OPTIONAL_ENV_FILE_FLAGS } = await import('./josh-command-types')
 const { josh_environment_file } = await import('./josh-environment-file')
 const { josh_in_process } = await import('./josh-in-process')
@@ -29,6 +30,7 @@ const SPAWN_SUCCESS = { exitCode: 0 }
 
 const WORKERS_FLAG = '--workers=1'
 const TEST_CMD = 'test'
+const REFACTOR_SCAN = 'refactor:scan'
 
 describe('josh_logic.run_command — composite commands reject extra arguments', () => {
 	beforeEach(() => {
@@ -106,7 +108,7 @@ describe('josh_logic.run_command — the .env flag', () => {
 // respect the machine-wide core budget (joshuafolkken/kit#3345).
 const WEIGHTED_COMMANDS: ReadonlyArray<string> = [
 	'lines',
-	'refactor:scan',
+	REFACTOR_SCAN,
 	'lint',
 	'lint:related',
 	'check',
@@ -205,6 +207,19 @@ describe('josh_logic.run_command — the memory a command claims', () => {
 		await josh_logic.run_command(command, [])
 
 		expect(reservation.mock.calls[0]?.[2]?.is_unit).toBe(is_unit)
+	})
+})
+
+describe('COMMAND_MAP — the memory of the commands that run the linter', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it.each(['lint', 'lines', REFACTOR_SCAN])('follows the linter the project runs on %s', (name) => {
+		vi.spyOn(linter_choice, 'memory_mb').mockReturnValue(core_budget.MEMORY_MB.oxlint)
+		const memory_mb = COMMAND_MAP[name]?.memory_mb
+
+		expect(typeof memory_mb === 'function' && memory_mb([])).toBe(core_budget.MEMORY_MB.oxlint)
 	})
 })
 

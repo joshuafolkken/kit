@@ -214,6 +214,21 @@ describe('pre_commit_lint.run — eslint in a project with an Oxlint configurati
 	})
 })
 
+describe('pre_commit_lint.run — the memory claimed in a project with an Oxlint configuration', () => {
+	it.each([
+		['eslint', core_budget.MEMORY_MB.oxlint],
+		['prettier', core_budget.MEMORY_MB.format],
+	])('reserves the memory of the linter that runs for %s', async (tool, memory_mb) => {
+		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
+		const reservation = vi.spyOn(core_budget, 'with_command_reservation').mockResolvedValue(0)
+
+		await pre_commit_lint.run([tool, ...STAGED])
+
+		expect(reservation.mock.calls[0]?.[2]?.memory_mb).toBe(memory_mb)
+		reservation.mockRestore()
+	})
+})
+
 // joshuafolkken/kit#4415: a merge can change only what a staged file imports, and the hook's content
 // cache keeps the staged file's verdict. Its entry is dropped from the hook's cache file before the
 // run reads it, and the run's own report is the one printed.

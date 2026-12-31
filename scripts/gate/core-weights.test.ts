@@ -127,6 +127,11 @@ describe('core_weights — the eslint reservation and its heap cap', () => {
 		expect(core_weights.MEMORY_MB.lint_related).toBeLessThan(core_weights.MEMORY_MB.lint)
 	})
 
+	it('reserves Oxlint its own run, under one ESLint worker', () => {
+		expect(core_weights.MEMORY_MB.oxlint).toBe(4500)
+		expect(core_weights.MEMORY_MB.oxlint).toBeLessThan(core_weights.MEMORY_MB.lint)
+	})
+
 	it('falls back to the heap cap, in megabytes rounded up, while no peak is measured', () => {
 		const heap_bytes = core_weights.ESLINT_HEAP_MIB * BYTES_PER_MIB
 

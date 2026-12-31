@@ -33,7 +33,8 @@ const BRANCH_REASONS = [
 	'no related test ran with a throw in this branch',
 ] as const
 const BRANCH_FIX = 'add a test that takes this branch'
-const UNPARSED_REASON = 'an added file, and typescript is not installed to read its functions'
+const UNPARSED_REASON =
+	'an added file, and @typescript/typescript6 is not installed to read its functions'
 const NO_RUNNER_REASON = 'vitest is not installed to run its related tests'
 const STOPPED_REASON = 'vitest stopped before any test ran with it reverted'
 const CUT_REASON = 'not probed: the run stopped at the first unpinned hunk'

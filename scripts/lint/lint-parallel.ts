@@ -25,7 +25,7 @@ import { eslint_cache_dependencies, type CacheDrop } from './eslint-cache-depend
 import { eslint_concurrency } from './eslint-concurrency'
 import { eslint_daemon, type DaemonCall, type DaemonState } from './eslint-daemon'
 import { eslint_heap } from './eslint-heap'
-import { eslint_reuse, type EslintReuse } from './eslint-reuse'
+import { eslint_reuse } from './eslint-reuse'
 import { import_cycles } from './import-cycles'
 import { lint_cache_fact } from './lint-cache-fact'
 import { lint_gate_scope } from './lint-gate-scope'
@@ -76,7 +76,7 @@ interface EslintRun {
 	cache_file: string
 	warm_daemon: boolean
 	call?: DaemonCall | undefined
-	reuse?: EslintReuse | undefined
+	is_reusing?: boolean
 }
 
 // The name a run's timing line carries and what it read (`lint-timing.ts`).
@@ -94,7 +94,7 @@ interface LintRunOptions {
 	// What a warm run records beside the daemon (`eslint-daemon-calls.ts`).
 	call?: DaemonCall | undefined
 	// The gate's own eslint reuses its `eslint` record (`eslint-reuse.ts`, joshuafolkken/kit#9492).
-	reuse?: EslintReuse | undefined
+	is_reusing?: boolean
 }
 
 const COLD_RUN: LintRunOptions = { warm_daemon: false }
@@ -162,9 +162,9 @@ async function run_prettier(
 async function run_checked_eslint(directory: string, eslint: EslintRun): Promise<EslintResult> {
 	const reason = project_checks.eslint_skip_reason(directory)
 	if (reason !== undefined) return skipped('eslint', reason)
-	if (eslint.reuse === undefined) return await run_eslint(eslint)
+	if (eslint.is_reusing !== true) return await run_eslint(eslint)
 
-	return await eslint_reuse.reusing(async () => await run_eslint(eslint), eslint.reuse)
+	return await eslint_reuse.reusing(async () => await run_eslint(eslint))
 }
 
 async function run_checked_linter(directory: string, run: EslintRun): Promise<EslintResult> {
@@ -334,9 +334,9 @@ async function run_timed_lint_checks(
 	prettier_args: ReadonlyArray<string>,
 	linter_args: ReadonlyArray<string>,
 	cache_file: string,
-	reuse: EslintReuse,
 ): Promise<number> {
-	const pair = await run_lint_pair(prettier_args, linter_args, cache_file, { ...COLD_RUN, reuse })
+	const options = { ...COLD_RUN, is_reusing: true }
+	const pair = await run_lint_pair(prettier_args, linter_args, cache_file, options)
 	const untyped = await run_untyped_eslint(linter_args, cache_file)
 	const exit_code = write_untyped(untyped, write_lint_pair(pair))
 	// A skipped pass names no time, so the line never reads as an untyped run that took none.
@@ -379,7 +379,7 @@ async function run_changed_lint_checks(): Promise<number> {
 				}
 			: lint_gate_scope.narrowed_run(scope.files)
 
-	return await run_timed_lint_checks(prettier, linter, eslint_cache_file, { record: true })
+	return await run_timed_lint_checks(prettier, linter, eslint_cache_file)
 }
 
 // The import cycles are the whole tree's whatever files the run lints: a changed file's new import can

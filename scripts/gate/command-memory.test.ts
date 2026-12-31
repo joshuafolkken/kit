@@ -30,6 +30,7 @@ describe('command_memory.estimated_memory_mb', () => {
 		[ESLINT_AUTO, MEMORY_MB.lint * AUTO_WORKERS],
 		[ESLINT_OFF, MEMORY_MB.lint],
 		[ESLINT_SINGLE, MEMORY_MB.lint],
+		['pnpm exec oxlint .', MEMORY_MB.oxlint],
 		[`sh -c '${ESLINT_FOUR}'`, MEMORY_MB.lint * FOUR_WORKERS],
 		['bash -c "cd x && npx eslint . --concurrency 4"', MEMORY_MB.lint * FOUR_WORKERS],
 		[VITEST_THREE, MEMORY_MB.unit_worker * THREE_WORKERS],

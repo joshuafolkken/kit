@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { core_weights } from '#scripts/gate/core-weights'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { linter_choice } from './linter-choice'
@@ -27,6 +28,13 @@ describe('linter_choice.linter_of', () => {
 
 		expect(linter_choice.linter_of(root)).toBe(linter)
 		expect(linter_choice.uses_oxlint(root)).toBe(linter === 'oxlint')
+	})
+})
+
+describe('linter_choice.memory_mb', () => {
+	it('reserves the row of the linter the project runs', () => {
+		expect(linter_choice.memory_mb(project_with(OXLINT_CONFIG))).toBe(core_weights.MEMORY_MB.oxlint)
+		expect(linter_choice.memory_mb(project_with(ESLINT_CONFIG))).toBe(core_weights.MEMORY_MB.lint)
 	})
 })
 

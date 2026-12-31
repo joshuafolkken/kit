@@ -2,6 +2,7 @@ import { ports } from '#ports'
 import { core_weights } from '#scripts/gate/core-weights'
 import { gate_plan } from '#scripts/gate/gate-plan'
 import { project_checks } from '#scripts/gate/project-checks'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { GATE_COMMAND, type CommandEntry } from './josh-command-types'
 import { AGENT_HOOK_COMMANDS } from './josh-commands-agent-hooks'
 import { TEST_CHECK_COMMANDS } from './josh-commands-test-check'
@@ -55,7 +56,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: ['[--changed]', 'developer', ['processes']],
 		core_weight: core_weights.CORE_WEIGHTS.lint,
-		memory_mb: core_weights.MEMORY_MB.lint,
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: {
 			examples: [
 				{ arguments: '' },
@@ -80,7 +81,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: [REQUIRED_FILE_ARGUMENTS, 'developer', ['none']],
 		core_weight: core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: core_weights.MEMORY_MB.eslint_scan,
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: {
 			examples: [{ arguments: 'scripts/hooks/format-edited-file.ts scripts/josh/josh-logic.ts' }],
 		},
@@ -116,7 +117,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: ['', 'automation', ['processes']],
 		core_weight: core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: core_weights.MEMORY_MB.eslint_scan,
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: { examples: [{ arguments: '' }] },
 	},
 	'refactor:single-importer': {
