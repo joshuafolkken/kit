@@ -60,9 +60,15 @@ const require_from_preset = createRequire(import.meta.url)
 // The compiler is loaded when a fingerprint is computed, not with this module: hook start paths reach
 // this module through the gate's inputs (`scripts/gate/verification-inputs.ts`) and most of their runs
 // compute none (joshuafolkken/kit#9376). `require` caches it, so later calls cost nothing.
-/** @returns {typeof import('typescript')} */
+// It is the TypeScript 6 API package, because TypeScript 7 exports no compiler API.
+/** @returns {typeof import('@typescript/typescript6')} */
 function load_typescript() {
-	return require_from_preset('typescript')
+	return require_from_preset('@typescript/typescript6')
+}
+
+// The project's own compiler, which the type-aware rules answer from — not the API package above.
+function project_typescript_version() {
+	return require_from_preset('typescript/package.json').version
 }
 
 function is_file(file) {
@@ -223,7 +229,7 @@ function list_config_sources(directory, entries) {
 function compute_config_fingerprint(
 	directory = PRESET_DIRECTORY,
 	entries = default_entries(directory),
-	typescript_version = load_typescript().version,
+	typescript_version = project_typescript_version(),
 ) {
 	const digest = createHash(HASH_ALGORITHM)
 

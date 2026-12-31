@@ -133,7 +133,8 @@ describe('test_pinned.run on an added file', () => {
 })
 
 describe('test_pinned.run without vitest', () => {
-	// No `node_modules` at all, so `typescript` is missing too and the comment hunk at line 1 is kept.
+	// The project has no `node_modules` at all; the comment hunk at line 1 is still dropped, because the
+	// compiler API is kit's own.
 	it('reports every hunk unchecked rather than unpinned when no vitest is installed', async () => {
 		await build_base()
 		await git(['switch', '-c', 'change'])
@@ -144,7 +145,6 @@ describe('test_pinned.run without vitest', () => {
 		expect(report.has_runner).toBe(false)
 		expect(report.unpinned).toEqual([])
 		expect(report.unchecked.map((hunk) => test_pinned_logic.location(hunk))).toEqual([
-			`${DRIVER_FILE}:1`,
 			`${DRIVER_FILE}:3`,
 			`${DRIVER_FILE}:6`,
 		])

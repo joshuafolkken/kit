@@ -1,5 +1,5 @@
+import type ts from '@typescript/typescript6'
 import { file_reader } from '#scripts/lib/read-file'
-import type ts from 'typescript'
 
 // The module specifiers a file names only for their types: an `import type` or an
 // `export type … from` declaration, which the transpiler drops whole, so the test runner's module graph

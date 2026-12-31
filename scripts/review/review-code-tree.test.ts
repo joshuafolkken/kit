@@ -1,15 +1,15 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import ts from '@typescript/typescript6'
 import { git_command } from '#scripts/git/git-command'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import ts from 'typescript'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_code_tree } from './review-code-tree'
 import { review_stamps } from './review-stamps'
 
 // joshuafolkken/kit#3826: the comment-free digests round 1 records, and the comparison round 2 reads
-// them through. Real files in a temp root; TypeScript is passed in, because the temp root has none to
-// resolve — which is itself the case of a consumer without it.
+// them through. Real files in a temp root, which has no `typescript` of its own — the project the
+// compiler API must not be resolved from.
 
 const make_directory = temporary_directory('suite')
 const ROOT = make_directory('josh-review-code-tree-')
@@ -66,10 +66,12 @@ describe('review_code_tree.tree_of — which paths get a code digest', () => {
 		expect(Object.keys(tree)).toStrictEqual([SOURCE, COMPONENT])
 	})
 
-	it('records nothing where TypeScript cannot be resolved from the project', () => {
+	it('digests with the compiler API of kit where the project has no typescript', () => {
 		write(SOURCE, CODE)
 
-		expect(review_code_tree.tree_of(ROOT, [SOURCE])).toStrictEqual({})
+		expect(review_code_tree.tree_of(ROOT, [SOURCE])).toStrictEqual(
+			review_code_tree.tree_of(ROOT, [SOURCE], ts),
+		)
 	})
 })
 
@@ -130,11 +132,13 @@ describe('review_code_tree.inert_since — the paths whose code the base already
 		expect(await review_code_tree.inert_since(BASE, [SOURCE, DOCUMENT], IN_ROOT)).toStrictEqual([])
 	})
 
-	it('names nothing where TypeScript cannot be resolved from the project', async () => {
+	it('names it with the compiler API of kit where the project has no typescript', async () => {
 		base_holds({ [SOURCE]: CODE })
 		write(SOURCE, CODE)
 
-		expect(await review_code_tree.inert_since(BASE, [SOURCE], { root: ROOT })).toStrictEqual([])
+		expect(await review_code_tree.inert_since(BASE, [SOURCE], { root: ROOT })).toStrictEqual([
+			SOURCE,
+		])
 	})
 })
 

@@ -1,4 +1,4 @@
-import type ts from 'typescript'
+import type ts from '@typescript/typescript6'
 
 // The import and re-export statements of one file read for the symbol-level test selection
 // (`test-symbol-facts.ts`, joshuafolkken/kit#7980): the names they bind across files, the modules

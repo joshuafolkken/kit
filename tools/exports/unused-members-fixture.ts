@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import type ts from '@typescript/typescript6'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import type ts from 'typescript'
 
 // One file of a fixture project: its project-relative path and the source written there.
 type FixtureFile = readonly [relative: string, source: string]

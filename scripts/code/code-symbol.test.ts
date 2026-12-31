@@ -1,4 +1,4 @@
-import typescript from 'typescript'
+import typescript from '@typescript/typescript6'
 import { describe, expect, it } from 'vitest'
 import { code_symbol, type Declaration } from './code-symbol'
 

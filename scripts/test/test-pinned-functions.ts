@@ -1,5 +1,5 @@
+import type ts from '@typescript/typescript6'
 import type { TypeScriptApi } from '#scripts/review/comment-ranges'
-import type ts from 'typescript'
 import type { Hunk } from './test-pinned-logic'
 
 // The added-file half of `josh test:pinned` (joshuafolkken/kit#4647). Reverting an added file is a

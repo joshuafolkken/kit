@@ -1,4 +1,4 @@
-import type ts from 'typescript'
+import type ts from '@typescript/typescript6'
 
 // The rewrite behind `josh rename` (joshuafolkken/kit#5236): one identifier and, optionally, one import
 // specifier, renamed through the TypeScript parse tree rather than a pattern.

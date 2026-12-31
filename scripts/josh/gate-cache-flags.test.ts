@@ -1,11 +1,13 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { TSC_ARGS } from '#scripts/gate/tsc-arguments'
 import { plan_commands } from '#scripts/hooks/format-edited-file'
-import { PACKAGE_DIR, package_path } from '#scripts/init/init-paths'
+import { package_path } from '#scripts/init/init-paths'
 import { yaml_config_fixture } from '#scripts/lib/yaml-config-fixture'
 import { CSPELL_ARGS } from '#scripts/lint/cspell-cached'
 import { ESLINT_FIX_ARGS, PRETTIER_WRITE_ARGS } from '#scripts/lint/format'
 import { ESLINT_ARGS, PRETTIER_ARGS } from '#scripts/lint/lint-parallel'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { COMMAND_MAP } from './josh-command-map'
 import {
@@ -31,9 +33,12 @@ const GITIGNORE_PATHS: ReadonlyArray<string> = ['.gitignore', 'templates/gitigno
 // `josh sync`, while the flags that write the files arrive with the package itself, so the
 // exclusion cannot rest on `useGitignore` alone.
 const DISTRIBUTED_CSPELL_CONFIG = 'cspell/index.yaml'
-// A file that really is in the repository and really is one the edit hook formats, so `plan_commands`
-// below answers with the command the hook would run rather than with nothing.
-const HOOK_SOURCE = 'scripts/hooks/format-edited-file.ts'
+// A project with only an ESLint configuration: the edit hook lints kit's own root with Oxlint.
+const ESLINT_PROJECT = temporary_directory('suite')('gate-cache-flags-')
+const EDITED_PATH = path.join(ESLINT_PROJECT, 'app.ts')
+
+writeFileSync(path.join(ESLINT_PROJECT, 'eslint.config.js'), 'export default []\n')
+writeFileSync(EDITED_PATH, '\n')
 
 interface CspellConfig {
 	ignorePaths?: Array<string>
@@ -110,11 +115,10 @@ describe('the edit hook keeps off the cache the gate reads', () => {
 	// edited path is required to follow them, so the flags cannot drift apart from the file they
 	// govern.
 	it('lints an edited file through a cache of its own', () => {
-		const edited_path = package_path(HOOK_SOURCE)
-		const [eslint_command] = plan_commands(edited_path, PACKAGE_DIR)
+		const [eslint_command] = plan_commands(EDITED_PATH, ESLINT_PROJECT)
 
 		expect(eslint_command?.command_arguments.join(' ')).toContain(
-			`${ESLINT_EDIT_CACHE_FLAGS.join(' ')} ${edited_path}`,
+			`${ESLINT_EDIT_CACHE_FLAGS.join(' ')} ${EDITED_PATH}`,
 		)
 	})
 
@@ -143,7 +147,9 @@ describe('a rule-module edit invalidates both sides', () => {
 	})
 
 	it('lints an edited file through that same project config', () => {
-		const [eslint_command] = plan_commands(package_path(HOOK_SOURCE), PACKAGE_DIR)
+		const [eslint_command] = plan_commands(EDITED_PATH, ESLINT_PROJECT)
+
+		expect(eslint_command?.bin).toBe('eslint')
 
 		for (const flag of CONFIG_BYPASS_FLAGS) {
 			expect(
