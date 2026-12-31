@@ -1,7 +1,0 @@
-{
-	"reason": "The gate's untyped pass resolves and passes its narrowed config, and falls back to the whole untyped config where the project's own cannot be wrapped",
-	"date": "2026-12-29",
-	"growth": {
-		"scripts.code_lines": 14
-	}
-}

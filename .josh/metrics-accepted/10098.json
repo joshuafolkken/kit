@@ -1,7 +1,0 @@
-{
-	"reason": "the fix pass gets its own cache constants, shared spec and a test (#10098)",
-	"date": "2026-12-29",
-	"growth": {
-		"scripts.code_lines": 24
-	}
-}

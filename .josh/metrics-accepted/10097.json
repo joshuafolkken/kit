@@ -1,7 +1,0 @@
-{
-	"reason": "gh spawn guard gains a pre-parse text filter so files that cannot spawn gh are skipped",
-	"date": "2026-12-29",
-	"growth": {
-		"scripts.code_lines": 5
-	}
-}
