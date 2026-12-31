@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
+import type ts from '@typescript/typescript6'
 import type { TypeScriptApi } from '#scripts/review/comment-ranges'
 import { review_code_tree } from '#scripts/review/review-code-tree'
-import type ts from 'typescript'
 import { test_pinned_functions } from './test-pinned-functions'
 import type { Hunk } from './test-pinned-logic'
 
@@ -149,7 +149,7 @@ async function read(
 	hunks: ReadonlyArray<Hunk>,
 	added: ReadonlyArray<string>,
 ): Promise<Array<Hunk>> {
-	const api = review_code_tree.load_typescript(process.cwd())
+	const api = review_code_tree.load_typescript()
 	if (api === undefined) return []
 	const changed = changed_lines(hunks)
 	const files = [...changed.keys(), ...added]

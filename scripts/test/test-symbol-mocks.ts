@@ -1,4 +1,4 @@
-import type ts from 'typescript'
+import type ts from '@typescript/typescript6'
 import type { TypeScript } from './test-symbol-bindings'
 
 // **A top-level `vi.mock('<specifier>', …)` read for the symbol-level test selection**

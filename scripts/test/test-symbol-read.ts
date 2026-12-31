@@ -68,7 +68,7 @@ async function symbols(
 	root: string,
 	code: ReadonlyArray<string>,
 ): Promise<SymbolSelection | undefined> {
-	const typescript = review_code_tree.load_typescript(root)
+	const typescript = review_code_tree.load_typescript()
 	const base = await change_base.resolved_through_merge()
 	if (typescript === undefined || base === undefined) return undefined
 	const diff = await diff_of(root, base, code)
@@ -90,7 +90,7 @@ async function reached_counts(
 	files: ReadonlyArray<string>,
 ): Promise<Array<ReachedCount> | undefined> {
 	const root = process.cwd()
-	const typescript = review_code_tree.load_typescript(root)
+	const typescript = review_code_tree.load_typescript()
 	if (typescript === undefined) return await test_pinned_reach.reached_test_counts(files)
 	const code = files.map((file) => relative_of(root, file))
 	const input = await input_of(root, typescript, code, new Map())

@@ -1,4 +1,4 @@
-import ts from 'typescript'
+import ts from '@typescript/typescript6'
 import { describe, expect, it } from 'vitest'
 import { import_move, type MoveRequest } from './import-move'
 import { rename_identifier } from './rename-identifier'

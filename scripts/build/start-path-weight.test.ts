@@ -15,6 +15,7 @@ import { import_closure, SCRIPTS_DIR } from './import-closure-fixture'
 const REPO_ROOT = path.join(SCRIPTS_DIR, '..')
 // The heavy packages, in one place.
 const HEAVY_PACKAGES: ReadonlySet<string> = new Set([
+	'@typescript/typescript6',
 	'esbuild',
 	'eslint',
 	'prettier',

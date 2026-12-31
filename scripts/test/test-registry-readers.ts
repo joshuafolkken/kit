@@ -1,4 +1,4 @@
-import type ts from 'typescript'
+import type ts from '@typescript/typescript6'
 import type { TypeScript } from './test-symbol-bindings'
 import type { Source } from './test-symbol-users'
 
