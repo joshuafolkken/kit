@@ -279,8 +279,8 @@ interface ReportFields {
 
 // `next none` when there is no scheduled report, the stamp otherwise — the absence said the same way the
 // other absent fields are (`record unread`, `lanes none`).
-function format_next_line(next: string | undefined): string {
-	return `next ${next ?? NO_NEXT}`
+function format_next_line(next: string = NO_NEXT): string {
+	return `next ${next}`
 }
 
 /**

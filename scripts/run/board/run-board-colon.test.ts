@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_colon } from './run-board-colon'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import type { FrameScreen } from './run-board-frame-loop'
 import { run_board_labels } from './run-board-labels'
 import { run_board_spin } from './run-board-spin'
 import { run_board_spot } from './run-board-spot'
 import { run_board_type_rows } from './run-board-type-rows'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8476: the header clocks' colons blink every half second between redraws — dark as
 // their 24-bit color at 30% of its brightness, or dim where there is no such color — and the spinner,
@@ -15,16 +18,15 @@ const { COLON_MS, colon_boundary, colon_bytes, dark_style, is_lit } = run_board_
 const { REDRAW_MS, colons_in, spun } = run_board_spin
 const { cell_at, screens_of, settled, spin_to_second, terminal_of } = run_board_frame_fixture
 const { SPINNER_INTERVAL_MS, spinner_of } = run_board_labels
-const ESCAPE = '\u{1B}'
-const DIM = `${ESCAPE}[2m`
-const RESET = `${ESCAPE}[0m`
-const CYAN_RGB = `${ESCAPE}[38;2;62;236;225m`
+const DIM = `${ESC}[2m`
+const RESET = `${ESC}[0m`
+const CYAN_RGB = `${ESC}[38;2;62;236;225m`
 const START = Date.parse('2026-10-08T09:00:00.000Z')
 const COLONS = [{ row: 2, column: 6, style: CYAN_RGB }]
 const SPOTS = [{ row: 1, column: 1, style: '' }]
 
 function sync_free(text: string): string {
-	return text.replaceAll(`${ESCAPE}[?2026h`, '').replaceAll(`${ESCAPE}[?2026l`, '')
+	return text.replaceAll(`${ESC}[?2026h`, '').replaceAll(`${ESC}[?2026l`, '')
 }
 
 // The redraw's lit colons on the terminal, as a frame on the second leaves them.
@@ -73,13 +75,13 @@ describe('run_board_colon.is_lit', () => {
 
 describe('run_board_colon.dark_style', () => {
 	it('scales a 24-bit color to 30% of its brightness, a theme’s color included', () => {
-		expect(dark_style(CYAN_RGB)).toBe(`${CYAN_RGB}${ESCAPE}[38;2;19;71;68m`)
+		expect(dark_style(CYAN_RGB)).toBe(`${CYAN_RGB}${ESC}[38;2;19;71;68m`)
 	})
 
 	it('dims a named color, the terminal’s default color and a color reset before the colon', () => {
-		expect(dark_style(`${ESCAPE}[36m`)).toBe(`${ESCAPE}[36m${DIM}`)
+		expect(dark_style(`${ESC}[36m`)).toBe(`${ESC}[36m${DIM}`)
 		expect(dark_style('')).toBe(DIM)
-		expect(dark_style(`${CYAN_RGB}x${ESCAPE}[39m`)).toBe(`${CYAN_RGB}x${ESCAPE}[39m${DIM}`)
+		expect(dark_style(`${CYAN_RGB}x${ESC}[39m`)).toBe(`${CYAN_RGB}x${ESC}[39m${DIM}`)
 	})
 })
 
@@ -87,8 +89,8 @@ describe('run_board_colon.colon_bytes and colon_boundary', () => {
 	it('writes each colon lit in its style or dark, with no red, green or yellow of its own', () => {
 		const plain = [{ row: 2, column: 6, style: '' }]
 
-		expect(colon_bytes(plain, START)).toBe(`${ESCAPE}[2;6H:${RESET}`)
-		expect(colon_bytes(plain, START + COLON_MS)).toBe(`${ESCAPE}[2;6H${DIM}:${RESET}`)
+		expect(colon_bytes(plain, START)).toBe(`${ESC}[2;6H:${RESET}`)
+		expect(colon_bytes(plain, START + COLON_MS)).toBe(`${ESC}[2;6H${DIM}:${RESET}`)
 	})
 
 	it('turns on the next half second, never with no colon', () => {

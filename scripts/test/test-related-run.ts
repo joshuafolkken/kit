@@ -109,11 +109,15 @@ async function run_measured(
 	const started_ms = Date.now()
 	const started = performance.now()
 	const stages: StageTimes = { rebuild_ms: launch_timing.rebuild_ms() }
-	const { exit_code, test_files, passed } = await test_related_record.with_test_count(
+	const {
+		exit_code,
+		test_files,
+		passed = [],
+	} = await test_related_record.with_test_count(
 		async () => await run_scope(input, command_arguments, stages),
 	)
 
-	input.passed = passed ?? []
+	input.passed = passed
 	process.stdout.write(
 		`${test_related_summary.summary_line(input.scope, test_files, input.reach)}\n`,
 	)

@@ -7,6 +7,8 @@ import { run_board_replay, type Beat } from '#scripts/run/board/run-board-replay
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { board_golden, type GoldenTheme } from './board-golden'
 
+const ESC = '\u{1B}'
+
 const { IDLE_ROW, LOCAL, harness, plan_titled } = run_board_fixture
 // joshuafolkken/kit#8917: the throughput rows the lamp panel runs beside, which the theme lays its panel
 // and area out by — without them the board draws no theme.
@@ -16,7 +18,7 @@ const { paneled } = run_board_panel_fixture
 const { THEMES, beat_at, is_update, read_golden, replay_argv, verdict, write_golden } = board_golden
 // A replay of the bttf arrival and both theme openings runs past the default 5 s.
 const REPLAY_TIMEOUT_MS = 120_000
-const MOVED_CELL = '\u{1B}[1;1HZ'
+const MOVED_CELL = `${ESC}[1;1HZ`
 
 async function replayed(theme: GoldenTheme): Promise<Array<Beat>> {
 	const options = run_board_replay.options_of(replay_argv(theme), process.env)
@@ -102,7 +104,7 @@ describe('board_golden.write_golden', () => {
 	it('records beats that read_golden reads back', async () => {
 		const directory = `${await mkdtemp(path.join(tmpdir(), 'board-golden-'))}/`
 		const beats: Array<Beat> = [
-			{ text: '\u{1B}[1;1Ha', ms: 50 },
+			{ text: `${ESC}[1;1Ha`, ms: 50 },
 			{ text: 'b', ms: 0 },
 		]
 

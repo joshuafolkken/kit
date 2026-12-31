@@ -211,3 +211,19 @@ describe('create_base_config — the typed rules the untyped switch drops', () =
 		expect(typed_fixable_rules(await config_for_probe(false))).toEqual(TYPED_FIXABLE_RULES)
 	})
 })
+
+describe('create_base_config — no-null without a type program', () => {
+	// joshuafolkken/kit#10054: from 81 the typed `no-null` passes a `null` the callee's type requires.
+	it('leaves a null argument the callee requires to the typed lint', async () => {
+		const source = [
+			'export function finish(complete: (error: Error | null) => void): void {',
+			'\tcomplete(null)',
+			'}',
+			'',
+		].join('\n')
+		const [result] = await create_linter(true).lintText(source, { filePath: PROBE })
+		const rules = result?.messages.map((message) => message.ruleId)
+
+		expect(rules).not.toContain('unicorn/no-null')
+	})
+})

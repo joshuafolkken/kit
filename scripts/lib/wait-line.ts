@@ -1,6 +1,8 @@
 import { unref_timer } from '#scripts/lib/unref-timer'
 import { time_format } from '#scripts/time-runtime/time-format'
 
+const ESC = '\u{1B}'
+
 // The waiting mark a long poll shows — `josh release`'s pull request, tag, npm and GitHub Release
 // waits (`prompts/performance.md`, the waiting-mark rule). Each takes a minute or more of CI, and a
 // command that prints nothing for that long cannot be told apart from one that hung. It sits in
@@ -13,7 +15,7 @@ import { time_format } from '#scripts/time-runtime/time-format'
 const TICK_MS = 1000
 const SECONDS_PER_MINUTE = 60
 const SECONDS_WIDTH = 2
-const CLEAR_LINE = '\r\u{1B}[2K'
+const CLEAR_LINE = `\r${ESC}[2K`
 const FAILED_SUFFIX = ' (failed)'
 const ELLIPSIS = '…'
 const FIXED_WIDTH = 4 // `⏳` (two columns) and the two spaces around the label

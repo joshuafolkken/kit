@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { eslint_daemon_environment } from '#scripts/lint/eslint-daemon-environment'
 import { describe, expect, it } from 'vitest'
@@ -33,14 +33,12 @@ describe('josh harness — the same command launched twice at once', () => {
 
 // The fixture borrows this checkout's `node_modules` through a symlink, so a daemon it reached would
 // be keyed on this checkout's own record (joshuafolkken/kit#4386). `eslint_d` names a record per
-// environment (joshuafolkken/kit#8848), so every one of them is read.
+// daemon, so every one of them is read — by its identity, since a running daemon rewrites the rest
+// whenever another caller's lint makes it read a new variable.
 function daemon_record(root: string): ReadonlyArray<string> {
-	const directory = path.join(root, 'node_modules', 'eslint')
-
-	return readdirSync(directory)
-		.filter((name) => eslint_daemon_environment.is_record_name(name))
-		.toSorted((left, right) => left.localeCompare(right))
-		.map((name) => `${name} ${readFileSync(path.join(directory, name), 'utf8')}`)
+	return eslint_daemon_environment
+		.list_records(path.join(root, 'node_modules', 'eslint'))
+		.map((record) => `${record} ${eslint_daemon_environment.read_identity(record)}`)
 }
 
 describe('josh harness — lint:related in a repository that borrows node_modules', () => {

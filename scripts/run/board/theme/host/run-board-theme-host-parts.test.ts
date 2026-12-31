@@ -1,8 +1,11 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Grid } from './run-board-theme-host-types'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#8917: the picture tube and the plain opening and ending, on the confirmed demo's
 // screen (60 rows by 199 columns). The plain pair is also checked frame by frame against the demo
@@ -14,7 +17,7 @@ const { TUBE_GLOW, blank_screen, eased, plain_ending, plain_opening, tube_pictur
 	run_board_theme_host_parts
 const { state_of } = run_board_theme_host_state
 const IDLE_STATE = state_of(layout, HOST.events.i, 0)
-const BLACK = '\u{1B}[48;2;0;0;0m'
+const BLACK = `${CSI}48;2;0;0;0m`
 
 function board_copy(): Grid {
 	return HOST.board.map((row) => [...row])

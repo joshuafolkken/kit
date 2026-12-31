@@ -107,7 +107,7 @@ function allocate_criterion_id(used_ids: Set<string>): string {
 		if (numeric_id !== undefined) next_index = Math.max(next_index, Number(numeric_id) + 1)
 	}
 
-	return `e${next_index.toString()}`
+	return `e${String(next_index)}`
 }
 
 function rename_criterion(template: string, id: string, replacement_id: string): string {

@@ -1,11 +1,14 @@
 import xterm from '@xterm/headless'
 import { run_board_render_fixture } from '#scripts/run/board/render/run-board-render-fixture'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { run_board_heading_icons } from '#scripts/run/board/run-board-heading-icons'
 import { run_board_labels } from '#scripts/run/board/run-board-labels'
 import type { BoardRow } from '#scripts/run/board/run-board-layout'
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_web_widths } from './run-board-web-widths'
+
+const { CSI } = run_board_control_characters
 
 // The served board's width provider, driven the way xterm.js drives it: a real `@xterm/headless`
 // terminal with the provider registered, each text written from the first column and measured by the
@@ -15,7 +18,7 @@ const { Terminal: TERMINAL } = xterm
 const COLUMNS = 200
 const ROWS = 2
 // The cursor home and the line erased, so each text is measured from the first column.
-const FROM_HOME = '\u{1B}[H\u{1B}[2K'
+const FROM_HOME = `${CSI}H${CSI}2K`
 // The glyphs the board drew before, newer than Unicode 11.
 const KNOT = String.fromCodePoint(0x1_fa_a2)
 const LOW_BATTERY = String.fromCodePoint(0x1_fa_ab)

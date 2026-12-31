@@ -97,7 +97,7 @@ type TimelineEvent = z.infer<typeof event_schema>
 const STATE_EVENTS: ReadonlySet<string> = new Set([CLOSED_EVENT, REOPENED_EVENT])
 const LABEL_EVENTS: ReadonlySet<string> = new Set([LABELED_EVENT, UNLABELED_EVENT])
 
-function merged_at_of(entry: TimelineEvent): string | null | undefined {
+function merged_at_of(entry: TimelineEvent): z.infer<typeof pull_request_schema>['merged_at'] {
 	return entry.source?.issue?.pull_request?.merged_at
 }
 

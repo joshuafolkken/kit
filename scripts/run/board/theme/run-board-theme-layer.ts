@@ -1,4 +1,5 @@
 import type { Cells } from '#scripts/run/board/run-board-cells'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_frame_pace } from '#scripts/run/board/run-board-frame-pace'
 import type { Layer } from '#scripts/run/board/run-board-layer'
 import type { TypingSound } from '#scripts/run/board/sound/run-board-sound-typing'
@@ -17,6 +18,8 @@ import { run_board_theme_roles } from './run-board-theme-roles'
 import { run_board_theme_run, type Built, type ThemeRun } from './run-board-theme-run'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
 
+const { NUL } = run_board_control_characters
+
 // A themed live board's theme layer (joshuafolkken/kit#8917): drawn over the base, it reads the base's
 // cells back as roles, lays the theme host's frame of the moment over them and puts it on the canvas.
 // The host counts time in ticks — `time = (at_ms - start_ms) / TICK_MS`, its tick `Math.floor(time)` —
@@ -31,7 +34,7 @@ const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
 const { drawn, part_drawn, part_of } = run_board_theme_host_frame
 const { end_part, factory_of, is_own_level, ticks_since, time_at, timeline_at } =
 	run_board_theme_run
-const KEY_JOIN = '\u{0}'
+const KEY_JOIN = NUL
 
 // What a layer last built for — the base, the theme, the canvas's size and the ROW's lane — whether its
 // last frame moves before the next tick, and the moment it next changes on a period of its own while

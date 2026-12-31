@@ -22,8 +22,8 @@ import { atomic_write } from '#scripts/lib/atomic-write'
 // which treatment and which continuous sharing each gate cache receives.
 //
 // **Each tool runs against its lane's own file, never a shared live file.** A completed tool then
-// atomically publishes its whole cache to main; when lanes overlap, the last completion wins as an
-// intentional best-effort policy. ESLint and CSpell keep separate files and separate life cycles, so
+// atomically publishes its whole cache to main (a lane on main's lockfile only, `lane-cache-run.ts`);
+// when lanes overlap, the last completion wins as an intentional best-effort policy. ESLint and CSpell keep separate files and separate life cycles, so
 // one tool finishing cannot publish the other's in-progress state.
 //
 // **Warming is best-effort: a lane with a cold cache is still a usable lane.** A cache the main

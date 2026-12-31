@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
@@ -18,7 +18,7 @@ const NETWORK_FETCH_RE = /\b(?:dlx|npx|curl|wget|exec)\b/u
 const PNPMFILE_URL = new URL('../../.pnpmfile.mjs', import.meta.url).href
 
 interface CheckResult {
-	status: number | null
+	status: SpawnSyncReturns<string>['status']
 	stderr: string
 }
 

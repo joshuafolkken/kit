@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gh_subcommand_guard, type GhSpawn } from '#tools/gh/gh-subcommand-guard'
-import { beforeAll, describe, expect, it } from 'vitest'
+import type ts from 'typescript'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#1063: the mechanical check joshuafolkken/kit#1022's survey did not have. That
 // survey counted `exec_gh_command` call sites, so a direct `execa` / `execaSync` spawn of `gh` was
@@ -13,6 +14,22 @@ import { beforeAll, describe, expect, it } from 'vitest'
 //
 // The fixtures below are source text handed to the parser, not code in this file, so writing a
 // forbidden spawn out in full here is not itself one.
+
+// Which files reach the parser. `typescript` exports a non-configurable property, so it cannot be
+// spied on in place and the module is replaced by a copy whose parser records its calls.
+const parse = vi.hoisted(() => vi.fn<(file: string) => void>())
+
+vi.mock('typescript', async (import_original) => {
+	const { default: actual } = await import_original<{ default: typeof ts }>()
+
+	function createSourceFile(...args: Parameters<typeof actual.createSourceFile>): ts.SourceFile {
+		parse(args[0])
+
+		return actual.createSourceFile(...args)
+	}
+
+	return { default: { ...actual, createSourceFile } }
+})
 
 const FIXTURE_FILE = 'tools/fixture.ts'
 const NESTED_FIXTURE_FILE = 'tools/git/fixture.ts'
@@ -377,6 +394,38 @@ describe('gh subcommand guard — line numbers and URLs', () => {
 		].join('\n')
 
 		expect(scan(source)).toStrictEqual([{ file: FIXTURE_FILE, line: 4, subcommand: 'issue' }])
+	})
+})
+
+// joshuafolkken/kit#10097: a file that cannot spawn is not parsed, and the text test that decides it
+// must pass every spelling the parser would have caught.
+describe('gh subcommand guard — which files are parsed', () => {
+	it('does not parse a source that cannot spawn', () => {
+		parse.mockClear()
+
+		expect(subcommands('const note = `gh issue ${String(1)}`')).toStrictEqual([])
+		expect(parse).not.toHaveBeenCalled()
+	})
+
+	it('parses a source that may spawn', () => {
+		parse.mockClear()
+		subcommands(`execa('gh', ['api'])`)
+
+		expect(parse).toHaveBeenCalledWith(FIXTURE_FILE)
+	})
+
+	it.each([
+		'await $ `gh pr merge`',
+		'await $ ({ reject: false })`gh pr merge`',
+		'await $<string>`gh pr merge`',
+		'await $\n`gh pr merge`',
+		'await $/* tag */`gh pr merge`',
+	])('still catches the script tag written as %j', (source) => {
+		expect(subcommands(source)).toStrictEqual(['pr'])
+	})
+
+	it('still catches a spawn function spelled with a unicode escape', () => {
+		expect(subcommands(String.raw`\u0065xecSync('gh issue view 42')`)).toStrictEqual(['issue'])
 	})
 })
 

@@ -29,7 +29,7 @@ function write(relative_path: string, text: string): string {
 }
 
 function citations(count: number): string {
-	return Array.from({ length: count }, (_, index) => `#${(1000 + index).toString()}`).join(' ')
+	return Array.from({ length: count }, (_, index) => `#${String(1000 + index)}`).join(' ')
 }
 
 function written_output(): string {
@@ -56,7 +56,7 @@ describe('document_ratchet_check.check_files', () => {
 
 		expect(document_ratchet_check.check_files(root, [changed])).toBe(1)
 		expect(written_output()).toContain(REFERENCE_PAGE)
-		expect(written_output()).toContain(`has ${(MAX_LONG_LINES + 1).toString()} lines`)
+		expect(written_output()).toContain(`has ${String(MAX_LONG_LINES + 1)} lines`)
 	})
 
 	it('fails a changed document whose citations moved off its recorded count', () => {
@@ -65,7 +65,7 @@ describe('document_ratchet_check.check_files', () => {
 
 		expect(document_ratchet_check.check_files(root, [changed])).toBe(1)
 		expect(written_output()).toContain(
-			`${CITING_PAGE} cites ${(recorded + 1).toString()} issue numbers, over its ceiling of ${recorded.toString()}`,
+			`${CITING_PAGE} cites ${String(recorded + 1)} issue numbers, over its ceiling of ${String(recorded)}`,
 		)
 	})
 

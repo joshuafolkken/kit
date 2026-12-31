@@ -51,7 +51,7 @@ interface WorkflowTrigger {
 interface Workflow {
 	concurrency?: WorkflowConcurrency
 	env?: Record<string, string>
-	on?: Record<string, WorkflowTrigger | null>
+	on?: Record<string, WorkflowTrigger | undefined>
 	permissions?: Record<string, string>
 	jobs: Record<string, WorkflowJob>
 }

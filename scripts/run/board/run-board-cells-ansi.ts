@@ -1,6 +1,9 @@
 import string_width from 'string-width'
 import { run_board_cells, type Cells } from './run-board-cells'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_sgr } from './run-board-sgr'
+
+const { BEL, ESC } = run_board_control_characters
 
 // ANSI text painted onto cells (joshuafolkken/kit#8826) as a terminal would draw it: SGR runs and
 // OSC 8 hyperlinks set the style, a cursor move (CSI row;column H), an erase to the line's end (CSI K)
@@ -9,8 +12,6 @@ import { run_board_sgr } from './run-board-sgr'
 // is dropped; any other control is skipped.
 
 const { BLANK, CONTINUATION, char_id, put, style_id } = run_board_cells
-const ESC = '\u{1B}'
-const BEL = '\u{7}'
 // One escape sequence (CSI or an OSC ended by BEL or ST), or a run of text without one.
 const TOKEN = new RegExp(
 	String.raw`${ESC}\[[0-?]*[ -/]*[@-~]|${ESC}\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\)|${ESC}.?|[^${ESC}]+`,

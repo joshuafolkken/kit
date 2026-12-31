@@ -108,7 +108,7 @@ describe('the raise/lower messages name the concrete block value to record', () 
 		const current = recorded + 1
 		const message = over_budget_message(EXAMPLE_PATH, current, recorded)
 
-		expect(message).toContain(`raise its recorded size to ${block_ceiling(current).toString()}`)
+		expect(message).toContain(`raise its recorded size to ${String(block_ceiling(current))}`)
 	})
 
 	// joshuafolkken/kit#9305: trimming to fit a ceiling dropped sentences the procedure needed.
@@ -125,6 +125,6 @@ describe('the raise/lower messages name the concrete block value to record', () 
 		const recorded = block_ceiling(current) + BLOCK_BYTES
 		const message = stale_budget_message(EXAMPLE_PATH, recorded, current)
 
-		expect(message).toContain(`lower its recorded size to ${block_ceiling(current).toString()}`)
+		expect(message).toContain(`lower its recorded size to ${String(block_ceiling(current))}`)
 	})
 })

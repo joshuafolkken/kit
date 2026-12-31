@@ -60,7 +60,7 @@ const answer_schema = z.object({
 
 type IssueNode = z.infer<typeof issue_schema>
 
-function closed_ms_of(closed_at: string | null | undefined): number | undefined {
+function closed_ms_of(closed_at: IssueNode['closedAt']): number | undefined {
 	return closed_at === null || closed_at === undefined ? undefined : Date.parse(closed_at)
 }
 

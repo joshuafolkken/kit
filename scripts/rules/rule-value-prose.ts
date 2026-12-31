@@ -167,12 +167,12 @@ function audit(cwd: string = process.cwd()): Array<AuditedRule> {
 }
 
 function count_of(audited: ReadonlyArray<AuditedRule>, wanted: ProseClass): string {
-	return `${wanted} ${audited.filter((rule) => rule.class === wanted).length.toString()}`
+	return `${wanted} ${String(audited.filter((rule) => rule.class === wanted).length)}`
 }
 
 function render(audited: ReadonlyArray<AuditedRule>): string {
 	const rows = audited.map((rule) =>
-		[rule.class, `${rule.file}:${rule.line.toString()}`, rule.label].join(COLUMN_GAP),
+		[rule.class, `${rule.file}:${String(rule.line)}`, rule.label].join(COLUMN_GAP),
 	)
 	const classes: ReadonlyArray<ProseClass> = [ENFORCED, MEASURED, PROSE_ONLY]
 	const totals = classes.map((wanted) => count_of(audited, wanted))

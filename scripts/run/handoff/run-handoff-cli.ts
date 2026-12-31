@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+import type { ChildProcess } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import {
@@ -199,7 +200,7 @@ function filed_kickoff(started: Started, message: string | undefined, ports: Han
 
 function waited_exit(
 	started: Started,
-	exit_code: number | null,
+	exit_code: ChildProcess['exitCode'],
 	message: string | undefined,
 	ports: HandoffPorts,
 ): number {
@@ -226,7 +227,7 @@ function remove_brief(handoff: WorkflowHandoff, ports: HandoffPorts): void {
 
 function settled_exit(
 	started: Started,
-	exit_code: number | null,
+	exit_code: ChildProcess['exitCode'],
 	message: string | undefined,
 	ports: HandoffPorts,
 ): number {

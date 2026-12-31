@@ -67,18 +67,29 @@ interface GuardedSplit extends ChainRead {
 	rationale_path?: string | undefined
 }
 
+// Where a creation's rationale comes from: `rationale` is an in-process caller's own text
+// (`run:split --prerequisite`), otherwise `--rationale-file` is read. Only the `josh epic` command
+// requires one — plain `run:split` has none to give.
+interface RationaleSource {
+	rationale?: string | undefined
+	is_rationale_required?: boolean
+}
+
+function rationale_of(parsed: GuardedSplit, source: RationaleSource): string {
+	return source.rationale ?? epic_cli.read_rationale(parsed.rationale_path)
+}
+
 // The rationale, read once (`-` is stdin, which cannot be read twice), or `undefined` when a guard
-// refused, its reason printed — all before anything is written. `run:split` creates through
-// `create` without a rationale, so only the `josh epic` command requires one.
+// refused, its reason printed — all before anything is written.
 async function rationale_past_guards(
 	parsed: GuardedSplit,
-	is_rationale_required: boolean,
+	source: RationaleSource,
 ): Promise<string | undefined> {
 	if (is_chain_refused(parsed) || (await is_split_stranded(parsed.children))) return undefined
 
-	const rationale = epic_cli.read_rationale(parsed.rationale_path)
+	const rationale = rationale_of(parsed, source)
 
-	if (is_rationale_required && is_rationale_missing(rationale)) return undefined
+	if (source.is_rationale_required === true && is_rationale_missing(rationale)) return undefined
 
 	return rationale
 }
@@ -92,7 +103,7 @@ async function run_promotion(argv: ReadonlyArray<string>): Promise<number> {
 		return FAILURE_EXIT_CODE
 	}
 
-	const rationale = await rationale_past_guards(parsed, true)
+	const rationale = await rationale_past_guards(parsed, { is_rationale_required: true })
 
 	if (rationale === undefined) return FAILURE_EXIT_CODE
 
@@ -262,7 +273,7 @@ type Creation = { kind: 'refused' } | { kind: 'created'; epic: number | undefine
 
 async function create(
 	argv: ReadonlyArray<string>,
-	is_rationale_required = false,
+	source: RationaleSource = {},
 ): Promise<Creation> {
 	const parsed = epic_cli.parse_create_arguments(argv)
 
@@ -272,7 +283,7 @@ async function create(
 		return { kind: 'refused' }
 	}
 
-	const rationale = await rationale_past_guards(parsed, is_rationale_required)
+	const rationale = await rationale_past_guards(parsed, source)
 
 	if (rationale === undefined) return { kind: 'refused' }
 
@@ -292,7 +303,7 @@ async function create(
 }
 
 async function run_creation(argv: ReadonlyArray<string>): Promise<number> {
-	const creation = await create(argv, true)
+	const creation = await create(argv, { is_rationale_required: true })
 
 	return creation.kind === 'refused' ? FAILURE_EXIT_CODE : SUCCESS_EXIT_CODE
 }
@@ -336,5 +347,5 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 const epic_command = { run, create }
 
-export type { Creation }
+export type { Creation, RationaleSource }
 export { epic_command }

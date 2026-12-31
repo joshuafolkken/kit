@@ -6,7 +6,8 @@ import { untyped_environment } from './untyped-environment.js'
 // lint:related` and the pre-commit hook, all through the checkout's warm `eslint_d` — without a
 // TypeScript program. A typed program per checkout stayed resident in each daemon, and with one
 // daemon per lane those programs were what the lanes' memory went to. Typed findings are left to
-// the gate's own lint, which runs cold and never sets the switch (`./untyped-environment.js`).
+// the gate's first eslint pass, which runs cold without the switch (`./untyped-environment.js`); its
+// second pass sets it, for `unicorn/prefer-string-raw` alone (`./string-raw-pass.config.js`).
 const { is_requested } = untyped_environment
 
 const NAMING_CONVENTION = '@typescript-eslint/naming-convention'
@@ -17,6 +18,7 @@ const TYPE_GUESSING_RULES = [
 	'sonarjs/no-redundant-optional',
 	'unicorn/no-array-callback-reference',
 	'unicorn/no-for-each',
+	'unicorn/no-null',
 	'unicorn/no-return-array-push',
 	'unicorn/prefer-await',
 	'unicorn/prefer-default-parameters',

@@ -2,6 +2,8 @@ import { time_shell } from '#scripts/time-runtime/time-shell'
 import { nested_commands } from './nested-commands'
 import { shell_tokens, type ShellToken } from './shell-tokens'
 
+const SOH = '\u{1}'
+
 // The files a shell segment's redirects name, used by `protected-files.ts` to detect secrets read or
 // written.
 //
@@ -14,8 +16,8 @@ import { shell_tokens, type ShellToken } from './shell-tokens'
 // `blanked` does not cut.
 
 // The marks are words no command line carries, so a quoted `>` left as text is never read as one.
-const READ_MARK = '\u{1}read'
-const WRITE_MARK = '\u{1}write'
+const READ_MARK = `${SOH}read`
+const WRITE_MARK = `${SOH}write`
 const READ_OPERATOR = '<'
 const REDIRECT = />\||[<>]/gu
 // Cuts a word around its marks; like the marks, no command line carries it.

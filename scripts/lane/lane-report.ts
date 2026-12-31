@@ -43,8 +43,8 @@ function value_or_unknown(value: number | undefined): string {
 // it. A lane that records none prints `output -` rather than nothing at
 // all: a session that did not open the lane has to be able to see that the record is missing, not
 // read a shorter row as one field it failed to notice.
-function output_column(output: string | undefined): string {
-	return `output ${output ?? UNKNOWN_VALUE}`
+function output_column(output: string = UNKNOWN_VALUE): string {
+	return `output ${output}`
 }
 
 function profile_column(lane: LaneInfo): string {

@@ -2,6 +2,8 @@ import { live_evidence } from '#scripts/review/live-evidence'
 import { describe, expect, it } from 'vitest'
 import { run_ship_evidence } from './run-ship-evidence'
 
+const ESC = '\u{1B}'
+
 // joshuafolkken/kit#5585: the evidence section is written by running the command, in the shape the
 // ship's preflight reads, instead of being pasted from the terminal history.
 
@@ -71,10 +73,10 @@ describe('run_ship_evidence.block_of', () => {
 			{ length: run_ship_evidence.TAIL_LINES + 5 },
 			(_, index) => `line ${String(index)}`,
 		)
-		const block = run_ship_evidence.block_of(['ls'], `\u{1B}[31m${lines.join('\n')}\u{1B}[0m`)
+		const block = run_ship_evidence.block_of(['ls'], `${ESC}[31m${lines.join('\n')}${ESC}[0m`)
 
 		expect(block).not.toContain('line 4\n')
 		expect(block).toContain(`line 5\n`)
-		expect(block).not.toContain('\u{1B}')
+		expect(block).not.toContain(ESC)
 	})
 })

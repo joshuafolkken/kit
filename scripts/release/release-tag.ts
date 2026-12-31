@@ -15,7 +15,7 @@ import { z } from 'zod'
 // So this waits for the tag and **reports its absence as a failure**.
 
 interface CiRun {
-	conclusion: string | null
+	conclusion: z.infer<typeof run_schema>['conclusion']
 	url: string
 	failed_jobs: Array<string>
 }

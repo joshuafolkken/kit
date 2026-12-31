@@ -1,3 +1,4 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { run_board_labels } from '#scripts/run/board/run-board-labels'
 import type { BoardRow } from '#scripts/run/board/run-board-layout'
@@ -9,6 +10,8 @@ import { run_board_render_condition } from './run-board-render-condition'
 import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_render_lanes } from './run-board-render-lanes'
 import { run_board_render_lead } from './run-board-render-lead'
+
+const { ESC } = run_board_control_characters
 
 // joshuafolkken/kit#3430: the board as a person reads it. joshuafolkken/kit#3444: a row carries its
 // number, title, elapsed span; sections are rules, symbols a legend.
@@ -276,7 +279,7 @@ describe('run_board_render.render phase icons and spinner', () => {
 		const board = header({ layout: { ...EMPTY_LAYOUT, active } })
 		const text = run_board_render.render({ header: board, notes: [] }).join('\n')
 
-		expect(text).not.toContain('\u{1B}')
+		expect(text).not.toContain(ESC)
 		expect(text).toContain(`\n${lane_of('👀', ZERO, ISSUE_1)}`)
 		expect(text).toContain('▶ josh-board')
 	})

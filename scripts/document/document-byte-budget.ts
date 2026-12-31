@@ -303,9 +303,9 @@ function over_budget_message(
 	current_bytes: number,
 	recorded_bytes: number,
 ): string {
-	const ceiling = recorded_bytes.toString()
-	const current = current_bytes.toString()
-	const next = block_ceiling(current_bytes).toString()
+	const ceiling = String(recorded_bytes)
+	const current = String(current_bytes)
+	const next = String(block_ceiling(current_bytes))
 	const raise_hint = `raise its recorded size to ${next} in scripts/document/document-byte-budget.ts so the reason shows in the PR diff`
 
 	return `${relative_path} is ${current} bytes, over its ${ceiling}-byte ceiling. ${SPLIT_HINT}, or ${raise_hint}; ${NO_TRIM_HINT}.`
@@ -320,9 +320,9 @@ function stale_budget_message(
 	recorded_bytes: number,
 	current_bytes: number,
 ): string {
-	const recorded = recorded_bytes.toString()
-	const current = current_bytes.toString()
-	const next = block_ceiling(current_bytes).toString()
+	const recorded = String(recorded_bytes)
+	const current = String(current_bytes)
+	const next = String(block_ceiling(current_bytes))
 	const lower_hint = `lower its recorded size to ${next} in scripts/document/document-byte-budget.ts so the ratchet holds the reduction`
 
 	return `${relative_path} records ${recorded} bytes but is ${current}, more than a block above actual. ${lower_hint}.`

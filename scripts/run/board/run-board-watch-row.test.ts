@@ -2,6 +2,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { figure_format } from '#scripts/lib/figure-format'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_fixture } from './render/run-board-render-fixture'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_estimate } from './run-board-estimate'
 import { run_board_fit } from './run-board-fit'
 import { run_board_labels } from './run-board-labels'
@@ -10,6 +11,8 @@ import { run_board_link } from './run-board-link'
 import type { PinnedIssue } from './run-board-pinned-graphql'
 import { run_board_watch_row } from './run-board-watch-row'
 import { run_board_theme } from './theme/run-board-theme'
+
+const { BEL, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#8607: a pin's watch line — the icon its run row leads with, its number, and the
 // time it closed or is foretold to finish.
@@ -110,7 +113,7 @@ describe('watch_row icon set', () => {
 })
 
 function osc_link(text: string, url: string): string {
-	return `\u{1B}]8;;${url}\u{7}${text}\u{1B}]8;;\u{7}`
+	return `${ESC}]8;;${url}${BEL}${text}${ESC}]8;;${BEL}`
 }
 
 function linked_line(): string {

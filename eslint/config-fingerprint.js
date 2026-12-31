@@ -217,11 +217,17 @@ function list_config_sources(directory, entries) {
 // The `NUL` between them is what keeps the concatenation unambiguous: fed straight into one digest,
 // a byte moved from the end of a name into the start of the next file's content would hash the same,
 // and a fingerprint that silently fails to change is the one failure this file exists to prevent.
+//
+// The `typescript` version is hashed because the type-aware rules answer from it, while ESLint's own
+// cache key names the parser and not the compiler (joshuafolkken/kit#10100).
 function compute_config_fingerprint(
 	directory = PRESET_DIRECTORY,
 	entries = default_entries(directory),
+	typescript_version = load_typescript().version,
 ) {
 	const digest = createHash(HASH_ALGORITHM)
+
+	digest.update(`${typescript_version}\0`)
 
 	for (const relative_path of list_config_sources(directory, entries)) {
 		digest.update(`${relative_path}\0`)

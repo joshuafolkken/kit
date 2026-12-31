@@ -24,7 +24,7 @@ describe('ceiling_message — the pure over-budget decision', () => {
 		const recorded = document_byte_budget.block_ceiling(1000)
 		const current = recorded + 1
 		const message = ceiling_message('docs/x.md', current, recorded)
-		const next = document_byte_budget.block_ceiling(current).toString()
+		const next = String(document_byte_budget.block_ceiling(current))
 
 		expect(message).toContain('docs/x.md')
 		expect(message).toContain(`raise its recorded size to ${next}`)

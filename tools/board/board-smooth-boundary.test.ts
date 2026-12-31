@@ -3,16 +3,18 @@ import { run_board_cells_ansi } from '#scripts/run/board/run-board-cells-ansi'
 import { describe, expect, it } from 'vitest'
 import { board_smooth_boundary } from './board-smooth-boundary'
 
+const ESC = '\u{1B}'
+
 // `josh board:smooth-check`'s boundaries: the screens compared at each tick boundary, each terminal
 // started from the base, every write made by the boundary painted.
 
-const HOME_A = '\u{1B}[1;1HA'
-const HOME_B = '\u{1B}[1;1HB'
+const HOME_A = `${ESC}[1;1HA`
+const HOME_B = `${ESC}[1;1HB`
 const LOOK = { scene: 'idle' as const, is_cells: false }
 
 // The first cell, a red `A` on the background 'r;g;b' `bg`.
 function red_on(bg: string): string {
-	return `\u{1B}[1;1H\u{1B}[38;2;255;0;0m\u{1B}[48;2;${bg}mA`
+	return `${ESC}[1;1H${ESC}[38;2;255;0;0m${ESC}[48;2;${bg}mA`
 }
 
 function boundaries(

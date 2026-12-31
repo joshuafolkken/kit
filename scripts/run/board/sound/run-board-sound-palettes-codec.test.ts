@@ -24,12 +24,12 @@ const OVER_PEAKS = [0.14, 0.064, 0.22, 0.27, 0.27]
 const ALERT_CUES = 3
 const PROGRESS_RING_MS = 790
 
-function times(cues: ReadonlyArray<Cue> | undefined): Array<number> {
-	return (cues ?? []).map(({ at_ms }) => at_ms)
+function times(cues: ReadonlyArray<Cue> = []): Array<number> {
+	return cues.map(({ at_ms }) => at_ms)
 }
 
-function peaks(cues: ReadonlyArray<Cue> | undefined): Array<number> {
-	return (cues ?? []).map(({ sound }) => sound.peak)
+function peaks(cues: ReadonlyArray<Cue> = []): Array<number> {
+	return cues.map(({ sound }) => sound.peak)
 }
 
 function cue_times(palette: Palette): Array<Array<number>> {

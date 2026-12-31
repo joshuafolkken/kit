@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fit_scroll } from './run-board-fit-scroll'
 import { run_board_keys, type KeyInput } from './run-board-keys'
 import { run_board_sound_prepare_book, type Link } from './sound/run-board-sound-prepare-book'
+
+const { CSI, ESC } = run_board_control_characters
 
 // joshuafolkken/kit#4172: a live board reads its keys in raw mode, folds a section per key, quits on
 // Ctrl-C and puts the terminal back when it leaves.
@@ -83,7 +86,7 @@ describe('run_board_keys.read_keys scroll', () => {
 			},
 		})
 
-		keys.type('\u{1B}[B\u{1B}OBw')
+		keys.type(`${CSI}B${ESC}OBw`)
 
 		expect(scroll.current.offsets).toStrictEqual({ queued: 2 })
 		expect([...(reading.folded?.() ?? [])]).toStrictEqual(['waiting'])
@@ -117,14 +120,14 @@ function jumped(chunk: string): [number | undefined, number | undefined] {
 
 // A jump steps past the end; the frame clamps it to the section's cut rows (`run-board-fit-scroll.ts`).
 describe('run_board_keys.read_keys jump', () => {
-	it.each(['\u{1B}[H', '\u{1B}[1;5A', '\u{1B}[1~'])(
+	it.each([`${CSI}H`, `${CSI}1;5A`, `${CSI}1~`])(
 		'jumps to the top by %j, folding nothing',
 		(chunk) => {
 			expect(jumped(chunk)).toStrictEqual([0, 0])
 		},
 	)
 
-	it.each(['\u{1B}[F', '\u{1B}[1;5B', '\u{1B}[4~'])(
+	it.each([`${CSI}F`, `${CSI}1;5B`, `${CSI}4~`])(
 		'jumps past the bottom by %j, folding nothing',
 		(chunk) => {
 			expect(jumped(chunk)).toStrictEqual([Number.MAX_SAFE_INTEGER, 0])
@@ -132,7 +135,7 @@ describe('run_board_keys.read_keys jump', () => {
 	)
 
 	// Jumps in one chunk land before the frame clamps them, so each starts from a clamped offset.
-	it.each(['\u{1B}[F\u{1B}[H', '\u{1B}[F\u{1B}[F\u{1B}[H'])(
+	it.each([`${CSI}F${CSI}H`, `${CSI}F${CSI}F${CSI}H`])(
 		'ends at the top for %j, the last jump Home',
 		(chunk) => {
 			expect(jumped(chunk)).toStrictEqual([0, 0])
@@ -275,9 +278,9 @@ describe('run_board_keys.read_keys arrows in demo mode', () => {
 				return true
 			},
 		})
-		keys.type('\u{1B}[B')
+		keys.type(`${CSI}B`)
 
-		expect([claimed, scroll.current.offsets]).toStrictEqual([['\u{1B}[B'], {}])
+		expect([claimed, scroll.current.offsets]).toStrictEqual([[`${CSI}B`], {}])
 	})
 
 	it('hands the arrows to the taker holding the keys, scrolling nothing', () => {
@@ -289,9 +292,9 @@ describe('run_board_keys.read_keys arrows in demo mode', () => {
 		read_keys(keys.input, { scroll }).intercept?.((chunk) => {
 			taken.push(chunk)
 		})
-		keys.type('\u{1B}[A')
+		keys.type(`${CSI}A`)
 
-		expect([taken, scroll.current.offsets]).toStrictEqual([['\u{1B}[A'], {}])
+		expect([taken, scroll.current.offsets]).toStrictEqual([[`${CSI}A`], {}])
 	})
 })
 

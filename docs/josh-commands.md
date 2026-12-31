@@ -92,7 +92,7 @@ Keeps caches of its own, apart from the gate's.
 
 Before checking, applies ESLint fixes and then Prettier to the resolved scope, using its own caches and the project's skip conditions. Remaining errors still fail. Verification and green records read the tree after both writers finish.
 
-- Changed set = branch diff plus untracked files (cache `.eslintcache.related`); flags are named rather than forwarded (`--fix` is reported ignored).
+- Changed set = branch diff plus untracked files (cache `.eslintcache.related`; the fix pass `.eslintcache.related-fix`); flags are named rather than forwarded (`--fix` is reported ignored).
 - A bare run after a green one lints only what moved since, main syncs included (`scripts/gate/since-green.ts`); nothing moved lints nothing and exits green; the branch diff when there is no comparable record (none, or one written under other tool versions or `NODE_ENV`), nothing lintable moved, or a toolchain or lint config moved (`scripts/gate/verification-inputs.ts`).
 - A bare run on a tree it already answered (same file contents and base) runs nothing and prints `reused: tree <hash> <green|red> at <time>` with the kept verdict; a red one names its record to remove (`tree-verdict.ts`).
 - A bare run whose green record cannot narrow, here and in `josh test:related`, first prints `whole branch — since-green fell back: <reason>`.
@@ -345,7 +345,7 @@ pnpm josh test:related --silent           # flags are forwarded to vitest
 - An entries-only edit of `tools/test/pure-files.ts` runs the moved entries and the list's own tests; a `.josh/` run record reaches only a test that read it by name.
 - A changed non-code file narrows to the tests that read it, per the test-read map a whole-suite `josh test:unit` records (`<git-common-dir>/josh/test-read-map.v<version>.json`, one file per map version so lanes on different kits keep their own; a write removes another version's file unwritten for a week); with no map the changed set is the branch diff.
 - A change of only non-code files the map's tree held and no test read runs no test: it says why and exits 0.
-- The core claim is taken once the scope resolves: a narrowed run claims one worker per 285 test files its imports reach (about 30 s each), between `MIN_WORKERS` and `josh test:unit`'s share, plus vitest's process; the whole suite, or no import graph, claims `josh test:unit`'s full width (`scoped_unit_weight` in `scripts/gate/gate-plan.ts`).
+- The core claim is taken once the scope resolves: a narrowed run claims one worker per 42 test files its imports reach (about 30 s each), between `MIN_WORKERS` and `josh test:unit`'s share, plus vitest's process; the whole suite, or no import graph, claims `josh test:unit`'s full width (`scoped_unit_weight` in `scripts/gate/gate-plan.ts`).
 - `--maxWorkers` is at most the claim less vitest's process. Each vitest pass claims for itself, the no-base pass (`scripts/test/test-no-base.ts`) by its own files (`scripts/test/test-related-claim.ts`). A run that reaches no test claims nothing; under `josh gate` the gate's claim covers it.
 - A file that differs only from the map's tree joins only as code whose text names a file this change moved.
 - A bare run after a green one reads only what moved since, main syncs included, plus the branch's own test files; nothing moved runs no test. The whole change when no record compares (none, or other tools or `NODE_ENV`), a non-code file moved (the map cannot see its read), or a toolchain, TypeScript or test-runner config moved (`scripts/gate/verification-inputs.ts`).

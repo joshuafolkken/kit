@@ -29,8 +29,8 @@ const body_schema = z.looseObject({
 	...gh_author_association.author_fields_schema,
 })
 
-function is_blank_body(body: string | null | undefined): boolean {
-	return body?.trim().length === 0
+function is_blank_body(body: string): boolean {
+	return body.trim().length === 0
 }
 
 // The write-access lookup asks *this* repository's collaborators, which says nothing about access to

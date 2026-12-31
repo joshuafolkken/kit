@@ -56,15 +56,15 @@ function status_of(
 // `over_budget_message` states; an in-budget row names the headroom left, so a reader sees the margin
 // before spending it.
 function status_body(status: DocumentStatus): string {
-	const ceiling = status.recorded.toString()
-	const current = status.current.toString()
-	const next = document_byte_budget.block_ceiling(status.current).toString()
+	const ceiling = String(status.recorded)
+	const current = String(status.current)
+	const next = String(document_byte_budget.block_ceiling(status.current))
 
 	if (status.remaining < 0) {
-		return `${current}/${ceiling} bytes · over by ${(-status.remaining).toString()} — raise recorded to ${next}`
+		return `${current}/${ceiling} bytes · over by ${String(-status.remaining)} — raise recorded to ${next}`
 	}
 
-	return `${current}/${ceiling} bytes · ${status.remaining.toString()} left`
+	return `${current}/${ceiling} bytes · ${String(status.remaining)} left`
 }
 
 function status_row(status: DocumentStatus): string {
@@ -78,13 +78,13 @@ function normalized_path(argument: string): string {
 }
 
 function remaining_phrase(remaining: number): string {
-	return remaining < 0 ? `over by ${(-remaining).toString()}` : `${remaining.toString()} left`
+	return remaining < 0 ? `over by ${String(-remaining)}` : `${String(remaining)} left`
 }
 
 // The resident document is held by a fixed limit rather than a block ratchet, and loosening it is
 // Tier C, so its row names the headroom or the overage but never a value to raise it to.
 function resident_row(status: DocumentStatus): string {
-	const counts = `${status.current.toString()}/${status.recorded.toString()} bytes`
+	const counts = `${String(status.current)}/${String(status.recorded)} bytes`
 
 	return `${status.path}${ROW_GAP}${counts} · ${remaining_phrase(status.remaining)}`
 }
@@ -149,7 +149,7 @@ function entry_status_of(entry: string, recorded: number): EntryStatus {
 // ceiling and the headroom left — printed on every scan, so the main budget is no longer a number the
 // gate reveals only when it fails.
 function entry_row(status: EntryStatus): string {
-	const counts = `${status.current.toString()}/${status.recorded.toString()} bytes`
+	const counts = `${String(status.current)}/${String(status.recorded)} bytes`
 
 	return `entry ${status.entry}${ROW_GAP}${counts} · ${remaining_phrase(status.remaining)}`
 }

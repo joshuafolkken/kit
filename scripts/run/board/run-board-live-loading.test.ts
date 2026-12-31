@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
@@ -7,6 +8,8 @@ import { run_board_screen } from './run-board-screen'
 import { run_board_sound_quiet } from './sound/run-board-sound-quiet-fixture'
 import type { Theme } from './theme/run-board-theme-defs'
 
+const { CSI } = run_board_control_characters
+
 // joshuafolkken/kit#9216: from the moment the board takes the screen until its first frame — its
 // worker's start and first read — the screen says the board is being read, in the box the sound's mark
 // is drawn in; the first frame's whole write clears it.
@@ -14,9 +17,9 @@ import type { Theme } from './theme/run-board-theme-defs'
 const { STOPPED, harness } = run_board_fixture
 const SCREEN = run_board_screen.screen_of('live')
 const SIZE = { rows: 24, columns: 80 }
-const CLEAR = '\u{1B}[2J'
+const CLEAR = `${CSI}2J`
 
-const WHITE = '\u{1B}[97m'
+const WHITE = `${CSI}97m`
 const BOX = run_board_preparing.text_of(SIZE, run_board_preparing.LOADING)
 
 run_board_sound_quiet.each()

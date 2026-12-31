@@ -1,5 +1,6 @@
 import { run_board_cells, type Cells } from '#scripts/run/board/run-board-cells'
 import { run_board_cells_ansi } from '#scripts/run/board/run-board-cells-ansi'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import type { TerminalSize } from '#scripts/run/board/run-board-fit'
 import type { Lamp } from '#scripts/run/board/run-board-lamp-spots'
 import type { KeyedLine } from '#scripts/run/board/run-board-type-rows'
@@ -7,12 +8,13 @@ import { run_board_theme_host_grid } from './host/run-board-theme-host-grid'
 import { run_board_theme_layout, type LayoutView } from './run-board-theme-layout'
 import type { ThemeValue } from './run-board-theme-run'
 
+const { ESC } = run_board_control_characters
+
 // A live board of any size for the themes' stress test (joshuafolkken/kit#8917): the confirmed demo's
 // board in outline — the header, the THROUGHPUT and usage rows the lamp panel runs right of, the lanes
 // and the rows under them — at a terminal size, a rule length (the board's edge), a panel column, a
 // count of lane rows and of panel rows, with the places kit lays out on it.
 
-const ESC = '\u{1B}'
 const BODY = `${ESC}[38;2;0;215;60m`
 const RULE = `${ESC}[38;2;0;100;22m`
 // The header's notice and now line start at these columns, the pins are its last thirteen.

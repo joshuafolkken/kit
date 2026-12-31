@@ -152,6 +152,8 @@ const TS_BUILD_INFO_FILE = '.tsbuildinfo'
 const CSPELL_CACHE_FILE = '.cspellcache'
 const ESLINT_EDIT_CACHE_FILE = '.eslintcache.edit'
 const ESLINT_RELATED_CACHE_FILE = '.eslintcache.related'
+// The scoped fix pass runs typed beside the untyped scoped lint, and each rewrites its file whole.
+const ESLINT_RELATED_FIX_CACHE_FILE = '.eslintcache.related-fix'
 const PRETTIER_CACHE_FILE = '.prettiercache'
 const PRETTIER_RELATED_CACHE_FILE = '.prettiercache.related'
 // The pre-commit hook's own, because a staged-files run on the gate's file degrades it: cspell prunes
@@ -189,6 +191,10 @@ const ESLINT_RELATED_CACHE_SPEC: GateCacheSpec = {
 	cache_file: ESLINT_RELATED_CACHE_FILE,
 	portability: ROOTED_JSON_PORTABILITY,
 }
+const ESLINT_RELATED_FIX_CACHE_SPEC: GateCacheSpec = {
+	cache_file: ESLINT_RELATED_FIX_CACHE_FILE,
+	portability: ROOTED_JSON_PORTABILITY,
+}
 // The gate's untyped eslint pass (joshuafolkken/kit#10040): the untyped config changes every entry's
 // config hash, so it keeps a file of its own, seeded into a lane and cached in CI as the typed one is.
 const ESLINT_UNTYPED_CACHE_FILE = '.eslintcache.untyped'
@@ -209,6 +215,7 @@ const GATE_CACHE_SPECS: ReadonlyArray<GateCacheSpec> = [
 const SHARED_CACHE_SPECS: ReadonlyArray<GateCacheSpec> = [
 	ESLINT_CACHE_SPEC,
 	ESLINT_RELATED_CACHE_SPEC,
+	ESLINT_RELATED_FIX_CACHE_SPEC,
 	CSPELL_CACHE_SPEC,
 ]
 const GATE_CACHE_FILES: ReadonlyArray<string> = GATE_CACHE_SPECS.map((spec) => spec.cache_file)
@@ -247,6 +254,7 @@ const IGNORED_CACHE_FILES: ReadonlyArray<string> = [
 	...GATE_CACHE_FILES,
 	ESLINT_EDIT_CACHE_FILE,
 	ESLINT_RELATED_CACHE_FILE,
+	ESLINT_RELATED_FIX_CACHE_FILE,
 	PRETTIER_CACHE_FILE,
 	PRETTIER_RELATED_CACHE_FILE,
 	CSPELL_COMMIT_CACHE_FILE,
@@ -270,6 +278,7 @@ function content_cache_flags(cache_file: string): ReadonlyArray<string> {
 const ESLINT_CACHE_FLAGS = content_cache_flags(ESLINT_CACHE_FILE)
 const ESLINT_EDIT_CACHE_FLAGS = content_cache_flags(ESLINT_EDIT_CACHE_FILE)
 const ESLINT_RELATED_CACHE_FLAGS = content_cache_flags(ESLINT_RELATED_CACHE_FILE)
+const ESLINT_RELATED_FIX_CACHE_FLAGS = content_cache_flags(ESLINT_RELATED_FIX_CACHE_FILE)
 const TS_CACHE_FLAGS = ['--incremental', '--tsBuildInfoFile', TS_BUILD_INFO_FILE] as const
 const CSPELL_CACHE_FLAGS = content_cache_flags(CSPELL_CACHE_FILE)
 const PRETTIER_CACHE_FLAGS = content_cache_flags(PRETTIER_CACHE_FILE)
@@ -309,6 +318,8 @@ export {
 	ESLINT_EDIT_CACHE_FLAGS,
 	ESLINT_RELATED_CACHE_FLAGS,
 	ESLINT_RELATED_CACHE_FILE,
+	ESLINT_RELATED_FIX_CACHE_FILE,
+	ESLINT_RELATED_FIX_CACHE_FLAGS,
 	ESLINT_UNTYPED_CACHE_FILE,
 	GATE_CACHE_FILES,
 	GATE_CACHE_SPECS,

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { create_base_config } from '#eslint/base.js'
+import type { Linter } from 'eslint'
 import { describe, expect, it } from 'vitest'
 import { refactor_lint } from './refactor-lint'
 
@@ -12,7 +13,7 @@ const NO_UNUSED = '@typescript-eslint/no-unused-vars'
 const LINES_COMPLEXITY = 'lines-complexity'
 
 interface RawMessage {
-	ruleId?: string | null
+	ruleId?: Linter.LintMessage['ruleId']
 	line?: number
 }
 

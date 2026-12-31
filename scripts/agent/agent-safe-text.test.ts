@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { agent_safe_text } from './agent-safe-text'
 
+const NUL = '\u{0}'
+const BEL = '\u{7}'
+const DEL = '\u{7F}'
+
 // joshuafolkken/kit#3964: a ship-stop prompt carries the failed output's lines, so the prompt alone
 // may break lines while every other value keeps refusing each control character.
 describe('the prompt value check', () => {
@@ -13,7 +17,7 @@ describe('the prompt value check', () => {
 
 	it('refuses every other control character, an empty prompt and one over the cap', () => {
 		expect(agent_safe_text.is_safe_prompt('FAIL\tgate')).toBe(false)
-		expect(agent_safe_text.is_safe_prompt('FAIL\u{0}gate')).toBe(false)
+		expect(agent_safe_text.is_safe_prompt(`FAIL${NUL}gate`)).toBe(false)
 		expect(agent_safe_text.is_safe_prompt('FAIL\rgate')).toBe(false)
 		expect(agent_safe_text.is_safe_prompt('')).toBe(false)
 		expect(agent_safe_text.is_safe_prompt('x'.repeat(agent_safe_text.MAX_PROMPT_LENGTH + 1))).toBe(
@@ -35,7 +39,7 @@ describe('the prompt length cap', () => {
 
 describe('printable', () => {
 	it('turns every control character but a line break into a space', () => {
-		const text = agent_safe_text.printable('a\tb\u{7}c\nd\u{7F}e')
+		const text = agent_safe_text.printable(`a\tb${BEL}c\nd${DEL}e`)
 
 		expect(text).toBe('a b c\nd e')
 		expect(agent_safe_text.is_safe_prompt(text)).toBe(true)

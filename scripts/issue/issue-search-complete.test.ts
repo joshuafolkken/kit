@@ -34,9 +34,9 @@ function item(index: number): Item {
 }
 
 function within_range(range: string, timestamp: number): boolean {
-	const [start, end] = range.split('..').map((date) => Date.parse(date))
+	const [start = Infinity, end = -Infinity] = range.split('..').map((date) => Date.parse(date))
 
-	return timestamp >= (start ?? Infinity) && timestamp <= (end ?? -Infinity)
+	return timestamp >= start && timestamp <= end
 }
 
 function matches(query: string, value: Item): boolean {

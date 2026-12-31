@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,7 +47,7 @@ const COMPILE_CACHE_STUB = "process.stdout.write(process.env.NODE_COMPILE_CACHE 
 const DISPATCHER_STUB = "process.stdout.write(`dispatcher ${process.argv.slice(2).join(' ')}`)\n"
 
 interface LaunchResult {
-	status: number | null
+	status: SpawnSyncReturns<string>['status']
 	stdout: string
 	node_launches: number
 	launches: Record<string, number>

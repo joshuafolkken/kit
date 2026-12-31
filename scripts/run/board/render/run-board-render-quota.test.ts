@@ -1,9 +1,12 @@
 import { stripVTControlCharacters } from 'node:util'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_fit } from '#scripts/run/board/run-board-fit'
 import { run_board_label_pair } from '#scripts/run/board/run-board-label-pair'
 import type { QuotaReading, Quotas } from '#scripts/run/board/run-board-quota-read'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_render_quota, type QuotaView } from './run-board-render-quota'
+
+const { CSI } = run_board_control_characters
 
 const { LEGEND, usage_part } = run_board_render_quota
 const MINUTE_MS = 60_000
@@ -232,7 +235,7 @@ describe('run_board_render_quota.usage_part hold and age', () => {
 			const fresh = reading(old.windows, now_ms)
 
 			expect(raw_row(old, now_ms)).toBe(
-				`${raw_row(fresh, now_ms)} \u{1B}[2m${String(minutes)}′\u{1B}[22m`,
+				`${raw_row(fresh, now_ms)} ${CSI}2m${String(minutes)}′${CSI}22m`,
 			)
 		},
 	)
@@ -242,7 +245,7 @@ describe('run_board_render_quota.usage_part hold and age', () => {
 		const old: QuotaReading = { windows: [window_of(FIVE_HOURS, 42, HOUR_MS)], taken_ms: undefined }
 		const fresh = reading(old.windows)
 
-		expect(raw_row(old, NOW_MS)).toBe(`${raw_row(fresh, NOW_MS)} \u{1B}[2m(time unknown)\u{1B}[22m`)
+		expect(raw_row(old, NOW_MS)).toBe(`${raw_row(fresh, NOW_MS)} ${CSI}2m(time unknown)${CSI}22m`)
 	})
 })
 
@@ -293,8 +296,8 @@ describe('run_board_render_quota gauge colors', () => {
 			for (const line of lines) {
 				expect(line.text.split(`${String(used)}% `)).toHaveLength(3)
 
-				expect(line.text.split(`\u{1B}[${String(shade)}m■`).length).toBeGreaterThan(2)
-				expect(line.text.endsWith('\u{1B}[2m60′\u{1B}[22m')).toBe(true)
+				expect(line.text.split(`${CSI}${String(shade)}m■`).length).toBeGreaterThan(2)
+				expect(line.text.endsWith(`${CSI}2m60′${CSI}22m`)).toBe(true)
 			}
 		},
 	)

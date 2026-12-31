@@ -38,19 +38,24 @@ interface CacheEntry {
 
 type Hashes = ReadonlyMap<string, string>
 
-// How many of the cache file's entries the drop removed, of how many it read: a slow cached run is
+// How many of the cache file's entries were lost, of how many were read: a slow cached run is
 // read against it, since a change to a module many files import drops all of them (joshuafolkken/kit#6984).
 interface CacheDrop {
 	dropped: number
 	total: number
 }
 
+// The config hash eslint stored for each entry the guard kept.
+type ConfigHashes = ReadonlyMap<string, unknown>
+
 interface StaleDrop {
 	hashes: Hashes
+	configs: ConfigHashes
 	drop: CacheDrop
 }
 
-// The run's answer, and the drop before it — undefined where no import graph guarded the run.
+// The run's answer, and the entries it lost (to the guard before it, or to eslint's config hash
+// during it) — undefined where no import graph guarded the run.
 interface CountedRun<T> {
 	result: T
 	drop?: CacheDrop | undefined
@@ -103,12 +108,20 @@ function write_entries(cache_file: string, entries: ReadonlyArray<CacheEntry>): 
 	writeFileSync(cache_file, stringify(entries))
 }
 
-function recorded_hash(entry: CacheEntry): string | undefined {
+function data_of(entry: CacheEntry): Record<string, unknown> {
 	const { data } = entry.value
-	if (!is_record(data)) return undefined
-	const { dependencies } = data
+
+	return is_record(data) ? data : {}
+}
+
+function recorded_hash(entry: CacheEntry): string | undefined {
+	const { dependencies } = data_of(entry)
 
 	return typeof dependencies === 'string' ? dependencies : undefined
+}
+
+function recorded_config(entry: CacheEntry): unknown {
+	return data_of(entry)['hashOfConfig']
 }
 
 // Drops every entry whose imports no longer hash as recorded, and answers the hashes it took.
@@ -119,7 +132,9 @@ function drop_stale(cache_file: string, graph: ImportGraph): StaleDrop {
 
 	if (kept.length !== entries.length) write_entries(cache_file, kept)
 
-	return { hashes, drop: { dropped: entries.length - kept.length, total: entries.length } }
+	const configs = new Map(kept.map((entry) => [entry.key, recorded_config(entry)]))
+
+	return { hashes, configs, drop: { dropped: entries.length - kept.length, total: entries.length } }
 }
 
 // eslint writes `data` only for a file it linted, so an entry with `data` and no hash is one this run
@@ -133,12 +148,23 @@ function record_entry(entry: CacheEntry, hashes: Hashes, graph: ImportGraph): bo
 	return true
 }
 
-function record(cache_file: string, hashes: Hashes, graph: ImportGraph): void {
+// A kept entry eslint wrote again under another config hash was lost all the same, only inside eslint,
+// which drops nothing from the file — so it counts as dropped too (joshuafolkken/kit#10099).
+function count_reconfigured(entries: ReadonlyArray<CacheEntry>, configs: ConfigHashes): number {
+	return entries.filter(
+		(entry) => configs.has(entry.key) && configs.get(entry.key) !== recorded_config(entry),
+	).length
+}
+
+// Records what the run's entries read, and answers how many kept entries its config invalidated.
+function record(cache_file: string, before: StaleDrop, graph: ImportGraph): number {
 	const entries = read_entries(cache_file)
-	if (entries === undefined) return
-	const recorded = entries.filter((entry) => record_entry(entry, hashes, graph))
+	if (entries === undefined) return 0
+	const recorded = entries.filter((entry) => record_entry(entry, before.hashes, graph))
 
 	if (recorded.length > 0) write_entries(cache_file, entries)
+
+	return count_reconfigured(entries, before.configs)
 }
 
 // Runs one cached eslint run between the drop and the record, answering what the drop removed. A
@@ -151,12 +177,11 @@ async function guard_counted<T>(
 	const graph = await import_graph.create(root)
 	if (graph === undefined) return { result: await run() }
 	const location = path.resolve(root, cache_file)
-	const { hashes, drop } = drop_stale(location, graph)
+	const before = drop_stale(location, graph)
 	const result = await run()
+	const { dropped, total } = before.drop
 
-	record(location, hashes, graph)
-
-	return { result, drop }
+	return { result, drop: { dropped: dropped + record(location, before, graph), total } }
 }
 
 async function guard<T>(

@@ -14,8 +14,8 @@ vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 const create_directory = temporary_directory()
 const FIXTURE = fileURLToPath(new URL('run-board-sound-cache-fixture.ts', import.meta.url))
 
-function cache_process(directory: string, mode: string, bundle?: string): string {
-	const args = ['--import', 'tsx', bundle ?? FIXTURE, directory, mode]
+function cache_process(directory: string, mode: string, bundle: string = FIXTURE): string {
+	const args = ['--import', 'tsx', bundle, directory, mode]
 	const result = spawnSync(process.execPath, args, { encoding: 'utf8' })
 
 	expect(result.stderr).toBe('')

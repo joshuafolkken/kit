@@ -1,5 +1,5 @@
-import { spawn, type SpawnOptions } from 'node:child_process'
-import type { Writable } from 'node:stream'
+import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { run_board_output_hold } from '#scripts/run/board/run-board-output-hold'
 import { run_board_sound_cue_file } from './run-board-sound-cue-file'
 import type { CueName } from './run-board-sound-cues'
@@ -11,13 +11,14 @@ import {
 import { run_board_sound_stream } from './run-board-sound-stream'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
+const { BEL } = run_board_control_characters
+
 // **A WAV file plays through the OS's own player, with the terminal bell as the fallback** (#7945).
 // The player runs as a detached child that is never awaited, so a board render never stalls on it.
 // Each platform lists its candidates in order; a candidate that is missing or fails to start emits
 // `error` (ENOENT included) and the next one is tried, so "absent" and "broken" share one path and no
 // PATH scan is needed. A platform with no row, or with every candidate failed, rings BEL instead.
 // `windowsHide` keeps the detached PowerShell from opening a console window over the board.
-const BEL = '\u{7}'
 const SPAWN_OPTIONS: SpawnOptions = { detached: true, stdio: 'ignore', windowsHide: true }
 // A native loop never ends by itself, so it waits on a stdin the board holds open and ends at its EOF:
 // the OS closes the board's end however the board dies, SIGKILL and crashes included (joshuafolkken/kit#8747).
@@ -34,8 +35,8 @@ interface Player {
 // A started player: `exit` and `kill` let a sound that plays while something lasts be ended
 // (joshuafolkken/kit#8250).
 interface Playing {
-	stdin?: Writable | null
-	on: (event: 'error' | 'exit', listener: (code?: number | null) => void) => unknown
+	stdin?: ChildProcess['stdin']
+	on: (event: 'error' | 'exit', listener: (code?: ChildProcess['exitCode']) => void) => unknown
 	unref: () => unknown
 	kill: () => unknown
 }

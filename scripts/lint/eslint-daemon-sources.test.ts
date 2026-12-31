@@ -26,6 +26,7 @@ const IMPORTED = 'src/imported.ts'
 const PNPM_ESLINT = ['exec', 'eslint', IMPORTER]
 const ESLINT_DIRECTORY = 'node_modules/eslint'
 const DAEMON = 'token 4321 77 hash'
+const DAEMON_ID = 'c'.repeat(16)
 const JSON_BODY = '{}'
 const EXPORTS_BEFORE = 'export const a = 1\n'
 const EXPORTS_AFTER = 'export const a = 1\nexport const b = 2\n'
@@ -61,7 +62,7 @@ function current_checkout(changed: string = IMPORTED): void {
 	}
 
 	write_file(project_root, IMPORTED, EXPORTS_BEFORE)
-	write_file(project_root, record_file(ESLINT_DIRECTORY, project_root), DAEMON)
+	write_file(project_root, record_file(ESLINT_DIRECTORY, project_root, DAEMON_ID), DAEMON)
 	write_file(
 		project_root,
 		`${ESLINT_DIRECTORY}/.eslint_d-toolchain`,

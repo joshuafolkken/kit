@@ -60,17 +60,23 @@ function mark_element_access(scope: UsageScope, node: ts.Node): void {
 	if (ts.isStringLiteralLike(argument)) mark_property(scope, node.expression, argument.text)
 }
 
+function mark_named_member(
+	scope: UsageScope,
+	holder: ts.Expression | undefined,
+	argument: ts.Expression,
+): void {
+	if (holder !== undefined && ts.isStringLiteralLike(argument)) {
+		mark_property(scope, holder, argument.text)
+	}
+}
+
 // `vi.spyOn(namespace, 'member')` names a member by string beside the object holding it.
 function mark_call_arguments(scope: UsageScope, node: ts.Node): void {
 	if (!ts.isCallExpression(node)) return
 
-	node.arguments.forEach((argument, index) => {
-		const holder = node.arguments[index - 1]
-
-		if (holder !== undefined && ts.isStringLiteralLike(argument)) {
-			mark_property(scope, holder, argument.text)
-		}
-	})
+	for (const [index, argument] of node.arguments.entries()) {
+		mark_named_member(scope, node.arguments[index - 1], argument)
+	}
 }
 
 // The variable an identifier names, through an import or export alias. A shorthand property's name

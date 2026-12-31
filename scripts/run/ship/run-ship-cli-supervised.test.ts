@@ -103,11 +103,11 @@ describe('run_ship_cli.run — the lane close after a merged ship', () => {
 		stub_stage(OK)
 		await run_ship_cli.run([TITLE])
 
-		const [marked] = vi.mocked(run_ship_detach.mark_result).mock.invocationCallOrder
+		const [marked = Infinity] = vi.mocked(run_ship_detach.mark_result).mock.invocationCallOrder
 		const [closed] = vi.mocked(run_ship_lane_close.close_merged).mock.invocationCallOrder
 
 		expect(run_ship_lane_close.close_merged).toHaveBeenCalledWith(NUMBER, expect.any(Object))
-		expect(closed).toBeGreaterThan(marked ?? Infinity)
+		expect(closed).toBeGreaterThan(marked)
 	})
 
 	// joshuafolkken/kit#9308: only a stop parks a ship that no lane child receives.

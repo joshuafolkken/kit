@@ -28,13 +28,21 @@ function park_body(request: PrerequisiteRequest, reason: string): string {
 	return `${NEEDS_DECISION_LABEL}: could not tell whether an epic already tracks ${issue} (${reason}), so ${issue_cite.plain_for('github', request.prerequisite)} was neither placed ahead of it nor recorded as its blocker. Rerun \`${rerun}\` once the epic listing reads in full, then clear this park with \`pnpm josh run:park ${request.issue} --clear\`.`
 }
 
-// The order's reason is the prerequisite itself: the caller named `#P` as what `#N` needs first, found
-// mid-run rather than split off, so its kind is `other_wait`.
+// Why `#P` heads the epic — both the split's rationale and the order's reason: the caller named it as
+// what `#N` needs first.
+function reason_of(request: PrerequisiteRequest): string {
+	const first = issue_cite.plain_for('program', request.prerequisite)
+	const issue = issue_cite.plain_for('program', request.issue)
+
+	return `${issue} needs ${first} first, named by \`run:split --prerequisite\`.`
+}
+
+// The prerequisite is found mid-run rather than split off, so the order's kind is `other_wait`.
 function create_argv(request: PrerequisiteRequest, title: string): Array<string> {
 	const first = issue_cite.plain_for('program', request.prerequisite)
 	const issue = issue_cite.plain_for('program', request.issue)
 	const kind = issue_body_keys.value('other_wait')
-	const reason = `${first} -> ${issue}: ${kind} — ${issue} needs ${first} first, named by \`run:split --prerequisite\`.`
+	const reason = `${first} -> ${issue}: ${kind} — ${reason_of(request)}`
 	const order = ['--ordered', epic_cli_chain.ORDER_REASON_FLAG, reason]
 
 	return [title, request.prerequisite, request.issue, ...order]
@@ -55,7 +63,9 @@ async function in_new_epic(request: PrerequisiteRequest, title: string): Promise
 	const slot: EpicSlot = {}
 
 	async function create(): Promise<number> {
-		return await run_split.create_epic(create_argv(request, title))
+		const source = { rationale: reason_of(request) }
+
+		return await run_split.create_epic(create_argv(request, title), source)
 	}
 
 	return await pause_and_audit(request, slot, [run_split.place_step(slot, create)])

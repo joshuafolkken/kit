@@ -1,8 +1,11 @@
 import { stripVTControlCharacters, styleText } from 'node:util'
 import type { MachineSample } from '#scripts/gate/machine-capacity'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_control_characters } from './run-board-control-characters'
 import type { TextColor } from './run-board-labels'
 import { run_board_machine, type MachineMark } from './run-board-machine'
+
+const { CSI } = run_board_control_characters
 
 // joshuafolkken/kit#3450: the machine line — CPU and swap from the difference between two samples,
 // memory pressure from one, a bar that stops full, yellow and red past a threshold, and nothing drawn
@@ -65,7 +68,7 @@ function bar(filled: number, color: TextColor): string {
 
 // Text in a 24-bit color, as the `38;2;R;G;B` escape draws it.
 function rgb(code: string, text: string): string {
-	return `\u{1B}[38;2;${code}m${text}\u{1B}[39m`
+	return `${CSI}38;2;${code}m${text}${CSI}39m`
 }
 
 // A bar whose `filled` cells are in a 24-bit color, the rest dimmed.

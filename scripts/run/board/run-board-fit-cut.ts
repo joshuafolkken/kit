@@ -79,8 +79,8 @@ function sections_of(parts: FrameParts): Array<PlanSection> {
 	return [...parts.plan, ...(parts.below ?? [])]
 }
 
-function lines_of(sections: ReadonlyArray<PlanSection> | undefined): Array<PlanLine> {
-	return (sections ?? []).flatMap((section) => section.lines)
+function lines_of(sections: ReadonlyArray<PlanSection> = []): Array<PlanLine> {
+	return sections.flatMap((section) => section.lines)
 }
 
 // The folded headings holding no row, the lowest on screen first, then those holding rows, then the

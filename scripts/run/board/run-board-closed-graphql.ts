@@ -77,7 +77,7 @@ interface ClosedSource {
 
 // GraphQL spells a reason as an enum (`NOT_PLANNED`); REST and `gh` spell it in lower case.
 // A field GraphQL answers `null` is left out, as both REST schemas read a missing field and `null` alike.
-function reason_of(reason: string | null | undefined): string | undefined {
+function reason_of(reason: EventNode['stateReason']): string | undefined {
 	return reason?.toLowerCase()
 }
 

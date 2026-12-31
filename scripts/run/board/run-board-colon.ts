@@ -1,4 +1,7 @@
+import { run_board_control_characters } from './run-board-control-characters'
 import type { Spot } from './run-board-spot'
+
+const { CSI } = run_board_control_characters
 
 // The header clocks' colons a live `run:board` blinks between redraws (joshuafolkken/kit#8476): lit for
 // one half second, dark — not gone — for the next, lit again on the second the frame is redrawn on. A
@@ -12,7 +15,6 @@ const PHASES = 2
 // How bright a dark colon is against a lit one; a provisional value, looked at live.
 const DARK = 0.3
 const COLON = ':'
-const CSI = '\u{1B}['
 const RESET = `${CSI}0m`
 const DIM = `${CSI}2m`
 const RGB_PARTS = 3

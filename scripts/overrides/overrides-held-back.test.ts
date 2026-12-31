@@ -8,13 +8,9 @@ const UNICORN = 'eslint-plugin-unicorn'
 const SVELTE_AND_VITEST_UPDATE = ['pnpm', 'update', '--latest', 'svelte', 'vitest']
 
 describe('overrides_check.list_excluded_package_names', () => {
-	it('holds back typescript, eslint-plugin-unicorn (#10054) and rollup (Node floor)', () => {
-		expect(overrides_check.list_excluded_package_names({})).toEqual([
-			'typescript',
-			UNICORN,
-			'rollup',
-		])
-		expect(HELD_BACK).toContain(UNICORN)
+	it('holds back typescript and rollup (Node floor), no longer eslint-plugin-unicorn (#10054)', () => {
+		expect(overrides_check.list_excluded_package_names({})).toEqual(['typescript', 'rollup'])
+		expect(HELD_BACK).not.toContain(UNICORN)
 	})
 
 	it('merges held-back packages with capped-override packages', () => {
@@ -46,10 +42,14 @@ describe('overrides_check.build_update_command — held-back packages', () => {
 		expect(overrides_check.build_update_command({}, content)).toEqual(SVELTE_AND_VITEST_UPDATE)
 	})
 
-	it('excludes eslint-plugin-unicorn from the update targets without any overrides', () => {
+	it('includes eslint-plugin-unicorn in the update targets without any overrides', () => {
 		const content = make_package_json({ svelte: '^5' }, { [UNICORN]: '^80.0.0', vitest: '^3' })
 
-		expect(overrides_check.build_update_command({}, content)).toEqual(SVELTE_AND_VITEST_UPDATE)
+		expect(overrides_check.build_update_command({}, content)).toEqual([
+			...SVELTE_AND_VITEST_UPDATE.slice(0, -1),
+			UNICORN,
+			'vitest',
+		])
 	})
 
 	it('excludes both held-back and overridden packages together', () => {

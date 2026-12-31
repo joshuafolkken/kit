@@ -111,8 +111,8 @@ const ESLINT_HEAP_MB = Math.ceil((ESLINT_HEAP_MIB * BYTES_PER_MIB) / BYTES_PER_M
 // **An eslint run's reservation: its measured peak, or the heap cap while none is measured.**
 // Without a ledger reading nothing bounds eslint below the heap it may grow to, so the claim falls
 // back to the whole cap — the safe side, at the cost of admitting one eslint at a time.
-function eslint_claim_mb(measured_peak_mb?: number): number {
-	return measured_peak_mb ?? ESLINT_HEAP_MB
+function eslint_claim_mb(measured_peak_mb: number = ESLINT_HEAP_MB): number {
+	return measured_peak_mb
 }
 
 const ESLINT_PEAK_MB = eslint_claim_mb(LEDGER_PEAK_MB.eslint)
@@ -127,12 +127,15 @@ const ESLINT_PEAK_MB = eslint_claim_mb(LEDGER_PEAK_MB.eslint)
 //
 // `lint_related` holds the peak of a cold `lint:related` run plus a margin, rounded up to a hundred —
 // far under the whole-tree lint peak. The readings are on joshuafolkken/kit#10053.
+// `exports_unused` is the cold peak footprint of the check run alone, rounded up; the readings are on
+// joshuafolkken/kit#10096.
 const MEMORY_MB = {
 	lint: ESLINT_PEAK_MB,
 	lint_related: 3500,
 	metrics: 1900,
 	type_check: 2900,
 	spell_check: 350,
+	exports_unused: 3800,
 	eslint_scan: ESLINT_PEAK_MB,
 	unit_worker: 400,
 	format: 300,

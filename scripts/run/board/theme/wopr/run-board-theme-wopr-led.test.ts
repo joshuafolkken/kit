@@ -1,7 +1,10 @@
+import { run_board_control_characters } from '#scripts/run/board/run-board-control-characters'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 import { run_board_theme_wopr_fixture } from './run-board-theme-wopr-fixture'
 import { run_board_theme_wopr_led, type Look, type LookAt } from './run-board-theme-wopr-led'
+
+const { CSI } = run_board_control_characters
 
 const { LED, THE_CODE } = run_board_theme_wopr_data
 const { board_grid, state_at } = run_board_theme_wopr_fixture
@@ -67,7 +70,7 @@ describe('run_board_theme_wopr_led', () => {
 		led(grid, { y: 0, x: 0 }, 'C', undefined)
 
 		expect(LED_ROWS).toBe(6)
-		expect(grid[0]?.[0]).toStrictEqual(['▀', `\u{1B}[38;2;${LED.ghost}m\u{1B}[48;2;${LED.ghost}m`])
+		expect(grid[0]?.[0]).toStrictEqual(['▀', `${CSI}38;2;${LED.ghost}m${CSI}48;2;${LED.ghost}m`])
 	})
 
 	it('spins a digit slot through digits and a letter slot through letters', () => {

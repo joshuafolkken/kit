@@ -58,7 +58,7 @@ type LaunchResult = { kind: 'launched'; pid: number } | { kind: 'failed'; note: 
 // `settled` marks a result answered at the child's settling line (`LaunchRequest.settles`), before it
 // exited; its `exit_code` is then the success the line stands for.
 type AttachedLaunchResult =
-	| { kind: 'completed'; pid: number; exit_code: number | null; settled?: true }
+	| { kind: 'completed'; pid: number; exit_code: ChildProcess['exitCode']; settled?: true }
 	| { kind: 'failed'; note: string }
 
 interface LaunchRequest {
