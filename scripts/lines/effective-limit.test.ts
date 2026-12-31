@@ -228,7 +228,7 @@ describe('effective_limit.options_for — an Oxlint override', () => {
 				excludeFiles: [EXCLUDED],
 				rules: { 'max-lines': ['deny', { max: 900 }] },
 			},
-			{ files: ['**/*.off.ts'], excludeFiles: null, rules: { 'max-lines': 'allow' } },
+			{ files: ['**/*.off.ts'], rules: { 'max-lines': 'allow' } },
 			{ files: ['**/*.bare.ts'], rules: { 'max-lines': 'warn' } },
 		],
 	}
