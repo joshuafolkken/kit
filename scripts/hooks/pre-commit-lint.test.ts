@@ -8,7 +8,8 @@ import {
 	ESLINT_COMMIT_CACHE_FLAGS,
 	PRETTIER_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { linter_choice } from '#scripts/lint/linter-choice'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('execa', () => ({ execa: vi.fn() }))
 vi.mock('#scripts/lint/eslint-daemon', () => ({ eslint_daemon: { run_or_cold: vi.fn() } }))
@@ -27,6 +28,12 @@ const mocked_guard = vi.mocked(eslint_cache_dependencies.guard)
 const { pre_commit_lint } = await import('./pre-commit-lint')
 
 const STAGED = ['src/a.ts', 'docs/b.md']
+
+// This repository holds an Oxlint configuration; the suites below read the ESLint route of a project
+// that has none, and the Oxlint suite asks for its own.
+beforeEach(() => {
+	vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(false)
+})
 
 function built(tool: string): ReadonlyArray<string> {
 	return pre_commit_lint.build_arguments(tool, STAGED) ?? []
@@ -169,6 +176,41 @@ describe('pre_commit_lint.run — eslint', () => {
 		vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
 		expect(await pre_commit_lint.run(['eslint', ...STAGED])).toBe(1)
+	})
+})
+
+describe('pre_commit_lint.run — eslint in a project with an Oxlint configuration', () => {
+	beforeEach(() => {
+		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
+		mocked_run_or_cold.mockClear()
+		mocked_guard.mockClear()
+	})
+
+	it('runs Oxlint over the staged files and neither ESLint nor its cache guard', async () => {
+		type ExecaResult = Awaited<ReturnType<typeof execa_module.execa>>
+
+		mocked_execa.mockResolvedValueOnce({ exitCode: 1 } as unknown as ExecaResult)
+
+		expect(await pre_commit_lint.run(['eslint', ...STAGED])).toBe(1)
+		expect(mocked_execa).toHaveBeenCalledWith(
+			'pnpm',
+			[
+				'exec',
+				'oxlint',
+				'--format=unix',
+				'--no-error-on-unmatched-pattern',
+				'--quiet',
+				'--',
+				...STAGED,
+			],
+			expect.objectContaining({ stdio: 'inherit' }),
+		)
+		expect(mocked_run_or_cold).not.toHaveBeenCalled()
+		expect(mocked_guard).not.toHaveBeenCalled()
+	})
+
+	it('leaves the other tools on their own arguments', () => {
+		expect(built('prettier').slice(0, 2)).toEqual(['exec', 'prettier'])
 	})
 })
 
