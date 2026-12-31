@@ -6,10 +6,13 @@ import {
 	PRETTIER_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lint_gate_scope } from './lint-gate-scope'
+import { linter_choice } from './linter-choice'
 
 const make_directory = temporary_directory()
+
+afterEach(() => vi.restoreAllMocks())
 
 // joshuafolkken/kit#4085: the gate lints the branch's changed files, and falls back to the whole tree
 // wherever a cache entry would not see the change — CI, a changed configuration, an unreadable change.
@@ -90,9 +93,10 @@ describe('lint_gate_scope.resolve_gate_scope', () => {
 
 describe('lint_gate_scope.narrowed_run', () => {
 	it('lints the given files on the gate’s own caches', () => {
+		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(false)
 		const narrowed = lint_gate_scope.narrowed_run([SOURCE])
 
-		expect(narrowed.eslint).toStrictEqual(expect.arrayContaining([SOURCE, ...ESLINT_CACHE_FLAGS]))
+		expect(narrowed.linter).toStrictEqual(expect.arrayContaining([SOURCE, ...ESLINT_CACHE_FLAGS]))
 		expect(narrowed.prettier).toStrictEqual(
 			expect.arrayContaining([SOURCE, ...PRETTIER_CACHE_FLAGS]),
 		)
@@ -100,13 +104,17 @@ describe('lint_gate_scope.narrowed_run', () => {
 	})
 
 	// joshuafolkken/kit#6684: a lane's gate skips the whole-tree lint, so each file it changed must
-	// still reach eslint for its violations to fail the gate.
-	it('hands eslint every changed file a lane gate narrows to', () => {
+	// still reach the linter for its violations to fail the gate.
+	it.each([
+		['eslint', false],
+		['oxlint', true],
+	])('hands %s every changed file a lane gate narrows to', (tool, is_oxlint) => {
+		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(is_oxlint)
 		const changed = [SOURCE, path.join(ROOT, 'scripts', 'lint', 'lint-related-scope.ts')]
 		const scope = lint_gate_scope.resolve_gate_scope(changed, ROOT, NOT_CI)
 
-		expect(lint_gate_scope.narrowed_run(scope.files).eslint).toStrictEqual(
-			expect.arrayContaining(changed),
+		expect(lint_gate_scope.narrowed_run(scope.files).linter).toStrictEqual(
+			expect.arrayContaining([tool, ...changed]),
 		)
 	})
 })

@@ -33,6 +33,10 @@ vi.mock('./eslint-cache-dependencies', () => ({
 		})),
 	},
 }))
+// The ESLint route; Oxlint's is `lint-parallel.oxlint.test.ts`.
+vi.mock('./linter-choice', () => ({
+	linter_choice: { linter_of: () => 'eslint', uses_oxlint: () => false },
+}))
 vi.mock('./import-cycles', () => ({
 	import_cycles: { run: vi.fn(async () => ({ output: '', exit_code: 0, elapsed_ms: 0 })) },
 }))

@@ -9,6 +9,7 @@ import { composite_arguments, USAGE_ERROR_EXIT_CODE } from '#scripts/josh/josh-c
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { format_steps } from './format-steps'
 import { lint_shard } from './lint-shard'
+import { linter_choice } from './linter-choice'
 
 const COMMAND_NAME = 'format'
 const ARGV_OFFSET = 2
@@ -26,10 +27,16 @@ function prettier_write_args(directory: string): ReadonlyArray<string> {
 
 const ESLINT_FIX_ARGS = ['exec', 'eslint', '.', '--fix', ...ESLINT_CACHE_FLAGS] as const
 
+function linter_fix_args(directory: string): ReadonlyArray<string> {
+	if (!linter_choice.uses_oxlint(directory)) return ESLINT_FIX_ARGS
+
+	return [...linter_choice.oxlint_arguments([lint_shard.WHOLE_TREE]), '--fix']
+}
+
 async function run_format(directory: string): Promise<number> {
 	return await format_steps.run(
 		[
-			{ check: 'eslint', args: ESLINT_FIX_ARGS },
+			{ check: linter_choice.linter_of(directory), args: linter_fix_args(directory) },
 			{ check: 'prettier', args: prettier_write_args(directory) },
 		],
 		ESLINT_CACHE_FILE,
