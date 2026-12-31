@@ -1,30 +1,104 @@
+import { untyped_naming_convention } from '#eslint/rules/naming-convention.js'
 import { untyped_naming_rule } from '#tools/oxlint/untyped-naming-rule'
 import { Linter } from 'eslint'
+import { RuleTester } from 'oxlint/plugins-dev'
 import { describe, expect, it } from 'vitest'
 
-const RULE_ID = 'kit/naming-convention'
-const SNAKE_CASE_VARIABLES = { selector: 'variable', format: ['snake_case'] }
+RuleTester.describe = describe
+RuleTester.it = it
 
-// ESLint's own parser gives a rule no type services either, as Oxlint does.
-function messages_of(source: string): Array<string> {
-	const messages = new Linter().verify(source, [
-		{
-			plugins: { kit: { rules: { 'naming-convention': untyped_naming_rule } } },
-			rules: { [RULE_ID]: ['error', SNAKE_CASE_VARIABLES] },
-		},
-	])
+// The selectors kit's configuration sets, read by Oxlint's own parser and scope analysis.
+const options = untyped_naming_convention.slice(1) as NonNullable<
+	RuleTester.ValidTestCase['options']
+>
+const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'ts' } } })
 
-	return messages.map((message) => message.message)
+function rejects(code: string, ...names: ReadonlyArray<string>): RuleTester.InvalidTestCase {
+	return {
+		code,
+		options,
+		errors: names.map((name) => new RegExp(`name \`${name}\` must match`, 'u')),
+	}
 }
 
-describe('untyped_naming_rule', () => {
-	it('reports a name of another case without type services', () => {
-		expect(messages_of('let camelName = 1')).toStrictEqual([
-			expect.stringContaining('`camelName` must match'),
-		])
-	})
+function accepts(code: string): RuleTester.ValidTestCase {
+	return { code, options }
+}
 
-	it('passes a snake_case name', () => {
-		expect(messages_of('let snake_name = 1')).toStrictEqual([])
+// The rule is typed for ESLint, whose types Oxlint's own do not overlap; it runs under both.
+const rule = untyped_naming_rule as unknown as Parameters<RuleTester['run']>[1]
+
+tester.run('naming-convention', rule, {
+	valid: [
+		accepts('let _snake_case = 1'),
+		accepts('const LIMIT = 1, local_name = 2'),
+		accepts('export const LIMIT = 1, module_name = {}'),
+		accepts('export const ssr = true, trailingSlash = "never"'),
+		accepts('export function GET(): void {}'),
+		accepts('function outer(_first: number, second_: number): void {}'),
+		accepts('class GoodName<TItem> { _field = 1; good_method(): void {} }'),
+		accepts('enum Kind { FIRST_ONE }'),
+		accepts('interface Shape { snake_case: 1; camelCase: 2 }'),
+		accepts('const headers = { "Content-Type": 1, "x-trace": 2, camelCase: 3, PascalCase: 4 }'),
+		accepts('import defaultName, { type camelName } from "a"'),
+		accepts('const { camelKey: renamed } = source'),
+		accepts(
+			'const shape = { ["computed-key"]: 1, mixed_Method() {}, get mixed_Getter() { return 1 } }',
+		),
+	],
+	invalid: [
+		rejects('let camelName = 1, UPPER = 2, trailing_ = 3', 'camelName', 'UPPER', 'trailing_'),
+		rejects('const camelName = 1, __double = 2', 'camelName', '__double'),
+		rejects('const camelName = 1; export { camelName }', 'camelName'),
+		rejects('export const _LEADING = 1', '_LEADING'),
+		rejects('const ssr_ = 1, trailingSlash = 2', 'ssr_', 'trailingSlash'),
+		rejects(
+			'const { camelKey, key: innerName, ...restNames } = source',
+			'camelKey',
+			'innerName',
+			'restNames',
+		),
+		rejects('function camelName(): void {} function GET(): void {}', 'camelName', 'GET'),
+		rejects(
+			'const call = ({ keyName }, [itemName] = [], ...restNames) => 1',
+			'keyName',
+			'itemName',
+			'restNames',
+		),
+		rejects('class badClass<tItem> {}', 'badClass', 'tItem'),
+		rejects('type badAlias = 1; interface badShape {}', 'badAlias', 'badShape'),
+		rejects('enum badKind { first, "quoted-one" }', 'badKind', 'first', 'quoted-one'),
+		rejects(
+			'class Name { badField = 1; #badPrivate = 1; "quoted-key" = 1 }',
+			'badField',
+			'badPrivate',
+			'quoted-key',
+		),
+		rejects('class Name { badMethod(): void {} badArrow = () => 1 }', 'badMethod', 'badArrow'),
+		rejects('interface Shape { UPPER: 1; "typed-key": 2 }', 'UPPER', 'typed-key'),
+		rejects(
+			'const headers = { mixed_Case: 1, "Other-Header": 2, 0: 3 }',
+			'mixed_Case',
+			'Other-Header',
+			'0',
+		),
+	],
+})
+
+describe('the options of the naming rule', () => {
+	it.each([
+		['a selector', { selector: 'accessor', format: ['snake_case'] }],
+		['a modifier', { selector: 'variable', modifiers: ['unused'], format: ['snake_case'] }],
+		[
+			'the types of a typed selector',
+			{ selector: 'variable', types: ['boolean'], format: ['snake_case'] },
+		],
+	])('refuses %s it does not read, instead of ignoring it', (_label, option) => {
+		const config: Linter.Config = {
+			plugins: { kit: { rules: { naming: untyped_naming_rule } } },
+			rules: { 'kit/naming': ['error', option] },
+		}
+
+		expect(() => new Linter().verify('', [config])).toThrow('kit/naming')
 	})
 })
