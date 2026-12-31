@@ -28,12 +28,15 @@ describe('LINT_COMMANDS lint:rule — the claim follows the workers', () => {
 	})
 
 	it.each([[[RULE]], [[RULE, '--paths', 'a.ts']]])(
-		'claims the memory of one Oxlint run for %j',
+		'claims the cores and memory of one Oxlint run for %j',
 		(command_arguments) => {
 			vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
 
 			expect(typeof memory_mb === 'function' && memory_mb(command_arguments)).toBe(
 				core_weights.MEMORY_MB.oxlint,
+			)
+			expect(typeof core_weight === 'function' && core_weight(command_arguments)).toBe(
+				core_weights.CORE_WEIGHTS.oxlint,
 			)
 		},
 	)

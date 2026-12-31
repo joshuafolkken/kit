@@ -23,12 +23,33 @@ function oxlint_arguments(targets: ReadonlyArray<string>): ReadonlyArray<string>
 	return ['exec', 'oxlint', ...targets, '--format=unix', '--no-error-on-unmatched-pattern']
 }
 
-// What one run of the project's linter reserves (`core_weights.MEMORY_MB`).
-function memory_mb(directory: string = process.cwd()): number {
-	return core_weights.MEMORY_MB[uses_oxlint(directory) ? 'oxlint' : 'lint']
+// The row the project's linter holds in the `core_weights` tables, where eslint's is named `lint`.
+function linter_row(directory: string): 'lint' | 'oxlint' {
+	return uses_oxlint(directory) ? 'oxlint' : 'lint'
 }
 
-const linter_choice = { linter_of, memory_mb, oxlint_arguments, uses_oxlint }
+// The cores and the memory one run of the project's linter reserves.
+function core_weight(directory: string = process.cwd()): number {
+	return core_weights.CORE_WEIGHTS[linter_row(directory)]
+}
+
+function memory_mb(directory: string = process.cwd()): number {
+	return core_weights.MEMORY_MB[linter_row(directory)]
+}
+
+// The memory one `josh lint:related` run reserves.
+function related_memory_mb(directory: string = process.cwd()): number {
+	return core_weights.MEMORY_MB[`${linter_row(directory)}_related`]
+}
+
+const linter_choice = {
+	core_weight,
+	linter_of,
+	memory_mb,
+	oxlint_arguments,
+	related_memory_mb,
+	uses_oxlint,
+}
 
 export type { Linter }
 export { linter_choice }

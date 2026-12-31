@@ -82,8 +82,10 @@ const STATIC_CHECKS: ReadonlyArray<GateCheck> = [
 		label: LINT_LABEL,
 		target: 'lint',
 		args: ['--changed'],
-		reserved_cores: core_weights.CORE_WEIGHTS.lint,
-		// Read when the check starts, as the project's configuration names the linter.
+		// Both are read off the project's configuration, which names the linter.
+		get reserved_cores(): number {
+			return linter_choice.core_weight()
+		},
 		get memory_mb(): number {
 			return linter_choice.memory_mb()
 		},

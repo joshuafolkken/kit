@@ -69,8 +69,16 @@ function whole_cores(cores: number): number {
 // measurement rounded up. `e2e` is the Playwright worker count `josh test:e2e` passes locally — the
 // two-worker run CI already sizes for its four-core runner — since kit has no e2e suite of its own to
 // time.
+//
+// **`oxlint` is held below its measurement on purpose.** A whole-tree run kept 3.2 cores busy (33.5 s
+// of CPU over 10.6 s), and a run over a few changed files more, for about a second. The type check's two
+// is the most it can claim with the gate's shape unchanged: at three, two gates on the measured machine
+// queue lint behind every other check, `core-wait.ts` no longer reads it as a small claim, and the unit
+// suite gives up a worker for its whole run to a check that ends in seconds. The load past two reaches
+// admission as busy cores (`core-budget.ts`).
 const CORE_WEIGHTS = {
 	lint: tenth_rounded_up(LEDGER_P90.lint),
+	oxlint: rounded_up(MEASURED.type_check),
 	metrics: tenth_rounded_up(LEDGER_P90.metrics),
 	type_check: rounded_up(MEASURED.type_check),
 	spell_check: rounded_up(MEASURED.spell_check),
@@ -131,10 +139,15 @@ const ESLINT_PEAK_MB = eslint_claim_mb(LEDGER_PEAK_MB.eslint)
 // joshuafolkken/kit#10096.
 // `oxlint` is one run, not one worker: the Oxlint process, its `tsgolint` child and the prettier
 // `josh lint` runs beside them, each at its own whole-tree peak, plus a margin.
+// `oxlint_related` is `exports_unused`'s peak: the unused-members child is the largest process of a
+// `lint:related` run on Oxlint too, and it keeps growing for seconds after the fix and check passes,
+// whose largest process holds at most 1400 over a few hundred files, have ended. Like `lint_related`,
+// it does not cover the fallback to the whole tree.
 const MEMORY_MB = {
 	lint: ESLINT_PEAK_MB,
 	oxlint: 4500,
 	lint_related: 3500,
+	oxlint_related: 3800,
 	metrics: 1900,
 	type_check: 2900,
 	spell_check: 350,

@@ -31,10 +31,18 @@ describe('linter_choice.linter_of', () => {
 	})
 })
 
-describe('linter_choice.memory_mb', () => {
-	it('reserves the row of the linter the project runs', () => {
-		expect(linter_choice.memory_mb(project_with(OXLINT_CONFIG))).toBe(core_weights.MEMORY_MB.oxlint)
-		expect(linter_choice.memory_mb(project_with(ESLINT_CONFIG))).toBe(core_weights.MEMORY_MB.lint)
+describe('linter_choice — what a run of the linter reserves', () => {
+	const { CORE_WEIGHTS, MEMORY_MB } = core_weights
+
+	it.each([
+		{ config: OXLINT_CONFIG, row: 'oxlint', related: 'oxlint_related' },
+		{ config: ESLINT_CONFIG, row: 'lint', related: 'lint_related' },
+	] as const)('reads the $row rows for a project holding $config', ({ config, row, related }) => {
+		const root = project_with(config)
+
+		expect(linter_choice.core_weight(root)).toBe(CORE_WEIGHTS[row])
+		expect(linter_choice.memory_mb(root)).toBe(MEMORY_MB[row])
+		expect(linter_choice.related_memory_mb(root)).toBe(MEMORY_MB[related])
 	})
 })
 

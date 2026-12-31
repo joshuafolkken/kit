@@ -221,6 +221,15 @@ describe('COMMAND_MAP — the memory of the commands that run the linter', () =>
 
 		expect(typeof memory_mb === 'function' && memory_mb([])).toBe(core_budget.MEMORY_MB.oxlint)
 	})
+
+	it('follows the linter the project runs on lint:related', () => {
+		const { oxlint_related } = core_budget.MEMORY_MB
+
+		vi.spyOn(linter_choice, 'related_memory_mb').mockReturnValue(oxlint_related)
+		const memory_mb = COMMAND_MAP['lint:related']?.memory_mb
+
+		expect(typeof memory_mb === 'function' && memory_mb([])).toBe(oxlint_related)
+	})
 })
 
 // joshuafolkken/kit#7593: the dispatch marks the outermost command, resolved from its alias, once.

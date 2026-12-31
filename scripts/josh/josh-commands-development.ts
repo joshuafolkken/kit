@@ -55,7 +55,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 			'Check code with prettier and eslint, or Oxlint where configured (skips a tool a basic project lacks)',
 		category: 'Development',
 		reference: ['[--changed]', 'developer', ['processes']],
-		core_weight: core_weights.CORE_WEIGHTS.lint,
+		core_weight: () => linter_choice.core_weight(),
 		memory_mb: () => linter_choice.memory_mb(),
 		usage: {
 			examples: [
@@ -72,7 +72,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: [FILE_ARGUMENTS, 'developer', ['processes']],
 		core_weight: core_weights.LINT_RELATED_CORES,
-		memory_mb: core_weights.MEMORY_MB.lint_related,
+		memory_mb: () => linter_choice.related_memory_mb(),
 		usage: { examples: [{ arguments: '' }, NARROWED] },
 	},
 	lines: {

@@ -104,6 +104,26 @@ describe('core_weights — the weights read off the lane ledger', () => {
 	})
 })
 
+describe('core_weights — the Oxlint reservations', () => {
+	// Past the type check's weight, Oxlint would narrow the gate and take a worker off the unit suite.
+	it('weighs Oxlint above the eslint lint and no higher than the type check', () => {
+		const { lint, oxlint, type_check } = core_weights.CORE_WEIGHTS
+
+		expect(oxlint).toBeGreaterThan(lint)
+		expect(oxlint).toBeLessThanOrEqual(type_check)
+	})
+
+	it('reserves Oxlint its own run, under one ESLint worker', () => {
+		expect(core_weights.MEMORY_MB.oxlint).toBe(4500)
+		expect(core_weights.MEMORY_MB.oxlint).toBeLessThan(core_weights.MEMORY_MB.lint)
+	})
+
+	it('reserves lint:related on Oxlint its largest process, under a whole Oxlint run', () => {
+		expect(core_weights.MEMORY_MB.oxlint_related).toBe(core_weights.MEMORY_MB.exports_unused)
+		expect(core_weights.MEMORY_MB.oxlint_related).toBeLessThan(core_weights.MEMORY_MB.oxlint)
+	})
+})
+
 // joshuafolkken/kit#8587: the heap cap reserved for every eslint run admitted one eslint at a time
 // past four lanes, while one eslint process held a fraction of it.
 describe('core_weights — the eslint reservation and its heap cap', () => {
@@ -125,11 +145,6 @@ describe('core_weights — the eslint reservation and its heap cap', () => {
 	it('reserves lint:related its measured peak plus margin, under the whole-tree lint row', () => {
 		expect(core_weights.MEMORY_MB.lint_related).toBe(3500)
 		expect(core_weights.MEMORY_MB.lint_related).toBeLessThan(core_weights.MEMORY_MB.lint)
-	})
-
-	it('reserves Oxlint its own run, under one ESLint worker', () => {
-		expect(core_weights.MEMORY_MB.oxlint).toBe(4500)
-		expect(core_weights.MEMORY_MB.oxlint).toBeLessThan(core_weights.MEMORY_MB.lint)
 	})
 
 	it('falls back to the heap cap, in megabytes rounded up, while no peak is measured', () => {

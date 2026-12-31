@@ -7,7 +7,16 @@ import type { CommandEntry } from './josh-command-types'
 // `AI tools` by category, like every other automation command. Spread into `COMMAND_MAP` in
 // `josh-command-map.ts` ahead of `CLONE_COMMANDS`.
 
-// ESLint holds its peak once per worker; Oxlint is one threaded process, so its claim is per run.
+// ESLint holds its cores and its peak once per worker; Oxlint is one threaded process, so it claims per
+// run.
+function lint_rule_cores(command_arguments: ReadonlyArray<string>): number {
+	if (linter_choice.uses_oxlint()) return core_weights.CORE_WEIGHTS.oxlint
+
+	return (
+		lint_rule_arguments.argument_workers(command_arguments) * core_weights.CORE_WEIGHTS.eslint_scan
+	)
+}
+
 function lint_rule_memory(command_arguments: ReadonlyArray<string>): number {
 	if (linter_choice.uses_oxlint()) return core_weights.MEMORY_MB.oxlint
 
@@ -27,9 +36,7 @@ const LINT_COMMANDS: Record<string, CommandEntry> = {
 			'developer',
 			['files', 'processes'],
 		],
-		core_weight: (command_arguments) =>
-			lint_rule_arguments.argument_workers(command_arguments) *
-			core_weights.CORE_WEIGHTS.eslint_scan,
+		core_weight: lint_rule_cores,
 		memory_mb: lint_rule_memory,
 		usage: {
 			examples: [
