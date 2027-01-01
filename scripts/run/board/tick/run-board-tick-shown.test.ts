@@ -1,4 +1,5 @@
 import { run_board_data } from '#scripts/run/board/run-board-data'
+import type { SectionKey } from '#scripts/run/board/run-board-fit'
 import { run_board_fixture } from '#scripts/run/board/run-board-fixture'
 import { run_board_gather } from '#scripts/run/board/run-board-gather'
 import { run_board_hit } from '#scripts/run/board/run-board-hit'
@@ -74,8 +75,9 @@ describe('run_board_tick_shown.tick sessions with no run', () => {
 	it('folds the agents section on a click on its heading', async () => {
 		const hits = run_board_hit.holder_of()
 		const board = harness(LOCAL, [])
+		const pane = { size: () => ({ columns: 120, rows: 40 }), folded: () => new Set<SectionKey>() }
 
-		await tick(FRESH_STATE, { ...board.ports, hits, gather: async () => round })
+		await tick(FRESH_STATE, { ...board.ports, ...pane, hits, gather: async () => round })
 		const lines = board.frames.join('').split('\n')
 		const row = 1 + lines.findIndex((line) => line.includes('🤖 agents'))
 

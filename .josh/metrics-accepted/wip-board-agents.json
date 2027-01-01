@@ -1,8 +1,8 @@
 {
-	"reason": "The board gains a section listing each Claude session and its running agents (+312 code lines: its reader, renderer, fold, fit and wire fields), and one rule line says decision options are labelled a/b/c",
+	"reason": "Agents section of run:board (+312), plus the round 1 review fixes (+12): a session is matched to its process by start time off the round snapshot, its text is masked, and the no-run frame keeps its click hits",
 	"date": "2027-01-01",
 	"growth": {
-		"scripts.code_lines": 312,
+		"scripts.code_lines": 324,
 		"rules.lines": 1,
 		"ai_cost.on_demand_bytes": 169
 	}
