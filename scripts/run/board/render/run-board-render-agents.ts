@@ -22,9 +22,10 @@ const DETAIL_INDENT = `${ROW_INDENT}${ROW_INDENT}`
 const GAP = '  '
 // The columns a session's name takes where the pane has room for them.
 const NAME_WIDTH = 50
-const TIME_WIDTH = 5
+// A long-quiet agent is not listed (`run-board-sessions.ts`), so its quiet time never draws hours.
+const QUIET_WIDTH = 5
 const ELAPSED_WIDTH = 6
-// A length drawn in one unit under the hour: `16″`, `32′`, then `1h12′`.
+// A length drawn in one unit under the hour: `16″`, `32′`, then `1°12′`.
 const UNIT_SPAN = 3
 const PLUGIN_PREFIX = /^kit:/u
 const ICONS: ReadonlyMap<string, string> = new Map([
@@ -54,9 +55,7 @@ interface Columns {
 }
 
 function ago(from_ms: number, now_ms: number, width: number): string {
-	const span = run_board_length.fitted_span_of(now_ms - from_ms, UNIT_SPAN, 'down')
-
-	return span.replace('°', 'h').padStart(width)
+	return run_board_length.fitted_span_of(now_ms - from_ms, UNIT_SPAN, 'down').padStart(width)
 }
 
 function padded(text: string, width: number): string {
@@ -74,7 +73,7 @@ function icon_of(type: string): string {
 
 function agent_text(agent: SessionAgent, at: Columns): string {
 	const elapsed = ago(agent.started_ms, at.now_ms, ELAPSED_WIDTH)
-	const quiet = ago(agent.wrote_ms, at.now_ms, TIME_WIDTH)
+	const quiet = ago(agent.wrote_ms, at.now_ms, QUIET_WIDTH)
 	const head = `${DETAIL_INDENT}${icon_of(agent.type)} ${elapsed} ${STATE_ICONS.parked} ${quiet}`
 
 	return within(`${head}${GAP}${padded(agent.type, at.type)}${GAP}${agent.description}`, at.pane)
@@ -84,7 +83,7 @@ function agent_text(agent: SessionAgent, at: Columns): string {
 // agents after it once their own lines are cut.
 function session_text(session: AgentSession, at: Columns, count = ''): string {
 	const lead = `${ROW_INDENT}${SESSION_ICON} `
-	const since = ago(session.status_ms, at.now_ms, TIME_WIDTH)
+	const since = ago(session.status_ms, at.now_ms, ELAPSED_WIDTH)
 	const tail = `${GAP}${padded(session.status, at.status)} ${since}`
 	const counts = `${GAP}×${String(session.agents.length)}`
 	const room = at.pane - width_of(`${lead}${tail}${counts}`)
