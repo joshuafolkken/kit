@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { agent_unit_meta } from '#scripts/agent/agent-unit-meta'
 import { github_link } from '#scripts/discovery/github-link'
 import { hook_tool_payload } from '#scripts/josh/hook-tool-payload'
 import { lane_paths } from '#scripts/lane/lane-paths'
@@ -85,17 +85,10 @@ function is_producer_outside_worktree(raw_payload: string, cwd: string): boolean
 		.some((file_path) => !is_in_worktree(file_path, cwd))
 }
 
-const LAUNCH_SCHEMA = z.object({ toolUseId: z.string().min(1) })
-
 function dispatch_id(transcript_path: string, agent_id: string): string | undefined {
 	const session = transcript_path.replace(/\.jsonl$/u, '')
-	const launch = path.join(session, 'subagents', `agent-${agent_id}.meta.json`)
-	if (!existsSync(launch)) return undefined
-	const parsed = LAUNCH_SCHEMA.safeParse(
-		json_value.parse_or_undefined(readFileSync(launch, 'utf8')),
-	)
 
-	return parsed.data?.toolUseId
+	return agent_unit_meta.read(path.join(session, 'subagents'), agent_id)?.toolUseId
 }
 
 // **A session's no-filing declaration grants what the phrase would** (joshuafolkken/kit#9076), unless

@@ -34,7 +34,12 @@ function next_of(
 
 // The frame with no run, which keeps no spinner, sweep, lamp, TRACE field or clock colon to redraw over it.
 function draw_no_run(state: BoardState, ports: DrawPorts, now_ms: number): BoardState {
-	const options = { bounds: bounds_of(ports, now_ms), failure: state, theme: ports.theme }
+	const options = {
+		bounds: bounds_of(ports, now_ms),
+		failure: state,
+		theme: ports.theme,
+		sessions: state.sessions,
+	}
 
 	draw(ports, run_board_render_none.render_no_run(now_ms, options))
 	const still = { sweep: undefined, lamps: undefined, traces: undefined, colons: undefined }

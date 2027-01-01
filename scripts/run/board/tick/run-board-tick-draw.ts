@@ -115,14 +115,14 @@ function saved_of(
 	return fetched_ms < opened_ms ? fetched_ms : undefined
 }
 
-type Sampled = Pick<BoardHeader, 'machine' | 'usages' | 'budget_waits' | 'quotas'>
+type Sampled = Pick<BoardHeader, 'machine' | 'usages' | 'budget_waits' | 'quotas' | 'sessions'>
 
 // The machine's samples as the board holds them now: a live board's worker samples them every round
 // but assembles a frame only when its data moves (joshuafolkken/kit#8330).
 function sampled_of(state: BoardState): Sampled {
-	const { gauges, usages, budget_waits, quotas } = state
+	const { gauges, usages, budget_waits, quotas, sessions } = state
 
-	return { machine: gauges, usages, budget_waits, quotas }
+	return { machine: gauges, usages, budget_waits, quotas, sessions }
 }
 
 // The assembled header with what the ports add — the terminal's form, the sound switch and the links —

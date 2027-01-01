@@ -6,6 +6,7 @@ import { lane_process_table, type ProcessTable } from '#scripts/lane/lane-proces
 import type { GatherPorts } from './run-board-gather'
 import { run_board_quota_held } from './run-board-quota-held'
 import { run_board_read } from './run-board-read'
+import { run_board_sessions } from './run-board-sessions'
 import { run_board_usage_read } from './run-board-usage-read'
 
 // The live reads off this machine, shared by the live board's worker thread
@@ -27,6 +28,7 @@ function ports_of(is_live: boolean): GatherPorts {
 		read_waits,
 		read_usage: run_board_usage_read.usage_reader(),
 		read_quotas: run_board_quota_held.live_quota_reader(),
+		read_sessions: run_board_sessions.read,
 		is_live,
 		now: () => Date.now(),
 		sleep: async (ms) => {
