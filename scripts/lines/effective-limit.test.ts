@@ -73,6 +73,8 @@ function fixture(name: string): string {
 
 beforeAll(() => {
 	mkdirSync(FIXTURE_ROOT, { recursive: true })
+	// A manifest of its own makes it a project: without one its root is kit's, which lints with Oxlint.
+	writeFileSync(fixture('package.json'), '{"type":"module"}', 'utf8')
 	writeFileSync(fixture(CONFIG_NAME), config_source(), 'utf8')
 
 	for (const name of [SKIPPED, RAW, UNLIMITED, INTEGER]) {

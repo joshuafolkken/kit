@@ -22,7 +22,7 @@ vi.mock('#scripts/gate/type-check-step', () => ({
 	type_check_step: { resolve_type_check_args: vi.fn(async () => ['josh', 'check']) },
 }))
 vi.mock('#scripts/gate/project-checks', () => ({
-	project_checks: { is_kit_repository: vi.fn(() => false) },
+	project_checks: { is_kit_repository: vi.fn(() => false), has_config: () => false },
 }))
 
 const { run_ship_pre_detach } = await import('./run-ship-pre-detach')

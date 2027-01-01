@@ -1,0 +1,7 @@
+{
+	"reason": "Oxlint becomes the linter of kit while every project without oxlint.config.ts keeps the ESLint route, so both paths exist: the configuration, the rule-name table, the rule translation and the untyped naming rule Oxlint lacks are new (oxlint.config.ts, tools/oxlint), with the linter choice, the Oxlint lint:rule reader and their tests; the sharded and seeded ESLint lint was removed and the Oxlint JSON readers share one module. Shebang lines count on both sides and add nothing.",
+	"date": "2027-01-01",
+	"growth": {
+		"scripts.code_lines": 781
+	}
+}

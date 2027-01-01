@@ -160,6 +160,7 @@ describe('josh format with an Oxlint configuration', () => {
 	it('runs it on a basic project too, and reports what the fix left', async () => {
 		const root = write_project({ josh: { profile: 'basic' } }, OXLINT_FILES)
 
+		install_prettier(root)
 		mocked_execa.mockResolvedValueOnce(fake_result(1))
 
 		expect(await format.run_format(root)).toBe(1)

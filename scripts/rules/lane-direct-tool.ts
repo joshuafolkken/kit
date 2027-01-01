@@ -211,8 +211,8 @@ function is_lane_direct_tool_in(command: string, context: HookContext): boolean 
 }
 
 const LANE_DIRECT_TOOL_REASON =
-	'⛔ lane direct tool: a lane child running `eslint` / `oxlint` / `vitest` / `cspell` / `tsc` directly, ' +
-	'or multi-worker eslint, overlaps other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates too), ' +
+	'⛔ lane direct tool: a lane running `eslint` / `oxlint` / `vitest` / `cspell` / `tsc` directly, ' +
+	'or multi-worker eslint, overlaps other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates), ' +
 	'`pnpm josh lint:related`, `pnpm josh cspell:dot` or `pnpm josh reserved-run <weight> -- <command>`, ' +
 	'eslint `--concurrency off`. One-command lines are rewritten for you. Refused on every occurrence.'
 

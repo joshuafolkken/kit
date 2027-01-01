@@ -133,7 +133,8 @@ function fallback_table(
 function table(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): string {
 	const windowed = lane_stats.in_window(entries, window)
 	const gates = windowed.filter(is_gate)
-	const checks = [...gates.flatMap((gate) => gate.checks ?? []), ...related_checks(windowed)]
+	const gate_checks = gates.flatMap((gate) => gate.checks ?? [])
+	const checks = [...gate_checks.map((check) => under_linter(check)), ...related_checks(windowed)]
 	const rows = [...gates.map((gate) => whole_gate(gate)), ...checks]
 	const labels = [...new Set(rows.map((row) => row.label))]
 
