@@ -1,4 +1,5 @@
 import { run_board_labels } from '#scripts/run/board/run-board-labels'
+import type { AgentSession } from '#scripts/run/board/run-board-sessions'
 import { describe, expect, it } from 'vitest'
 import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_render_none } from './run-board-render-none'
@@ -7,6 +8,7 @@ const { WORDS } = run_board_labels
 const { NOW } = run_board_render_fixture
 const { render_no_run } = run_board_render_none
 const FOOTER = ['footer']
+const HEADING = '🤖 agents'
 
 describe('run_board_render_none.render_no_run', () => {
 	it('says no run on its one line when the reads did not fail', () => {
@@ -35,5 +37,25 @@ describe('run_board_render_none.render_no_run', () => {
 
 	it('ends on the footer it is given', () => {
 		expect(render_no_run(NOW, { bounds: { footer: FOOTER } }).at(-1)).toBe('footer')
+	})
+})
+
+describe('run_board_render_none.render_no_run agents', () => {
+	const sessions: ReadonlyArray<AgentSession> = [
+		{ id: 's1', name: 'kit-main', status: 'busy', status_ms: NOW, agents: [] },
+	]
+
+	it('draws the sessions at work between the no-run line and the footer', () => {
+		const lines = render_no_run(NOW, { sessions, bounds: { footer: FOOTER } })
+		const at = lines.findIndex((line) => line.includes('kit-main'))
+
+		expect(lines[0]).toContain(WORDS.no_run)
+		expect(lines.join('\n')).toContain(HEADING)
+		expect(at).toBeGreaterThan(0)
+		expect(at).toBeLessThan(lines.indexOf('footer'))
+	})
+
+	it('draws no heading with no session at work', () => {
+		expect(render_no_run(NOW, { sessions: [] }).join('\n')).not.toContain(HEADING)
 	})
 })

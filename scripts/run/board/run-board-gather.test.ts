@@ -67,6 +67,20 @@ describe('run_board_gather.gather', () => {
 		release(run_board_fixture.LOCAL)
 		await round
 	})
+
+	it('keeps the sessions read beside the machine, with no run to read', async () => {
+		const { ports, release } = gated_ports()
+		const sessions = [{ id: 's1', name: 'main', status: 'busy', status_ms: NOW_MS, agents: [] }]
+
+		release(undefined)
+		const round = await run_board_gather.gather(
+			run_board_gather.FRESH_GATHER,
+			{ ...ports, read_sessions: () => sessions },
+			'background',
+		)
+
+		expect(run_board_gather.read_of(round).sessions).toStrictEqual(sessions)
+	})
 })
 
 describe('run_board_gather.gather, its result', () => {

@@ -28,6 +28,7 @@ const ALL: ReadonlyArray<SectionKey> = [
 	'throughput',
 	'usage',
 	'lanes',
+	'agents',
 	'decision',
 	'processes',
 	'findings',
@@ -37,6 +38,7 @@ const ALL: ReadonlyArray<SectionKey> = [
 ]
 const NO_NOTES: NotesPart = { head: [], lines: [], hidden: 0 }
 const LANES = '🧵 lanes'
+const AGENTS = '🤖 agents'
 const QUEUED = '⏳ queued'
 const WAITING = '🔗 waiting'
 const FINDINGS = '📌 findings'
@@ -87,6 +89,7 @@ describe('run_board_fold.toggled', () => {
 		{ key: 't', section: 'throughput' },
 		{ key: 'u', section: 'usage' },
 		{ key: 'l', section: 'lanes' },
+		{ key: 'g', section: 'agents' },
 		{ key: 'h', section: 'decision' },
 		{ key: 'p', section: 'processes' },
 		{ key: 'f', section: 'findings' },
@@ -219,6 +222,23 @@ describe('run_board_fold.fold_parts usage', () => {
 
 		expect(folded?.head).toStrictEqual(['', shut(USAGE, USAGE_SUMMARY)])
 		expect(folded?.lines).toStrictEqual([])
+	})
+})
+
+describe('run_board_fold.fold_parts agents', () => {
+	it('folds the agents section to its count of sessions, and opens it led by ▾', () => {
+		const agents: DetailPart = {
+			head: heading_lines(`${AGENTS} 3`),
+			lines: [{ text: '  ▶ kit-main', is_detail: false }],
+			label: AGENTS,
+			summary: '3',
+		}
+		const folded = fold_parts(parts_of({ agents }), new Set(['agents'])).agents
+		const open = fold_parts(parts_of({ agents }), NONE).agents
+
+		expect(folded?.head).toStrictEqual(['', shut(AGENTS, '3')])
+		expect(folded?.lines).toStrictEqual([])
+		expect(open?.head.at(-1)?.startsWith(`▾ ${AGENTS} 3 ─`)).toBe(true)
 	})
 })
 
@@ -360,7 +380,7 @@ describe('run_board_fold.fold_parts clickable', () => {
 describe('run_board_fold.KEYS_LINE', () => {
 	it('names every key once', () => {
 		expect(KEYS_LINE).toBe(
-			' t u l h p f q w d: fold · a: all · ↑↓/wheel: scroll · s: sound · Ctrl-C: quit',
+			' t u l g h p f q w d: fold · a: all · ↑↓/wheel: scroll · s: sound · Ctrl-C: quit',
 		)
 	})
 })

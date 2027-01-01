@@ -44,6 +44,13 @@ describe('run_board_tick_shown.tick', () => {
 		expect(state).toMatchObject({ spots: [], sweep: undefined, run_started_ms: START })
 	})
 
+	it('draws the sessions at work where the round carries no run', async () => {
+		const sessions = [{ id: 's1', name: 'kit-main', status: 'busy', status_ms: START, agents: [] }]
+		const { frames } = await shown({ ...READ, local: undefined, data: POSTED, sessions })
+
+		expect(frames.join('\n')).toContain('kit-main')
+	})
+
 	it('takes the data but draws nothing over a run with no display', async () => {
 		const { state, frames } = await shown({ ...READ, local: LOCAL, data: POSTED })
 
