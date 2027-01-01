@@ -777,7 +777,7 @@ jobs:
           persist-credentials: false
 
       - name: Run security audit
-        uses: google/osv-scanner-action/osv-scanner-action@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+        uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428 # v2.8.1
         with:
           scan-args: --lockfile=pnpm-lock.yaml
 
@@ -911,7 +911,7 @@ jobs:
       contents: write
     steps:
       - name: Dispatch auto-tag
-        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
+        uses: peter-evans/repository-dispatch@3f40440ec41d4ddbb8d5547227de8c83cd0ca85d # v4.0.2
         with:
           event-type: ci-passed-on-main
           client-payload: '{"sha": "${{ github.sha }}"}'
