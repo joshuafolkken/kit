@@ -24,11 +24,19 @@ The required-checks list of the `main` ruleset comes from the distributed workfl
 
 A workflow the repository does not have, or a same-named one without these jobs, contributes nothing. `E2E` is safe to require without an E2E suite: the job is skipped, and a skipped required check passes. When no ruleset named `main` requires checks, the one already requiring the default branch's checks is compared.
 
+Require `SonarQube` only, never the SonarCloud app's own `SonarCloud Code Analysis`:
+
+- A PR without a runtime change (a version-only release) skips the scan. The `SonarQube` job then passes as skipped.
+- The app reports nothing, so its required check stays missing: the merge is blocked for good, with no failed check to see.
+- Where the scan runs, the `SonarQube` job already waits for the Quality Gate.
+- Fork PRs: [Quality Gate enforcement](../prompts/sonar-hotspot-handling.md#quality-gate-enforcement-ci-blocks-prs).
+
 ## What each line means
 
 - **to add** / **to turn on** — what the additive `--apply` will write: a missing ruleset, rule or required check, or a setting that should be on.
 - **to turn off** / **to change** — written only by `--enforce --apply`; the additive mode keeps a stricter value the repository chose. Bypass actors on kit's own rulesets (`main`, `release-tags`, `production`) are listed here with a ⚠: `--enforce` clears them, so admins can no longer push past the ruleset.
 - **extra** — on the repository but not in the definition (another ruleset, a further required check or rule, classic branch protection). Kept and reported, even by `--enforce`.
+  - ⚠ on `SonarCloud Code Analysis` beside kit's `SonarQube` — remove it from the ruleset by hand (why: above).
 - **skipped** — cannot hold here: an item whose distributed artifact is absent (auto-merge without `dependabot-auto-merge.yml`, the `production` ruleset without `production.yml`). Nothing is skipped for what GitHub might refuse.
 - **plan-dependent** — a private repository's item GitHub may refuse there (a public repository or a paid plan): not in place, or its read refused (403 / 404 / 422, or the field left out). The plan cannot be read, so `--apply` tries the write and reports its answer. One standing in for a turn-off or change carries `[--enforce only]`.
 - **unreadable** — the answer could not be read (for example a 5xx or no answer). Never taken as off, never written.

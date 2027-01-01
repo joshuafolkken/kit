@@ -1,0 +1,9 @@
+{
+	"reason": "the SonarCloud app-check warning adds one small function and its note, and the two documents state why only SonarQube is required (acceptance criteria of #10121)",
+	"date": "2027-01-01",
+	"growth": {
+		"scripts.code_lines": 8,
+		"rules.lines": 4,
+		"ai_cost.on_demand_bytes": 255
+	}
+}

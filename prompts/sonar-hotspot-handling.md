@@ -10,7 +10,11 @@ The distributed `.github/workflows/sonar-qube.yml` scans with `-Dsonar.qualityga
 
 This job is the single enforcement point: `josh followup` does not scan SonarCloud findings but waits on the required `SonarQube` check, so a red gate blocks its merge too. Consumers get the workflow verbatim via `josh sync`; do not re-implement the gate per consumer.
 
+Choosing the required checks → `SonarQube` only, not the SonarCloud app's `SonarCloud Code Analysis`: `docs/repo-settings.md` → "What is compared".
+
 A run that cannot see `SONAR_TOKEN` skips the scan and passes, printing one line naming the missing token (joshuafolkken/kit#2815). GitHub withholds secrets from fork pull requests and from Dependabot runs without the secret in the Dependabot store, so a repository relying on this gate keeps `SONAR_TOKEN` in both secret stores.
+
+A fork PR therefore has no Sonar check that blocks it → a person checks its code before the merge.
 
 ### New Code vs Overall Code semantics
 
