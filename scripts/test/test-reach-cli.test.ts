@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { measure_declaration } from '#scripts/issue/measure-declaration'
+import { review_code_tree } from '#scripts/review/review-code-tree'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { test_pinned_reach } from './test-pinned-reach'
 import { test_reach_cli } from './test-reach-cli'
@@ -39,6 +40,8 @@ beforeEach(async () => {
 	await git_fixture_workspace.git(workspace.workspace, ['init', git_fixture_workspace.MAIN_BRANCH])
 	vi.spyOn(console, 'error').mockReturnValue(undefined)
 	vi.spyOn(console, 'info').mockReturnValue(undefined)
+	// These cases read the import graph; `test-symbol-read.test.ts` holds the symbol route's counts.
+	vi.spyOn(review_code_tree, 'load_typescript').mockReturnValue(undefined)
 })
 
 afterEach(async () => {
