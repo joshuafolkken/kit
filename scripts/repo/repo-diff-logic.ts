@@ -109,6 +109,12 @@ const NOT_DEFINED_NOTE = 'not in the definition (kept)'
 const RULESET = 'ruleset'
 // `--enforce` clears a josh ruleset's bypass list, which also ends an admin's direct push.
 const BYPASS_NOTE = '→ none — ⚠ admins can no longer push past the ruleset directly'
+const SONAR_JOB_CHECK = 'SonarQube'
+const SONAR_APP_CHECK = 'SonarCloud Code Analysis'
+const EXTRA_CHECK_NOTE = 'required here, not by kit (kept)'
+// change-scope skips the scan on a PR with no runtime change: the job's check then passes as skipped,
+// while the app's check is never reported and stays pending.
+const SONAR_APP_NOTE = `${EXTRA_CHECK_NOTE} — ⚠ never reported on a PR whose scan is skipped (a version-only change), which blocks its merge; remove it from the ruleset's required checks — ${SONAR_JOB_CHECK} already waits for the Quality Gate`
 const PREREQUISITE_REASONS: Readonly<Record<Prerequisite, string>> = {
 	'auto-merge-workflow': 'no auto-merge workflow (.github/workflows/dependabot-auto-merge.yml)',
 	'production-workflow': 'no production workflow (.github/workflows/production.yml)',
@@ -290,6 +296,13 @@ function check_entry(
 		: ruleset_entry(scope, `check ${context}`, 'add', 'missing — appended by --apply')
 }
 
+// `SonarQube` is wanted only where the distributed workflow is present, so it stands for that workflow.
+function extra_check_note(context: string, wanted: ReadonlyArray<string>): string {
+	const is_blocking = context === SONAR_APP_CHECK && wanted.includes(SONAR_JOB_CHECK)
+
+	return is_blocking ? SONAR_APP_NOTE : EXTRA_CHECK_NOTE
+}
+
 // Missing checks are added; a check the repository requires beyond kit's is kept and reported.
 function diff_checks(scope: RulesetScope, desired: unknown, actual: unknown): Array<DiffEntry> {
 	const wanted = contexts_of(desired) ?? []
@@ -300,7 +313,7 @@ function diff_checks(scope: RulesetScope, desired: unknown, actual: unknown): Ar
 	return [
 		...wanted.map((context) => check_entry(scope, context, present)),
 		...extra.map((context) =>
-			ruleset_entry(scope, `check ${context}`, 'extra', 'required here, not by kit (kept)'),
+			ruleset_entry(scope, `check ${context}`, 'extra', extra_check_note(context, wanted)),
 		),
 	]
 }

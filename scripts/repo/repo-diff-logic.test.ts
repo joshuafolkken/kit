@@ -254,6 +254,44 @@ describe('repo_diff_logic.diff_rulesets', () => {
 	})
 })
 
+const SONAR_JOB = 'SonarQube'
+const SONAR_APP = 'SonarCloud Code Analysis'
+const KEPT_NOTE = 'required here, not by kit (kept)'
+
+function diff_with_extra(wanted: string, extra: string): Array<DiffEntry> {
+	return repo_diff_logic.diff_rulesets(
+		[main_definition([wanted])],
+		snapshot({ rulesets: [existing_main([wanted, extra])] }),
+		NO_PREREQUISITES,
+	)
+}
+
+function extra_of(entries: ReadonlyArray<DiffEntry>): DiffEntry | undefined {
+	return entries.find((entry) => entry.kind === 'extra')
+}
+
+describe('repo_diff_logic.diff_rulesets — the SonarCloud app check', () => {
+	// A skipped scan leaves the app's check unreported, so requiring it blocks the merge for good.
+	it('warns that the app check can block a merge, and still only reports it', () => {
+		const entries = diff_with_extra(SONAR_JOB, SONAR_APP)
+		const detail = extra_of(entries)?.detail
+
+		expect(extra_of(entries)?.key).toBe(`main: check ${SONAR_APP}`)
+		expect(detail).toContain('blocks its merge')
+		expect(detail).toContain("remove it from the ruleset's required checks")
+		expect(detail).toContain('SonarQube already waits for the Quality Gate')
+		expect(repo_diff_logic.has_failure(entries)).toBe(false)
+	})
+
+	it('does not warn without the distributed SonarQube workflow', () => {
+		expect(extra_of(diff_with_extra(CHECKS, SONAR_APP))?.detail).toBe(KEPT_NOTE)
+	})
+
+	it('does not warn about another extra check', () => {
+		expect(extra_of(diff_with_extra(SONAR_JOB, 'Deploy'))?.detail).toBe(KEPT_NOTE)
+	})
+})
+
 describe('repo_diff_logic.diff_rulesets — bypass actors', () => {
 	// `--enforce` clears them, which also ends an admin's direct push — so the line says so.
 	it('reports bypass actors as an enforce-only turn-off that warns about direct pushes', () => {
