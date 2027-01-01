@@ -46,7 +46,7 @@ const CSPELL_CONFIGS = [
 	'cspell.yaml',
 ]
 const TYPE_CONFIGS = ['tsconfig.json', 'jsconfig.json']
-const TYPESCRIPT_DIRECTORY = path.join('node_modules', 'typescript')
+const TYPESCRIPT_PACKAGES = ['typescript']
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies']
 const object_schema = z.record(z.string(), z.unknown())
 
@@ -82,12 +82,19 @@ function has_bin(directory: string, bin_name: string): boolean {
 
 // Whether a module in `directory` finds a `typescript`, whichever major: kit brings its own compiler
 // API, so this alone says that a check reading TypeScript applies to the project. The package is looked
-// for rather than resolved, since TypeScript 7 need not export an entry a `require` accepts.
-function has_typescript(directory: string): boolean {
-	return (
-		ancestor_directories.nearest(directory, (candidate) =>
-			existsSync(package_manifest.manifest_path(path.join(candidate, TYPESCRIPT_DIRECTORY))),
-		) !== undefined
+// for rather than resolved, since TypeScript 7 need not export an entry a `require` accepts. Ask it from
+// the project's directories, never from kit's own: pnpm links the TypeScript of that compiler API there.
+// `packages` is what counts as having it, any one of them.
+function has_typescript(
+	directory: string,
+	packages: ReadonlyArray<string> = TYPESCRIPT_PACKAGES,
+): boolean {
+	return ancestor_directories.list(directory).some((candidate) =>
+		packages.some((name) => {
+			const installed = path.join(candidate, 'node_modules', name)
+
+			return existsSync(package_manifest.manifest_path(installed))
+		}),
 	)
 }
 

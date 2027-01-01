@@ -214,41 +214,32 @@ const TYPESCRIPT_6 = '6.0.3'
 const TYPESCRIPT_7 = '7.0.2'
 const NO_GRAPH = 'no typescript or tsconfig.json at the root'
 
-const PNPM_STORE = path.join('node_modules', '.pnpm')
-// kit's real path in a pnpm project, which `import.meta.dirname` names from the sources and the bundle.
-const KIT_LINT = path.join(
-	PNPM_STORE,
-	'@joshuafolkken+kit@1.0.0/node_modules/@joshuafolkken/kit/scripts/lint',
-)
+const TYPESCRIPT_PLACE = 'node_modules/typescript'
 
-function install_typescript(directory: string, version: string): void {
-	const installed = path.join(directory, 'node_modules', 'typescript')
-
-	mkdirSync(installed, { recursive: true })
-	writeFileSync(path.join(installed, MANIFEST_FILE), JSON.stringify({ version }))
+function install(directory: string, version: string): void {
+	mkdirSync(directory, { recursive: true })
+	writeFileSync(path.join(directory, MANIFEST_FILE), JSON.stringify({ version }))
 }
 
 // `run` lists the work tree from the working directory, so the universe is the written project's files.
 function run_in(
 	files: Record<string, string>,
-	typescript_version?: string,
-	installed_in = '.',
+	version?: string,
+	place = TYPESCRIPT_PLACE,
 ): ReturnType<typeof import_cycles.run> {
 	const root = write_project(files)
 
-	if (typescript_version !== undefined) {
-		install_typescript(path.join(root, installed_in), typescript_version)
-	}
+	if (version !== undefined) install(path.join(root, place), version)
 
 	const universe = Object.keys(files).map((name) => path.join(root, name))
 
 	vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue(undefined)
 	vi.spyOn(test_pinned_reach, 'code_universe').mockResolvedValue(universe)
 
-	return import_cycles.run(root, path.join(root, KIT_LINT))
+	return import_cycles.run(root)
 }
 
-// kit's compiler API always loads, so the `typescript` kit finds is what says the check applies.
+// kit's compiler API always loads, so the `typescript` the code finds is what says the check applies.
 describe('import_cycles.run — whether the project has typescript', () => {
 	afterEach(() => {
 		vi.restoreAllMocks()
@@ -260,10 +251,28 @@ describe('import_cycles.run — whether the project has typescript', () => {
 		expect(result.exit_code).toBe(FAIL_EXIT_CODE)
 	})
 
-	it('fails on a cycle where pnpm shows kit a typescript the root does not declare', async () => {
-		const result = await run_in(CYCLE_FILES, TYPESCRIPT_6, PNPM_STORE)
+	it('fails on a cycle in a workspace package that alone has typescript', async () => {
+		const files = { 'lib/left.ts': CYCLE_FILES['left.ts'], 'lib/right.ts': CYCLE_FILES['right.ts'] }
+		const result = await run_in(files, TYPESCRIPT_6, `lib/${TYPESCRIPT_PLACE}`)
 
 		expect(result.exit_code).toBe(FAIL_EXIT_CODE)
+	})
+
+	// pnpm installs the typescript it requires under `node_modules/.pnpm`.
+	it('fails on a cycle in a project with typescript-eslint alone', async () => {
+		const result = await run_in(CYCLE_FILES, '8.77.0', 'node_modules/typescript-eslint')
+
+		expect(result.exit_code).toBe(FAIL_EXIT_CODE)
+	})
+
+	it.each([
+		'node_modules/.pnpm/node_modules/typescript',
+		'node_modules/.pnpm/@joshuafolkken+kit@1.0.0/node_modules/typescript',
+	])('skips the same cycle where pnpm linked one for kit alone in %s', async (place) => {
+		const result = await run_in(CYCLE_FILES, TYPESCRIPT_6, place)
+
+		expect(result.exit_code).toBe(0)
+		expect(result.output).toContain(NO_GRAPH)
 	})
 
 	it('skips the same cycle in a project with no typescript anywhere', async () => {
@@ -309,15 +318,35 @@ describe('import_cycles.run', () => {
 
 	it('skips where the import graph cannot be built', async () => {
 		vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue(undefined)
-		const has_typescript = vi.spyOn(project_checks, 'has_typescript').mockReturnValue(true)
-
+		vi.spyOn(project_checks, 'has_typescript').mockReturnValue(true)
 		vi.spyOn(import_graph, 'create').mockResolvedValue(undefined)
 
 		const result = await import_cycles.run(ROOT)
 
-		// Looked for from kit's own place, not from the root the check runs on.
-		expect(has_typescript).toHaveBeenCalledWith(import.meta.dirname)
 		expect(result.exit_code).toBe(0)
 		expect(result.output).toContain(NO_GRAPH)
+	})
+})
+
+describe('import_cycles.run — where typescript is looked for', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('asks once from each directory that holds code, and from nowhere else', async () => {
+		vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue(undefined)
+		vi.spyOn(test_pinned_reach, 'code_universe').mockResolvedValue([
+			path.join(ROOT, 'app/a.ts'),
+			path.join(ROOT, 'app/b.ts'),
+			path.join(ROOT, 'lib/c.ts'),
+		])
+		const has_typescript = vi.spyOn(project_checks, 'has_typescript').mockReturnValue(false)
+
+		await import_cycles.run(ROOT)
+
+		expect(has_typescript.mock.calls.map(([directory]) => directory)).toEqual([
+			path.join(ROOT, 'app'),
+			path.join(ROOT, 'lib'),
+		])
 	})
 })
