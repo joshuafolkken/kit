@@ -125,14 +125,15 @@ interface CommandEntry {
 // import into one `dist/josh.js` where that guard matches on *any* `josh` invocation.
 const GATE_COMMAND = 'gate'
 
-// Three of the gate's four checks keep a content-addressed cache, so a second run reads only what
-// changed.
+// The type check, the spell check, prettier and — where the project lints with it — eslint keep a
+// content-addressed cache, so a second run reads only what changed. Oxlint keeps none.
 //
 // Neither the type check nor the spell check needs an invalidation rule of its own. `tsc` records
 // the compiler options inside the build-info file and re-checks everything when they differ, and
 // `cspell` records a content hash of every config and dictionary file it loaded as that entry's dependency — so editing
-// `tsconfig.json` or `cspell.config.yaml` invalidates what it should. CI restores only the eslint
-// cache (`.github/workflows/ci.yml` → "Setup ESLint cache"); the other two start every run cold.
+// `tsconfig.json` or `cspell.config.yaml` invalidates what it should. Kit's CI
+// restores the two and prettier's (`.github/workflows/ci.yml` → `static-checks`); the distributed
+// workflow restores the spell check's and eslint's (`templates/workflows/ci.yml`).
 //
 // **eslint's does need one, and it is not here**. ESLint hashes the
 // *serialized* config, which drops every rule's `create`, so editing `eslint/rules/*.js` would leave

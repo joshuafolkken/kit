@@ -1,16 +1,19 @@
 import path from 'node:path'
 import { find_local_bin_upwards } from '#scripts/build/local-bin'
+import { buffered_process } from '#scripts/lib/buffered-process'
 import { json_value } from '#scripts/lib/json-value'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { eslint_heap } from '#scripts/lint/eslint-heap'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { execa, type Options, type Result } from 'execa'
 import { z } from 'zod'
 
 // The mechanical half of `prompts/refactoring.md`: the refactoring
-// priorities ESLint already decides. Rather than read the checklist and grep by hand, the project's
-// own eslint is asked in JSON and its findings are bucketed into the checklist's items.
+// priorities the linter already decides. Rather than read the checklist and grep by hand, the project's
+// own linter (`linter-choice.ts`) is asked in JSON and its findings are bucketed into the checklist's
+// items.
 //
-// **The count is the gate's own, not a second one.** As in `line-budget.ts`, the project's eslint is
+// **The count is the gate's own, not a second one.** As in `line-budget.ts`, the project's linter is
 // spawned — its findings, its rule severities — so this can never disagree with `pnpm josh gate`
 // about what is there. `local/namespace-object-export` is now among the rules queried — the rule
 // exists, so the oracle reads it like any other rather than deferring it to the gate. Only the two
@@ -33,61 +36,83 @@ interface RefactorCategory {
 	label: string
 	priority: Priority
 	rules: ReadonlyArray<string>
+	// The same rules as Oxlint's findings name them; `kit` is the plugin of kit's `oxlint.config.ts`.
+	oxlint_codes: ReadonlyArray<string>
 }
 
-// The refactoring priorities ESLint decides, each with the rules that populate it — the high- and
+// The refactoring priorities the linter decides, each with the rules that populate it — the high- and
 // medium-priority convergence items plus the one low-priority item (unused code), which is reported
-// but never counted toward convergence. `pnpm josh command:derive` writes this list into the prompt.
+// but never counted toward convergence. `pnpm josh command:derive` writes `rules` into the prompt.
 const CATEGORIES: ReadonlyArray<RefactorCategory> = [
 	{
 		key: 'lines-complexity',
 		label: 'lines & complexity',
 		priority: HIGH,
 		rules: ['max-lines-per-function', 'complexity', 'sonarjs/cognitive-complexity'],
+		oxlint_codes: [
+			'eslint(max-lines-per-function)',
+			'eslint(complexity)',
+			'sonarjs(cognitive-complexity)',
+		],
 	},
 	{
 		key: 'type-safety',
 		label: 'type safety',
 		priority: HIGH,
 		rules: ['@typescript-eslint/no-explicit-any'],
+		oxlint_codes: ['typescript(no-explicit-any)'],
 	},
 	{
 		key: 'namespace-export',
 		label: 'namespace-object export',
 		priority: HIGH,
 		rules: ['local/namespace-object-export'],
+		oxlint_codes: ['kit(namespace-object-export)'],
 	},
 	{
 		key: 'duplicate-code',
 		label: 'duplicate code',
 		priority: HIGH,
 		rules: ['sonarjs/no-identical-functions'],
+		oxlint_codes: ['sonarjs(no-identical-functions)'],
 	},
 	{
 		key: 'duplicate-string',
 		label: 'duplicate string',
 		priority: MEDIUM,
 		rules: ['sonarjs/no-duplicate-string'],
+		oxlint_codes: ['sonarjs(no-duplicate-string)'],
 	},
 	{
 		key: 'magic-number',
 		label: 'magic number',
 		priority: MEDIUM,
 		rules: ['@typescript-eslint/no-magic-numbers'],
+		oxlint_codes: ['eslint(no-magic-numbers)'],
 	},
 	{
 		key: 'naming-convention',
 		label: 'variable naming',
 		priority: MEDIUM,
 		rules: ['@typescript-eslint/naming-convention'],
+		oxlint_codes: ['kit(naming-convention)'],
 	},
 	{
 		key: 'unused-code',
 		label: 'unused code',
 		priority: LOW,
 		rules: ['@typescript-eslint/no-unused-vars'],
+		oxlint_codes: ['eslint(no-unused-vars)'],
 	},
 ]
+
+const label_schema = z.object({ span: z.object({ line: z.number() }) })
+const diagnostic_schema = z.object({
+	code: z.string().optional(),
+	filename: z.string(),
+	labels: z.array(label_schema),
+})
+const oxlint_report_schema = z.object({ diagnostics: z.array(diagnostic_schema) })
 
 const message_schema = z.object({
 	ruleId: z.string().nullish(),
@@ -115,7 +140,9 @@ interface CategoryResult {
 function rule_index(): ReadonlyMap<string, RefactorCategory> {
 	const index = new Map<string, RefactorCategory>()
 
-	for (const category of CATEGORIES) for (const rule of category.rules) index.set(rule, category)
+	for (const category of CATEGORIES) {
+		for (const rule of [...category.rules, ...category.oxlint_codes]) index.set(rule, category)
+	}
 
 	return index
 }
@@ -211,14 +238,12 @@ function execution_failure<OptionsType extends Options>(result: Result<OptionsTy
 }
 
 // The project's own eslint over the scope, in JSON. `reject: false` because eslint exits non-zero when
-// it finds anything — which it will — and the JSON is on stdout regardless. An empty file list is a
-// clean answer (`[]`); execution and JSON failures throw with their diagnostic intact.
+// it finds anything — which it will — and the JSON is on stdout regardless. Execution and JSON failures
+// throw with their diagnostic intact.
 async function run_eslint_json(
 	files: ReadonlyArray<string>,
 	root: string,
 ): Promise<Array<LintResult>> {
-	if (files.length === 0) return []
-
 	const [bin = PNPM, ...command_arguments] = eslint_command(root, files)
 
 	const result = await execa(bin, command_arguments, {
@@ -237,12 +262,38 @@ async function run_eslint_json(
 	return execution_results(result.stdout, result.stderr)
 }
 
-// Execution failures propagate instead of being flattened to an empty (and therefore clear) result.
+function oxlint_result(
+	{ code, filename, labels }: z.infer<typeof diagnostic_schema>,
+	root: string,
+): LintResult {
+	const message = { ruleId: code, line: labels[0]?.span.line }
+
+	return { filePath: path.resolve(root, filename), messages: [message] }
+}
+
+// Oxlint leaves no JSON when its configuration fails to load, so an unreadable report throws.
+async function run_oxlint_json(
+	files: ReadonlyArray<string>,
+	root: string,
+): Promise<Array<LintResult>> {
+	const command = ['exec', 'oxlint', ...files, '--format=json', '--no-error-on-unmatched-pattern']
+	const { output } = await buffered_process.run_buffered_direct(command, { cwd: root })
+	const report = json_value.parse_with(output, oxlint_report_schema)
+
+	if (report === undefined) throw new Error(`Invalid Oxlint JSON output: ${output}`)
+
+	return report.diagnostics.map((diagnostic) => oxlint_result(diagnostic, root))
+}
+
+// Execution failures propagate instead of being flattened to an empty (and therefore clear) result. An
+// empty file list is a clean answer without a run: Oxlint given no path lints the whole tree.
 async function scan_categories(
 	files: ReadonlyArray<string>,
 	root: string,
 ): Promise<ReadonlyArray<CategoryResult>> {
-	const results = await run_eslint_json(files, root)
+	if (files.length === 0) return categorize([], root)
+	const run_json = linter_choice.uses_oxlint(root) ? run_oxlint_json : run_eslint_json
+	const results = await run_json(files, root)
 
 	return categorize(results, root)
 }

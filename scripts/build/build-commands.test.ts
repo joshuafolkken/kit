@@ -224,10 +224,16 @@ describe('the command bundles inline the light dependencies', () => {
 		expect(built_texts().filter((text) => bare.test(text))).toStrictEqual([])
 	})
 
-	it('keeps typescript a bare runtime import', () => {
-		const bare = bare_import('typescript')
+	it('keeps the compiler API package a bare runtime import', () => {
+		const bare = bare_import('@typescript/typescript6')
 
 		expect(built_texts().some((text) => bare.test(text))).toBe(true)
+	})
+
+	it('imports no bare typescript, whose version 7 exports no compiler API', () => {
+		const bare = bare_import('typescript')
+
+		expect(built_texts().filter((text) => bare.test(text))).toStrictEqual([])
 	})
 
 	it('leaves no dynamic require an inlined package cannot make in an ES module', () => {

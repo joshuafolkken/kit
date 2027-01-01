@@ -128,6 +128,12 @@ describe('lane_ledger_schema_related — the lint:related row, read through the 
 		expect(lane_ledger_schema.entry_schema.parse(row)).toEqual(row)
 	})
 
+	it.each(['eslint', 'oxlint'])('reads a row timed under %s back as written', (linter) => {
+		const row = { ...LINT_ROW, lint_ms: 2600, linter }
+
+		expect(lane_ledger_schema.entry_schema.parse(row)).toEqual(row)
+	})
+
 	it('refuses a row without its exit code', () => {
 		expect(() =>
 			lane_ledger_schema.entry_schema.parse({ ...LINT_ROW, exit_code: undefined }),

@@ -12,17 +12,24 @@ describe('lint_timing.line', () => {
 		const line = lint_timing.line({
 			label: LABEL,
 			prettier_ms: 1000,
-			eslint_ms: 2000,
+			linter: 'eslint',
+			linter_ms: 2000,
 			facts: FACTS,
 		})
 
 		expect(line).toBe(`${LABEL} timing — ${DETAIL}\n`)
 	})
 
-	it('prints only the two tools when given no facts, as the gate does', () => {
-		const line = lint_timing.line({ label: 'lint', prettier_ms: 1000, eslint_ms: 2000, facts: [] })
+	it('prints only the two tools when given no facts, naming the linter that ran', () => {
+		const line = lint_timing.line({
+			label: 'lint',
+			prettier_ms: 1000,
+			linter: 'oxlint',
+			linter_ms: 2000,
+			facts: [],
+		})
 
-		expect(line).toBe('lint timing — prettier 1.0 s · eslint 2.0 s\n')
+		expect(line).toBe('lint timing — prettier 1.0 s · oxlint 2.0 s\n')
 	})
 })
 

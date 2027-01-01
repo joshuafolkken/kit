@@ -12,6 +12,8 @@ import { FAIL_EXIT_CODE, type BufferedProcessResult } from '#scripts/lib/buffere
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { lint_parallel } from './lint-parallel'
 import { lint_rule_arguments, type LintRuleOptions } from './lint-rule-arguments'
+import { lint_rule_oxlint, type RuleAnswer, type Violation } from './lint-rule-oxlint'
+import { linter_choice } from './linter-choice'
 
 // `josh lint:rule` — one eslint rule, or a temporary config, over the whole repository in one run
 // whose violations stay in a file. Checking a new rule against existing code was a hand-typed serial
@@ -25,6 +27,9 @@ import { lint_rule_arguments, type LintRuleOptions } from './lint-rule-arguments
 // **`--paths` lints only the paths it names**, so checking a rule while fixing it costs seconds, not a
 // whole-tree run each time (joshuafolkken/kit#5692). It keeps a cache, report and JSON of its own, so
 // the whole run's stay as they were.
+//
+// A project that lints with Oxlint gets its answer from `lint-rule-oxlint.ts`, with no cache, since
+// Oxlint reads the whole tree in seconds.
 
 const ARGV_START = 2
 // eslint's exit for a configuration or internal error; 1 only means problems were found.
@@ -44,13 +49,6 @@ const WHOLE_TREE: LintScope = {
 	cache_file: LINT_RULE_CACHE_FILE,
 	cache_flags: LINT_RULE_CACHE_FLAGS,
 	suffix: '',
-}
-
-interface Violation {
-	file: string
-	line: number
-	column: number
-	message: string
 }
 
 interface RuleMessage {
@@ -164,8 +162,8 @@ function summary_line(rule: string, violations: ReadonlyArray<Violation>, output
 	return `lint:rule ${rule} — ${counts} → ${output}\n`
 }
 
-function failed(result: BufferedProcessResult): number {
-	process.stderr.write(`${result.output}\nlint:rule: eslint left no readable report\n`)
+function failed(reason: string): number {
+	process.stderr.write(`${reason}\n`)
 
 	return FAIL_EXIT_CODE
 }
@@ -190,11 +188,22 @@ function write_report(output_file: string, violations: ReadonlyArray<Violation>)
 	writeFileSync(output_file, report_text(violations))
 }
 
-async function run_parsed(options: LintRuleOptions, root: string): Promise<number> {
+async function eslint_answer(options: LintRuleOptions, root: string): Promise<RuleAnswer> {
 	const json_file = json_file_for(options, root)
 	const result = await run_eslint_report(options, json_file)
 	const violations = read_violations(json_file, options.rule, root)
-	if (violations === undefined || result.exit_code === ESLINT_FATAL_EXIT_CODE) return failed(result)
+
+	return violations === undefined || result.exit_code === ESLINT_FATAL_EXIT_CODE
+		? { failure: `${result.output}\nlint:rule: eslint left no readable report` }
+		: { violations }
+}
+
+async function run_parsed(options: LintRuleOptions, root: string): Promise<number> {
+	const answer = await (linter_choice.uses_oxlint(root)
+		? lint_rule_oxlint.answer(options, root)
+		: eslint_answer(options, root))
+	if ('failure' in answer) return failed(answer.failure)
+	const { violations } = answer
 	const output = options.output ?? default_output(options)
 
 	write_report(path.resolve(root, output), violations)

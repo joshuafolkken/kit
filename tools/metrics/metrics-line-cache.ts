@@ -5,11 +5,11 @@ import { file_reader } from '#scripts/lib/read-file'
 import { z } from 'zod'
 import { metrics_base_cache } from './metrics-base-cache'
 
-// The code-line count of each file `metrics-code-lines.ts` already asked eslint for, so a run counts
+// The code-line count of each file `metrics-code-lines.ts` already asked Oxlint for, so a run counts
 // only the files that changed since one before it (joshuafolkken/kit#8205).
 //
 // **An entry is keyed by what decides the count and nothing else**: the file's extension (it picks the
-// parser), the `max-lines` options eslint set on it and its text. The path and the tree are left out,
+// parser), the `max-lines` options it is counted with and its text. The path and the tree are left out,
 // so a merge-base measured in a throwaway tree (`base-tree.ts`) and every lane's checkout share the
 // entries of the files they hold alike.
 //

@@ -1,4 +1,4 @@
-import type ts from 'typescript'
+import type ts from '@typescript/typescript6'
 
 // Only closed module inputs can reuse an individual green test. Anything outside this small
 // vocabulary (filesystem, environment, subprocesses, dynamic loading, globals) remains unknown.

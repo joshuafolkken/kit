@@ -1,8 +1,9 @@
 import { core_weights } from '#scripts/gate/core-weights'
 import { LINT_RULE_WORKERS } from '#scripts/josh/josh-command-types'
 import { LINT_COMMANDS } from '#scripts/josh/josh-commands-lint'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lint_rule_arguments } from './lint-rule-arguments'
+import { linter_choice } from './linter-choice'
 
 // joshuafolkken/kit#9854: a `--paths` run claims the workers it runs, not the whole-tree run's.
 
@@ -20,13 +21,31 @@ describe('lint_rule_arguments.argument_workers — the workers a lint:rule run t
 })
 
 describe('LINT_COMMANDS lint:rule — the claim follows the workers', () => {
-	const entry = LINT_COMMANDS['lint:rule']
+	const { memory_mb, core_weight } = LINT_COMMANDS['lint:rule'] ?? {}
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it.each([[[RULE]], [[RULE, '--paths', 'a.ts']]])(
+		'claims the cores and memory of one Oxlint run for %j',
+		(command_arguments) => {
+			vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
+
+			expect(typeof memory_mb === 'function' && memory_mb(command_arguments)).toBe(
+				core_weights.MEMORY_MB.oxlint,
+			)
+			expect(typeof core_weight === 'function' && core_weight(command_arguments)).toBe(
+				core_weights.CORE_WEIGHTS.oxlint,
+			)
+		},
+	)
 
 	it.each([
 		[[RULE], LINT_RULE_WORKERS],
 		[[RULE, '--paths', 'a.ts'], 1],
 	])('claims %j at %i eslint workers', (command_arguments, count) => {
-		const { memory_mb, core_weight } = entry ?? {}
+		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(false)
 
 		expect(typeof memory_mb === 'function' && memory_mb(command_arguments)).toBe(
 			count * core_weights.MEMORY_MB.eslint_scan,

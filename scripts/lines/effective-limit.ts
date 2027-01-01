@@ -1,4 +1,7 @@
 import path from 'node:path'
+import { buffered_process } from '#scripts/lib/buffered-process'
+import { json_value } from '#scripts/lib/json-value'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { project_eslint, type ConfigResolver } from '#scripts/lint/project-eslint'
 import { z } from 'zod'
 
@@ -56,6 +59,27 @@ const INTEGER_SKIPS = { skipBlankLines: false, skipComments: false }
 type LineRuleOptions = z.infer<typeof options_schema>
 type LimitEntry = [string, LineRuleOptions]
 
+// How `oxlint --print-config` spells a rule that is off, and the limit Oxlint applies to a rule that
+// names none; it leaves that default out of the printed entry.
+const OXLINT_OFF = 'allow'
+const OXLINT_DEFAULT_MAX = 300
+const oxlint_option_schema = z
+	.union([max_schema, options_schema.extend({ max: max_schema.default(OXLINT_DEFAULT_MAX) })])
+	.default(OXLINT_DEFAULT_MAX)
+const rules_schema = z.record(z.string(), z.unknown())
+const override_schema = z.object({
+	files: z.array(z.string()),
+	excludeFiles: z.array(z.string()).nullish(),
+	rules: rules_schema.nullish(),
+})
+const oxlint_config_schema = z.object({
+	rules: rules_schema,
+	overrides: z.array(override_schema).default([]),
+})
+
+type OxlintOverride = z.infer<typeof override_schema>
+type OxlintConfig = z.infer<typeof oxlint_config_schema>
+
 function is_off(severity: number | string): boolean {
 	return severity === SEVERITY_OFF || severity === SEVERITY_OFF_NAME
 }
@@ -78,6 +102,58 @@ function options_in(config: unknown): LineRuleOptions | undefined {
 	return is_off(severity) ? undefined : normalized(option)
 }
 
+// The entries `rules` tables give the rule, base first: the last severity decides whether it runs, and
+// a bare severity keeps the options an earlier entry set, as Oxlint applies them.
+function oxlint_options(entries: ReadonlyArray<unknown>): LineRuleOptions | undefined {
+	const spelled = entries.map((entry): Array<unknown> => (Array.isArray(entry) ? entry : [entry]))
+	const severity: unknown = spelled.at(-1)?.[0]
+	if (severity === undefined || severity === OXLINT_OFF) return undefined
+	const option: unknown = spelled.findLast((entry) => entry.length > 1)?.[1]
+
+	return normalized(oxlint_option_schema.parse(option))
+}
+
+function is_matched(relative_path: string, globs: ReadonlyArray<string>): boolean {
+	return globs.some((glob) => path.matchesGlob(relative_path, glob))
+}
+
+function is_overridden(override: OxlintOverride, relative_path: string): boolean {
+	return (
+		is_matched(relative_path, override.files) &&
+		!is_matched(relative_path, override.excludeFiles ?? [])
+	)
+}
+
+function oxlint_entry(
+	{ rules, overrides }: OxlintConfig,
+	file_path: string,
+	project_root: string,
+): ReadonlyArray<LimitEntry> {
+	const relative_path = path.relative(project_root, path.resolve(file_path))
+	const applied = overrides.filter((override) => is_overridden(override, relative_path))
+	const entries = [rules, ...applied.map((override) => override.rules ?? {})]
+		.map((table) => table[MAX_LINES_RULE])
+		.filter((entry) => entry !== undefined)
+	const options = oxlint_options(entries)
+
+	return options === undefined ? [] : [[path.resolve(file_path), options]]
+}
+
+// `oxlint --print-config` resolves the configuration once for the whole project and prints every
+// override with its globs spelled out, so each file's limit is read from that one answer. One that
+// cannot be read throws: "no limit" would describe a limit nobody read.
+async function oxlint_options_for(
+	file_paths: ReadonlyArray<string>,
+	project_root: string,
+): Promise<ReadonlyMap<string, LineRuleOptions>> {
+	const command = ['exec', 'oxlint', '--print-config']
+	const { output } = await buffered_process.run_buffered_direct(command, { cwd: project_root })
+	const config = json_value.parse_with(output, oxlint_config_schema)
+	if (config === undefined) throw new Error(`Oxlint could not read its configuration: ${output}`)
+
+	return new Map(file_paths.flatMap((file) => oxlint_entry(config, file, project_root)))
+}
+
 async function entry_for(
 	resolver: ConfigResolver,
 	file_path: string,
@@ -98,19 +174,15 @@ async function entry_for(
 // the first is a lookup rather than a load. That is what makes a per-file limit affordable at all.
 // Keyed by the absolute path, so the caller's spelling of a path does not have to match.
 //
-// `config_file` names the configuration to ask instead of the one `project_root` holds, with
-// `project_root` still the directory its `files` patterns are matched from — what `josh metrics` needs
-// to hold another commit's tree to this checkout's limits (`metrics-code-lines.ts`).
-async function options_for(
+// `config_file` names the ESLint configuration to ask instead of the one `project_root` holds, with
+// `project_root` still the directory its `files` patterns are matched from.
+async function eslint_options_for(
 	file_paths: ReadonlyArray<string>,
 	project_root: string,
 	config_file?: string,
 ): Promise<ReadonlyMap<string, LineRuleOptions>> {
 	const found = new Map<string, LineRuleOptions>()
-	const resolver =
-		file_paths.length === 0
-			? undefined
-			: await project_eslint.resolver_for(project_root, config_file)
+	const resolver = await project_eslint.resolver_for(project_root, config_file)
 
 	if (resolver === undefined) return found
 
@@ -122,6 +194,19 @@ async function options_for(
 	for (const [file_path, options] of resolved) found.set(file_path, options)
 
 	return found
+}
+
+// The limits of the linter the project's gate runs (`linter-choice.ts`).
+async function options_for(
+	file_paths: ReadonlyArray<string>,
+	project_root: string,
+	config_file?: string,
+): Promise<ReadonlyMap<string, LineRuleOptions>> {
+	if (file_paths.length === 0) return new Map()
+
+	return config_file === undefined && linter_choice.uses_oxlint(project_root)
+		? await oxlint_options_for(file_paths, project_root)
+		: await eslint_options_for(file_paths, project_root, config_file)
 }
 
 const effective_limit = {

@@ -21,6 +21,10 @@ vi.mock('#scripts/lane/lane-cache-run', () => ({
 vi.mock('./eslint-daemon', () => ({
 	eslint_daemon: { run_or_cold: vi.fn() },
 }))
+// The ESLint route; Oxlint's is `lint-parallel.oxlint.test.ts`.
+vi.mock('./linter-choice', () => ({
+	linter_choice: { linter_of: () => 'eslint', uses_oxlint: () => false },
+}))
 vi.mock('./eslint-cache-dependencies', () => ({
 	eslint_cache_dependencies: {
 		guard_counted: vi.fn(async (_cache_file: string, work: () => Promise<unknown>) => ({

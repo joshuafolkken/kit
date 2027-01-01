@@ -2,6 +2,7 @@ import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { launch_timing } from '#scripts/lane/launch-timing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lint_related_record, type LintStages } from './lint-related-record'
+import { linter_choice } from './linter-choice'
 
 vi.mock('#scripts/lane/lane-ledger-write', () => ({
 	lane_ledger_write: { record_lint_related: vi.fn() },
@@ -35,6 +36,19 @@ describe('lint_related_record.timed — one stage time per call', () => {
 
 		await expect(failing).rejects.toThrow(FIX_FAILED)
 		expect(stages.fix_ms).toBeTypeOf('number')
+	})
+})
+
+describe('lint_related_record.record_run — the linter', () => {
+	it.each(['eslint', 'oxlint'] as const)('names %s as the linter it timed', async (linter) => {
+		vi.spyOn(linter_choice, 'linter_of').mockReturnValueOnce(linter)
+
+		await lint_related_record.record_run({}, { started: performance.now(), exit_code: 0 })
+
+		expect(lane_ledger_write.record_lint_related).toHaveBeenCalledWith(
+			expect.objectContaining({ linter }),
+			undefined,
+		)
 	})
 })
 

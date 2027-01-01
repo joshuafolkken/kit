@@ -168,9 +168,6 @@ jobs:
       pull-requests: read
     outputs:
       reuse: ${{ steps.prove.outputs.reuse }}
-      run-id: ${{ steps.prove.outputs.run-id }}
-      pull-number: ${{ steps.prove.outputs.pull-number }}
-      author-association: ${{ steps.prove.outputs.author-association }}
     steps:
       - name: Prove the pushed tree passed PR Checks
         id: prove
@@ -186,7 +183,7 @@ jobs:
             exit 0
           fi
           if ! pull=$(printf '%s' "${pulls}" | jq -r --arg sha "${CURRENT_SHA}" \
-            '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == "main")] | if length == 1 then .[0] | [.number, .head.sha, .head.ref, .created_at, .merged_at, .author_association] | @tsv else empty end'); then
+            '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == "main")] | if length == 1 then .[0] | [.number, .head.sha, .head.ref, .created_at, .merged_at] | @tsv else empty end'); then
             echo '::notice::Could not parse the pull request; running the verification jobs.'
             exit 0
           fi
@@ -194,7 +191,7 @@ jobs:
             echo 'No unique merged pull request matched this push; running the verification jobs.'
             exit 0
           fi
-          IFS=$'\t' read -r pull_number head_sha head_ref created_at merged_at author_association <<< "${pull}"
+          IFS=$'\t' read -r pull_number head_sha head_ref created_at merged_at <<< "${pull}"
 
           if ! current_tree=$(gh api "repos/${REPOSITORY}/git/commits/${CURRENT_SHA}" --jq '.tree.sha') || \
             ! pr_tree=$(gh api "repos/${REPOSITORY}/git/commits/${head_sha}" --jq '.tree.sha'); then
@@ -238,9 +235,6 @@ jobs:
           fi
 
           echo 'reuse=true' >> "$GITHUB_OUTPUT"
-          echo "run-id=${run_id}" >> "$GITHUB_OUTPUT"
-          echo "pull-number=${pull_number}" >> "$GITHUB_OUTPUT"
-          echo "author-association=${author_association}" >> "$GITHUB_OUTPUT"
           echo "Reusing successful PR Checks for tree ${current_tree}."
 
   # joshuafolkken/kit#1226 split the gate's four checks across two runners. The unit suite is the only
@@ -263,8 +257,8 @@ jobs:
   # `scripts/gate/gate-static-group.ts` defines, and restores only the caches its checks write — a leg
   # that restored a cache it never writes would save it back unchanged under the same sha-keyed name,
   # racing the leg that does write it. `needs.static-checks.result` is `success` only when every leg is.
-  # joshuafolkken/kit#7108: lint runs as two legs, `lint-1` and `lint-2`, one `josh lint --shard` each —
-  # one leg linted the whole tree in 156 s at the median and about 220 s after a core-module change.
+  # Lint is in the `rest` leg and keeps no linter cache: Oxlint reads the whole tree in seconds, where
+  # ESLint took two legs and up to 220 s (joshuafolkken/kit#7108).
   static-checks:
     name: Static Checks (${{ matrix.group }})
     needs: reuse-pr-checks
@@ -274,7 +268,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [lint-1, lint-2, types, rest]
+        group: [types, rest]
     permissions:
       contents: read
       packages: read
@@ -290,56 +284,15 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        id: setup-node
         uses: ./.github/actions/setup-node
-
-      # joshuafolkken/kit#9558: anchored, and `warm-eslint-lineage` aliases it — the one definition
-      # of the ESLint cache step. GitHub Actions resolves aliases but not merge keys (`<<:`).
-      - &eslint-cache-step
-        name: Setup ESLint cache
-        if: startsWith(matrix.group, 'lint-')
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: eslint-cache
-        with:
-          # joshuafolkken/kit#10040: the gate's untyped pass keeps a cache of its own beside the typed one.
-          path: |
-            .eslintcache
-            .eslintcache.untyped
-          # joshuafolkken/kit#1347: the config inputs are `.js`, and the glob used to name `.ts` — which
-          # in `eslint/` is only the test files. So a rule edit left the key unchanged while a test edit
-          # busted it, the exact inverse of what invalidates a cache entry. The fingerprint in
-          # `eslint/config-fingerprint.js` now invalidates the entries themselves; this key has to move
-          # with it, or a rule edit would restore a cache whose every entry is stale, lint cold, and
-          # save nothing back under the key it already hit — a cold lint on every later run.
-          # joshuafolkken/kit#2030: `${{ github.sha }}` on the tail makes every run save a fresh entry
-          # under a new key, and the sha-less prefix in `restore-keys` restores the newest previous one
-          # first — so the cache tracks `main` instead of freezing on the first commit that hit the
-          # config-hash key and never re-saving. The config-hash body above still cold-invalidates on a
-          # rule edit exactly as before; the sha only ever adds a save, never suppresses one.
-          # joshuafolkken/kit#4346: ESLint hashes `process.version` into every entry, and runner
-          # images carry different Node.js patch releases for `'24'`. Restored across two of them,
-          # every entry was stale and lint ran cold (~340s against ~60s), so the resolved version
-          # leads every key and restore-key: each release keeps its own lineage.
-          # joshuafolkken/kit#4496: the key is not built from `scripts/gate/toolchain-inputs.ts`, the
-          # list every local reuse reads — the cache is restored before the install, with no tsx to run
-          # it. The lockfile and eslint config hashes move it with the two inputs ESLint's own
-          # per-entry check does not cover.
-          # joshuafolkken/kit#6118: PR-local restore-keys are tried before main's entries.
-          # Keep the config hash in every prefix so an old PR cache cannot hide main's warm lineage.
-          # joshuafolkken/kit#7126: the matrix group follows `eslint-cache-`, so each lint leg keeps its
-          # own lineage, prefix and artifact — the seed and warm jobs below carry the same group.
-          key: ${{ runner.os }}-eslint-cache-${{ matrix.group }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('eslint.config.js', 'eslint/**/*.js') }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-eslint-cache-${{ matrix.group }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('eslint.config.js', 'eslint/**/*.js') }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            ${{ runner.os }}-eslint-cache-${{ matrix.group }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('eslint.config.js', 'eslint/**/*.js') }}-
 
       # `.tsbuildinfo` and `.cspellcache` were not cached in CI at all, so the type check and spell
       # check ran cold on every run. Both are content-addressed — `tsc` records its compiler options
       # inside the build-info file and cspell records a content hash of every config and dictionary it
       # loaded — so restoring an older entry is never wrong; the tool re-checks only what changed
       # (`scripts/lane/lane-cache.ts` relies on the same property when it warms a fresh lane). The sha
-      # tail plus a sha-less `restore-keys` prefix is the same save-fresh-every-run shape as the eslint
-      # cache above (joshuafolkken/kit#2030). The gate writes both files to the repo root:
+      # tail makes every run save a fresh entry, and the sha-less `restore-keys` prefix restores the
+      # newest previous one (joshuafolkken/kit#2030). The gate writes both files to the repo root:
       # `josh check` runs `tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo` and `josh
       # cspell:dot` runs `cspell . --dot --cache --cache-strategy content --cache-location .cspellcache`.
       - name: Setup TypeScript build cache
@@ -367,14 +320,13 @@ jobs:
             ${{ runner.os }}-cspell-cache-
 
       # joshuafolkken/kit#5116: `josh lint --changed` runs `prettier --check . --cache --cache-strategy
-      # content --cache-location .prettiercache` beside eslint, and with no restored cache it walked
+      # content --cache-location .prettiercache` beside the linter, and with no restored cache it walked
       # the whole tree cold on every run. Prettier hashes each file's absolute path into its entry
       # (`scripts/josh/josh-command-types.ts` → `GATE_CACHE_SPECS`), which is why no lane shares it,
       # but the runner checks out to the same path on every run, so an earlier run's entries hit. The
-      # key is the eslint cache's shape: lockfile and prettier config hashes, then the sha. Only the
-      # `lint-1` leg checks formatting (`scripts/lint/lint-shard.ts`), so only it writes the file.
+      # key is the lockfile and prettier config hashes, then the sha.
       - name: Setup prettier cache
-        if: matrix.group == 'lint-1'
+        if: matrix.group == 'rest'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: prettier-cache
         with:
@@ -391,7 +343,7 @@ jobs:
 
       # One step rather than five, and concurrent rather than serial (joshuafolkken/kit#1216).
       # `josh gate` is the command a developer runs before committing; it fans out to the same
-      # `josh` sub-commands that define each check — `lint` (prettier and eslint), `check` (the
+      # `josh` sub-commands that define each check — `lint` (prettier and Oxlint), `check` (the
       # type check), `cspell:dot`, `test:unit` — so nothing here restates a tool invocation and CI
       # cannot verify a different set from the local gate. Measured on this repository the five
       # steps took 78–162 seconds end to end while the longest of them takes a fraction of that;
@@ -429,155 +381,11 @@ jobs:
       # outright: the default branch's tip on a pull request, and the commit before the push on the
       # default branch itself. A name that does not resolve fails the step rather than comparing
       # with nothing.
-      #
-      # **`JOSH_ESLINT_CONCURRENCY` gives the lint legs two eslint workers** (joshuafolkken/kit#8885).
-      # A change to a module most of the tree imports drops some 1,400 cache entries per leg, and one
-      # worker took 170–277 s to lint them again on this 4-core runner. Each worker builds its own
-      # typed program (about 6 GiB), so two is what the 16 GiB runner holds; the other groups run no
-      # eslint and ignore it.
       - name: Run verification gate
         run: pnpm josh gate --verbose --no-unit "--static-group=${STATIC_GROUP}"
         env:
           JOSH_METRICS_BASE: HEAD^1
-          JOSH_ESLINT_CONCURRENCY: 2
           STATIC_GROUP: ${{ matrix.group }}
-
-      # joshuafolkken/kit#4449: a main push that reuses this run skips the job above, so it saves no
-      # ESLint cache, and a later pull request restored an entry several merges old. Since
-      # joshuafolkken/kit#4415 every entry whose imports changed since then is linted afresh — 1,180 to
-      # 2,281 of about 3,200 files at 38 to 58 changed ones. The cache this run leaves is the cache of
-      # the tree the push carries, so it is handed to `seed-eslint-cache` below rather than linted
-      # again there. The prefix is the cache key above without its sha; the seed job saves it under
-      # the push's sha, and the test pins the two together. The upload only saves time, so a
-      # transient artifact-service error must not turn this required job red; it continues on error.
-      - name: Write ESLint cache prefix
-        id: eslint-cache-prefix
-        if: github.event_name == 'pull_request' && startsWith(matrix.group, 'lint-')
-        env:
-          ESLINT_CACHE_PREFIX: ${{ runner.os }}-eslint-cache-${{ matrix.group }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('eslint.config.js', 'eslint/**/*.js') }}-${{ hashFiles('pnpm-lock.yaml') }}-
-        run: printf '%s\n' "${ESLINT_CACHE_PREFIX}" > eslint-cache-prefix
-
-      - name: Upload ESLint cache
-        if: github.event_name == 'pull_request' && startsWith(matrix.group, 'lint-')
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: eslint-cache-${{ github.event.pull_request.number }}-${{ matrix.group }}
-          path: |
-            .eslintcache
-            .eslintcache.untyped
-            eslint-cache-prefix
-          include-hidden-files: true
-          retention-days: 1
-
-  # joshuafolkken/kit#4449: the other half of the hand-off above. It runs only on a push that reused
-  # a pull request's Checks, reads that exact run's cache, and saves it under this push's sha, so the
-  # next pull request restores the cache of the tree it branched from. `actions/cache` misses on the
-  # fresh key and saves the downloaded file in its post step; the prefix is checked before it becomes
-  # a key. A missing artifact — a run from before this — or a prefix that is not a key saves nothing
-  # and leaves the push green; the next pull request then restores an older entry, as it did before.
-  # Only a pull request whose author holds a trusted association (OWNER / MEMBER / COLLABORATOR) is promoted:
-  # an outside author's run can write any `.eslintcache` it likes, and main's scope would then let
-  # later pull requests skip lint on that forged record (joshuafolkken/kit#5050).
-  seed-eslint-cache:
-    name: Seed ESLint Cache (${{ matrix.group }})
-    needs: reuse-pr-checks
-    if: ${{ needs.reuse-pr-checks.outputs.reuse == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions:
-      actions: read
-    # joshuafolkken/kit#7126: one leg per `static-checks` lint group, each seeding its own artifact.
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [lint-1, lint-2]
-    steps:
-      - name: Download the reused run's ESLint cache
-        id: download
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ needs.reuse-pr-checks.outputs.run-id }}
-          PULL_NUMBER: ${{ needs.reuse-pr-checks.outputs.pull-number }}
-          AUTHOR_ASSOCIATION: ${{ needs.reuse-pr-checks.outputs.author-association }}
-          GROUP: ${{ matrix.group }}
-        run: |
-          case "${AUTHOR_ASSOCIATION}" in
-            OWNER | MEMBER | COLLABORATOR) ;;
-            *)
-              echo "::notice::The pull request's author association (${AUTHOR_ASSOCIATION:-unknown}) is not trusted; saving nothing."
-              exit 0
-              ;;
-          esac
-          if ! gh run download "${RUN_ID}" --repo "${REPOSITORY}" --name "eslint-cache-${PULL_NUMBER}-${GROUP}"; then
-            echo '::notice::The reused run left no ESLint cache; saving nothing.'
-            exit 0
-          fi
-          prefix=$(cat eslint-cache-prefix)
-          if ! printf '%s' "${prefix}" | grep -Eq "^[A-Za-z]+-eslint-cache-${GROUP}-v[0-9.]+-[0-9a-f]+-[0-9a-f]+-\$"; then
-            echo '::warning::The ESLint cache prefix is not a cache key; saving nothing.'
-            exit 0
-          fi
-          echo "prefix=${prefix}" >> "$GITHUB_OUTPUT"
-
-      - name: Save the ESLint cache under this push
-        id: save
-        if: steps.download.outputs.prefix != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            .eslintcache
-            .eslintcache.untyped
-          key: ${{ steps.download.outputs.prefix }}${{ github.sha }}
-
-  # joshuafolkken/kit#5189: the seed above saves the pull request's cache under the Node.js release
-  # *that* run resolved. When the runner images move to a new patch release, main holds no lineage
-  # for it, and the first pull request on the new release lints cold (Static Checks 3.7 → 6.6 min).
-  # This job restores with the static-checks key on its own runner, after the seed has saved: an
-  # exact hit means the seed already wrote this release's lineage for this push, and nothing runs.
-  # A miss — a new release, or a seed that saved nothing — lints here, and `actions/cache` saves the
-  # result in its post step, so the cold lint is paid on main instead of on a pull request. The lint
-  # only saves time, so its step continues on error: a red lint still saves, and leaves the job green.
-  warm-eslint-lineage:
-    name: Warm ESLint Lineage (${{ matrix.group }})
-    needs: [reuse-pr-checks, seed-eslint-cache]
-    if: ${{ !cancelled() && needs.reuse-pr-checks.outputs.reuse == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      packages: read
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [lint-1, lint-2]
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js
-        id: setup-node
-        uses: ./.github/actions/setup-node
-
-      # The static-checks step itself (joshuafolkken/kit#9558). Its `if` holds for every group in this
-      # matrix; a non-lint group added here would skip the restore while the steps below still run.
-      - *eslint-cache-step
-
-      - name: Setup pnpm and install dependencies
-        if: steps.eslint-cache.outputs.cache-hit != 'true'
-        uses: ./.github/actions/setup-pnpm
-
-      # joshuafolkken/kit#7108: each leg lints only its group's shard, the files its lineage holds.
-      - name: Lint to write this release's lineage
-        id: lint
-        if: steps.eslint-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        run: pnpm josh lint "--shard=${GROUP#lint-}"
-        env:
-          GROUP: ${{ matrix.group }}
 
   # The other half of the gate, on a runner of its own. A GitHub job is its own machine, so this job
   # sets Node up again; the pnpm preamble is the shared `.github/actions/setup-pnpm` action
@@ -585,7 +393,7 @@ jobs:
   # `scripts/ci/ci-yml-action-parity.test.ts` compares the two files without the action's own pins
   # (joshuafolkken/kit#3095).
   #
-  # No ESLint cache here — nothing in this job lints. **The worker count is pinned at
+  # **The worker count is pinned at
   # `--maxWorkers=3`**, vitest's own default on the 4-core runner: three workers plus vitest itself.
   # The runner is read like any other machine (`machine_capacity.is_unquoted`), so the free-core guard
   # narrowed a shard to 2 workers whenever a core was busy at admission — 17 of 84 shards over 14
@@ -604,7 +412,7 @@ jobs:
   # tests, and the median test step reached about 200s. Eight bring a shard's recorded load from 269s
   # to about 200s, a test step of about 150s. Runner speed still varies by about a quarter, so the
   # slowest shard runs about a minute past the median, and which shard it is changes every run. Eight
-  # keeps a run at 20 jobs, the Free plan's concurrent-job limit; past that a run queues against itself.
+  # keeps a run at 18 jobs; past 20, the Free plan's concurrent-job limit, a run queues against itself.
   # Only kit shards: the distributed template runs the unit suite inside its single `checks` job,
   # where a small consumer suite would pay the duplicated setup and could leave a shard with no file.
   # No `change-scope` skip: a documentation-only change still runs the whole suite, because hundreds

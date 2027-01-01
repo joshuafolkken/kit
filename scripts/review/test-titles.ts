@@ -1,4 +1,4 @@
-import type ts from 'typescript'
+import type ts from '@typescript/typescript6'
 import type { TypeScriptApi } from './comment-ranges'
 
 // The tests a test file declares, each as its full name — the titles of the `describe` blocks around it

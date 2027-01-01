@@ -1,5 +1,5 @@
+import type { Identifier, Node } from '@typescript/typescript6'
 import type { TypeScriptApi } from '#scripts/review/comment-ranges'
-import type { Identifier, Node } from 'typescript'
 import { test_pinned_functions } from './test-pinned-functions'
 import { test_pinned_logic, type Hunk } from './test-pinned-logic'
 

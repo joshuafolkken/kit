@@ -146,6 +146,27 @@ describe('josh format', () => {
 	})
 })
 
+describe('josh format with an Oxlint configuration', () => {
+	const OXLINT_FILES: ProjectFiles = [...WEB_FILES, ['oxlint.config.ts', 'export default {}\n']]
+
+	it('runs oxlint --fix instead of eslint, then prettier', async () => {
+		const root = write_project({ josh: { profile: 'full' } }, OXLINT_FILES)
+
+		expect(await format.run_format(root)).toBe(0)
+		expect(invoked_tools()).toEqual(['oxlint', 'prettier'])
+		expect(mocked_execa.mock.calls[0]?.[1]).toEqual(expect.arrayContaining(['.', '--fix']))
+	})
+
+	it('runs it on a basic project too, and reports what the fix left', async () => {
+		const root = write_project({ josh: { profile: 'basic' } }, OXLINT_FILES)
+
+		mocked_execa.mockResolvedValueOnce(fake_result(1))
+
+		expect(await format.run_format(root)).toBe(1)
+		expect(invoked_tools()).toEqual(['oxlint', 'prettier'])
+	})
+})
+
 describe('josh format targets', () => {
 	it('writes only the Web files of a basic project under the default josh.format', async () => {
 		const root = write_project({ josh: { profile: 'basic' } })

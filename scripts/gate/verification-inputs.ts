@@ -57,11 +57,16 @@ const PRETTIER_CONFIG_PREFIX = '.prettierrc'
 const COMPILER_CONFIG_PREFIXES = ['tsconfig', 'svelte.config.'] as const
 const TEST_CONFIG_PREFIXES = [...COMPILER_CONFIG_PREFIXES, ...test_runner_config.PREFIXES]
 
-// A file name starting with one of these, a path under one of the directories, or a module the eslint
-// config imports configures prettier, eslint or the TypeScript program its type-aware rules read.
+// A file name starting with one of these, a path under one of the directories, or a module a linter's
+// config loads configures prettier, the linter or the TypeScript program its type-aware rules read.
 // Prettier keys its cache on the options too, so a changed `prettier.config.*` re-checks every file
 // the whole-tree run reads.
-const LINT_CONFIG_PREFIXES = ['eslint.config.', 'prettier.config.', ...COMPILER_CONFIG_PREFIXES]
+const LINT_CONFIG_PREFIXES = [
+	'eslint.config.',
+	'oxlint.config.',
+	'prettier.config.',
+	...COMPILER_CONFIG_PREFIXES,
+]
 const LINT_CONFIG_DIRECTORIES: ReadonlySet<string> = new Set(['prettier', 'tsconfig'])
 
 const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -143,7 +148,10 @@ function configures_tests(relative: string): boolean {
 }
 
 function read_lint_config_modules(root: string): ReadonlySet<string> {
-	const entries = config_fingerprint.list_config_entries(root)
+	const oxlint_entries = toolchain_inputs
+		.oxlint_entries(root)
+		.map((relative) => path.join(root, relative))
+	const entries = [...config_fingerprint.list_config_entries(root), ...oxlint_entries]
 	const modules = [...config_fingerprint.list_reachable_modules(entries)]
 
 	return new Set(modules.map((file) => path.relative(root, file).split(path.sep).join('/')))
@@ -151,8 +159,9 @@ function read_lint_config_modules(root: string): ReadonlySet<string> {
 
 const lint_config_modules_by_root = new Map<string, ReadonlySet<string>>()
 
-// joshuafolkken/kit#5380: the modules an import chain from the project's `eslint.config.*` reaches —
-// the reach the config fingerprint hashes (`eslint/config-fingerprint.js`). A rule module not wired in
+// joshuafolkken/kit#5380: the modules an import chain from the project's `eslint.config.*` or Oxlint
+// config reaches — for ESLint, what the config fingerprint hashes (`eslint/config-fingerprint.js`). A
+// rule module not wired in
 // yet changes no lint result, so a change to it alone keeps `lint --changed` scoped. Read once per
 // root: one narrowing asks it for every moved path.
 function lint_config_modules(root: string): ReadonlySet<string> {
@@ -175,11 +184,25 @@ function configures_lint(relative: string, root: string): boolean {
 	return lint_config_modules(root).has(relative)
 }
 
+// The package kit's own scanners read the compiler API from; `tsc` itself is `typescript`.
+const COMPILER_API = '@typescript/typescript6'
+const TEST_TOOLS: ReadonlyArray<string> = ['vitest', 'typescript', COMPILER_API]
+
+// Both linters' packages, whichever one runs: an uninstalled one reads as `absent` and never moves.
+// The compiler API is the import cycle check's, which `josh lint` runs too.
 const LINT: InputDeclaration = {
 	is_input: is_lint_input,
 	reads: 'matched',
 	is_config: configures_lint,
-	tools: ['prettier', 'eslint', 'typescript'],
+	tools: [
+		'prettier',
+		'eslint',
+		'oxlint',
+		'oxlint-plugin-eslint',
+		'oxlint-tsgolint',
+		'typescript',
+		COMPILER_API,
+	],
 	env: COMMON_ENV,
 }
 
@@ -197,7 +220,7 @@ const UNIT: InputDeclaration = {
 	is_input: undefined,
 	reads: 'recorded',
 	is_config: configures_tests,
-	tools: ['vitest', 'typescript'],
+	tools: TEST_TOOLS,
 	env: COMMON_ENV,
 }
 
@@ -231,18 +254,19 @@ const GUARD_TESTS: InputDeclaration = {
 	is_input: is_any_file,
 	reads: 'matched',
 	is_config: configures_tests,
-	tools: ['vitest', 'typescript'],
+	tools: TEST_TOOLS,
 	env: COMMON_ENV,
 }
 
-const STRUCTURAL_TOOLING = { is_config: configures_tests, tools: ['vitest', 'typescript'] }
+const STRUCTURAL_TOOLING = { is_config: configures_tests, tools: TEST_TOOLS }
+const EXPORTS_TOOLING = { tools: ['typescript', COMPILER_API] }
 
 const DECLARATIONS: ReadonlyMap<string, InputDeclaration> = new Map([
 	[gate_labels.LINT_LABEL, LINT],
 	[gate_labels.ESLINT_LABEL, ESLINT],
 	[gate_labels.SPELL_CHECK_LABEL, SPELLING],
 	[gate_labels.TYPE_CHECK_LABEL, compiled(is_source_input)],
-	[gate_labels.EXPORTS_LABEL, compiled(is_source_input)],
+	[gate_labels.EXPORTS_LABEL, { ...compiled(is_source_input), ...EXPORTS_TOOLING }],
 	// The structural guard tests judge source text alone; a change with no source moves no verdict of
 	// theirs (`structural-checks.ts`), while a test configuration change does.
 	[gate_labels.STRUCTURAL_LABEL, { ...compiled(is_source_input), ...STRUCTURAL_TOOLING }],

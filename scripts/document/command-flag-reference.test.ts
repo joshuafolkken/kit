@@ -58,7 +58,7 @@ describe('every flag a document passes to a josh command is registered', () => {
 	})
 
 	it('reads a flag with a value by its name', () => {
-		expect(unregistered_flags('`josh lint --shard=1`')).toStrictEqual([])
+		expect(unregistered_flags('`josh gate --static-group=types`')).toStrictEqual([])
 	})
 
 	it('reads an alias as its command', () => {

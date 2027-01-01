@@ -87,6 +87,22 @@ describe('the exports:unused memory reservation', () => {
 	})
 })
 
+describe('the lint check reservation', () => {
+	it.each([
+		['oxlint', true],
+		['lint', false],
+	] as const)('holds the %s row in the gate and the direct command', (row, is_oxlint) => {
+		const has_config = vi.spyOn(project_checks, 'has_config').mockReturnValue(is_oxlint)
+		const check = gate_checks.STATIC_CHECKS.find((entry) => entry.label === gate_labels.LINT_LABEL)
+		const declared = DEV_COMMANDS['lint']?.core_weight
+
+		expect(check?.reserved_cores).toBe(core_weights.CORE_WEIGHTS[row])
+		expect(check?.memory_mb).toBe(core_weights.MEMORY_MB[row])
+		expect(typeof declared === 'function' && declared([])).toBe(core_weights.CORE_WEIGHTS[row])
+		has_config.mockRestore()
+	})
+})
+
 describe('gate_checks.has_unit_check', () => {
 	it('answers from the checks rather than a flag', () => {
 		expect(gate_checks.has_unit_check(gate_checks.GATE_CHECKS)).toBe(true)

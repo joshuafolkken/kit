@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import ts from '@typescript/typescript6'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import ts from 'typescript'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { removed_tests } from './removed-tests'
 

@@ -47,7 +47,7 @@ async function lint_pair_exit_code(scope: ChangedFileScope): Promise<number> {
 
 	return await lint_parallel.run_lint_checks(
 		lint_related_scope.prettier_arguments(scope.files),
-		lint_related_scope.eslint_arguments(scope.files),
+		lint_related_scope.linter_arguments(scope.files),
 		lint_related_scope.RELATED_CACHES.eslint_file,
 		{
 			warm_daemon: true,

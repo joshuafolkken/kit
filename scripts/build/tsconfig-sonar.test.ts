@@ -1,8 +1,8 @@
 import { copyFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import ts from '@typescript/typescript6'
 import { package_path } from '#scripts/init/init-paths'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const make_directory = temporary_directory('suite')

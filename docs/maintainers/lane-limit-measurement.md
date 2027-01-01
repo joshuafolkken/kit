@@ -398,6 +398,10 @@ The first row, `gate (whole)`, is the whole gate. A gate that reused its green r
 entry with `is_reused: true` and no `checks`: a run and a reuse there, and outside the summary row's
 gate median ([#4397](https://github.com/joshuafolkken/kit/issues/4397)).
 
+The lint row carries `linter`. A gate whose lint ran Oxlint counts under `lint (oxlint)` and
+`gate (whole) (oxlint)`; the plain rows are eslint's, every row without `linter` included, so one
+period compares the two linters.
+
 A unit leg that ran the whole suite carries `fallback`, the reason's stable kind read off the line
 `test:related` printed (`related_scope.fallback_kind`). A table under it counts the fallbacks by kind.
 

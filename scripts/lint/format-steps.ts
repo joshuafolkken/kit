@@ -6,10 +6,10 @@ import { execa } from 'execa'
 import { eslint_cache_dependencies } from './eslint-cache-dependencies'
 import { eslint_heap } from './eslint-heap'
 import { lint_related_scope } from './lint-related-scope'
-import { lint_shard } from './lint-shard'
+import { linter_choice, type Linter } from './linter-choice'
 
 interface FormatStep {
-	check: string
+	check: Linter | 'prettier'
 	args: ReadonlyArray<string>
 }
 
@@ -42,11 +42,17 @@ async function run_step(step: FormatStep, directory: string): Promise<number> {
 	return result.exitCode ?? 1
 }
 
+// Oxlint is never skipped: the configuration that chose it is what asks for it.
+function skip_reason(check: FormatStep['check'], directory: string): string | undefined {
+	if (check === 'oxlint') return undefined
+
+	return check === 'eslint'
+		? project_checks.eslint_skip_reason(directory)
+		: project_checks.prettier_skip_reason(directory)
+}
+
 async function run_unless_skipped(step: FormatStep, directory: string): Promise<number> {
-	const reason =
-		step.check === 'eslint'
-			? project_checks.eslint_skip_reason(directory)
-			: project_checks.prettier_skip_reason(directory)
+	const reason = skip_reason(step.check, directory)
 	if (reason === undefined) return await run_step(step, directory)
 	console.info(project_checks.skip_notice(step.check, reason))
 
@@ -73,11 +79,12 @@ async function run(
 
 // The resolved lint scope is authoritative; never replace a file list with the whole tree.
 async function run_scoped(scope: ChangedFileScope, directory: string): Promise<number> {
-	const files = scope.mode === 'all' ? [lint_shard.WHOLE_TREE] : scope.files
+	const files = scope.mode === 'all' ? ['.'] : scope.files
 	const caches = lint_related_scope.RELATED_FIX_CACHES
-	const eslint = [...lint_related_scope.eslint_arguments(files, caches), '--fix']
+	const check = linter_choice.linter_of(directory)
+	const args = [...lint_related_scope.linter_arguments(files, caches, directory), '--fix']
 	const prettier = lint_related_scope.prettier_arguments(files, caches, directory)
-	const steps: Array<FormatStep> = [{ check: 'eslint', args: eslint }]
+	const steps: Array<FormatStep> = [{ check, args }]
 
 	// Basic read-only lint expands a non-Web list; scoped writers must omit that fallback.
 	if (scope.mode === 'all' || !prettier.includes(project_checks.WEB_FILES)) {
@@ -86,6 +93,8 @@ async function run_scoped(scope: ChangedFileScope, directory: string): Promise<n
 			args: prettier.map((argument) => (argument === '--check' ? '--write' : argument)),
 		})
 	}
+
+	if (check === 'oxlint') return await run(steps, caches.eslint_file, directory)
 
 	return await lane_cache_run.run(
 		caches.eslint_file,

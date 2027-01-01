@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import ts from 'typescript'
+import ts from '@typescript/typescript6'
 import { namespace_members } from './namespace-members'
 
 const PARSABLE_SOURCE = /\.[cm]?[jt]sx?$/u

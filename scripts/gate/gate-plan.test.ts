@@ -1,3 +1,4 @@
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { unit_worker_share } from '#scripts/test/unit-worker-share'
 import { describe, expect, it } from 'vitest'
 import { core_budget } from './core-budget'
@@ -297,7 +298,7 @@ describe('gate_plan.check_memory — the memory a check holds', () => {
 
 	it('holds the measured memory of each heavy static check', () => {
 		expect([static_memory('lint'), static_memory('check'), static_memory('cspell')]).toEqual([
-			core_budget.MEMORY_MB.lint,
+			linter_choice.memory_mb(),
 			core_budget.MEMORY_MB.type_check,
 			core_budget.MEMORY_MB.spell_check,
 		])

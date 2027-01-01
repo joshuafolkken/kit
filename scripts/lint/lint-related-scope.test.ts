@@ -114,6 +114,26 @@ describe('lint_related_scope.eslint_arguments', () => {
 	})
 })
 
+describe('lint_related_scope.linter_arguments', () => {
+	it('hands the files to eslint where the project has no Oxlint configuration', () => {
+		const root = make_directory('josh-linter-eslint-')
+
+		expect(lint_related_scope.linter_arguments(FILES, undefined, root)).toEqual(
+			lint_related_scope.eslint_arguments(FILES),
+		)
+	})
+
+	it('hands them to Oxlint, with no eslint cache, where it has one', () => {
+		const root = make_directory('josh-linter-oxlint-')
+
+		writeFileSync(path.join(root, 'oxlint.config.ts'), 'export default {}\n')
+		const args = lint_related_scope.linter_arguments(FILES, undefined, root)
+
+		expect(args).toEqual(expect.arrayContaining(['oxlint', ...FILES]))
+		expect(args.join(' ')).not.toContain('--cache')
+	})
+})
+
 describe('lint_related_scope.describe_scope', () => {
 	it('says it narrowed, and to what', () => {
 		const description = lint_related_scope.describe_scope(

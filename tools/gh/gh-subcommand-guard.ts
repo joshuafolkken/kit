@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from '@typescript/typescript6'
 import { file_reader } from '#scripts/lib/read-file'
-import ts from 'typescript'
 
 // Stops a new `gh <noun> <verb>` spawn from being added.
 //

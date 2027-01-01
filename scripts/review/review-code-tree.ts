@@ -4,7 +4,6 @@ import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { stamp_file } from '#scripts/josh/stamp-file'
-import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { comment_ranges, type TypeScriptApi } from './comment-ranges'
 import { import_specifiers } from './import-specifiers'
 import { review_stamps } from './review-stamps'
@@ -20,14 +19,14 @@ import { review_stamps } from './review-stamps'
 // **`.claude/` is outside it**: the decision on joshuafolkken/kit#3787 left `.claude/**` reviewed in
 // full, comments included.
 //
-// **TypeScript is resolved from the project, and its absence records nothing.** It is an optional peer
-// of this package, and a missing map is a comment-only arm that never fires — a round run, never one
-// skipped.
+// **The compiler API is kit's own, never the project's**: a project on TypeScript 7 has a `typescript`
+// that exports no compiler API. Where it does not load nothing is recorded, and a missing map is a
+// comment-only arm that never fires — a round run, never one skipped.
 
 const SCRIPT_EXTENSIONS: ReadonlyArray<string> = ['.ts', '.js']
 const SVELTE_EXTENSION = '.svelte'
 const EXCLUDED_PREFIX = '.claude/'
-const TYPESCRIPT_MODULE = 'typescript'
+const TYPESCRIPT_MODULE = '@typescript/typescript6'
 
 function is_svelte(relative: string): boolean {
 	return relative.endsWith(SVELTE_EXTENSION)
@@ -39,9 +38,9 @@ function is_source(relative: string): boolean {
 	return is_svelte(relative) || SCRIPT_EXTENSIONS.some((extension) => relative.endsWith(extension))
 }
 
-function load_typescript(root: string): TypeScriptApi | undefined {
+function load_typescript(): TypeScriptApi | undefined {
 	try {
-		return createRequire(path.join(root, PACKAGE_JSON))(TYPESCRIPT_MODULE) as TypeScriptApi
+		return createRequire(import.meta.url)(TYPESCRIPT_MODULE) as TypeScriptApi
 	} catch {
 		return undefined
 	}
@@ -106,7 +105,7 @@ function digests_of(
 function tree_of(
 	root: string,
 	paths: ReadonlyArray<string>,
-	api: TypeScriptApi | undefined = load_typescript(root),
+	api: TypeScriptApi | undefined = load_typescript(),
 ): Record<string, string> {
 	if (api === undefined) return {}
 
@@ -162,7 +161,7 @@ async function inert_since(
 	{ root, api }: { root?: string; api?: TypeScriptApi } = {},
 ): Promise<ReadonlyArray<string>> {
 	const checkout = root ?? (await git_command.repository_root())
-	const typescript = api ?? load_typescript(checkout)
+	const typescript = api ?? load_typescript()
 	if (typescript === undefined) return []
 	const digest = inert_digest(typescript)
 	const tree = digests_of(checkout, paths, digest)
