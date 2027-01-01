@@ -309,11 +309,14 @@ describe('import_cycles.run', () => {
 
 	it('skips where the import graph cannot be built', async () => {
 		vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue(undefined)
-		vi.spyOn(project_checks, 'has_typescript').mockReturnValue(true)
+		const has_typescript = vi.spyOn(project_checks, 'has_typescript').mockReturnValue(true)
+
 		vi.spyOn(import_graph, 'create').mockResolvedValue(undefined)
 
 		const result = await import_cycles.run(ROOT)
 
+		// Looked for from kit's own place, not from the root the check runs on.
+		expect(has_typescript).toHaveBeenCalledWith(import.meta.dirname)
 		expect(result.exit_code).toBe(0)
 		expect(result.output).toContain(NO_GRAPH)
 	})
