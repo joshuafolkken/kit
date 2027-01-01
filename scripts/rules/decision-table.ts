@@ -114,8 +114,9 @@ const NUMBER_OPTION_PATTERN = /(?<![a-z\d])(?<row>[a-z]?\d+) ?(?<option>[a-z])(?
 // or the word alone) — never one that declines it or asks about it ("why the recommendation").
 const RECOMMENDED_ANSWER =
 	/(?:推奨|おすすめ)(?:通り|どおり|案?で(?![はな])|に(?:する|して|従)|[。!！]?$)/u
-// The option a recommendation cell leads with (`a — reason`).
-const LEADING_OPTION_PATTERN = /^(?<option>[a-z])(?![a-z])/iu
+// The option a recommendation cell leads with (`a — reason`, `(a) reason`); a paren counts only around
+// the one letter, so `(a, b)` names no option.
+const LEADING_OPTION_PATTERN = /^(?:[(（](?=[a-z][)）]))?(?<option>[a-z])(?![a-z])/iu
 // A work cell that lists each option's work (`a: investigate / b: none`, `(a) investigate (b) none`)
 // splits at each option head, so a separator inside an option's work (a path's slash) keeps its part
 // whole (joshuafolkken/kit#10026). A head follows anything but a latin letter, a digit or an opening

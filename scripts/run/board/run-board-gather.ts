@@ -14,6 +14,7 @@ import { run_board_idle, type IdleSince } from './run-board-idle'
 import { run_board_machine, type MachineGauges, type MachineMark } from './run-board-machine'
 import type { Quotas } from './run-board-quota-read'
 import type { LocalRead } from './run-board-read'
+import type { AgentSession } from './run-board-sessions'
 import { run_board_state, type Pace } from './run-board-state'
 import type { UsageMark } from './run-board-usage'
 import { run_board_usage_board } from './run-board-usage-board'
@@ -46,6 +47,9 @@ interface GatherPorts {
 	read_usage: (before: UsageMark | undefined, table: TableRead) => Promise<UsageMark | undefined>
 	// The usage-limit windows' held readings (`run-board-quota-held.ts`); none where it is not given.
 	read_quotas?: (() => Promise<Quotas>) | undefined
+	// The Claude sessions at work here and their agents (`run-board-sessions.ts`), read on the machine's
+	// second; none where it is not given. Handed the round's snapshot as `read_waits` is.
+	read_sessions?: ((table: ProcessTable | undefined) => ReadonlyArray<AgentSession>) | undefined
 	// Whether the reads go on — a live board — so a usage reading has the last one to compare against.
 	is_live: boolean
 	now: () => number
@@ -65,6 +69,8 @@ interface GatherRead {
 	budget_waits: ReadonlyArray<BudgetWait>
 	// Claude's and Codex's usage-limit windows; `undefined` where no reader is given.
 	quotas?: Quotas | undefined
+	// The Claude sessions at work here; `undefined` where no reader is given.
+	sessions?: ReadonlyArray<AgentSession> | undefined
 	// When the reads last failed; `undefined` once a read has answered since.
 	read_failed_ms?: number | undefined
 	// Why they failed, the first line of the error; cleared with `read_failed_ms`.
@@ -174,7 +180,7 @@ async function sample(
 	return { machine: { sample: machine_sample, at_ms }, quotas }
 }
 
-// The usages read the lane read's snapshot, so they follow it.
+// The waits, the sessions and the usages read the lane read's snapshot, so they follow it.
 async function resample(
 	state: GatherState,
 	ports: GatherPorts,
@@ -185,12 +191,14 @@ async function resample(
 
 	const gauges = run_board_machine.gauges_of(state.machine, sampled.machine)
 	const budget_waits = ports.read_waits?.(await at.table()) ?? []
+	const sessions = await timed('sessions', async () => ports.read_sessions?.(await at.table()))
 	const usages = await timed(
 		'usages',
 		async () => await run_board_usage_board.read_usages(state, ports, at.table),
 	)
+	const read = { ...usages, ...sampled, gauges, budget_waits, sessions }
 
-	return { ...state, ...usages, ...sampled, gauges, budget_waits, sampled_ms: at.now_ms }
+	return { ...state, ...read, sampled_ms: at.now_ms }
 }
 
 // Handed the round's state as soon as its lane read lands, ahead of the usages (joshuafolkken/kit#8134).
@@ -236,11 +244,11 @@ async function gather(
 
 // What a frame draws, without the marks the next reads compare against.
 function read_of(state: GatherState): GatherRead {
-	const { local, read_ms, idle_since, gauges, usages, budget_waits, quotas } = state
+	const { local, read_ms, idle_since, gauges, usages, budget_waits, quotas, sessions } = state
 	const { read_failed_ms, read_error } = state
 	const marks = { read_failed_ms, read_error }
 
-	return { local, read_ms, idle_since, gauges, usages, budget_waits, quotas, ...marks }
+	return { local, read_ms, idle_since, gauges, usages, budget_waits, quotas, sessions, ...marks }
 }
 
 // A single frame's reads, taken afresh each time it is drawn.

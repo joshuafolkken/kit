@@ -26,6 +26,7 @@ import type { SessionOperations } from './run-board-operation-read'
 import type { ProcessGroups } from './run-board-process-groups'
 import { run_board_row_key } from './run-board-row-key'
 import type { SeatRead } from './run-board-seat'
+import type { AgentSession } from './run-board-sessions'
 import { run_board_setup_working } from './run-board-setup-working'
 import type { LaneUsages, UsageScale } from './run-board-usage'
 import type { UsualTimes } from './run-board-usual'
@@ -116,6 +117,8 @@ interface BoardHeader
 	usages?: BoardUsage | undefined
 	// The claims waiting in the machine-wide core budget (`run-board-render-waits.ts`).
 	budget_waits?: ReadonlyArray<BudgetWait> | undefined
+	// The Claude sessions at work here and their agents (`run-board-render-agents.ts`).
+	sessions?: ReadonlyArray<AgentSession> | undefined
 	// The usage limit or authentication failure holding the run's launches; `undefined` where none holds.
 	quota_hold?: QuotaHold | undefined
 	// How long each phase usually takes; a running row's phase time is colored against it.

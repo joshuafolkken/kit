@@ -1,10 +1,14 @@
+import type { FrameParts } from '#scripts/run/board/run-board-fit-types'
 import { run_board_fold, type FrameBounds } from '#scripts/run/board/run-board-fold'
 import { run_board_header, type BoardHeader } from '#scripts/run/board/run-board-header'
 import { run_board_header_names } from '#scripts/run/board/run-board-header-names'
+import { run_board_label_pair } from '#scripts/run/board/run-board-label-pair'
 import { run_board_labels } from '#scripts/run/board/run-board-labels'
 import type { Theme } from '#scripts/run/board/theme/run-board-theme-defs'
+import { run_board_render_agents, type AgentsView } from './run-board-render-agents'
 
-// The frame drawn while no run is read: one line under the header's own mark, and the footer.
+// The frame drawn while no run is read: one line under the header's own mark, the sessions at work with
+// no run (`run-board-render-agents.ts`), and the footer.
 
 const { WORDS, clock_of } = run_board_labels
 const GAP = '  '
@@ -18,6 +22,7 @@ interface NoRunOptions {
 	bounds?: FrameBounds
 	failure?: ReadFailure
 	theme?: Theme | undefined
+	sessions?: AgentsView['sessions']
 }
 
 // No run read here — or the reads failed, which the line says, and why, in place of `no run`: a read
@@ -39,17 +44,29 @@ function no_run_line(
 	return parts.filter((part) => part !== undefined).join(GAP)
 }
 
-function render_no_run(
-	now_ms: number,
-	{ bounds = {}, failure = {}, theme }: NoRunOptions = {},
+function bounded_lines(
+	above: Array<string>,
+	agents: FrameParts['agents'],
+	bounds: FrameBounds,
 ): Array<string> {
-	const above = [no_run_line(now_ms, failure, theme)]
 	const notes = { head: [], lines: [], hidden: 0 }
 
 	return run_board_fold.bounded(
-		{ above, plan: [], notes, legend: [], footer: bounds.footer ?? [] },
+		{ above, plan: [], agents, notes, legend: [], footer: bounds.footer ?? [] },
 		bounds,
 	)
+}
+
+function render_no_run(
+	now_ms: number,
+	{ bounds = {}, failure = {}, theme, sessions }: NoRunOptions = {},
+): Array<string> {
+	const above = [no_run_line(now_ms, failure, theme)]
+	const view = { sessions, now_ms, columns: bounds.size?.columns }
+	const agents = run_board_render_agents.agents_part(view)
+	const lines = bounded_lines(above, agents, bounds)
+
+	return run_board_label_pair.settled(lines, { form: 'screen', theme })
 }
 
 const run_board_render_none = { render_no_run }

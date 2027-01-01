@@ -28,6 +28,7 @@ const SECTION_KEYS: ReadonlyMap<string, SectionKey> = new Map([
 	['t', 'throughput'],
 	['u', 'usage'],
 	['l', 'lanes'],
+	['g', 'agents'],
 	['h', 'decision'],
 	['p', 'processes'],
 	['f', 'findings'],
@@ -187,7 +188,7 @@ function fold_notes(notes: NotesPart, fold: Fold): NotesPart {
 }
 
 // A folded detail part says its summary: the processes each group's totals, the usage gauges each
-// provider's percents, the throughput each row's closes per hour.
+// provider's percents, the throughput each row's closes per hour, the agents how many sessions.
 function fold_detail(
 	part: DetailPart | undefined,
 	fold: Fold,
@@ -216,6 +217,7 @@ function fold_parts(
 		usage: fold_detail(parts.usage, fold, 'usage'),
 		plan: parts.plan.map((section) => fold_section(section, fold)),
 		below: parts.below?.map((section) => fold_section(section, fold)),
+		agents: fold_detail(parts.agents, fold, 'agents'),
 		processes: fold_detail(parts.processes, fold, 'processes'),
 		notes: fold_notes(parts.notes, fold),
 	}
@@ -249,6 +251,7 @@ function widened_parts(parts: FrameParts): FrameParts {
 		usage: widened_detail(parts.usage, reach),
 		plan: parts.plan.map((section) => widened_part(section, reach)),
 		below: parts.below?.map((section) => widened_part(section, reach)),
+		agents: widened_detail(parts.agents, reach),
 		processes: widened_detail(parts.processes, reach),
 		notes: widened_part(parts.notes, reach),
 	}

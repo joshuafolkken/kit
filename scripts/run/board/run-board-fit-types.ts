@@ -21,6 +21,7 @@ type SectionKey =
 	| 'throughput'
 	| 'usage'
 	| 'lanes'
+	| 'agents'
 	| 'decision'
 	| 'processes'
 	| 'findings'
@@ -66,12 +67,13 @@ interface NotesPart extends Foldable {
 // `summary` is what its folded heading says; `tail` is drawn at the right end of its rule. A line's
 // `aside` is the trailing note its `text` ends on that may be left off where it would reach a panel;
 // its `full` is the gauged text drawn instead where no panel runs beside a gauge-less row
-// (joshuafolkken/kit#8695).
+// (joshuafolkken/kit#8695); its `cut` is the text drawn instead once the details are cut.
 interface DetailPart extends Foldable {
 	head: ReadonlyArray<string>
 	lines: ReadonlyArray<{
 		text: string
 		is_detail: boolean
+		cut?: string | undefined
 		aside?: string | undefined
 		full?: string | undefined
 	}>
@@ -94,6 +96,8 @@ interface FrameParts {
 	// left out (run-board-fold.ts, joshuafolkken/kit#8277); usage where none is set.
 	usage_alone?: DetailPart | undefined
 	plan: ReadonlyArray<PlanSection>
+	// The sessions at work and their agents, drawn right under the plan's lanes.
+	agents?: DetailPart | undefined
 	processes?: DetailPart | undefined
 	notes: NotesPart
 	below?: ReadonlyArray<PlanSection> | undefined

@@ -11,9 +11,10 @@ import type { Foldable, FrameParts, NotesPart, PlanLine, PlanSection } from './r
 // (`⌛ queued 0`, a seat-only lanes' without its tallies) from the lowest; each open section's rows but
 // the lanes' down to its last `LAST_FLOOR` the same way, a section at a time from the lowest; then the
 // rest in this order: the finished and the 🔗 waiting rows under the notes, the processes — their
-// details, then the section whole — the rows not yet started, the notes from the oldest, the rows
-// waiting on a person's decision but a lane's, the 📈 throughput rows, the ⛽ usage gauges, the parked
-// rows, the running rows, then last of all the rows the working lanes' — running, paused or waiting on
+// details, and with them the 🤖 agents' under their sessions, then the section whole — the rows not yet
+// started, the notes from the oldest, the rows waiting on a person's decision but a lane's, the 📈
+// throughput rows, the ⛽ usage gauges, the parked rows, the running rows, the 🤖 agents section whole,
+// then last of all the rows the working lanes' — running, paused or waiting on
 // a person, what a person keeps the board open to see (`working_lines`) — the headings still left
 // (only to keep the thanks: the others and the plan's `more N`, then the lanes') and, last of all, the
 // reviewers thanked above the legend.
@@ -52,6 +53,7 @@ type Yielder =
 	| HeadStage
 	| 'thanks'
 	| 'processes'
+	| 'agents'
 	| 'throughput'
 	| 'usage'
 	| 'footer'
@@ -62,6 +64,7 @@ type Yielder =
 interface Cut extends Record<HeadStage, boolean> {
 	thanks: boolean
 	processes: boolean
+	agents: boolean
 	throughput: boolean
 	usage: boolean
 	footer: boolean
@@ -87,8 +90,8 @@ function lines_of(sections: ReadonlyArray<PlanSection> = []): Array<PlanLine> {
 // open sections' headings drawn with no row, the lowest first: each gives way as one, its section left
 // out.
 function folds_of(parts: FrameParts): Array<FoldedHead> {
-	const { throughput, usage, plan, processes, notes, below = [] } = parts
-	const drawn = [throughput, usage, ...plan, processes, notes, ...below]
+	const { throughput, usage, agents, plan, processes, notes, below = [] } = parts
+	const drawn = [throughput, usage, agents, ...plan, processes, notes, ...below]
 	const folds = folds_by_rows(folds_yielding<Foldable & Pick<PlanSection, 'folded_rows'>>(drawn))
 	const heads = [...folds, ...empties_yielding(sections_of(parts))]
 
@@ -104,7 +107,7 @@ function notes_yielding(notes: NotesPart): Array<NoteCut> {
 // What gives way after the footer and the legend, in the order it does: the finished and 🔗 waiting
 // rows under the notes, the processes — their details, then the section whole — before the queued
 // rows, the notes, the rows of the decision stage, the throughput rows, the usage gauges, the rest of
-// the rows above them, the working lanes' rows last of all the rows, the headings left where somebody
+// the rows above them, the 🤖 agents, the working lanes' rows last of all the rows, the headings left where somebody
 // is thanked, and the thanks last of all.
 function settled_order(parts: FrameParts): Array<Yielder> {
 	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
@@ -122,6 +125,7 @@ function settled_order(parts: FrameParts): Array<Yielder> {
 		'throughput',
 		'usage',
 		...rows.filter((line) => !working.has(line)),
+		'agents',
 		...rows.filter((line) => working.has(line)),
 		...heads_yielding(parts.thanks),
 		'thanks',
@@ -191,6 +195,7 @@ function cut_of(order: ReadonlyArray<Yielder>, count: number): Cut {
 		lanes_heads: gone.includes('lanes_heads'),
 		thanks: gone.includes('thanks'),
 		processes: gone.includes('processes'),
+		agents: gone.includes('agents'),
 		throughput: gone.includes('throughput'),
 		usage: gone.includes('usage'),
 		footer: gone.includes('footer'),
