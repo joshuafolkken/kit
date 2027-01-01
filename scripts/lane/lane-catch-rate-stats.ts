@@ -1,5 +1,6 @@
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import { review_round2 } from '#scripts/review/review-round2'
+import { lane_check_stats } from './lane-check-stats'
 import {
 	lane_ledger,
 	type GateCheckRecord,
@@ -101,7 +102,7 @@ function gate_row(label: string, checks: ReadonlyArray<GateCheckRecord>): CatchR
 }
 
 function gate_rows(entries: ReadonlyArray<LedgerEntry>): Array<CatchRow> {
-	const checks = entries.filter(is_gate).flatMap((gate) => gate.checks ?? [])
+	const checks = lane_check_stats.labelled_checks(entries.filter(is_gate))
 
 	return distinct(checks.map((check) => check.label)).map((label) => gate_row(label, checks))
 }

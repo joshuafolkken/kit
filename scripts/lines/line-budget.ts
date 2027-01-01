@@ -6,7 +6,7 @@ import { find_local_bin_upwards } from '#scripts/build/local-bin'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { json_value } from '#scripts/lib/json-value'
 import { LINT_TIMEOUT_MS } from '#scripts/lib/timeouts'
-import { lint_rule_oxlint } from '#scripts/lint/lint-rule-oxlint'
+import { lint_rule_oxlint, type Violation } from '#scripts/lint/lint-rule-oxlint'
 import { linter_choice } from '#scripts/lint/linter-choice'
 import { execa } from 'execa'
 import { z } from 'zod'
@@ -35,6 +35,7 @@ import { effective_limit, type LineRuleOptions } from './effective-limit'
 // back to kit's number would report a limit the project does not enforce.
 
 const MAX_LINES_RULE = 'max-lines'
+const EMPTY_FILE_RULE = 'unicorn/no-empty-file'
 // The rule reports when the count is **greater than** `max`, and 0 is the lowest value its own schema
 // accepts — so at `max: 0` every file reports except one whose counted code lines are exactly 0. That
 // is not only the empty file: with `skipBlankLines` and `skipComments` on, a comments-and-blank-lines
@@ -323,7 +324,11 @@ async function with_probe_config<Answer>(
 	try {
 		writeFileSync(
 			config,
-			JSON.stringify({ categories: { correctness: 'off' }, rules: probe_rules(options) }),
+			JSON.stringify({
+				plugins: ['unicorn'],
+				categories: { correctness: 'off' },
+				rules: probe_rules(options),
+			}),
 		)
 
 		return await ask(config)
@@ -332,27 +337,42 @@ async function with_probe_config<Answer>(
 	}
 }
 
-// Keyed as `counts_from` keys it, with one difference: Oxlint has no `--no-inline-config` and names no
-// file it skipped, so a file it reports nothing on is left out — a disable comment, an ignored file or
-// no code at all — and the caller decides what that means.
+async function oxlint_findings(
+	ask: { rule: string; config: string; paths: ReadonlyArray<string> },
+	project_root: string,
+): Promise<ReadonlyArray<Violation>> {
+	const answer = await lint_rule_oxlint.answer(ask, project_root)
+	if ('failure' in answer) throw new Error(answer.failure)
+
+	return answer.violations
+}
+
+// Keyed as `counts_from` keys it. Oxlint names no file it skipped and is silent on a comments-only
+// file too, so `no-empty-file` tells the two apart: what it reports holds 0 code lines, and a file
+// both rules are silent on — ignored, unparseable or under a disable comment — is left out.
 async function oxlint_counts(
 	group: Pick<ProbeGroup, 'options' | 'paths'>,
 	project_root: string,
 ): Promise<ReadonlyMap<string, number>> {
 	const paths = group.paths.map((file_path) => path.relative(project_root, file_path))
-	const answer = await with_probe_config(
+	const [counted = [], empty = []] = await with_probe_config(
 		group.options,
 		async (config) =>
-			await lint_rule_oxlint.answer({ rule: MAX_LINES_RULE, config, paths }, project_root),
+			await Promise.all(
+				[MAX_LINES_RULE, EMPTY_FILE_RULE].map(
+					async (rule) => await oxlint_findings({ rule, config, paths }, project_root),
+				),
+			),
 	)
-	if ('failure' in answer) throw new Error(answer.failure)
+	const counts = [
+		...counted.map(({ file, message }) => [file, count_in_message(message)] as const),
+		...empty.map(({ file }) => [file, NO_CODE_LINES] as const),
+	]
 
 	return new Map(
-		answer.violations.flatMap(({ file, message }) => {
-			const count = count_in_message(message)
-
-			return count === undefined ? [] : [[path.resolve(project_root, file), count] as const]
-		}),
+		counts.flatMap(([file, count]) =>
+			count === undefined ? [] : [[path.resolve(project_root, file), count] as const],
+		),
 	)
 }
 

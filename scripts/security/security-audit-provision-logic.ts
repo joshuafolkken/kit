@@ -62,6 +62,7 @@ const ARCHITECTURE_NAMES: Readonly<Record<string, string>> = {
 // platform mapping cannot silently pick up a neighboring platform's checksum — which is why the keys
 // are the release's own file names rather than anything this project's naming convention covers.
 /* eslint-disable @typescript-eslint/naming-convention -- upstream release asset file names */
+/* oxlint-disable kit/naming-convention */
 const ASSET_CHECKSUMS: Readonly<Record<string, string>> = {
 	'osv-scanner_darwin_amd64': '60c5296637e977b28eeda5c7f13573e447659a632922737f94d11fa7e30ad6ca',
 	'osv-scanner_darwin_arm64': '98c460dcd37de25819babd757d04542045b6243113e209edcd4d89fedb0256b4',
@@ -72,6 +73,7 @@ const ASSET_CHECKSUMS: Readonly<Record<string, string>> = {
 	'osv-scanner_windows_arm64.exe':
 		'ca1379da0e408279ef2c85cde0846a903495738a91c7b065a208048437c1686c',
 }
+/* oxlint-enable kit/naming-convention */
 /* eslint-enable @typescript-eslint/naming-convention */
 
 interface ScannerAsset {

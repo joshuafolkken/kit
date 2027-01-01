@@ -85,12 +85,14 @@ async function gather_forever(port: MessagePort, given: unknown): Promise<void> 
 
 	await poll.wait_for(
 		async () => {
+			/* oxlint-disable eslint-js/require-atomic-updates */
 			// eslint-disable-next-line require-atomic-updates -- poll awaits each callback before starting the next gather
 			state = await gather_round(state, ports, (value) => {
 				post_round(port, value)
 				drawer.feed(value)
 				save?.(value)
 			})
+			/* oxlint-enable eslint-js/require-atomic-updates */
 			record?.(state)
 		},
 		{ interval_ms: run_board_spin.REDRAW_MS, sleeper: sleep },

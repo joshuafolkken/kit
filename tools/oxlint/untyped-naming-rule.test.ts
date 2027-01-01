@@ -1,4 +1,4 @@
-import { untyped_naming_convention } from '#eslint/rules/naming-convention.js'
+import { naming_convention_rules } from '#eslint/rules/naming-convention.js'
 import { untyped_naming_rule } from '#tools/oxlint/untyped-naming-rule'
 import { Linter } from 'eslint'
 import { RuleTester } from 'oxlint/plugins-dev'
@@ -8,9 +8,9 @@ RuleTester.describe = describe
 RuleTester.it = it
 
 // The selectors kit's configuration sets, read by Oxlint's own parser and scope analysis.
-const options = untyped_naming_convention.slice(1) as NonNullable<
-	RuleTester.ValidTestCase['options']
->
+const options = naming_convention_rules['@typescript-eslint/naming-convention'].slice(
+	1,
+) as NonNullable<RuleTester.ValidTestCase['options']>
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: 'ts' } } })
 
 function rejects(code: string, ...names: ReadonlyArray<string>): RuleTester.InvalidTestCase {
@@ -85,14 +85,54 @@ tester.run('naming-convention', rule, {
 	],
 })
 
+tester.run('naming-convention — a name whose declaration says its type', rule, {
+	valid: [
+		accepts('const is_ready: boolean = check(), has_more = a > b, should_go = !done'),
+		accepts('export const IS_READY = true, LIMIT = 1, NAMES = ["a"] as const'),
+		accepts('export const prerender = false'),
+		accepts('export const settings = { limit: 1 }, limit_of = () => 1, limit_from = read()'),
+		accepts('let size = 1n, pattern = /a/u, missing = null'),
+		// Only a type checker can say what these hold.
+		accepts('const ready = check(), copied = is_ready, member = state.is_ready, either = a || b'),
+		accepts('const total: Total = 1, { open } = state, mixed: boolean | string = read()'),
+		accepts('const keys: keyof Shape = read(), cast = true as Flag, sum = 1 + 1'),
+	],
+	invalid: [
+		rejects('const ready: boolean = check(); let done: boolean | undefined', 'ready', 'done'),
+		rejects('let ready = false, done = !ready', 'ready', 'done'),
+		rejects(
+			'const same = a === b, less = a < b, held = "a" in b, kind = a instanceof B',
+			'same',
+			'less',
+			'held',
+			'kind',
+		),
+		rejects('const both = a > 1 && !b, either = a ? true : b > 1', 'both', 'either'),
+		rejects('const flag = true as const, other = a as boolean', 'flag', 'other'),
+		rejects(
+			'const literal: true | false = read(), checked = true satisfies A',
+			'literal',
+			'checked',
+		),
+		rejects('const is_Ready = true, _is_ready = true', 'is_Ready', '_is_ready'),
+		rejects('export const is_ready = true', 'is_ready'),
+		rejects('export const limit = 1, below = -1, word = `a`', 'limit', 'below', 'word'),
+		rejects('const limit: number = read(); export { limit }', 'limit'),
+		rejects(
+			'export const names = ["a"], pairs: readonly string[] = read(), rows: ReadonlyArray<A> = read()',
+			'names',
+			'pairs',
+			'rows',
+		),
+	],
+})
+
 describe('the options of the naming rule', () => {
 	it.each([
 		['a selector', { selector: 'accessor', format: ['snake_case'] }],
 		['a modifier', { selector: 'variable', modifiers: ['unused'], format: ['snake_case'] }],
-		[
-			'the types of a typed selector',
-			{ selector: 'variable', types: ['boolean'], format: ['snake_case'] },
-		],
+		['a type', { selector: 'variable', types: ['function'], format: ['snake_case'] }],
+		['an option', { selector: 'variable', suffix: ['_at'], format: ['snake_case'] }],
 	])('refuses %s it does not read, instead of ignoring it', (_label, option) => {
 		const config: Linter.Config = {
 			plugins: { kit: { rules: { naming: untyped_naming_rule } } },

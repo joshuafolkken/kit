@@ -6,10 +6,12 @@
 const RGB_COLOR_DEPTH = 24
 
 class WriteStream {
+	/* oxlint-disable kit/naming-convention */
 	// eslint-disable-next-line @typescript-eslint/naming-convention -- Node's method, by Node's name
 	getColorDepth(): number {
 		return RGB_COLOR_DEPTH
 	}
+	/* oxlint-enable kit/naming-convention */
 }
 
 export { WriteStream }

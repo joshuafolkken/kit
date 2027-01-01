@@ -1,6 +1,9 @@
 const SVELTEKIT_HTTP_METHODS_PATTERN = '^(GET|POST|PUT|DELETE|PATCH|OPTIONS|HEAD)$'
 const SVELTEKIT_PAGE_OPTIONS_PATTERN = '^(ssr|csr|prerender|trailingSlash)$'
 
+// A `types` selector asks the type checker under typed ESLint. Kit's own lint runs under Oxlint without
+// one and applies it where the declaration shows the type: an annotation, a literal, a comparison or a
+// negation. What a call, another name, a member, arithmetic or a destructured part holds is unchecked.
 const naming_convention_rules = {
 	'@typescript-eslint/naming-convention': [
 		'error',
@@ -108,8 +111,8 @@ const naming_convention_rules = {
 	],
 }
 
-// The rule for a run without a type program: a `types` selector asks the type checker what a name
-// holds. That selector's names are still checked by the ones beside it.
+// typescript-eslint's rule for a run without a type program, where a `types` selector refuses to load.
+// The boolean prefix and the `UPPER_CASE` of an exported primitive are left to the lint of the gate.
 const [severity, ...selectors] = naming_convention_rules['@typescript-eslint/naming-convention']
 
 const untyped_naming_convention = [

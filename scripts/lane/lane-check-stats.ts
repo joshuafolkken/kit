@@ -81,6 +81,11 @@ function under_linter(check: GateCheckRecord): GateCheckRecord {
 	return check.linter === 'oxlint' ? { ...check, label: `${check.label}${OXLINT_MARK}` } : check
 }
 
+// The gates' checks, labelled by the linter that ran them, for every table with one row per check.
+function labelled_checks(gates: ReadonlyArray<GateEntry>): Array<GateCheckRecord> {
+	return gates.flatMap((gate) => gate.checks ?? []).map((check) => under_linter(check))
+}
+
 // The whole gate read as one more check, so its reuse is counted the way a check's is.
 function whole_gate(gate: GateEntry): GateCheckRecord {
 	return under_linter({
@@ -133,8 +138,7 @@ function fallback_table(
 function table(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): string {
 	const windowed = lane_stats.in_window(entries, window)
 	const gates = windowed.filter(is_gate)
-	const gate_checks = gates.flatMap((gate) => gate.checks ?? [])
-	const checks = [...gate_checks.map((check) => under_linter(check)), ...related_checks(windowed)]
+	const checks = [...labelled_checks(gates), ...related_checks(windowed)]
 	const rows = [...gates.map((gate) => whole_gate(gate)), ...checks]
 	const labels = [...new Set(rows.map((row) => row.label))]
 
@@ -144,6 +148,6 @@ function table(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): string
 	].join('\n\n')
 }
 
-const lane_check_stats = { WHOLE_GATE_LABEL, cell, header, table }
+const lane_check_stats = { WHOLE_GATE_LABEL, cell, header, labelled_checks, table }
 
 export { lane_check_stats }

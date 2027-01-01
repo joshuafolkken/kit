@@ -148,7 +148,7 @@ describe('effective_limit.options_for — the consumer’s own eslint answers', 
 		async () => {
 			// The root has to resolve this repository's eslint upward, which the platform temp root cannot.
 			// eslint-disable-next-line no-restricted-syntax -- see the fixture note at the top of the file
-			const root = mkdtempSync(path.join(REPO_ROOT, 'node_modules', OTHER_ROOT_PREFIX))
+			const root = mkdtempSync(path.join(REPO_ROOT, 'node_modules', OTHER_ROOT_PREFIX)) // oxlint-disable-line eslint-js/no-restricted-syntax
 			const file = path.join(root, SKIPPED)
 			const config_file = fixture(CONFIG_NAME)
 			const options = await effective_limit.options_for([file], root, config_file)

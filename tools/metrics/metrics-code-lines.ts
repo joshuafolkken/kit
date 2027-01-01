@@ -10,7 +10,6 @@ import { metrics_line_cache, type LineStore } from './metrics-line-cache'
 // tree borrows this checkout's `node_modules` (`base-tree.ts`), so its own lint configuration may name
 // a package the branch dropped and fail to load.
 
-const NO_CODE_LINES = 0
 // The ruler is the metric's own, not the lint config's: kit sets no file line limit
 // (joshuafolkken/kit#9524), so no config entry is left to read the skips from. They are the ones the
 // file cap used, and `max` is the probe's to overwrite, so the stored counts keep their keys.
@@ -18,22 +17,14 @@ const CODE_LINE_RULER: LineRuleOptions = { max: 300, skipBlankLines: true, skipC
 // This checkout's ruler keys the stored counts (`metrics-line-cache.ts`), whatever tree is counted.
 const RULER_ROOT = path.resolve(import.meta.dirname, '..', '..')
 
-// At `max: 0` a file Oxlint is silent on holds no code line.
-async function group_counts(
-	root: string,
-	group: { options: LineRuleOptions; paths: Array<string> },
-): Promise<ReadonlyMap<string, number>> {
-	const counted = await line_budget.oxlint_counts(group, root)
-
-	return new Map(group.paths.map((file) => [file, counted.get(file) ?? NO_CODE_LINES]))
-}
-
 async function fresh_counts(
 	options: ReadonlyMap<string, LineRuleOptions>,
 	root: string,
 ): Promise<ReadonlyMap<string, number>> {
 	const groups = [...line_budget.grouped(options).values()]
-	const counted = await Promise.all(groups.map(async (group) => await group_counts(root, group)))
+	const counted = await Promise.all(
+		groups.map(async (group) => await line_budget.oxlint_counts(group, root)),
+	)
 
 	return new Map(counted.flatMap((counts) => [...counts]))
 }
@@ -90,7 +81,8 @@ async function stored_counts(
 	)
 }
 
-// Keyed by the absolute path each file was asked under. An Oxlint run that leaves no report throws, so
+// Keyed by the absolute path each file was asked under. A file Oxlint does not count is left out of
+// every total rather than read as zero code lines. An Oxlint run that leaves no report throws, so
 // it can never read as a tree with no code.
 async function code_line_counts(
 	file_paths: ReadonlyArray<string>,

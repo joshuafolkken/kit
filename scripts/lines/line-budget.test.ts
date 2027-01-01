@@ -129,6 +129,7 @@ describe('line_budget.probe_rule — the project’s own rule, changed only in t
 	})
 })
 
+const EMPTY_FILE = '/repo/empty.ts'
 const OXLINT_FINDING = { line: 1, column: 1, message: 'File has too many lines (12).' }
 
 describe('line_budget.oxlint_counts', () => {
@@ -150,13 +151,23 @@ describe('line_budget.oxlint_counts', () => {
 		expect(answer.mock.calls[0]?.[0]).toMatchObject({ rule: MAX_LINES_RULE, paths: ['a.ts'] })
 	})
 
-	it('reads each count by absolute path and leaves out a file with no finding', async () => {
-		vi.spyOn(lint_rule_oxlint, 'answer').mockResolvedValue({
-			violations: [{ file: 'a.ts', ...OXLINT_FINDING }],
-		})
-		const group = { options: OPTIONS, paths: [REPO_FILE, '/repo/silent.ts'] }
+	// A file with no code in it can carry a `max-lines` finding of its own; the empty-file one wins.
+	it('reads each count by absolute path, 0 for an empty file, and leaves out a silent one', async () => {
+		const empty = { ...OXLINT_FINDING, file: 'empty.ts' }
 
-		expect([...(await line_budget.oxlint_counts(group, '/repo'))]).toEqual([[REPO_FILE, 12]])
+		vi.spyOn(lint_rule_oxlint, 'answer')
+			.mockResolvedValueOnce({ violations: [{ ...OXLINT_FINDING, file: 'a.ts' }, empty] })
+			.mockResolvedValueOnce({ violations: [empty] })
+		const group = { options: OPTIONS, paths: [REPO_FILE, EMPTY_FILE, '/repo/silent.ts'] }
+		const counts = await line_budget.oxlint_counts(group, '/repo')
+
+		expect(counts).toStrictEqual(new Map([[REPO_FILE, 12]]).set(EMPTY_FILE, 0))
+	})
+})
+
+describe('line_budget.budgets_for under Oxlint', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
 	})
 
 	it('answers the budgets of a project that lints with Oxlint, without spawning eslint', async () => {
@@ -164,9 +175,9 @@ describe('line_budget.oxlint_counts', () => {
 		const target = write_source(root, 'big.ts', 3)
 
 		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
-		vi.spyOn(lint_rule_oxlint, 'answer').mockResolvedValue({
-			violations: [{ file: 'big.ts', ...OXLINT_FINDING }],
-		})
+		vi.spyOn(lint_rule_oxlint, 'answer')
+			.mockResolvedValueOnce({ violations: [{ file: 'big.ts', ...OXLINT_FINDING }] })
+			.mockResolvedValueOnce({ violations: [] })
 		const [entry] = await line_budget.budgets_for([target], root)
 
 		expect(entry?.budget?.code_lines).toBe(12)

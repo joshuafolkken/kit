@@ -3,7 +3,7 @@ import { code_quality_rules, code_quality_test_rules } from './eslint/rules/code
 import { JAPANESE_RATIONALE_DIRECTORY } from './eslint/rules/english-only-prose.js'
 import { formatting_rules } from './eslint/rules/formatting.js'
 import { import_rules } from './eslint/rules/import.js'
-import { untyped_naming_convention } from './eslint/rules/naming-convention.js'
+import { naming_convention_rules } from './eslint/rules/naming-convention.js'
 import { promise_rules } from './eslint/rules/promise.js'
 import { sonarjs_rules } from './eslint/rules/sonarjs.js'
 import {
@@ -29,33 +29,6 @@ const { translate, switch_all } = translate_rules
 const TEST_FILES = ['**/*.test.ts', '**/*.e2e.ts']
 const CONSOLE_FOR_TOOLS = ['error', { allow: ['warn', 'error', 'info'] }]
 const NAMING = 'kit/naming-convention'
-
-// The rule stays on everywhere else. Lines Oxlint reports and ESLint passes:
-const LONE_DIFFERENCES = {
-	'eslint/base.js': 'import/no-named-as-default-member',
-	'scripts/gate/check-related.ts': 'unicorn/no-null',
-	'scripts/lib/jq-filter.ts': 'unicorn/prefer-string-raw',
-	'scripts/run/board/serve/run-board-serve-dom-fixture.ts': 'no-magic-numbers',
-	'scripts/run/board/theme/run-board-theme-addon-load.test.ts': 'no-restricted-imports',
-	'scripts/run/board/theme/run-board-theme-shapes.test.ts': 'unicorn/no-useless-spread',
-	'scripts/run/wait/run-wait-cli.ts': 'typescript/prefer-optional-chain',
-}
-// Lines an `eslint-disable` comment already excuses under the name the rule has in ESLint:
-const UNREAD_DISABLES = {
-	'scripts/cost-runtime/cost-pricing.ts': NAMING,
-	'scripts/followup/git-followup-workflow.ts': NAMING,
-	'scripts/git/git-schemas.ts': NAMING,
-	'scripts/git/git-workflow.ts': NAMING,
-	'scripts/issue/issue-run-verdict.ts': NAMING,
-	'scripts/notify/telegram-test-logic.ts': NAMING,
-	'scripts/run/board/web/run-board-web-node.ts': NAMING,
-	'scripts/security/security-audit-provision-logic.ts': NAMING,
-	'scripts/lines/effective-limit.test.ts': 'eslint-js/no-restricted-syntax',
-	'scripts/run/board/run-board-gather-loop.ts': 'eslint-js/require-atomic-updates',
-	'scripts/run/board/run-board-live.ts': 'eslint-js/require-atomic-updates',
-	'scripts/run/event/run-event-watch.ts': 'eslint-js/require-atomic-updates',
-	'scripts/run/progress/run-progress-cli.ts': 'eslint-js/require-atomic-updates',
-}
 
 function restrict_syntax(...entries) {
 	return translate(
@@ -100,7 +73,7 @@ export default defineConfig({
 			...promise_rules,
 			...formatting_rules,
 		}),
-		[NAMING]: untyped_naming_convention,
+		[NAMING]: naming_convention_rules['@typescript-eslint/naming-convention'],
 		// Oxlint rejects the options ESLint's versions take here.
 		'unicorn/filename-case': ['error', { case: 'kebabCase' }],
 		'unicorn/no-empty-file': 'error',
@@ -177,9 +150,5 @@ export default defineConfig({
 			rules: restrict_syntax(CENTRALIZED_TESTS_DIRECTORY_ENTRY),
 		},
 		{ files: [`${JAPANESE_RATIONALE_DIRECTORY}**`], rules: { 'kit/english-only-prose': 'off' } },
-		...Object.entries({ ...LONE_DIFFERENCES, ...UNREAD_DISABLES }).map(([file, rule]) => ({
-			files: [file],
-			rules: { [rule]: 'off' },
-		})),
 	],
 })

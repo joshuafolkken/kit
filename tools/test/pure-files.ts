@@ -1942,6 +1942,7 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'tools/metrics/metrics-logic.test.ts',
 	'tools/metrics/metrics-ratchet.test.ts',
 	'tools/metrics/prose-density.test.ts',
+	'tools/oxlint/held-type.test.ts',
 	'tools/oxlint/kit-plugin.test.ts',
 	'tools/oxlint/rule-names.test.ts',
 	'tools/oxlint/translate-rules.test.ts',

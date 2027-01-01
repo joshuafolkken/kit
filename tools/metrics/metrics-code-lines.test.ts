@@ -100,17 +100,16 @@ describe('metrics_code_lines.code_line_counts with a store', () => {
 	})
 })
 
-describe('metrics_code_lines.code_line_counts on a file Oxlint is silent on', () => {
-	it('reads it as no code line and stores that', async () => {
-		const file = path.join(make_directory(DIRECTORY_PREFIX), 'comments-only.ts')
+describe('metrics_code_lines.code_line_counts on a file Oxlint reported no count on', () => {
+	it('leaves the file out and stores nothing for it', async () => {
+		const file = path.join(make_directory(DIRECTORY_PREFIX), 'uncounted.ts')
 
-		writeFileSync(file, '// a comment\n')
+		writeFileSync(file, FIRST_TEXT)
 		const store = memory_store()
 
 		vi.spyOn(line_budget, 'oxlint_counts').mockResolvedValue(new Map())
-		const counts = await metrics_code_lines.code_line_counts([file], ROOT, store)
 
-		expect([...counts]).toStrictEqual([[file, 0]])
-		expect([...store.load().values()]).toStrictEqual([0])
+		expect(await metrics_code_lines.code_line_counts([file], ROOT, store)).toStrictEqual(new Map())
+		expect(store.load().size).toBe(0)
 	})
 })

@@ -222,8 +222,8 @@ describe('a board in a project that installs add-ons', () => {
 
 	it('offers in the run:board and board:replay usage only the add-ons that loaded', async () => {
 		await board_in_project()
-		const { run_board_cli } = await import('../run-board-cli')
-		const { run_board_replay } = await import('../run-board-replay')
+		const { run_board_cli } = await import('#scripts/run/board/run-board-cli')
+		const { run_board_replay } = await import('#scripts/run/board/run-board-replay')
 		const listed = `[--theme ${KIT_THEMES.join('|')}|fake|scoped]`
 
 		expect(run_board_cli.USAGE).toContain(listed)

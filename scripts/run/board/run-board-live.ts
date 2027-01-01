@@ -286,7 +286,7 @@ async function redraw_forever(looks: Looks, screen: Screen, start: Start): Promi
 		async () => {
 			themed.enter_stage?.('redraw')
 			// eslint-disable-next-line require-atomic-updates -- poll awaits each callback before starting the next tick
-			state = await step(state)
+			state = await step(state) // oxlint-disable-line eslint-js/require-atomic-updates
 		},
 		{
 			interval_ms: run_board_spin.REDRAW_MS,

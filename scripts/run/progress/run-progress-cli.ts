@@ -352,7 +352,7 @@ async function run_ticks(
 				await sleep(milliseconds)
 				run_progress_clock.ping_life(life)
 				// eslint-disable-next-line require-atomic-updates -- poll awaits each callback before starting the next step
-				loop = await step(options, target, loop)
+				loop = await step(options, target, loop) // oxlint-disable-line eslint-js/require-atomic-updates
 				result.exit = await wait_exit(wait)
 			},
 		},

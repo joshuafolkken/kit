@@ -21,6 +21,7 @@ import { git_pr_followup } from './git-pr-followup'
 josh_environment_file.load_environment_file()
 
 /* eslint-disable @typescript-eslint/naming-convention */
+/* oxlint-disable kit/naming-convention */
 interface CliArguments {
 	values: {
 		branch?: string
@@ -37,6 +38,7 @@ interface CliArguments {
 	}
 	positionals: Array<string>
 }
+/* oxlint-enable kit/naming-convention */
 /* eslint-enable @typescript-eslint/naming-convention */
 
 // The text is a constant rather than an inline literal: it is one option per supported flag, so it

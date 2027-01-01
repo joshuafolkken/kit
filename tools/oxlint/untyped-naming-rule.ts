@@ -1,8 +1,10 @@
+import { held_type, type HeldType, type SyntaxNode } from '#tools/oxlint/held-type'
 import type { Rule, Scope } from 'eslint'
 
-// `@typescript-eslint/naming-convention` for the selectors of `eslint/rules/naming-convention.js` that
-// ask for no type, without typescript-eslint: it refuses to load beside TypeScript 7. The schema
-// rejects an option this rule does not read.
+// `@typescript-eslint/naming-convention` for the selectors of `eslint/rules/naming-convention.js`,
+// without typescript-eslint: it refuses to load beside TypeScript 7. A `types` selector applies where
+// the declaration alone says the type (`held-type.ts`); a name whose type it does not say falls to the
+// selectors beside it. The schema rejects an option this rule does not read.
 
 type NameSelector =
 	| 'variable'
@@ -19,6 +21,8 @@ interface NamingOption {
 	selector: NameSelector
 	format: ReadonlyArray<string>
 	modifiers?: ReadonlyArray<string>
+	types?: ReadonlyArray<HeldType>
+	prefix?: ReadonlyArray<string>
 	filter?: { regex: string; match: boolean }
 	leadingUnderscore?: 'allow' | 'forbid'
 	trailingUnderscore?: 'allow' | 'forbid'
@@ -35,7 +39,17 @@ interface NamedNode {
 	parent?: NamedNode
 }
 
-type Check = (selector: NameSelector, node: NamedNode, modifiers?: ReadonlyArray<string>) => void
+interface Traits {
+	modifiers: ReadonlyArray<string>
+	held?: HeldType | undefined
+}
+
+interface Failure {
+	part: 'format' | 'prefix'
+	allowed: ReadonlyArray<string>
+}
+
+type Check = (selector: NameSelector, node: NamedNode, traits?: Traits) => void
 
 const LABELS: Record<NameSelector, string> = {
 	variable: 'Variable',
@@ -48,6 +62,9 @@ const LABELS: Record<NameSelector, string> = {
 	objectLiteralProperty: 'Object Literal Property',
 	typeProperty: 'Type Property',
 }
+const NO_TRAITS: Traits = { modifiers: [] }
+// Above any count of modifiers.
+const TYPES_RANK = 100
 const MISPLACED_UNDERSCORE = /(?:^_)|__|(?:_$)/u
 const IDENTIFIER = /^[$_\p{ID_Start}][$\p{ID_Continue}]*$/u
 
@@ -94,6 +111,8 @@ const OPTIONS_SCHEMA: Exclude<Rule.RuleMetaData['schema'], undefined> = {
 			selector: { enum: Object.keys(LABELS) },
 			format: { type: 'array', items: { enum: Object.keys(FORMATS) } },
 			modifiers: { type: 'array', items: { enum: ['const', 'exported'] } },
+			types: { type: 'array', items: { enum: ['boolean', 'string', 'number', 'array'] } },
+			prefix: { type: 'array', items: { type: 'string' } },
 			filter: { type: 'object' },
 			leadingUnderscore: UNDERSCORE,
 			trailingUnderscore: UNDERSCORE,
@@ -109,14 +128,21 @@ function own_name(node: NamedNode): NamedNode {
 	return node.key ?? node.id ?? (node.name as NamedNode)
 }
 
-// The option with a filter decides first, then the one that names more modifiers.
+// The option with a filter decides first, then one with types, then the one that names more modifiers.
 function rank(option: NamingOption): number {
-	return option.filter ? Infinity : (option.modifiers?.length ?? 0)
+	if (option.filter) return Infinity
+
+	return (option.types ? TYPES_RANK : 0) + (option.modifiers?.length ?? 0)
 }
 
-function applies(option: NamingOption, name: string, modifiers: ReadonlyArray<string>): boolean {
+function holds_type({ types }: NamingOption, held: HeldType | undefined): boolean {
+	return types === undefined || (held !== undefined && types.includes(held))
+}
+
+function applies(option: NamingOption, name: string, { modifiers, held }: Traits): boolean {
 	const { filter } = option
 	if (filter && new RegExp(filter.regex, 'u').test(name) !== filter.match) return false
+	if (!holds_type(option, held)) return false
 
 	return (option.modifiers ?? []).every((modifier) => modifiers.includes(modifier))
 }
@@ -131,11 +157,17 @@ function trim_allowed(option: NamingOption, name: string): string {
 		: trimmed
 }
 
+// The part of the option the name fails, `undefined` when it fits. A prefix is no part of the formatted name.
 // A key that needs quotes fits no format; a filter is what lets one through.
-function fits(option: NamingOption, name: string): boolean {
+function failure_of(option: NamingOption, name: string): Failure | undefined {
+	const { format: formats, prefix: prefixes = [''] } = option
 	const trimmed = trim_allowed(option, name)
+	const prefix = prefixes.find((start) => trimmed.startsWith(start))
+	if (prefix === undefined) return { part: 'prefix', allowed: prefixes }
+	const rest = trimmed.slice(prefix.length)
+	const is_fit = IDENTIFIER.test(name) && formats.some((format) => FORMATS[format]?.(rest))
 
-	return IDENTIFIER.test(name) && option.format.some((format) => FORMATS[format]?.(trimmed))
+	return is_fit ? undefined : { part: 'format', allowed: formats }
 }
 
 function is_export(node: NamedNode | undefined): boolean {
@@ -157,7 +189,10 @@ function check_declared(variable: Scope.Variable, node: unknown, check: Check): 
 		const selector = DEFINITION_SELECTORS[definition.type]
 
 		if (selector && definition.node === node) {
-			check(selector, definition.name, modifiers_of(variable, definition))
+			check(selector, definition.name, {
+				modifiers: modifiers_of(variable, definition),
+				held: held_type.of_declarator(definition.node as SyntaxNode),
+			})
 		}
 	}
 }
@@ -167,15 +202,16 @@ function create_check(context: Rule.RuleContext): Check {
 		(left, right) => rank(right) - rank(left),
 	)
 
-	return (selector, node, modifiers = []) => {
+	return (selector, node, traits = NO_TRAITS) => {
 		const name = text_of(node)
 		const option = options.find(
-			(entry) => entry.selector === selector && applies(entry, name, modifiers),
+			(entry) => entry.selector === selector && applies(entry, name, traits),
 		)
-		if (!option || fits(option, name)) return
-		const data = { label: LABELS[selector], name, formats: option.format.join(', ') }
+		const failure = option && failure_of(option, name)
+		if (!failure) return
+		const data = { label: LABELS[selector], name, allowed: failure.allowed.join(', ') }
 
-		context.report({ node: node as unknown as Rule.Node, messageId: 'format', data })
+		context.report({ node: node as unknown as Rule.Node, messageId: failure.part, data })
 	}
 }
 
@@ -203,7 +239,9 @@ export const untyped_naming_rule: Rule.RuleModule = {
 		type: 'suggestion',
 		schema: OPTIONS_SCHEMA,
 		messages: {
-			format: '{{label}} name `{{name}}` must match one of the following formats: {{formats}}',
+			format: '{{label}} name `{{name}}` must match one of the following formats: {{allowed}}',
+			prefix:
+				'{{label}} name `{{name}}` must match one of the following prefixes, then the format: {{allowed}}',
 		},
 	},
 	create,
