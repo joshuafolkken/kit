@@ -67,11 +67,11 @@ describe('narrow_checks', () => {
 		expect(labels).toEqual([gate_labels.TYPE_CHECK_LABEL, gate_labels.EXPORTS_LABEL])
 	})
 
-	it('leaves the lint check as the plan runs it, over the whole tree', () => {
-		const checks = gate_static_group.narrow_checks(gate_plan.STATIC_CHECKS, REST_GROUP)
+	it('runs the lint check alone on its leg, as the plan runs it over the whole tree', () => {
+		const checks = gate_static_group.narrow_checks(gate_plan.STATIC_CHECKS, 'lint')
 		const lint = gate_plan.STATIC_CHECKS.find((check) => check.label === gate_labels.LINT_LABEL)
 
-		expect(checks).toContain(lint)
+		expect(checks).toEqual([lint])
 	})
 
 	it('finds the group among the other arguments', () => {

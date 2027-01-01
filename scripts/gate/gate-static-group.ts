@@ -9,15 +9,15 @@ import type { GateCheck } from './gate-plan'
 // the commands per job. `gate-static-group.test.ts` pins the partition: every static check is in
 // exactly one group, and the workflow's matrix names exactly these groups.
 //
-// The split follows the weights: the type check with the unused-export walk (both build a TypeScript
-// program), and the light rest together. Lint is among the rest because Oxlint reads the whole tree in
-// seconds; under ESLint it took two legs of its own.
+// The split follows the weights: lint alone, the type check with the unused-export walk (both build a
+// TypeScript program), and the light rest together. Lint beside the rest would reserve more than the
+// runner's four cores and queue a check (joshuafolkken/kit#7030).
 const STATIC_GROUP_FLAG_PREFIX = '--static-group='
 
 const STATIC_GROUPS: Readonly<Record<string, ReadonlyArray<string>>> = {
+	lint: [gate_labels.LINT_LABEL],
 	types: [gate_labels.TYPE_CHECK_LABEL, gate_labels.EXPORTS_LABEL],
 	rest: [
-		gate_labels.LINT_LABEL,
 		gate_labels.SPELL_CHECK_LABEL,
 		gate_labels.BEHAVIOR_LABEL,
 		gate_labels.METRICS_LABEL,

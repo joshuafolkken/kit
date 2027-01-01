@@ -257,8 +257,8 @@ jobs:
   # `scripts/gate/gate-static-group.ts` defines, and restores only the caches its checks write — a leg
   # that restored a cache it never writes would save it back unchanged under the same sha-keyed name,
   # racing the leg that does write it. `needs.static-checks.result` is `success` only when every leg is.
-  # Lint is in the `rest` leg and keeps no linter cache: Oxlint reads the whole tree in seconds, where
-  # ESLint took two legs and up to 220 s (joshuafolkken/kit#7108).
+  # Lint is one leg of its own and keeps no linter cache: Oxlint reads the whole tree in seconds, where
+  # ESLint took two legs and up to 220 s (joshuafolkken/kit#7108). In `rest` it would queue a check.
   static-checks:
     name: Static Checks (${{ matrix.group }})
     needs: reuse-pr-checks
@@ -268,7 +268,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [types, rest]
+        group: [lint, types, rest]
     permissions:
       contents: read
       packages: read
@@ -326,7 +326,7 @@ jobs:
       # but the runner checks out to the same path on every run, so an earlier run's entries hit. The
       # key is the lockfile and prettier config hashes, then the sha.
       - name: Setup prettier cache
-        if: matrix.group == 'rest'
+        if: matrix.group == 'lint'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: prettier-cache
         with:
@@ -412,7 +412,7 @@ jobs:
   # tests, and the median test step reached about 200s. Eight bring a shard's recorded load from 269s
   # to about 200s, a test step of about 150s. Runner speed still varies by about a quarter, so the
   # slowest shard runs about a minute past the median, and which shard it is changes every run. Eight
-  # keeps a run at 18 jobs; past 20, the Free plan's concurrent-job limit, a run queues against itself.
+  # keeps a run at 19 jobs; past 20, the Free plan's concurrent-job limit, a run queues against itself.
   # Only kit shards: the distributed template runs the unit suite inside its single `checks` job,
   # where a small consumer suite would pay the duplicated setup and could leave a shard with no file.
   # No `change-scope` skip: a documentation-only change still runs the whole suite, because hundreds
