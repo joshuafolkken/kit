@@ -176,7 +176,7 @@ async function sample(
 	const [machine_sample, quotas, sessions] = await Promise.all([
 		timed('machine', ports.read_machine),
 		timed('quotas', async () => await ports.read_quotas?.()),
-		timed('sessions', async () => await ports.read_sessions?.()),
+		timed('sessions', async () => ports.read_sessions?.()),
 	])
 
 	return { machine: { sample: machine_sample, at_ms }, quotas, sessions }

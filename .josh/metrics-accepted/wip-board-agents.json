@@ -1,0 +1,9 @@
+{
+	"reason": "The board gains a section listing each Claude session and its running agents (+312 code lines: its reader, renderer, fold, fit and wire fields), and one rule line says decision options are labelled a/b/c",
+	"date": "2027-01-01",
+	"growth": {
+		"scripts.code_lines": 312,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 169
+	}
+}
