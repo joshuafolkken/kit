@@ -1,7 +1,6 @@
 import path from 'node:path'
-import { buffered_process } from '#scripts/lib/buffered-process'
-import { json_value } from '#scripts/lib/json-value'
 import { linter_choice } from '#scripts/lint/linter-choice'
+import { oxlint_json } from '#scripts/lint/oxlint-json'
 import { project_eslint, type ConfigResolver } from '#scripts/lint/project-eslint'
 import { z } from 'zod'
 
@@ -146,9 +145,12 @@ async function oxlint_options_for(
 	file_paths: ReadonlyArray<string>,
 	project_root: string,
 ): Promise<ReadonlyMap<string, LineRuleOptions>> {
-	const command = ['exec', 'oxlint', '--print-config']
-	const { output } = await buffered_process.run_buffered_direct(command, { cwd: project_root })
-	const config = json_value.parse_with(output, oxlint_config_schema)
+	const print_config = ['--print-config']
+	const { output, value: config } = await oxlint_json.read(
+		print_config,
+		project_root,
+		oxlint_config_schema,
+	)
 	if (config === undefined) throw new Error(`Oxlint could not read its configuration: ${output}`)
 
 	return new Map(file_paths.flatMap((file) => oxlint_entry(config, file, project_root)))

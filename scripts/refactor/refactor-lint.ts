@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { find_local_bin_upwards } from '#scripts/build/local-bin'
-import { buffered_process } from '#scripts/lib/buffered-process'
 import { json_value } from '#scripts/lib/json-value'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { eslint_heap } from '#scripts/lint/eslint-heap'
 import { linter_choice } from '#scripts/lint/linter-choice'
+import { oxlint_json, type Diagnostic } from '#scripts/lint/oxlint-json'
 import { execa, type Options, type Result } from 'execa'
 import { z } from 'zod'
 
@@ -105,14 +105,6 @@ const CATEGORIES: ReadonlyArray<RefactorCategory> = [
 		oxlint_codes: ['eslint(no-unused-vars)'],
 	},
 ]
-
-const label_schema = z.object({ span: z.object({ line: z.number() }) })
-const diagnostic_schema = z.object({
-	code: z.string().optional(),
-	filename: z.string(),
-	labels: z.array(label_schema),
-})
-const oxlint_report_schema = z.object({ diagnostics: z.array(diagnostic_schema) })
 
 const message_schema = z.object({
 	ruleId: z.string().nullish(),
@@ -262,10 +254,7 @@ async function run_eslint_json(
 	return execution_results(result.stdout, result.stderr)
 }
 
-function oxlint_result(
-	{ code, filename, labels }: z.infer<typeof diagnostic_schema>,
-	root: string,
-): LintResult {
+function oxlint_result({ code, filename, labels }: Diagnostic, root: string): LintResult {
 	const message = { ruleId: code, line: labels[0]?.span.line }
 
 	return { filePath: path.resolve(root, filename), messages: [message] }
@@ -276,13 +265,12 @@ async function run_oxlint_json(
 	files: ReadonlyArray<string>,
 	root: string,
 ): Promise<Array<LintResult>> {
-	const command = ['exec', 'oxlint', ...files, '--format=json', '--no-error-on-unmatched-pattern']
-	const { output } = await buffered_process.run_buffered_direct(command, { cwd: root })
-	const report = json_value.parse_with(output, oxlint_report_schema)
+	const command_arguments = [...files, '--no-error-on-unmatched-pattern']
+	const { output, value } = await oxlint_json.diagnostics(command_arguments, root)
 
-	if (report === undefined) throw new Error(`Invalid Oxlint JSON output: ${output}`)
+	if (value === undefined) throw new Error(`Invalid Oxlint JSON output: ${output}`)
 
-	return report.diagnostics.map((diagnostic) => oxlint_result(diagnostic, root))
+	return value.map((diagnostic) => oxlint_result(diagnostic, root))
 }
 
 // Execution failures propagate instead of being flattened to an empty (and therefore clear) result. An

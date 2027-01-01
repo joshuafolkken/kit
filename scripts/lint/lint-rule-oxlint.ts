@@ -1,7 +1,6 @@
-import { buffered_process } from '#scripts/lib/buffered-process'
-import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
 import type { LintRuleOptions } from './lint-rule-arguments'
+import { oxlint_json, type Diagnostic } from './oxlint-json'
 
 // `josh lint:rule` where the project lints with Oxlint (`linter-choice.ts`): one read of the resolved
 // configuration to check the rule's name, then one run with the rule at `error`.
@@ -32,17 +31,6 @@ const PLUGIN_NAMES: ReadonlyMap<string, string> = new Map([
 	['react_perf', 'react-perf'],
 ])
 const config_schema = z.object({ rules: z.record(z.string(), z.unknown()) })
-const span_schema = z.object({ line: z.number(), column: z.number() })
-const label_schema = z.object({ span: span_schema })
-const diagnostic_schema = z.object({
-	code: z.string().optional(),
-	filename: z.string(),
-	message: z.string(),
-	labels: z.array(label_schema),
-})
-const report_schema = z.object({ diagnostics: z.array(diagnostic_schema) })
-
-type Diagnostic = z.infer<typeof diagnostic_schema>
 
 // One spelling for a rule, whichever of its names it came under.
 function rule_key(name: string): string {
@@ -61,18 +49,11 @@ function rule_arguments({ rule, config }: LintRuleOptions): ReadonlyArray<string
 	return ['--deny', rule, ...(config === undefined ? [] : ['--config', config])]
 }
 
-async function oxlint(command_arguments: ReadonlyArray<string>, root: string): Promise<string> {
-	const command = ['exec', 'oxlint', ...command_arguments]
-	const { output } = await buffered_process.run_buffered_direct(command, { cwd: root })
-
-	return output
-}
-
 // Why Oxlint would not answer for the rule, `undefined` when it runs it.
 async function name_failure(options: LintRuleOptions, root: string): Promise<string | undefined> {
 	const { rule } = options
-	const output = await oxlint(['--print-config', ...rule_arguments(options)], root)
-	const resolved = json_value.parse_with(output, config_schema)
+	const print_config = ['--print-config', ...rule_arguments(options)]
+	const { output, value: resolved } = await oxlint_json.read(print_config, root, config_schema)
 	if (resolved === undefined) return `${output}\nlint:rule: oxlint could not read its configuration`
 	const names = Object.keys(resolved.rules).map((name) => rule_key(name))
 	if (names.includes(rule_key(rule))) return undefined
@@ -90,15 +71,15 @@ async function answer(options: LintRuleOptions, root: string): Promise<RuleAnswe
 	const failure = await name_failure(options, root)
 	if (failure !== undefined) return { failure }
 	const targets = options.paths ?? ['.']
-	const output = await oxlint([...targets, ...rule_arguments(options), '--format=json'], root)
-	const report = json_value.parse_with(output, report_schema)
+	const command_arguments = [...targets, ...rule_arguments(options)]
+	const { output, value } = await oxlint_json.diagnostics(command_arguments, root)
 
-	if (report === undefined) {
+	if (value === undefined) {
 		return { failure: `${output}\nlint:rule: oxlint left no readable report` }
 	}
 
 	const key = rule_key(options.rule)
-	const found = report.diagnostics.filter(({ code }) => code_key(code) === key)
+	const found = value.filter(({ code }) => code_key(code) === key)
 
 	return { violations: found.map((diagnostic) => to_violation(diagnostic)) }
 }

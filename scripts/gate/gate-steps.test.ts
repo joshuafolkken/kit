@@ -5,6 +5,7 @@ import { build_gate_step, build_gate_steps, UNIT_WORKER_FLAG } from './gate-step
 
 vi.mock('./project-checks', () => ({
 	project_checks: {
+		has_config: () => false,
 		is_basic: vi.fn(),
 		project_root: vi.fn(),
 		type_check_skip_reason: vi.fn(),

@@ -131,8 +131,9 @@ describe('refactor lint execution through Oxlint', () => {
 		),
 	)('files $code under $key', async ({ key, code }) => {
 		const labels = [{ span: { line: 7, column: 1 } }]
+		const diagnostic = { code, filename: FILES[0], message: 'found', labels }
 
-		oxlint_reports(JSON.stringify({ diagnostics: [{ code, filename: FILES[0], labels }] }))
+		oxlint_reports(JSON.stringify({ diagnostics: [diagnostic] }))
 		const categories = await refactor_lint.scan_categories(FILES, ROOT)
 		const found = categories.filter(({ candidates }) => candidates.length > 0)
 

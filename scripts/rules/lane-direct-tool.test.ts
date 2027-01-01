@@ -80,6 +80,7 @@ afterAll(() => {
 describe('runs_heavy_tool', () => {
 	it.each([
 		['`pnpm exec`', PNPM_EXEC_ESLINT],
+		['`oxlint`', 'pnpm exec oxlint scripts'],
 		['`npx`', 'npx vitest run'],
 		['a bare tool', 'cspell "**/*.md"'],
 		['`pnpm <tool>`', 'pnpm tsc --noEmit'],
@@ -233,6 +234,7 @@ describe('LANE_DIRECT_TOOL_REASON', () => {
 describe('reserved_command', () => {
 	it.each([
 		['pnpm exec eslint scripts/a.ts', core_weights.CORE_WEIGHTS.lint],
+		['pnpm exec oxlint scripts/a.ts', core_weights.CORE_WEIGHTS.oxlint],
 		['pnpm tsc -p .', core_weights.CORE_WEIGHTS.type_check],
 		['npx cspell scripts/a.ts', core_weights.CORE_WEIGHTS.spell_check],
 		["sh -c 'eslint . --concurrency off'", core_weights.CORE_WEIGHTS.lint],
