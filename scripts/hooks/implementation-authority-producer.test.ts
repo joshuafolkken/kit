@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { section_reference_resolution } from '#scripts/document/section-reference-fixture'
@@ -103,6 +104,21 @@ describe('no-filing production authority — the dispatching prompt', () => {
 		const unknown = transcript([prompt_line(NO_FILING), DISPATCH], launch)
 
 		expect(verdict(unknown, PRODUCER, 'Write')).toContain(REFUSED)
+	})
+})
+
+describe('no-filing production authority — a dispatch it cannot trust', () => {
+	it.each([
+		['broken', '{"toolUseId":'],
+		['empty', ''],
+		['not an object', 'null'],
+		['naming its call by a number', '{"agentType":"producer","toolUseId":1}'],
+	])('refuses the producer with a launch record that is %s', (_name, launch) => {
+		const unread = asked()
+		const session = path.join(path.dirname(unread), path.basename(unread, '.jsonl'))
+
+		writeFileSync(path.join(session, 'subagents', 'agent-a1.meta.json'), launch)
+		expect(verdict(unread, PRODUCER, 'Write')).toContain(REFUSED)
 	})
 
 	it('grants nothing from a tool result or a hand-back that says no filing', () => {

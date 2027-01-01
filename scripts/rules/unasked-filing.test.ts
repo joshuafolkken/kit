@@ -685,6 +685,18 @@ describe('unasked_filing.ROW.already_satisfied — a whole work cell with severa
 	})
 })
 
+describe('unasked_filing.ROW.already_satisfied — a parenthesized recommendation', () => {
+	it.each(['b', '(b)', '（b）'])('stands down on 「推奨で」 for %s, its work filing', (option) => {
+		const reply = [
+			TABLE_HEADER,
+			TABLE_RULE,
+			`| 1 | 遅いテスト | 未調査 | a: 見送る / b: 起票 | ${option} — 追跡が要る | a: 起票: なし / b: Issue にする。起票: あり |`,
+		].join('\n')
+
+		expect(is_satisfied('推奨で', reply)).toBe(true)
+	})
+})
+
 describe('unasked_filing.ROW.decide', () => {
 	it('refuses every occurrence', () => {
 		expect(unasked_filing.ROW.decide()).toBe(true)

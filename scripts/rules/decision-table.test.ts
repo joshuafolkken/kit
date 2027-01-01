@@ -167,13 +167,28 @@ describe('decision_table.chosen_work — answers that must not pick another row'
 
 // joshuafolkken/kit#10026: a work cell splits at each option head, never at a separator inside an
 // option's work, and a `(a) … (b) …` cell splits per option as well.
-function marked_table(work: string): string {
+function marked_table(work: string, recommended = 'a'): string {
 	return text([
 		`| 番号 | ${DECISION_COLUMN} | ${WORK_HEADER} |`,
 		'| --- | --- | --- |',
-		`| 35 | a | ${work} |`,
+		`| 35 | ${recommended} | ${work} |`,
 	])
 }
+
+describe('decision_table — a recommendation leading with a parenthesized option', () => {
+	it.each([
+		['(a)。速い', '直す'],
+		['（b）原因が要る', '調べる'],
+		['**(b)** 原因が要る', '調べる'],
+		['b — 原因が要る', '調べる'],
+		['(a, b) どちらも', undefined],
+		['(api) を直す', undefined],
+	])('reads the work of %s as %s', (recommended, work) => {
+		const table = marked_table('a: 直す / b: 調べる', recommended)
+
+		expect(decision_table.chosen_work(table, '推奨で')[0]).toBe(work)
+	})
+})
 
 const PATH_CELL = 'a: `scripts/rules/x.ts` を直す。起票: あり / b: 見送る。起票: なし'
 const PAREN_CELL = '(a) 起票する。起票: あり (b) 見送る'

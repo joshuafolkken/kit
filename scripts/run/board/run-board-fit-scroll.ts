@@ -36,7 +36,7 @@ interface ScrollPart {
 type Counted = Omit<ScrollPart, 'offset'>
 
 // The sections drawn whole or not at all, never windowed (`counted_parts` counts none of them).
-const FIXED: ReadonlySet<SectionKey> = new Set(['throughput', 'usage', 'processes'])
+const FIXED: ReadonlySet<SectionKey> = new Set(['throughput', 'usage', 'agents', 'processes'])
 
 // Whether `key`'s section scrolls: a fixed one is never the one the arrows move.
 function scrolls(key: SectionKey): boolean {

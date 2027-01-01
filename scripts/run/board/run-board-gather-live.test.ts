@@ -4,6 +4,7 @@ import { lane_process_table, type ProcessRow } from '#scripts/lane/lane-process-
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_gather_live } from './run-board-gather-live'
 import { run_board_read } from './run-board-read'
+import { run_board_sessions } from './run-board-sessions'
 
 // Past any platform's pid range, so neither `/proc` nor a live process answers for it.
 const ABSENT_PID = 99_999_999
@@ -25,6 +26,7 @@ describe('run_board_gather_live.ports_of', () => {
 		expect(ports.read_local).toBe(run_board_read.read_local)
 		expect(ports.read_table).toBe(lane_process_table.read_table)
 		expect(ports.read_machine).toBe(machine_capacity.read_sample)
+		expect(ports.read_sessions).toBe(run_board_sessions.read)
 	})
 
 	it('says whether it gathers for the live board', () => {
