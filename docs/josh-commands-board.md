@@ -200,11 +200,13 @@ Below the header: the `📈 throughput` section, `24h` in hourly cells and `7d` 
 
 Below the lane rows, `🤖 agents N` is the N Claude sessions at work in this repository, each with its running subagents under it, work with no issue included; it is drawn with no run live and on `--chat` too, and not at all with nothing to show; folded with `g`:
 
-- **A session** — `▶`, its name (`session <first 8 of its id>` without one), its status as Claude Code records it, and how long it has had it. Listed from the oldest start while its process is alive and it is not `idle`, or has an agent running.
-- **An agent** — its kind's icon (`🔨` producer, `👀` reviewer, `🔍` investigator, design-consultant and Explore, `📝` Plan, `🤖` any other), how long since it started, `💤` how long since it last wrote, its type and the description it was launched with. Listed from the oldest start, until it records that it finished or has written nothing for 15 minutes.
-- **Too little height** — the agent lines give way first, each session then ending on `×N`, its agents; then the whole section, before a working lane row does.
+- A session — `▶`, its name (`session <first 8 of its id>` without one), its status as Claude Code records it, and how long it has had it. Listed from the oldest start while its process is alive and it is not `idle`, or has an agent running.
+- An agent — its kind's icon (`🔨` producer, `👀` reviewer, `🔍` investigator, design-consultant and Explore, `📝` Plan, `🤖` any other), how long since it started, `💤` how long since it last wrote, its type and the description it was launched with. Listed from the oldest start, until it records that it finished or has written nothing for 15 minutes.
+- Too little height — the agent lines give way first, each session then ending on `×N`, its agents; then the whole section, before a working lane row does.
 
-They are read from `sessions/` and the `subagents/` records under `~/.claude` (`$CLAUDE_CONFIG_DIR` if set), never from a transcript's text; those formats are Claude Code's own, so a record that cannot be read leaves its row out. A session's row belongs to no lane and takes no seat. With `--serve`, the session names and agent descriptions are sent to every browser that opens the board, one on an `--allow-host` name included.
+They are read from `sessions/` and the `subagents/` records under `~/.claude` (`$CLAUDE_CONFIG_DIR` if set), never from a transcript's text; those formats are Claude Code's own, so a record that cannot be read leaves its row out. A session's row belongs to no lane and takes no seat.
+
+With `--serve`, the session names and agent descriptions are sent to every browser that opens the board, one on an `--allow-host` name included.
 
 A fold persists across launches, saved to `~/.claude/josh/board.json` (under `$CLAUDE_CONFIG_DIR` if set), shared by every repository; the next live board starts from it. Several boards open at once leave the last fold. `s` turns the live board's sound cues on or off; on by default, saved there as `sound`; a launch with `--sound` neither reads nor saves it.
 
