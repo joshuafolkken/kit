@@ -167,8 +167,8 @@ function record(cache_file: string, before: StaleDrop, graph: ImportGraph): numb
 	return count_reconfigured(entries, before.configs)
 }
 
-// Runs one cached eslint run between the drop and the record, answering what the drop removed. A
-// project without `typescript` or a `tsconfig.json` runs it as it was.
+// Runs one cached eslint run between the drop and the record, answering what the drop removed. Where
+// the compiler API does not load or the root has no `tsconfig.json`, it runs as it was.
 async function guard_counted<T>(
 	cache_file: string,
 	run: () => Promise<T>,

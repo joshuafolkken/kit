@@ -13,7 +13,7 @@ import { whole_suite_files } from './whole-suite-files'
 // on the first basis asked for, so a rerun the tree-wide digests already hold builds none — unless a
 // changed fixture asks `probed_files` for its reach.
 //
-// **Where no graph can be built (no `typescript`, no `tsconfig.json`) every basis is undefined**, and a
+// **Where no graph can be built (no compiler API, no `tsconfig.json`) every basis is undefined**, and a
 // verdict holds only by the tree-wide digests, as before.
 
 const NUL = '\0'

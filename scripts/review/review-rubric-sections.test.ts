@@ -32,6 +32,12 @@ const OMISSION_CASES: ReadonlyArray<[string, Array<string>, Array<string>]> = [
 	],
 	['config only', ['package.json', '.gitignore'], [ROUND_TWO_SECTION, PERFORMANCE, I18N]],
 	['ui', ['src/routes/+page.svelte'], [ROUND_TWO_SECTION]],
+	[
+		'docs and a snapshot golden',
+		['a.md', 'scripts/rules/__snapshots__/rule-list.txt'],
+		[ROUND_TWO_SECTION, SECURITY, PERFORMANCE, I18N],
+	],
+	['named golden', ['run.golden.txt'], [ROUND_TWO_SECTION, SECURITY, PERFORMANCE, I18N]],
 	['mixed docs and tests', ['a.md', 'a.test.ts'], [ROUND_TWO_SECTION, SECURITY, PERFORMANCE, I18N]],
 ]
 

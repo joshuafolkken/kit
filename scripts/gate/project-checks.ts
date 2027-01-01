@@ -80,9 +80,9 @@ function has_bin(directory: string, bin_name: string): boolean {
 	return find_local_bin_upwards(directory, bin_name) !== undefined
 }
 
-// Whether the project has a `typescript` of its own, whichever major: kit brings its own compiler API, so
-// this alone says that a check reading TypeScript applies to the project. The directory is looked for
-// rather than the module resolved, since TypeScript 7 need not export an entry a `require` accepts.
+// Whether a module in `directory` finds a `typescript`, whichever major: kit brings its own compiler
+// API, so this alone says that a check reading TypeScript applies to the project. The package is looked
+// for rather than resolved, since TypeScript 7 need not export an entry a `require` accepts.
 function has_typescript(directory: string): boolean {
 	return (
 		ancestor_directories.nearest(directory, (candidate) =>

@@ -214,8 +214,15 @@ const TYPESCRIPT_6 = '6.0.3'
 const TYPESCRIPT_7 = '7.0.2'
 const NO_GRAPH = 'no typescript or tsconfig.json at the root'
 
-function install_typescript(root: string, version: string): void {
-	const installed = path.join(root, 'node_modules', 'typescript')
+const PNPM_STORE = path.join('node_modules', '.pnpm')
+// kit's real path in a pnpm project, which `import.meta.dirname` names from the sources and the bundle.
+const KIT_LINT = path.join(
+	PNPM_STORE,
+	'@joshuafolkken+kit@1.0.0/node_modules/@joshuafolkken/kit/scripts/lint',
+)
+
+function install_typescript(directory: string, version: string): void {
+	const installed = path.join(directory, 'node_modules', 'typescript')
 
 	mkdirSync(installed, { recursive: true })
 	writeFileSync(path.join(installed, MANIFEST_FILE), JSON.stringify({ version }))
@@ -225,18 +232,23 @@ function install_typescript(root: string, version: string): void {
 function run_in(
 	files: Record<string, string>,
 	typescript_version?: string,
+	installed_in = '.',
 ): ReturnType<typeof import_cycles.run> {
 	const root = write_project(files)
-	if (typescript_version !== undefined) install_typescript(root, typescript_version)
+
+	if (typescript_version !== undefined) {
+		install_typescript(path.join(root, installed_in), typescript_version)
+	}
+
 	const universe = Object.keys(files).map((name) => path.join(root, name))
 
 	vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue(undefined)
 	vi.spyOn(test_pinned_reach, 'code_universe').mockResolvedValue(universe)
 
-	return import_cycles.run(root)
+	return import_cycles.run(root, path.join(root, KIT_LINT))
 }
 
-// kit's compiler API always loads, so the project's own `typescript` is what says the check applies.
+// kit's compiler API always loads, so the `typescript` kit finds is what says the check applies.
 describe('import_cycles.run — whether the project has typescript', () => {
 	afterEach(() => {
 		vi.restoreAllMocks()
@@ -248,7 +260,13 @@ describe('import_cycles.run — whether the project has typescript', () => {
 		expect(result.exit_code).toBe(FAIL_EXIT_CODE)
 	})
 
-	it('skips the same cycle in a project with no typescript of its own', async () => {
+	it('fails on a cycle where pnpm shows kit a typescript the root does not declare', async () => {
+		const result = await run_in(CYCLE_FILES, TYPESCRIPT_6, PNPM_STORE)
+
+		expect(result.exit_code).toBe(FAIL_EXIT_CODE)
+	})
+
+	it('skips the same cycle in a project with no typescript anywhere', async () => {
 		const result = await run_in(CYCLE_FILES)
 
 		expect(result.exit_code).toBe(0)
