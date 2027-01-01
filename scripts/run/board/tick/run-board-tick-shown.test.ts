@@ -1,6 +1,7 @@
 import { run_board_data } from '#scripts/run/board/run-board-data'
 import { run_board_fixture } from '#scripts/run/board/run-board-fixture'
 import { run_board_gather } from '#scripts/run/board/run-board-gather'
+import { run_board_hit } from '#scripts/run/board/run-board-hit'
 import {
 	run_board_state,
 	type BoardGather,
@@ -44,13 +45,6 @@ describe('run_board_tick_shown.tick', () => {
 		expect(state).toMatchObject({ spots: [], sweep: undefined, run_started_ms: START })
 	})
 
-	it('draws the sessions at work where the round carries no run', async () => {
-		const sessions = [{ id: 's1', name: 'kit-main', status: 'busy', status_ms: START, agents: [] }]
-		const { frames } = await shown({ ...READ, local: undefined, data: POSTED, sessions })
-
-		expect(frames.join('\n')).toContain('kit-main')
-	})
-
 	it('takes the data but draws nothing over a run with no display', async () => {
 		const { state, frames } = await shown({ ...READ, local: LOCAL, data: POSTED })
 
@@ -64,5 +58,28 @@ describe('run_board_tick_shown.tick', () => {
 
 		expect(round.display).toBeDefined()
 		expect(frame).not.toBe('')
+	})
+})
+
+describe('run_board_tick_shown.tick sessions with no run', () => {
+	const sessions = [{ id: 's1', name: 'kit-main', status: 'busy', status_ms: START, agents: [] }]
+	const round = { ...READ, local: undefined, data: POSTED, sessions }
+
+	it('draws the sessions at work', async () => {
+		const { frames } = await shown(round)
+
+		expect(frames.join('\n')).toContain('kit-main')
+	})
+
+	it('folds the agents section on a click on its heading', async () => {
+		const hits = run_board_hit.holder_of()
+		const board = harness(LOCAL, [])
+
+		await tick(FRESH_STATE, { ...board.ports, hits, gather: async () => round })
+		const lines = board.frames.join('').split('\n')
+		const row = 1 + lines.findIndex((line) => line.includes('🤖 agents'))
+
+		expect(row).toBeGreaterThan(0)
+		expect(run_board_hit.action_at(hits.current, { row, column: 1 })).toBe('g')
 	})
 })

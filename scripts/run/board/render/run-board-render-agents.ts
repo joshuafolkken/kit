@@ -6,11 +6,11 @@ import type { AgentSession, SessionAgent } from '#scripts/run/board/run-board-se
 import { run_board_render_section } from './run-board-render-section'
 import { run_board_render_title } from './run-board-render-title'
 
-// The 🤖 agents section: each Claude session at work in this repository (`run-board-sessions.ts`), its
-// running subagents under it. A session's line says its name, its status and since when; an agent's its
-// kind, how long it has run, 💤 how long since it last wrote, its type and what it was asked. The
-// agents' lines are details, so a short pane drops them first and the session says how many it has
-// (`run-board-fit-cut.ts`).
+// The 🤖 agents section: each Claude session at work that was opened in this repository's main checkout
+// (`run-board-sessions.ts`), its running subagents under it. A session's line says its name, its status
+// and since when; an agent's its kind, how long it has run, 💤 how long since it last wrote, its type
+// and what it was asked. The agents' lines are details, so a short pane drops them first and the session
+// says how many it has (`run-board-fit-cut.ts`).
 
 const { PHASE_ICONS, STATE_ICONS } = run_board_labels
 const { ROW_INDENT, counted, heading_lines } = run_board_render_section

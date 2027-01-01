@@ -48,8 +48,8 @@ interface GatherPorts {
 	// The usage-limit windows' held readings (`run-board-quota-held.ts`); none where it is not given.
 	read_quotas?: (() => Promise<Quotas>) | undefined
 	// The Claude sessions at work here and their agents (`run-board-sessions.ts`), read on the machine's
-	// second; none where it is not given.
-	read_sessions?: (() => ReadonlyArray<AgentSession>) | undefined
+	// second; none where it is not given. Handed the round's snapshot as `read_waits` is.
+	read_sessions?: ((table: ProcessTable | undefined) => ReadonlyArray<AgentSession>) | undefined
 	// Whether the reads go on — a live board — so a usage reading has the last one to compare against.
 	is_live: boolean
 	now: () => number
@@ -156,12 +156,11 @@ async function reread(
 	return { read: await read_at(read, ports, { now_ms: ports.now(), ...later }), snapshot: later }
 }
 
-// The machine, the quotas and the sessions, which read no process snapshot, so they are taken beside
-// the lane read (joshuafolkken/kit#7931); `undefined` when no sample is due.
+// The machine and the quotas, which read no process snapshot, so they are taken beside the lane read
+// (joshuafolkken/kit#7931); `undefined` when no sample is due.
 interface Sampled {
 	machine: MachineMark
 	quotas: Quotas | undefined
-	sessions: ReadonlyArray<AgentSession> | undefined
 }
 
 // The sample is timed when it is taken, and due by the same clock the round's sample is stamped with.
@@ -173,16 +172,15 @@ async function sample(
 	if (!is_due(state.sampled_ms, MACHINE_SAMPLE_MS, now_ms)) return undefined
 
 	const at_ms = ports.now()
-	const [machine_sample, quotas, sessions] = await Promise.all([
+	const [machine_sample, quotas] = await Promise.all([
 		timed('machine', ports.read_machine),
 		timed('quotas', async () => await ports.read_quotas?.()),
-		timed('sessions', async () => ports.read_sessions?.()),
 	])
 
-	return { machine: { sample: machine_sample, at_ms }, quotas, sessions }
+	return { machine: { sample: machine_sample, at_ms }, quotas }
 }
 
-// The usages read the lane read's snapshot, so they follow it.
+// The waits, the sessions and the usages read the lane read's snapshot, so they follow it.
 async function resample(
 	state: GatherState,
 	ports: GatherPorts,
@@ -193,12 +191,14 @@ async function resample(
 
 	const gauges = run_board_machine.gauges_of(state.machine, sampled.machine)
 	const budget_waits = ports.read_waits?.(await at.table()) ?? []
+	const sessions = await timed('sessions', async () => ports.read_sessions?.(await at.table()))
 	const usages = await timed(
 		'usages',
 		async () => await run_board_usage_board.read_usages(state, ports, at.table),
 	)
+	const read = { ...usages, ...sampled, gauges, budget_waits, sessions }
 
-	return { ...state, ...usages, ...sampled, gauges, budget_waits, sampled_ms: at.now_ms }
+	return { ...state, ...read, sampled_ms: at.now_ms }
 }
 
 // Handed the round's state as soon as its lane read lands, ahead of the usages (joshuafolkken/kit#8134).

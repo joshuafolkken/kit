@@ -90,7 +90,7 @@ describe('run_board_fit_scroll.shifted', () => {
 })
 
 describe('run_board_fit_scroll.scrolls', () => {
-	it.each(['throughput', 'usage', 'processes'] as const)('never scrolls %s', (key) => {
+	it.each(['throughput', 'usage', 'processes', 'agents'] as const)('never scrolls %s', (key) => {
 		expect(scrolls(key)).toBe(false)
 	})
 

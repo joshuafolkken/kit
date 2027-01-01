@@ -17,7 +17,7 @@ import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
 // (joshuafolkken/kit#9182) runs it as its tick on the round the server received, and a live terminal
 // board's worker runs it to draw the board's base off its main thread (joshuafolkken/kit#9216).
 
-const { bounds_of, draw, draw_display } = run_board_tick_draw
+const { bounds_of, draw, draw_display, spun_of } = run_board_tick_draw
 const { drawn } = run_board_timing_frames
 
 // What a posted round is drawn through: the draw's ports, the round's gather, the moment and the timer.
@@ -34,14 +34,11 @@ function next_of(
 
 // The frame with no run, which keeps no spinner, sweep, lamp, TRACE field or clock colon to redraw over it.
 function draw_no_run(state: BoardState, ports: DrawPorts, now_ms: number): BoardState {
-	const options = {
-		bounds: bounds_of(ports, now_ms),
-		failure: state,
-		theme: ports.theme,
-		sessions: state.sessions,
-	}
+	const bounds = bounds_of(ports, now_ms)
+	const options = { bounds, failure: state, theme: ports.theme, sessions: state.sessions }
+	const lines = run_board_render_none.render_no_run(now_ms, options)
 
-	draw(ports, run_board_render_none.render_no_run(now_ms, options))
+	draw(ports, spun_of(lines, { ports, now_ms }, bounds.size).lines)
 	const still = { sweep: undefined, lamps: undefined, traces: undefined, colons: undefined }
 
 	return { ...state, spots: [], ...still }

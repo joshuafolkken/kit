@@ -211,8 +211,17 @@ function colons_of(
 	return run_board_spin.colons_in(themed, size)
 }
 
-// The frame under `header` with its spinners drawn at this moment's frame, and where they are on screen;
-// its findings carry why the reads under it fail (`run-board-standing.ts`).
+// The lines with their spinners drawn at this moment's frame, and where they are on screen; their click
+// marks are kept for the clicks where the board reads any (`run-board-mouse.ts`).
+function spun_of(lines: ReadonlyArray<string>, redraw: Redraw, size?: TerminalSize): Spun {
+	const spun = run_board_spin.spun(lines, run_board_labels.spinner_of(redraw.now_ms), { size })
+
+	if (redraw.ports.hits !== undefined) redraw.ports.hits.current = spun.hits
+
+	return spun
+}
+
+// The frame under `header`, spun (`spun_of`); its findings carry why the reads under it fail (`run-board-standing.ts`).
 function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Drawn {
 	const bounds = bounds_of(redraw.ports, redraw.now_ms)
 	const notes = [...display.notes, ...run_board_standing.notes_of(header)]
@@ -233,10 +242,7 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 	})
 	const samples = demo_of(redraw.ports)?.samples
 	const lines = run_board_demo_typed.shown(rendered, samples)
-	const spinner = run_board_labels.spinner_of(redraw.now_ms)
-	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
-
-	if (redraw.ports.hits !== undefined) redraw.ports.hits.current = spun.hits
+	const spun = spun_of(lines, redraw, bounds.size)
 
 	return { ...spun, notes, size: bounds.size, colons: colons_of(lines, redraw.ports, bounds.size) }
 }
@@ -348,6 +354,7 @@ const run_board_tick_draw = {
 	draw,
 	draw_display,
 	has_lamps,
+	spun_of,
 }
 
 export { run_board_tick_draw }

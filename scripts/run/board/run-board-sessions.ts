@@ -3,14 +3,18 @@ import path from 'node:path'
 import { agent_unit_meta } from '#scripts/agent/agent-unit-meta'
 import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
 import { process_identity } from '#scripts/josh/process-identity'
+import type { ProcessTable } from '#scripts/lane/lane-process-table'
+import { home_tilde } from '#scripts/lib/home-tilde'
 import { json_value } from '#scripts/lib/json-value'
 import { file_reader } from '#scripts/lib/read-file'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
+import { token_shape } from '#scripts/lib/token-shape'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
 import { z } from 'zod'
 
-// The Claude sessions working in this repository and the subagents each one runs, which the 🤖 agents
-// section draws (`render/run-board-render-agents.ts`): work with no Issue has no row anywhere else.
+// The Claude sessions opened in this repository's main checkout and the subagents each one runs, which
+// the 🤖 agents section draws (`render/run-board-render-agents.ts`): work with no Issue has no row
+// anywhere else. A session opened in a linked worktree is left out.
 //
 // A session is Claude Code's own record of it, `<config>/sessions/<pid>.json`; an agent is the record
 // beside its transcript (`agent-unit-meta.ts`) and that transcript's two file times. No transcript is
@@ -20,6 +24,8 @@ import { z } from 'zod'
 const SESSION_FILE = /^\d+\.json$/u
 const UNIT_FILE = /^agent-([\w-]+)\.jsonl$/u
 const CONTROL = /\p{Cc}+/gu
+// A start time as `ps` prints it and a process snapshot holds it: `Fri Jan  1 16:38:25 2027`.
+const PS_START = /^\w{3} \w{3} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/u
 const IDLE = 'idle'
 const ID_SHOWN = 8
 // How long after its transcript last moved an agent still counts as running: one cut off with its
@@ -36,6 +42,8 @@ const SESSION_SCHEMA = z.object({
 	status: z.string().min(1),
 	statusUpdatedAt: z.number(),
 	name: z.string().optional(),
+	// Another platform's start format is read as none, which leaves the pid as the whole answer.
+	procStart: z.string().regex(PS_START).optional().catch(undefined),
 })
 
 type SessionRecord = z.infer<typeof SESSION_SCHEMA>
@@ -58,17 +66,19 @@ interface AgentSession {
 	agents: ReadonlyArray<SessionAgent>
 }
 
-// Where the records are, the checkout whose sessions are read, the moment and the liveness probe.
+// Where the records are, the checkout whose sessions are read, the moment and the process snapshot,
+// `undefined` where none was taken.
 interface SessionsAt {
 	config_directory: string
 	root: string
 	now_ms: number
-	is_live: (pid: number) => boolean
+	table: ProcessTable | undefined
 }
 
-// The text on one line, as a row must be.
+// The text on one line, as a row must be, with no credential and no account name: a served board sends
+// it to every browser.
 function one_line(text: string): string {
-	return text.replaceAll(CONTROL, ' ').trim()
+	return home_tilde.mask(token_shape.redact(text)).replaceAll(CONTROL, ' ').trim()
 }
 
 function names_in(directory: string): Array<string> {
@@ -125,11 +135,21 @@ function agents_of(session_id: string, at: SessionsAt): Array<SessionAgent> {
 		.toSorted((left, right) => left.started_ms - right.started_ms || (left.id < right.id ? -1 : 1))
 }
 
+// Whether the session's process still runs: a killed session leaves its record, whose pid may name
+// another process by then. The start time is read off the snapshot, so no session spawns its own `ps`.
+function is_running(record: SessionRecord, table: ProcessTable | undefined): boolean {
+	const row = table?.find(({ pid }) => pid === record.pid)
+
+	return (
+		process_identity.is_present_process(record.pid, record.procStart, () => row?.start) !== false
+	)
+}
+
 function record_of(file: string, at: SessionsAt): Array<SessionRecord> {
 	const text = file_reader.read_if_readable(file) ?? ''
 	const { data } = SESSION_SCHEMA.safeParse(json_value.parse_or_undefined(text))
 
-	return data?.cwd === at.root && at.is_live(data.pid) ? [data] : []
+	return data?.cwd === at.root && is_running(data, at.table) ? [data] : []
 }
 
 function name_of(record: SessionRecord): string {
@@ -166,13 +186,14 @@ function config_directory(): string {
 	return path.dirname(path.dirname(usage_state_path.board()))
 }
 
-// The sessions of this repository: a board in a linked worktree reads its main checkout's.
-function read(): Array<AgentSession> {
+// The sessions opened in the main checkout, which a board in a linked worktree reads too. A session
+// keeps the directory it was opened in, so one that later moves into a worktree stays listed.
+function read(table: ProcessTable | undefined): Array<AgentSession> {
 	return read_at({
 		config_directory: config_directory(),
 		root: cost_transcript.session_cwd(process.cwd()),
 		now_ms: Date.now(),
-		is_live: process_identity.is_present_pid,
+		table,
 	})
 }
 

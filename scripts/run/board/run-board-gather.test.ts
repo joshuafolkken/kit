@@ -68,18 +68,21 @@ describe('run_board_gather.gather', () => {
 		await round
 	})
 
-	it('keeps the sessions read beside the machine, with no run to read', async () => {
+	it("keeps the sessions read off the round's one snapshot, with no run to read", async () => {
 		const { ports, release } = gated_ports()
 		const sessions = [{ id: 's1', name: 'main', status: 'busy', status_ms: NOW_MS, agents: [] }]
+		const read_sessions = vi.fn(() => sessions)
 
 		release(undefined)
 		const round = await run_board_gather.gather(
 			run_board_gather.FRESH_GATHER,
-			{ ...ports, read_sessions: () => sessions },
+			{ ...ports, read_sessions },
 			'background',
 		)
 
 		expect(run_board_gather.read_of(round).sessions).toStrictEqual(sessions)
+		expect(read_sessions).toHaveBeenCalledWith(TABLE)
+		expect(ports.read_table).toHaveBeenCalledOnce()
 	})
 })
 
