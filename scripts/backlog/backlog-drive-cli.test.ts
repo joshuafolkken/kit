@@ -4,18 +4,24 @@ import { josh_command } from '#scripts/josh/josh-run'
 import { lane_registry } from '#scripts/lane/lane-registry'
 import { lane_sampler } from '#scripts/lane/lane-sampler'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
+import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { run_carry, type RunCarry } from '#scripts/run/carry/run-carry'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import type { MergeResult } from '#scripts/run/merge/run-merge-cli'
 import { run_merge_driver } from '#scripts/run/merge/run-merge-driver'
+import { run_wake_driver } from '#scripts/run/wake/run-wake-driver'
 import { latest_stamp } from '#scripts/version/latest-stamp'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { backlog_drive } from './backlog-drive'
 import { backlog_drive_args } from './backlog-drive-args'
+import { backlog_drive_carried } from './backlog-drive-carried'
 import { backlog_drive_cli } from './backlog-drive-cli'
 import { backlog_drive_finish } from './backlog-drive-finish'
+import { backlog_drive_hold } from './backlog-drive-hold'
 import { backlog_drive_named } from './backlog-drive-named'
 import { backlog_drive_owner } from './backlog-drive-owner'
+import { backlog_drive_prime } from './backlog-drive-prime'
+import { backlog_drive_record } from './backlog-drive-record'
 import { backlog_drive_retry } from './backlog-drive-retry'
 
 const ACTIVE = '2026-09-24T00:00:00.000Z'
@@ -340,6 +346,18 @@ describe('backlog_drive_cli.run — the load sampler', () => {
 		expect(stop).toHaveBeenCalledOnce()
 	})
 
+	it('fails with nothing on stdout where there is no carry record', async () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(vi.fn())
+
+		vi.spyOn(lane_sampler, 'start').mockReturnValue(vi.fn())
+		vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: '' })
+		vi.spyOn(run_carry, 'repository_directory').mockResolvedValue(undefined)
+
+		await expect(backlog_drive_cli.run(['--owner', '4242'])).resolves.toBe(1)
+		expect(info).not.toHaveBeenCalled()
+		info.mockRestore()
+	})
+
 	it('stops the sampler when the drive throws', async () => {
 		const stop = vi.fn()
 
@@ -380,6 +398,86 @@ it('reports before ending the carry record', async () => {
 	])
 	run.mockRestore()
 	error.mockRestore()
+})
+
+// joshuafolkken/kit#10124: the supervisor reads stdout's first line as the verdict, so a notification
+// the drive sends on the way must not reach stdout.
+async function send_notification(): Promise<void> {
+	await telegram_notify.send({
+		task_type: 'completion',
+		repo_name: 'kit',
+		issue_title: 'title',
+		body: 'body',
+		issue_url: undefined,
+		pr_url: undefined,
+	})
+}
+
+// Vitest replaces `console`, so `console.info` is routed back to `process.stdout` as Node does.
+function capture_stdout(): Array<string> {
+	const written: Array<string> = []
+
+	vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+		written.push(String(chunk))
+
+		return true
+	})
+	vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+	vi.spyOn(console, 'info').mockImplementation((line) => {
+		process.stdout.write(`${String(line)}\n`)
+	})
+
+	return written
+}
+
+// A drive that sends one notification inside the loop and one from the hold's end.
+function arrange_notifying_drive(): void {
+	vi.spyOn(lane_sampler, 'start').mockReturnValue(vi.fn())
+	vi.spyOn(backlog_drive_prime, 'run').mockResolvedValue()
+	vi.spyOn(backlog_drive_record, 'read_record').mockResolvedValue(CARRY)
+	vi.spyOn(run_event_stream_emit, 'current_events').mockResolvedValue([])
+	vi.spyOn(backlog_drive_named, 'reconcile').mockResolvedValue()
+	vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
+	vi.spyOn(backlog_drive_carried, 'carried').mockResolvedValue([])
+	vi.spyOn(backlog_drive_carried, 'adopt_owned').mockResolvedValue([])
+	vi.spyOn(backlog_drive_hold, 'started').mockResolvedValue({
+		hold: vi.fn(),
+		answering: <T>(offer: T): T => offer,
+		end: send_notification,
+	})
+	vi.spyOn(backlog_drive, 'run_loop').mockImplementation(async () => {
+		await send_notification()
+
+		return { reason: 'stop', token: 'stop', issue: undefined }
+	})
+}
+
+describe('backlog_drive_cli.run — a notification during the drive', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+		vi.unstubAllEnvs()
+		vi.unstubAllGlobals()
+	})
+
+	it.each([
+		['a sent notification', 'on'],
+		['the opt-out skip line', 'off'],
+	])('keeps %s off stdout, so the verdict stays first', async (_name, notify_setting) => {
+		vi.stubEnv('JOSH_NOTIFY', notify_setting)
+		vi.stubEnv('JOSH_NOTIFY_OPT_IN', 'completion')
+		vi.stubEnv('TELEGRAM_BOT_TOKEN', 'token')
+		vi.stubEnv('TELEGRAM_CHAT_ID', 'chat')
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')))
+		arrange_notifying_drive()
+		const written = capture_stdout()
+
+		await backlog_drive_cli.run(['--owner', '4242', '--active', ACTIVE])
+
+		expect(written.join('')).toBe(`stop\nresume: --owner 4242 --active ${ACTIVE}\n`)
+		expect(run_wake_driver.driver_result(written.join(''), { kind: 'none' })).toStrictEqual({
+			kind: 'finished',
+		})
+	})
 })
 
 it('keeps the window bound in the resume command', () => {

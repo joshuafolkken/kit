@@ -10,6 +10,7 @@ import { lane_sampler } from '#scripts/lane/lane-sampler'
 import { cli_entry } from '#scripts/lib/cli-entry'
 import { error_text } from '#scripts/lib/error-message'
 import { json_value } from '#scripts/lib/json-value'
+import { stdout_on_stderr } from '#scripts/lib/stdout-on-stderr'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { z } from 'zod'
 import { backlog_budget } from './backlog-budget'
@@ -56,7 +57,7 @@ import { backlog_ready } from './backlog-ready'
 // **The contract is the composites': stdout carries the hand-back on its first line** — the reason, then
 // the token and child where a command printed one (`merge over #2493`, `launch #2500`, `watch`, `stop`,
 // `window`) — and a second line `resume: <flags>` the parent passes back to continue from exactly here.
-// The explanations the reused commands print stream through to stderr.
+// The explanations the reused commands print, and the drive's own logs, go to stderr.
 
 const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
@@ -286,14 +287,8 @@ function loop_config(window_ms: number | undefined): LoopConfig {
 	}
 }
 
-// The hand-back, the ledger's hold included — the lanes now wait on a session — and the resume line.
-async function report_end(
-	end: DriveEnd,
-	state: DriveState,
-	context: DriveContext,
-	holds: HoldRecorder,
-): Promise<void> {
-	await holds.end(end)
+// The hand-back and the resume line — the only lines a finished drive leaves on stdout.
+function report_end(end: DriveEnd, state: DriveState, context: DriveContext): void {
 	console.info(end_line(end))
 	console.info(backlog_drive_args.resume_line(state, context))
 }
@@ -313,18 +308,35 @@ function seeded_state(seeded: Seeded, context: DriveContext): DriveState {
 	return { ...initial, ...seeded.left_out }
 }
 
-async function drive(context: DriveContext): Promise<number> {
+interface Handback {
+	end: DriveEnd
+	state: DriveState
+}
+
+// The drive up to its hand-back, the ledger's hold included — the lanes now wait on a session.
+async function drive_to_end(context: DriveContext): Promise<Handback | undefined> {
 	await backlog_drive_prime.run(context.owner)
 
 	const seeded = await seeded_lanes(context)
 
-	if (seeded === undefined) return FAILURE_EXIT_CODE
+	if (seeded === undefined) return undefined
 	const last = { state: seeded_state(seeded, context) }
 	const holds = await backlog_drive_hold.started()
 	const ports = ports_of(context, seeded.lanes, last, holds)
 	const end = await backlog_drive.run_loop(last.state, loop_config(context.window_ms), ports)
 
-	await report_end(end, last.state, context, holds)
+	await holds.end(end)
+
+	return { end, state: last.state }
+}
+
+// joshuafolkken/kit#10124: `run:wake` reads stdout's first line as the verdict, so whatever the drive
+// prints on the way — a notification's own log — goes to stderr.
+async function drive(context: DriveContext): Promise<number> {
+	const handback = await stdout_on_stderr.run(async () => await drive_to_end(context))
+
+	if (handback === undefined) return FAILURE_EXIT_CODE
+	report_end(handback.end, handback.state, context)
 
 	return SUCCESS_EXIT_CODE
 }

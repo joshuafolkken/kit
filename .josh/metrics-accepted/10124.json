@@ -1,0 +1,7 @@
+{
+	"reason": "backlog:drive wraps its work in stdout_on_stderr so logs stay off the verdict line (+5 code lines)",
+	"date": "2027-01-01",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}
