@@ -23,9 +23,9 @@ import { test_titles, type TestEntry } from './test-titles'
 //
 // **A base that cannot be resolved is a refusal, not a pass** — the tests it would have held are
 // exactly what this gate exists to see. A file is read at the base only where the base holds it, so a
-// failed `git show` throws rather than reading as a file that had no tests. Where the compiler API
-// does not load (`review_code_tree.load_typescript`) there are no titles to compare, and the merge
-// goes on as before.
+// failed `git show` throws rather than reading as a file that had no tests. A project without
+// `typescript` (`review_code_tree.load_typescript`) has no titles to compare, and the merge goes on as
+// before.
 
 const UNREADABLE_MESSAGE =
 	'Merge refused: the change base could not be resolved, so the tests this change removes could not be listed; re-run once `git merge-base` answers.'
@@ -106,7 +106,7 @@ async function changes(): Promise<TitleChanges | undefined> {
 
 	if (base === undefined) return undefined
 	const root = await git_command.repository_root()
-	const api = review_code_tree.load_typescript()
+	const api = review_code_tree.load_typescript(root)
 
 	if (api === undefined) return { ...removed_tests.NONE, added: [] }
 	const changed = await changed_paths.read_changed_since(base)

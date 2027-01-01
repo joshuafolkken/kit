@@ -46,6 +46,7 @@ const CSPELL_CONFIGS = [
 	'cspell.yaml',
 ]
 const TYPE_CONFIGS = ['tsconfig.json', 'jsconfig.json']
+const TYPESCRIPT_DIRECTORY = path.join('node_modules', 'typescript')
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies']
 const object_schema = z.record(z.string(), z.unknown())
 
@@ -77,6 +78,17 @@ function has_config(directory: string, names: ReadonlyArray<string>): boolean {
 
 function has_bin(directory: string, bin_name: string): boolean {
 	return find_local_bin_upwards(directory, bin_name) !== undefined
+}
+
+// Whether the project has a `typescript` of its own, whichever major: kit brings its own compiler API, so
+// this alone says that a check reading TypeScript applies to the project. The directory is looked for
+// rather than the module resolved, since TypeScript 7 need not export an entry a `require` accepts.
+function has_typescript(directory: string): boolean {
+	return (
+		ancestor_directories.nearest(directory, (candidate) =>
+			existsSync(package_manifest.manifest_path(path.join(candidate, TYPESCRIPT_DIRECTORY))),
+		) !== undefined
+	)
 }
 
 function josh_settings(manifest: unknown): unknown {
@@ -212,6 +224,7 @@ const project_checks = {
 	has_bin,
 	has_config,
 	has_files,
+	has_typescript,
 	is_basic,
 	is_declared,
 	is_kit_repository,

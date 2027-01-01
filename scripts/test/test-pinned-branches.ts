@@ -149,7 +149,7 @@ async function read(
 	hunks: ReadonlyArray<Hunk>,
 	added: ReadonlyArray<string>,
 ): Promise<Array<Hunk>> {
-	const api = review_code_tree.load_typescript()
+	const api = review_code_tree.load_typescript(process.cwd())
 	if (api === undefined) return []
 	const changed = changed_lines(hunks)
 	const files = [...changed.keys(), ...added]

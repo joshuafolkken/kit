@@ -149,7 +149,7 @@ function skipped(reason: string): BufferedProcessResult {
 	return { output: `${project_checks.skip_notice(CHECK, reason)}\n`, exit_code: 0, elapsed_ms: 0 }
 }
 
-// Undefined where the graph cannot be built: no `typescript`, or no `tsconfig.json` at the root.
+// Undefined where the graph cannot be built: no compiler API, or no `tsconfig.json` at the root.
 async function edges_of(root: string): Promise<Edges | undefined> {
 	const graph = await import_graph.create(root)
 	if (graph?.runtime_edges === undefined) return undefined
@@ -157,12 +157,13 @@ async function edges_of(root: string): Promise<Edges | undefined> {
 	return project_edges(graph.runtime_edges(await test_pinned_reach.code_universe()))
 }
 
-// The whole tree's cycles; `root` is the working directory, which the work tree is listed from.
+// The whole tree's cycles; `root` is the working directory, which the work tree is listed from. kit's
+// compiler API always loads, so a project without `typescript` is skipped here, not by the graph.
 async function run(root: string): Promise<BufferedProcessResult> {
 	const started = performance.now()
 	const reason = project_checks.eslint_skip_reason(root)
 	if (reason !== undefined) return skipped(reason)
-	const edges = await edges_of(root)
+	const edges = project_checks.has_typescript(root) ? await edges_of(root) : undefined
 	if (edges === undefined) return skipped('no typescript or tsconfig.json at the root')
 	const cycles = find(edges)
 	const elapsed_ms = performance.now() - started

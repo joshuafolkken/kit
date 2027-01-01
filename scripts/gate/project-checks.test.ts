@@ -45,6 +45,23 @@ describe('project_checks profile names before the rename', () => {
 	})
 })
 
+describe('project_checks.has_typescript', () => {
+	it('is false where the project installed none', () => {
+		expect(project_checks.has_typescript(fixture())).toBe(false)
+	})
+
+	it.each(['6.0.3', '7.0.2'])('is true for an installed typescript %s', (version) => {
+		const root = fixture()
+		const installed = path.join(root, NODE_MODULES, 'typescript')
+
+		mkdirSync(installed, { recursive: true })
+		// No entry a `require` accepts, as a major without the compiler API may have.
+		writeFileSync(path.join(installed, PACKAGE_JSON), JSON.stringify({ version, exports: {} }))
+
+		expect(project_checks.has_typescript(path.join(root, 'src'))).toBe(true)
+	})
+})
+
 describe('project_checks files', () => {
 	it('ignores dependency files when looking for web files', () => {
 		const root = fixture()

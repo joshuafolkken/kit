@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { project_checks } from '#scripts/gate/project-checks'
 import { git_command } from '#scripts/git/git-command'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { stamp_file } from '#scripts/josh/stamp-file'
@@ -20,8 +21,8 @@ import { review_stamps } from './review-stamps'
 // full, comments included.
 //
 // **The compiler API is kit's own, never the project's**: a project on TypeScript 7 has a `typescript`
-// that exports no compiler API. Where it does not load nothing is recorded, and a missing map is a
-// comment-only arm that never fires — a round run, never one skipped.
+// that exports no compiler API. In a project with no `typescript` at all nothing is recorded, and a
+// missing map is a comment-only arm that never fires — a round run, never one skipped.
 
 const SCRIPT_EXTENSIONS: ReadonlyArray<string> = ['.ts', '.js']
 const SVELTE_EXTENSION = '.svelte'
@@ -38,7 +39,10 @@ function is_source(relative: string): boolean {
 	return is_svelte(relative) || SCRIPT_EXTENSIONS.some((extension) => relative.endsWith(extension))
 }
 
-function load_typescript(): TypeScriptApi | undefined {
+// kit's compiler API for a project that has a `typescript`, whichever major; undefined for one without.
+function load_typescript(root: string): TypeScriptApi | undefined {
+	if (!project_checks.has_typescript(root)) return undefined
+
 	try {
 		return createRequire(import.meta.url)(TYPESCRIPT_MODULE) as TypeScriptApi
 	} catch {
@@ -105,7 +109,7 @@ function digests_of(
 function tree_of(
 	root: string,
 	paths: ReadonlyArray<string>,
-	api: TypeScriptApi | undefined = load_typescript(),
+	api: TypeScriptApi | undefined = load_typescript(root),
 ): Record<string, string> {
 	if (api === undefined) return {}
 
@@ -161,7 +165,7 @@ async function inert_since(
 	{ root, api }: { root?: string; api?: TypeScriptApi } = {},
 ): Promise<ReadonlyArray<string>> {
 	const checkout = root ?? (await git_command.repository_root())
-	const typescript = api ?? load_typescript()
+	const typescript = api ?? load_typescript(checkout)
 	if (typescript === undefined) return []
 	const digest = inert_digest(typescript)
 	const tree = digests_of(checkout, paths, digest)

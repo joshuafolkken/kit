@@ -292,10 +292,10 @@ async function added_scripts(base: string, targets: ReadonlyArray<string>): Prom
 	return targets.filter((file) => !held.has(file) && test_pinned_functions.is_script(file))
 }
 
-// Where the compiler API does not load no function can be read, so every added file is reported
-// unchecked rather than passed as pinned.
+// Without `typescript` (an optional peer in a consumer) no function can be read, so every added file
+// is reported unchecked rather than passed as pinned.
 async function stub_hunks_of(added: ReadonlyArray<string>): Promise<StubRead> {
-	const api = review_code_tree.load_typescript()
+	const api = review_code_tree.load_typescript(process.cwd())
 	if (api === undefined) return { hunks: [], unparsed: added }
 	const contents = await Promise.all(added.map(async (file) => await readFile(file, 'utf8')))
 	const hunks = added.flatMap((file, index) =>
@@ -306,11 +306,11 @@ async function stub_hunks_of(added: ReadonlyArray<string>): Promise<StubRead> {
 }
 
 // A changed hunk whose revert emits the same JavaScript, or a rewire, is dropped before the cap
-// (`test-pinned-emit.ts`), so neither is `unchecked`; without the compiler API every hunk is kept, so
-// the run checks more rather than less.
+// (`test-pinned-emit.ts`), so neither is `unchecked`; without `typescript` every hunk is kept, so the
+// run checks more rather than less.
 async function runtime_hunks(hunks: ReadonlyArray<Hunk>): Promise<ProbeRead> {
 	const grouped = test_pinned_moves.group(hunks)
-	const api = review_code_tree.load_typescript()
+	const api = review_code_tree.load_typescript(process.cwd())
 	if (api === undefined) return { hunks: grouped, unparsed: [], rewired: 0 }
 	const contents = await Promise.all(grouped.map(async (hunk) => await readFile(hunk.file, 'utf8')))
 

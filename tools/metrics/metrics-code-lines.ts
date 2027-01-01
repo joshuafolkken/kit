@@ -82,7 +82,8 @@ async function stored_counts(
 }
 
 // Keyed by the absolute path each file was asked under. A file Oxlint does not count is left out of
-// every total rather than read as zero code lines. An Oxlint run that leaves no report throws, so
+// every total rather than read as zero code lines — one under a file-wide disable comment included,
+// since Oxlint has no `--no-inline-config`; kit holds no such file. An Oxlint run that leaves no report throws, so
 // it can never read as a tree with no code.
 async function code_line_counts(
 	file_paths: ReadonlyArray<string>,

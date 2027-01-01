@@ -67,8 +67,6 @@ answer turns up. The review, its severity tests and the round cap are unchanged.
 The brief lists `Removed tests` → each needs a `## 消えたテストの処置` row in the PR body, or the
 merge is refused: `prompts/collaboration-workflow/report-format.md` → "PR 本文の消えたテストの処置".
 
-A golden or snapshot diff → check it against the reason its checkpoint states: `prompts/collaboration-workflow/no-filing.md` → "finish".
-
 ---
 
 ## Review level (decided by `pnpm josh review:brief --level-only`, never by judgement)

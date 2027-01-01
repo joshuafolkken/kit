@@ -114,6 +114,7 @@ describe('import_cycles.report', () => {
 const make_directory = temporary_directory()
 // The specifiers `import/no-cycle` once followed through the TypeScript resolver (joshuafolkken/kit#3599):
 // a package `imports` alias and a tsconfig `paths` alias, besides the extensionless relative one.
+const MANIFEST_FILE = 'package.json'
 const PACKAGE_JSON = JSON.stringify({ type: 'module', imports: { '#lib/*': './lib/*.ts' } })
 const TSCONFIG = JSON.stringify({
 	compilerOptions: {
@@ -128,7 +129,7 @@ const TSCONFIG = JSON.stringify({
 function write_project(files: Record<string, string>): string {
 	const root = realpathSync(make_directory('kit-import-cycles-'))
 
-	writeFileSync(path.join(root, 'package.json'), PACKAGE_JSON)
+	writeFileSync(path.join(root, MANIFEST_FILE), PACKAGE_JSON)
 	writeFileSync(path.join(root, 'tsconfig.json'), TSCONFIG)
 	mkdirSync(path.join(root, 'lib'))
 
@@ -209,9 +210,24 @@ describe('import_cycles over a real import graph — aliases and depth', () => {
 
 const NO_ESLINT = 'no ESLint configuration was found'
 
+const TYPESCRIPT_6 = '6.0.3'
+const TYPESCRIPT_7 = '7.0.2'
+const NO_GRAPH = 'no typescript or tsconfig.json at the root'
+
+function install_typescript(root: string, version: string): void {
+	const installed = path.join(root, 'node_modules', 'typescript')
+
+	mkdirSync(installed, { recursive: true })
+	writeFileSync(path.join(installed, MANIFEST_FILE), JSON.stringify({ version }))
+}
+
 // `run` lists the work tree from the working directory, so the universe is the written project's files.
-function run_in(files: Record<string, string>): ReturnType<typeof import_cycles.run> {
+function run_in(
+	files: Record<string, string>,
+	typescript_version?: string,
+): ReturnType<typeof import_cycles.run> {
 	const root = write_project(files)
+	if (typescript_version !== undefined) install_typescript(root, typescript_version)
 	const universe = Object.keys(files).map((name) => path.join(root, name))
 
 	vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue(undefined)
@@ -220,20 +236,40 @@ function run_in(files: Record<string, string>): ReturnType<typeof import_cycles.
 	return import_cycles.run(root)
 }
 
+// kit's compiler API always loads, so the project's own `typescript` is what says the check applies.
+describe('import_cycles.run — whether the project has typescript', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('fails on a cycle in a project on TypeScript 7', async () => {
+		const result = await run_in(CYCLE_FILES, TYPESCRIPT_7)
+
+		expect(result.exit_code).toBe(FAIL_EXIT_CODE)
+	})
+
+	it('skips the same cycle in a project with no typescript of its own', async () => {
+		const result = await run_in(CYCLE_FILES)
+
+		expect(result.exit_code).toBe(0)
+		expect(result.output).toContain(NO_GRAPH)
+	})
+})
+
 describe('import_cycles.run', () => {
 	afterEach(() => {
 		vi.restoreAllMocks()
 	})
 
 	it('fails and names the files of a cycle in the tree', async () => {
-		const result = await run_in(CYCLE_FILES)
+		const result = await run_in(CYCLE_FILES, TYPESCRIPT_6)
 
 		expect(result.exit_code).toBe(FAIL_EXIT_CODE)
 		expect(result.output).toContain('  left.ts → right.ts\n  right.ts → left.ts\n')
 	})
 
 	it('passes a tree with no cycle', async () => {
-		const result = await run_in({ 'only.ts': 'export const only = 1\n' })
+		const result = await run_in({ 'only.ts': 'export const only = 1\n' }, TYPESCRIPT_6)
 
 		expect(result.exit_code).toBe(0)
 		expect(result.output).toMatch(
@@ -255,11 +291,12 @@ describe('import_cycles.run', () => {
 
 	it('skips where the import graph cannot be built', async () => {
 		vi.spyOn(project_checks, 'eslint_skip_reason').mockReturnValue(undefined)
+		vi.spyOn(project_checks, 'has_typescript').mockReturnValue(true)
 		vi.spyOn(import_graph, 'create').mockResolvedValue(undefined)
 
 		const result = await import_cycles.run(ROOT)
 
 		expect(result.exit_code).toBe(0)
-		expect(result.output).toContain('no typescript or tsconfig.json at the root')
+		expect(result.output).toContain(NO_GRAPH)
 	})
 })

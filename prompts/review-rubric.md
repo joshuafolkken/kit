@@ -178,6 +178,8 @@ switching `no-restricted-syntax` off.
   runs without error?
 - A `Removed tests` row already written as `置き換え` → a rename the check matched, not a finding
   (`scripts/review/renamed-tests.ts`).
+- A golden or snapshot diff → check it against the reason in the `WIP checkpoint:` commit message that
+  made it (`git log -- <file>`); none, or one that does not explain the diff, is a finding.
 
 ### 7. Comments & content
 

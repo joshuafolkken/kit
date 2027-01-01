@@ -374,7 +374,7 @@ a ship stage is also inside that stage's duration; this table names the part the
 ## What the load is made of
 
 A `load` sample's `processes` is the machine's process list at that minute, grouped by the kind of
-tool each command line runs — `vitest`, `eslint`, `tsc`, `cspell`, `prettier`, `playwright`, the
+tool each command line runs — `vitest`, `oxlint`, `eslint`, `tsc`, `cspell`, `prettier`, `playwright`, the
 browsers, `claude`, `josh`, `vscode`, `node`, else `other` — with each kind's summed CPU (`ps`'s
 `%cpu`, so 300 is three cores) and resident size, the five heaviest kept. A `ps` that fails or
 overruns the probe budget leaves the field out rather than recording an empty list.

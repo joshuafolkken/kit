@@ -381,7 +381,8 @@ function graph_of(context: GraphContext): ImportGraph {
 	}
 }
 
-// Undefined where nothing type-aware can run: no `typescript`, or no `tsconfig.json` at the root.
+// Undefined where nothing type-aware can run: the compiler API does not load, or the root has no
+// `tsconfig.json`. Whether the project itself has a `typescript` is the caller's question.
 async function create(root: string): Promise<ImportGraph | undefined> {
 	const typescript = await load_typescript()
 	if (typescript === undefined) return undefined

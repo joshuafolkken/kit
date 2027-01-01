@@ -62,6 +62,27 @@ describe('metrics_code_lines.code_line_counts on a tree whose own configuration 
 	)
 })
 
+const DISABLE_COMMENT = '/* eslint-disable max-lines, unicorn/no-empty-file */'
+
+describe('metrics_code_lines.code_line_counts on files max-lines is silent on', () => {
+	it('reads a comments-only file as zero and leaves a disabled file out', async () => {
+		const tree = broken_tree()
+		const comments_only = path.join(tree, 'comments.ts')
+		const disabled = path.join(tree, 'disabled.ts')
+
+		writeFileSync(comments_only, '// only this line\n')
+		writeFileSync(disabled, `${DISABLE_COMMENT}\n${SOURCE}`)
+
+		const counts = await metrics_code_lines.code_line_counts(
+			[comments_only, disabled],
+			tree,
+			metrics_line_cache.no_store,
+		)
+
+		expect([...counts]).toStrictEqual([[comments_only, 0]])
+	})
+})
+
 // joshuafolkken/kit#8205: a stored count stands in for Oxlint's, so it has to be Oxlint's answer.
 const STORED_FILES = [HASHBANG_FILE, path.resolve('tools/metrics/metrics-base-cache.ts')]
 
