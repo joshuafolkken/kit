@@ -23,10 +23,10 @@ interface Shown {
 	frames: Array<string>
 }
 
-// One shown redraw of `round` over the fresh state, and the frames it wrote.
-async function shown(round: BoardGather): Promise<Shown> {
+// One shown redraw of `round` over `from`, and the frames it wrote.
+async function shown(round: BoardGather, from: BoardState = FRESH_STATE): Promise<Shown> {
 	const board = harness(LOCAL, [])
-	const state = await tick(FRESH_STATE, { ...board.ports, gather: async () => round })
+	const state = await tick(from, { ...board.ports, gather: async () => round })
 
 	return { state, frames: board.frames }
 }
@@ -82,6 +82,13 @@ describe('run_board_tick_shown.tick sessions with no run', () => {
 
 		expect(live.state.spots).toMatchObject([{ row, column: 1 + run_board_fit.ROW_INDENT.length }])
 		expect(still.spots).toStrictEqual([])
+	})
+
+	it('keeps no keyed lane row of the run’s last frame', async () => {
+		const keyed = [{ key: 'lanes:1', index: 4, row: 5, text: '  #1', prefix_columns: 2 }]
+		const { state } = await shown(round, { ...FRESH_STATE, keyed })
+
+		expect(state.keyed).toBeUndefined()
 	})
 
 	it('folds the agents section on a click on its heading', async () => {
