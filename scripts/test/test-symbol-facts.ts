@@ -1,4 +1,4 @@
-import type ts from '@typescript/typescript6'
+import type ts from 'typescript'
 import {
 	test_symbol_bindings,
 	type BindingFacts,

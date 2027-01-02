@@ -43,17 +43,6 @@ function unnamed(files: ReadonlyArray<string>): Array<string> {
 	return files.filter((file) => !whole_suite_files.WHOLE_SUITE_FILES.has(file))
 }
 
-describe('whole_suite_files.is_unit_runtime_package', () => {
-	it.each([
-		['typescript', true],
-		['@typescript/typescript6', true],
-		['@vitest/expect', true],
-		['@typescript/other', false],
-	])('reads %s as %s', (name, expected) => {
-		expect(whole_suite_files.is_unit_runtime_package(name)).toBe(expected)
-	})
-})
-
 describe('whole_suite_files — every file vitest widens the whole suite on', () => {
 	it('names every module the main vitest config imports', async () => {
 		expect(unnamed(await import_graph([MAIN_CONFIG]))).toEqual([])

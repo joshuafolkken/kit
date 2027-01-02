@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os'
-import ts from '@typescript/typescript6'
 import { package_path } from '#scripts/init/init-paths'
+import ts from 'typescript'
 import { afterEach, expect, it } from 'vitest'
 
 const START_CWD = process.cwd()

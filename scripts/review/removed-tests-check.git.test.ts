@@ -1,8 +1,8 @@
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import ts from '@typescript/typescript6'
 import { GIT_BINARY_KEY } from '#scripts/git/constants'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
+import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./review-code-tree', () => ({ review_code_tree: { load_typescript: () => ts } }))

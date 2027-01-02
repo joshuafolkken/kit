@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
-import typescript from '@typescript/typescript6'
 import { temporary_directory } from '#tools/test/temporary-directory'
+import typescript from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { import_graph } from './import-graph'
 import { import_test_inputs } from './import-test-inputs'

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import ts from '@typescript/typescript6'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { test_pinned_logic } from './test-pinned-logic'
 import { test_symbol_facts } from './test-symbol-facts'

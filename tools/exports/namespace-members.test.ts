@@ -1,5 +1,5 @@
-import ts from '@typescript/typescript6'
 import { namespace_members, type Namespace } from '#tools/exports/namespace-members'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const FILE = '/project/library.ts'

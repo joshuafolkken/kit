@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import ts from '@typescript/typescript6'
 import { temporary_directory } from '#tools/test/temporary-directory'
+import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rename_cli } from './rename-cli'
 

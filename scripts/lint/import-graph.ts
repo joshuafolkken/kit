@@ -1,7 +1,7 @@
 import path from 'node:path'
-import type ts from '@typescript/typescript6'
 import { input_fingerprint } from '#scripts/gate/input-fingerprint'
 import { file_reader } from '#scripts/lib/read-file'
+import type ts from 'typescript'
 import {
 	import_graph_store,
 	type Dependency,
@@ -68,11 +68,10 @@ interface Edges {
 	of: (context: GraphContext, file: string) => ReadonlyArray<Dependency>
 }
 
-// The TypeScript 6 API package, because TypeScript 7 exports no compiler API; where it does not load
-// there is no graph, and a caller reads that as unknown.
+// `typescript` is an optional peer: a project without it has no type-aware rule to go stale.
 async function load_typescript(): Promise<TypeScript | undefined> {
 	try {
-		const module = await import('@typescript/typescript6')
+		const module = await import('typescript')
 
 		return module.default
 	} catch {
@@ -381,8 +380,7 @@ function graph_of(context: GraphContext): ImportGraph {
 	}
 }
 
-// Undefined where nothing type-aware can run: the compiler API does not load, or the root has no
-// `tsconfig.json`. Whether the project itself has a `typescript` is the caller's question.
+// Undefined where nothing type-aware can run: no `typescript`, or no `tsconfig.json` at the root.
 async function create(root: string): Promise<ImportGraph | undefined> {
 	const typescript = await load_typescript()
 	if (typescript === undefined) return undefined

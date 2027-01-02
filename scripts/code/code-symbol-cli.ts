@@ -109,7 +109,7 @@ function run(
 }
 
 async function main(argv: ReadonlyArray<string>): Promise<void> {
-	const typescript = await import('@typescript/typescript6')
+	const typescript = await import('typescript')
 
 	process.exitCode = run(argv, typescript.default)
 }

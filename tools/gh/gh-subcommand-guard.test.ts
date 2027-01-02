@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type ts from '@typescript/typescript6'
 import { gh_subcommand_guard, type GhSpawn } from '#tools/gh/gh-subcommand-guard'
+import type ts from 'typescript'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#1063: the mechanical check joshuafolkken/kit#1022's survey did not have. That
@@ -19,7 +19,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 // spied on in place and the module is replaced by a copy whose parser records its calls.
 const parse = vi.hoisted(() => vi.fn<(file: string) => void>())
 
-vi.mock('@typescript/typescript6', async (import_original) => {
+vi.mock('typescript', async (import_original) => {
 	const { default: actual } = await import_original<{ default: typeof ts }>()
 
 	function createSourceFile(...args: Parameters<typeof actual.createSourceFile>): ts.SourceFile {

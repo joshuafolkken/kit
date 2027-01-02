@@ -81,7 +81,6 @@ const UNIT_RUNTIME_PACKAGES: ReadonlyArray<string> = [
 	'vite',
 	'vite-node',
 	'typescript',
-	'@typescript/typescript6',
 	'@vitest/',
 ]
 

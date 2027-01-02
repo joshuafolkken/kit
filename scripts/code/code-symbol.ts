@@ -1,4 +1,4 @@
-import type ts from '@typescript/typescript6'
+import type ts from 'typescript'
 
 // The parse behind `josh code:symbol` (joshuafolkken/kit#7140): a declaration's extent comes from the
 // TypeScript parse tree, so a read never guesses where a function ends.

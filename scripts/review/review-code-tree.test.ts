@@ -1,15 +1,15 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import ts from '@typescript/typescript6'
 import { git_command } from '#scripts/git/git-command'
 import { temporary_directory } from '#tools/test/temporary-directory'
+import ts from 'typescript'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_code_tree } from './review-code-tree'
 import { review_stamps } from './review-stamps'
 
 // joshuafolkken/kit#3826: the comment-free digests round 1 records, and the comparison round 2 reads
-// them through. Real files in a temp root; the compiler API is passed in, because the temp root has no
-// `typescript` — which is itself the case of a consumer without it.
+// them through. Real files in a temp root; TypeScript is passed in, because the temp root has none to
+// resolve — which is itself the case of a consumer without it.
 
 const make_directory = temporary_directory('suite')
 const ROOT = make_directory('josh-review-code-tree-')
@@ -70,18 +70,6 @@ describe('review_code_tree.tree_of — which paths get a code digest', () => {
 		write(SOURCE, CODE)
 
 		expect(review_code_tree.tree_of(ROOT, [SOURCE])).toStrictEqual({})
-	})
-
-	it('digests with the compiler API of kit where the project is on TypeScript 7', () => {
-		write(SOURCE, CODE)
-		write('with-7/node_modules/typescript/package.json', '{"version":"7.0.2"}')
-		const root = path.join(ROOT, 'with-7')
-		const relative = path.join('..', SOURCE)
-
-		expect(review_code_tree.tree_of(root, [relative])).toStrictEqual(
-			review_code_tree.tree_of(root, [relative], ts),
-		)
-		expect(Object.keys(review_code_tree.tree_of(root, [relative]))).toStrictEqual([relative])
 	})
 })
 

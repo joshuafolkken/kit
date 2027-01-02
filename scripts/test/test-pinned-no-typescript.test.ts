@@ -9,7 +9,7 @@ import { test_pinned_carry } from './test-pinned-carry'
 import { test_pinned_logic } from './test-pinned-logic'
 import { test_pinned_snapshot } from './test-pinned-snapshot'
 
-// joshuafolkken/kit#4647: where the compiler API does not load, an added file's
+// joshuafolkken/kit#4647: without `typescript` (an optional peer in a consumer) an added file's
 // functions cannot be read, so it is reported unchecked rather than passed as pinned, and a changed
 // hunk is kept, comment or not, since its emit cannot be compared.
 

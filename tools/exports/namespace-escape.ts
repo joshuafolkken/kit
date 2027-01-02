@@ -1,4 +1,4 @@
-import ts from '@typescript/typescript6'
+import ts from 'typescript'
 
 // A namespace *escapes* when the object itself, not one of its members, is handed somewhere — spread
 // into another object, passed as a value, returned, re-exported. From there any member may be read

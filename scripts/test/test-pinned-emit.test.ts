@@ -1,4 +1,4 @@
-import ts from '@typescript/typescript6'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { test_pinned_emit } from './test-pinned-emit'
 import type { Hunk } from './test-pinned-logic'

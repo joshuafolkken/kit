@@ -1,4 +1,4 @@
-import ts from '@typescript/typescript6'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { test_symbol_users, type Reach, type Source } from './test-symbol-users'
 

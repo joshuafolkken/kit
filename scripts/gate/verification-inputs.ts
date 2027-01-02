@@ -184,25 +184,12 @@ function configures_lint(relative: string, root: string): boolean {
 	return lint_config_modules(root).has(relative)
 }
 
-// The package kit's own scanners read the compiler API from; `tsc` itself is `typescript`.
-const COMPILER_API = '@typescript/typescript6'
-const TEST_TOOLS: ReadonlyArray<string> = ['vitest', 'typescript', COMPILER_API]
-
 // Both linters' packages, whichever one runs: an uninstalled one reads as `absent` and never moves.
-// The compiler API is the import cycle check's, which `josh lint` runs too.
 const LINT: InputDeclaration = {
 	is_input: is_lint_input,
 	reads: 'matched',
 	is_config: configures_lint,
-	tools: [
-		'prettier',
-		'eslint',
-		'oxlint',
-		'oxlint-plugin-eslint',
-		'oxlint-tsgolint',
-		'typescript',
-		COMPILER_API,
-	],
+	tools: ['prettier', 'eslint', 'oxlint', 'oxlint-plugin-eslint', 'oxlint-tsgolint', 'typescript'],
 	env: COMMON_ENV,
 }
 
@@ -220,7 +207,7 @@ const UNIT: InputDeclaration = {
 	is_input: undefined,
 	reads: 'recorded',
 	is_config: configures_tests,
-	tools: TEST_TOOLS,
+	tools: ['vitest', 'typescript'],
 	env: COMMON_ENV,
 }
 
@@ -254,19 +241,18 @@ const GUARD_TESTS: InputDeclaration = {
 	is_input: is_any_file,
 	reads: 'matched',
 	is_config: configures_tests,
-	tools: TEST_TOOLS,
+	tools: ['vitest', 'typescript'],
 	env: COMMON_ENV,
 }
 
-const STRUCTURAL_TOOLING = { is_config: configures_tests, tools: TEST_TOOLS }
-const EXPORTS_TOOLING = { tools: ['typescript', COMPILER_API] }
+const STRUCTURAL_TOOLING = { is_config: configures_tests, tools: ['vitest', 'typescript'] }
 
 const DECLARATIONS: ReadonlyMap<string, InputDeclaration> = new Map([
 	[gate_labels.LINT_LABEL, LINT],
 	[gate_labels.ESLINT_LABEL, ESLINT],
 	[gate_labels.SPELL_CHECK_LABEL, SPELLING],
 	[gate_labels.TYPE_CHECK_LABEL, compiled(is_source_input)],
-	[gate_labels.EXPORTS_LABEL, { ...compiled(is_source_input), ...EXPORTS_TOOLING }],
+	[gate_labels.EXPORTS_LABEL, compiled(is_source_input)],
 	// The structural guard tests judge source text alone; a change with no source moves no verdict of
 	// theirs (`structural-checks.ts`), while a test configuration change does.
 	[gate_labels.STRUCTURAL_LABEL, { ...compiled(is_source_input), ...STRUCTURAL_TOOLING }],

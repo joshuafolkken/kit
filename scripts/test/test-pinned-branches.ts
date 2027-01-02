@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
-import type ts from '@typescript/typescript6'
 import type { TypeScriptApi } from '#scripts/review/comment-ranges'
 import { review_code_tree } from '#scripts/review/review-code-tree'
+import type ts from 'typescript'
 import { test_pinned_functions } from './test-pinned-functions'
 import type { Hunk } from './test-pinned-logic'
 

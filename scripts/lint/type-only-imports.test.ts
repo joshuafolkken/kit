@@ -1,4 +1,4 @@
-import ts from '@typescript/typescript6'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { type_only_imports } from './type-only-imports'
 

@@ -1,7 +1,7 @@
 import path from 'node:path'
-import ts from '@typescript/typescript6'
 import { member_usage, type MemberUsage } from '#tools/exports/member-usage'
 import { namespace_members, type Namespace } from '#tools/exports/namespace-members'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { unused_members_fixture, type FixtureFile } from './unused-members-fixture'
 

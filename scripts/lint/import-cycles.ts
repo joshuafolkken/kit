@@ -11,8 +11,6 @@ import type { Dependency } from './import-graph-store'
 // that rule does: an import that names only types joins no cycle.
 
 const CHECK = 'import-cycles'
-// `typescript-eslint` counts too: pnpm installs the `typescript` it requires out of the project's sight.
-const TYPESCRIPT_PACKAGES = ['typescript', 'typescript-eslint']
 
 type Edges = ReadonlyMap<string, ReadonlyArray<string>>
 
@@ -151,26 +149,12 @@ function skipped(reason: string): BufferedProcessResult {
 	return { output: `${project_checks.skip_notice(CHECK, reason)}\n`, exit_code: 0, elapsed_ms: 0 }
 }
 
-// Asked from where the code is, so a `typescript` only a workspace package declares counts. kit's own
-// place is not asked: pnpm links the TypeScript kit's compiler API brings there, in any project.
-function has_typescript(files: ReadonlyArray<string>): boolean {
-	const directories = new Set(files.map((file) => path.dirname(file)))
-
-	return [...directories].some((directory) =>
-		project_checks.has_typescript(directory, TYPESCRIPT_PACKAGES),
-	)
-}
-
-// Undefined where the check does not apply or the graph cannot be built: no `typescript` found from
-// the code files, or no `tsconfig.json` at the root. kit's compiler API always loads, so the first is
-// asked here.
+// Undefined where the graph cannot be built: no `typescript`, or no `tsconfig.json` at the root.
 async function edges_of(root: string): Promise<Edges | undefined> {
-	const files = await test_pinned_reach.code_universe()
-	if (!has_typescript(files)) return undefined
 	const graph = await import_graph.create(root)
 	if (graph?.runtime_edges === undefined) return undefined
 
-	return project_edges(graph.runtime_edges(files))
+	return project_edges(graph.runtime_edges(await test_pinned_reach.code_universe()))
 }
 
 // The whole tree's cycles; `root` is the working directory, which the work tree is listed from.

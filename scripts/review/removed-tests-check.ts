@@ -23,9 +23,9 @@ import { test_titles, type TestEntry } from './test-titles'
 //
 // **A base that cannot be resolved is a refusal, not a pass** — the tests it would have held are
 // exactly what this gate exists to see. A file is read at the base only where the base holds it, so a
-// failed `git show` throws rather than reading as a file that had no tests. A project without
-// `typescript` (`review_code_tree.load_typescript`) has no titles to compare, and the merge goes on as
-// before.
+// failed `git show` throws rather than reading as a file that had no tests. TypeScript is an optional
+// peer of this package (`review_code_tree.load_typescript`): a project without it has no titles to
+// compare and merges as before.
 
 const UNREADABLE_MESSAGE =
 	'Merge refused: the change base could not be resolved, so the tests this change removes could not be listed; re-run once `git merge-base` answers.'

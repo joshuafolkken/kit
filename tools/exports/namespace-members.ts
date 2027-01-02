@@ -1,5 +1,5 @@
 import path from 'node:path'
-import ts from '@typescript/typescript6'
+import ts from 'typescript'
 
 // One member of an exported namespace object — `const git_prompt = { confirm_push }` exported as
 // `export { git_prompt }` has the member `git_prompt.confirm_push`. The declaration node is the

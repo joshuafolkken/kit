@@ -1,4 +1,4 @@
-import ts from '@typescript/typescript6'
+import ts from 'typescript'
 import { namespace_escape } from './namespace-escape'
 
 // What a pass over the program found: the declaration nodes some reference resolved to, and the

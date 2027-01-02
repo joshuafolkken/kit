@@ -1,4 +1,4 @@
-import type ts from '@typescript/typescript6'
+import type ts from 'typescript'
 
 // The text of a source file with its comments taken out, so two versions that differ only in comments
 // read as the same text.

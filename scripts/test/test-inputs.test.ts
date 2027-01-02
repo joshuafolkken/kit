@@ -1,4 +1,4 @@
-import typescript from '@typescript/typescript6'
+import typescript from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { test_inputs } from './test-inputs'
 

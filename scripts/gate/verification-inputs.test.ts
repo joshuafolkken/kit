@@ -272,39 +272,6 @@ describe('verification_inputs.fingerprint for the linters', () => {
 	)
 })
 
-// The scanners read the compiler API from its own package; `tsc` and ESLint read `typescript`.
-const COMPILER_API = '@typescript/typescript6'
-
-function is_moved_by_compiler_api(label: string): boolean {
-	const root = make_directory('verification-inputs-compiler-api-')
-
-	install(root, COMPILER_API, '6.0.0')
-	const before = verification_inputs.fingerprint([label], { root, environment: {} })
-
-	install(root, COMPILER_API, '6.0.1')
-
-	return verification_inputs.fingerprint([label], { root, environment: {} }) !== before
-}
-
-describe('verification_inputs.fingerprint for the compiler API package', () => {
-	it.each([
-		gate_labels.LINT_LABEL,
-		gate_labels.EXPORTS_LABEL,
-		gate_labels.STRUCTURAL_LABEL,
-		gate_labels.GUARD_TESTS_LABEL,
-		gate_labels.UNIT_LABEL,
-	])('moves the %s fingerprint', (label) => {
-		expect(is_moved_by_compiler_api(label)).toBe(true)
-	})
-
-	it.each([gate_labels.TYPE_CHECK_LABEL, gate_labels.ESLINT_LABEL, gate_labels.METRICS_LABEL])(
-		'leaves the %s fingerprint',
-		(label) => {
-			expect(is_moved_by_compiler_api(label)).toBe(false)
-		},
-	)
-})
-
 describe('verification_inputs.fingerprint defaults', () => {
 	it.each([undefined, { root: undefined, environment: undefined }])(
 		'uses the project root and process environment with default options %j',

@@ -1,6 +1,6 @@
-import type ts from '@typescript/typescript6'
 import { file_reader } from '#scripts/lib/read-file'
 import { test_inputs } from '#scripts/test/test-inputs'
+import type ts from 'typescript'
 import { type_only_imports } from './type-only-imports'
 
 type Resolve = (specifier: string, file: string) => { file: string; external: boolean } | undefined

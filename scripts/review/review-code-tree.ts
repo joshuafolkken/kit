@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import { project_checks } from '#scripts/gate/project-checks'
 import { git_command } from '#scripts/git/git-command'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
 import { comment_ranges, type TypeScriptApi } from './comment-ranges'
 import { import_specifiers } from './import-specifiers'
 import { review_stamps } from './review-stamps'
@@ -20,14 +20,14 @@ import { review_stamps } from './review-stamps'
 // **`.claude/` is outside it**: the decision on joshuafolkken/kit#3787 left `.claude/**` reviewed in
 // full, comments included.
 //
-// **The compiler API is kit's own, never the project's**: a project on TypeScript 7 has a `typescript`
-// that exports no compiler API. In a project with no `typescript` at all nothing is recorded, and a
-// missing map is a comment-only arm that never fires — a round run, never one skipped.
+// **TypeScript is resolved from the project, and its absence records nothing.** It is an optional peer
+// of this package, and a missing map is a comment-only arm that never fires — a round run, never one
+// skipped.
 
 const SCRIPT_EXTENSIONS: ReadonlyArray<string> = ['.ts', '.js']
 const SVELTE_EXTENSION = '.svelte'
 const EXCLUDED_PREFIX = '.claude/'
-const TYPESCRIPT_MODULE = '@typescript/typescript6'
+const TYPESCRIPT_MODULE = 'typescript'
 
 function is_svelte(relative: string): boolean {
 	return relative.endsWith(SVELTE_EXTENSION)
@@ -39,12 +39,9 @@ function is_source(relative: string): boolean {
 	return is_svelte(relative) || SCRIPT_EXTENSIONS.some((extension) => relative.endsWith(extension))
 }
 
-// kit's compiler API for a project that has a `typescript`, whichever major; undefined for one without.
 function load_typescript(root: string): TypeScriptApi | undefined {
-	if (!project_checks.has_typescript(root)) return undefined
-
 	try {
-		return createRequire(import.meta.url)(TYPESCRIPT_MODULE) as TypeScriptApi
+		return createRequire(path.join(root, PACKAGE_JSON))(TYPESCRIPT_MODULE) as TypeScriptApi
 	} catch {
 		return undefined
 	}
