@@ -1,5 +1,5 @@
 import { run_board_data } from '#scripts/run/board/run-board-data'
-import type { SectionKey } from '#scripts/run/board/run-board-fit'
+import { run_board_fit, type SectionKey } from '#scripts/run/board/run-board-fit'
 import { run_board_fixture } from '#scripts/run/board/run-board-fixture'
 import { run_board_gather } from '#scripts/run/board/run-board-gather'
 import { run_board_hit } from '#scripts/run/board/run-board-hit'
@@ -70,6 +70,18 @@ describe('run_board_tick_shown.tick sessions with no run', () => {
 		const { frames } = await shown(round)
 
 		expect(frames.join('\n')).toContain('kit-main')
+	})
+
+	it('turns a busy session’s spinner between redraws, and nothing on a still frame', async () => {
+		const live = await shown(round)
+		const board = harness(LOCAL, [])
+		const ports = { ...board.ports, is_tty: false, gather: async () => round }
+		const still = await tick(FRESH_STATE, ports)
+		const lines = live.frames.join('').split('\n')
+		const row = 1 + lines.findIndex((line) => line.includes('kit-main'))
+
+		expect(live.state.spots).toMatchObject([{ row, column: 1 + run_board_fit.ROW_INDENT.length }])
+		expect(still.spots).toStrictEqual([])
 	})
 
 	it('folds the agents section on a click on its heading', async () => {

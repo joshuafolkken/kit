@@ -200,9 +200,11 @@ Below the header: the `📈 throughput` section, `24h` in hourly cells and `7d` 
 
 Below the lane rows, `🤖 agents N` is the N Claude sessions at work that were opened in this repository's main checkout (not in a linked worktree), each with its running subagents under it, work with no issue included; it is drawn with no run live and on `--chat` too, and not at all with nothing to show; folded with `g`:
 
-- A session — `▶`, its name (`session <first 8 of its id>` without one), its status as Claude Code records it, and how long it has had it. Listed from the oldest start while its process is alive and it is not `idle`, or has an agent running.
+- A session — its status as an icon, how long it has had it to the second, and its name (`session <first 8 of its id>` without one). `busy` is the lane rows' spinner (`🔄` on a still frame: `--once`, `--chat`), `idle` `⏳`, any other status `❔` with Claude Code's own word before the name (`❔ 2°00′05″  shell  kit-main`). Listed from the oldest start while its process is alive and it is not `idle`, or has an agent running.
 - An agent — its kind's icon (`🔨` producer, `👀` reviewer, `🔍` investigator, design-consultant and Explore, `📝` Plan, `🤖` any other), how long since it started, `💤` how long since it last wrote, its type and the description it was launched with. Listed from the oldest start, until it records that it finished or has written nothing for 15 minutes.
+- Times — as a lane row's: `22″`, `12′34″`, `1°12′05″`, and from ten hours without the seconds (`17°03′`).
 - Too little height — the agent lines give way first, each session then ending on `×N`, its agents; then the whole section, before a working lane row does.
+- Too narrow a pane — a session's name is cut with `…`, its icon, time and `×N` kept; an agent's line is cut at its end.
 
 They are read from `sessions/` and the `subagents/` records under `~/.claude` (`$CLAUDE_CONFIG_DIR` if set), never from a transcript's text; those formats are Claude Code's own, so a record that cannot be read leaves its row out. A session's row belongs to no lane and takes no seat.
 
