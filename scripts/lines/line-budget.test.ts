@@ -1,7 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { lint_rule_oxlint } from '#scripts/lint/lint-rule-oxlint'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 // joshuafolkken/kit#1425. Two claims are pinned here, and they are the two a headroom report can
@@ -49,9 +51,6 @@ const THRESHOLD = line_budget.near_limit_threshold(LIMIT)
 
 const rule_entry_schema = z.tuple([z.string(), z.looseObject({ max: z.number() })])
 const probe_schema = z.record(z.string(), rule_entry_schema)
-const message_schema = z.object({ ruleId: z.string().nullish(), message: z.string() })
-const result_schema = z.object({ filePath: z.string(), messages: z.array(message_schema) })
-const results_schema = z.array(result_schema)
 
 const make_directory = temporary_directory()
 
@@ -128,18 +127,61 @@ describe('line_budget.probe_rule — the project’s own rule, changed only in t
 
 		expect(probed?.[1]).toEqual({ ...raw, max: 0 })
 	})
+})
 
-	it('hands the Node API the same rule entry the CLI receives as JSON', () => {
-		expect(line_budget.probe_rules(OPTIONS)).toEqual(JSON.parse(line_budget.probe_rule(OPTIONS)))
+const EMPTY_FILE = '/repo/empty.ts'
+const OXLINT_FINDING = { line: 1, column: 1, message: 'File has too many lines (12).' }
+
+describe('line_budget.oxlint_counts', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('asks max-lines alone, at max 0 with the project’s own options, under its own configuration', async () => {
+		const answer = vi.spyOn(lint_rule_oxlint, 'answer').mockImplementation(async ({ config }) => {
+			await Promise.resolve()
+
+			return { failure: readFileSync(config ?? '', 'utf8') }
+		})
+		const group = { options: OPTIONS, paths: [REPO_FILE] }
+
+		await expect(line_budget.oxlint_counts(group, '/repo')).rejects.toThrow(
+			`"rules":${line_budget.probe_rule(OPTIONS)}`,
+		)
+		expect(answer.mock.calls[0]?.[0]).toMatchObject({ rule: MAX_LINES_RULE, paths: ['a.ts'] })
+	})
+
+	// A file with no code in it can carry a `max-lines` finding of its own; the empty-file one wins.
+	it('reads each count by absolute path, 0 for an empty file, and leaves out a silent one', async () => {
+		const empty = { ...OXLINT_FINDING, file: 'empty.ts' }
+
+		vi.spyOn(lint_rule_oxlint, 'answer')
+			.mockResolvedValueOnce({ violations: [{ ...OXLINT_FINDING, file: 'a.ts' }, empty] })
+			.mockResolvedValueOnce({ violations: [empty] })
+		const group = { options: OPTIONS, paths: [REPO_FILE, EMPTY_FILE, '/repo/silent.ts'] }
+		const counts = await line_budget.oxlint_counts(group, '/repo')
+
+		expect(counts).toStrictEqual(new Map([[REPO_FILE, 12]]).set(EMPTY_FILE, 0))
 	})
 })
 
-describe('line_budget.counts_from — the Node API’s results read as the CLI’s', () => {
-	it('reads the same counts out of result objects as out of their JSON', () => {
-		const raw = eslint_reply([[REPO_FILE, 268]]).stdout
-		const results = results_schema.parse(JSON.parse(raw))
+describe('line_budget.budgets_for under Oxlint', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
 
-		expect(line_budget.counts_from(results)).toEqual(line_budget.parse_counts(raw))
+	it('answers the budgets of a project that lints with Oxlint, without spawning eslint', async () => {
+		const root = make_root()
+		const target = write_source(root, 'big.ts', 3)
+
+		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
+		vi.spyOn(lint_rule_oxlint, 'answer')
+			.mockResolvedValueOnce({ violations: [{ file: 'big.ts', ...OXLINT_FINDING }] })
+			.mockResolvedValueOnce({ violations: [] })
+		const [entry] = await line_budget.budgets_for([target], root)
+
+		expect(entry?.budget?.code_lines).toBe(12)
+		expect(execa_mock).not.toHaveBeenCalled()
 	})
 })
 

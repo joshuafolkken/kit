@@ -1,6 +1,8 @@
+import { buffered_process } from '#scripts/lib/buffered-process'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { eslint_heap } from '#scripts/lint/eslint-heap'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { linter_choice } from '#scripts/lint/linter-choice'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { refactor_lint } from './refactor-lint'
 
 const { execute } = vi.hoisted(() => ({ execute: vi.fn() }))
@@ -111,6 +113,55 @@ describe('refactor lint execution failures', () => {
 		await expect(refactor_lint.scan_categories(FILES, ROOT)).rejects.toThrow(
 			`Invalid ESLint JSON output: ${stdout}\n${STDERR}`,
 		)
+	})
+})
+
+function oxlint_reports(output: string): MockInstance {
+	const result = { exit_code: 1, elapsed_ms: 0, output }
+
+	vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValue(true)
+
+	return vi.spyOn(buffered_process, 'run_buffered_direct').mockResolvedValue(result)
+}
+
+describe('refactor lint execution through Oxlint', () => {
+	it.each(
+		refactor_lint.CATEGORIES.flatMap(({ key, oxlint_codes }) =>
+			oxlint_codes.map((code) => ({ key, code })),
+		),
+	)('files $code under $key', async ({ key, code }) => {
+		const labels = [{ span: { line: 7, column: 1 } }]
+		const diagnostic = { code, filename: FILES[0], message: 'found', labels }
+
+		oxlint_reports(JSON.stringify({ diagnostics: [diagnostic] }))
+		const categories = await refactor_lint.scan_categories(FILES, ROOT)
+		const found = categories.filter(({ candidates }) => candidates.length > 0)
+
+		expect(found.map((category) => [category.key, category.candidates])).toStrictEqual([
+			[key, [{ location: 'scripts/a.ts:7', rule: code }]],
+		])
+		expect(execute).not.toHaveBeenCalled()
+	})
+
+	it('names an Oxlint code for every rule of every category', () => {
+		for (const { rules, oxlint_codes } of refactor_lint.CATEGORIES) {
+			expect(oxlint_codes).toHaveLength(rules.length)
+		}
+	})
+
+	it('refuses a report it cannot read rather than answering clean', async () => {
+		oxlint_reports('Failed to parse oxlint configuration file.')
+
+		await expect(refactor_lint.scan_categories(FILES, ROOT)).rejects.toThrow(
+			'Invalid Oxlint JSON output: Failed to parse',
+		)
+	})
+
+	it('runs no linter for an empty scope', async () => {
+		const run = oxlint_reports('')
+
+		await refactor_lint.scan_categories([], ROOT)
+		expect(run).not.toHaveBeenCalled()
 	})
 })
 

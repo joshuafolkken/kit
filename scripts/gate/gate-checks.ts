@@ -1,3 +1,4 @@
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { core_weights } from './core-weights'
 import { gate_labels } from './gate-labels'
 
@@ -81,8 +82,13 @@ const STATIC_CHECKS: ReadonlyArray<GateCheck> = [
 		label: LINT_LABEL,
 		target: 'lint',
 		args: ['--changed'],
-		reserved_cores: core_weights.CORE_WEIGHTS.lint,
-		memory_mb: core_weights.MEMORY_MB.lint,
+		// Both are read off the project's configuration, which names the linter.
+		get reserved_cores(): number {
+			return linter_choice.core_weight()
+		},
+		get memory_mb(): number {
+			return linter_choice.memory_mb()
+		},
 	},
 	{
 		label: TYPE_CHECK_LABEL,

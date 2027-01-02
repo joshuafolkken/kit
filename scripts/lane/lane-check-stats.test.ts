@@ -141,6 +141,28 @@ describe('lane_check_stats.table — the whole gate and the fallbacks', () => {
 	})
 })
 
+describe('lane_check_stats.table — the two linters', () => {
+	const eslint_gate = { ...LEGACY_GATE, elapsed_ms: 90_000 }
+	const oxlint_gate = { ...LEGACY_GATE, elapsed_ms: CHECK_MS }
+	const entries: Array<LedgerEntry> = [
+		{ ...eslint_gate, checks: [check(LINT, 40_000)] },
+		{ ...eslint_gate, checks: [{ ...check(LINT, 40_000), linter: 'eslint' }] },
+		{ ...oxlint_gate, checks: [{ ...check(LINT, 20_000), linter: 'oxlint' }] },
+	]
+
+	it('times the lint of each apart, a row naming none under eslint', () => {
+		expect(row_of(entries, LINT)).toStrictEqual(['40.0', '40.0', '2', '0', '0', '0'])
+		expect(row_of(entries, `${LINT} (oxlint)`)).toStrictEqual(['20.0', '20.0', '1', '0', '0', '0'])
+	})
+
+	it('times the whole gate of each apart', () => {
+		const oxlint_label = `${WHOLE_GATE_LABEL} (oxlint)`
+
+		expect(row_of(entries, WHOLE_GATE_LABEL)?.slice(0, 3)).toStrictEqual(['90.0', '90.0', '2'])
+		expect(row_of(entries, oxlint_label)?.slice(0, 3)).toStrictEqual(['30.0', '30.0', '1'])
+	})
+})
+
 // joshuafolkken/kit#5234: a pre-push hook's miss joins the fallback reasons, told apart by its scope.
 const BASE_MOVED = 'base-moved'
 

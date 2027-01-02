@@ -42,7 +42,7 @@ Also runs [behavior](#josh-behavior) and the [lockfile policy](josh-commands-aut
 - The other checks always run; `--force` reuses nothing.
 - One gate per worktree: a second exits 1 naming the live owner's pid; a dead owner's lock is taken over (`scripts/gate/gate-worktree-lock.ts`).
 - **Refuses to start when the scoped pair has not been green on this tree**: a unit-included local gate reads the record `josh review:brief` does and names `pnpm josh lint:related && pnpm josh test:related` (`pnpm josh check:related` in a lane). Not for `--no-unit` or `--force`; `JOSH_SCOPED_GREEN=0` turns it off.
-- `--static-group=<lint-1|lint-2|types|rest>` implies `--no-unit`: one part of the static set per CI matrix leg (`scripts/gate/gate-static-group.ts`). `lint-<n>` runs the lint check alone on that `josh lint --shard`.
+- `--static-group=<lint|types|rest>` implies `--no-unit`: one part of the static set per CI matrix leg (`scripts/gate/gate-static-group.ts`).
 - **On failure, a line per failed check with the command to re-run is printed just above the verdict**, so a `tail` keeps every failure.
 - **The last line is the verdict, counting ran apart from skipped**: `✔ verification gate passed (6 checks) in 41.2s.`, or `⚠ verification gate not verified (0 ran, 6 skipped) in 0.2s.` — which exits `0` but writes no green record.
 - Exit `1` if any check failed. Refuses any argument other than the four flags and `--static-group=<group>`.
@@ -63,16 +63,16 @@ Detail: `docs/maintainers/josh-commands-rationale.md` → "`josh gate` in detail
 
 <!-- usage: lint -->
 
-Check code with prettier and eslint (skips a tool a basic project lacks).
+Check code with prettier and eslint, or Oxlint where configured (skips a tool a basic project lacks).
 
 ```bash
 pnpm josh lint
 pnpm josh lint --changed   # the branch's changed files — the gate's form
-pnpm josh lint --shard=1   # one of two fixed halves of the tree (1 or 2) — a CI leg
 ```
 
 <!-- /usage -->
 
+- The linter is Oxlint when the root has `oxlint.config.ts`, else eslint (`scripts/lint/linter-choice.ts`). Oxlint keeps no cache or daemon.
 - `--changed` is what `josh gate` runs, on the gate's caches. It checks the whole tree in CI, when a toolchain, ignore, eslint or TypeScript configuration file changed, and when the change cannot be read.
 
 ### `josh lint:related`
@@ -104,7 +104,7 @@ Before checking, applies ESLint fixes and then Prettier to the resolved scope, u
 
 <!-- usage: lint:rule -->
 
-Run one eslint rule over the whole repository, or with --paths a subset, on a cache of its own and write the rule's violations to a file.
+Run one rule of the project's linter over the whole repository, or with --paths a subset, and write the rule's violations to a file.
 
 ```bash
 pnpm josh lint:rule kit/no-measurement-comment
@@ -115,7 +115,8 @@ pnpm josh lint:rule kit/no-measurement-comment --paths scripts/lint/*.ts        
 
 <!-- /usage -->
 
-- Check a rule while changing it with `--paths <path>...` on a few files, then run the whole repository once. A whole run takes minutes, and each change to the rule or its config misses the cache for every file. A `--paths` run uses its own cache, JSON report and default output (`<rule>.paths.txt`), so the whole run's files stay as they were.
+- With Oxlint, a rule it does not run (unknown, its plugin off, or an unlisted jsPlugins rule) exits `1`. Files an override turns it off for stay uncounted.
+- Check a rule while changing it with `--paths <path>...` on a few files, then run the whole repository once. A whole eslint run takes minutes, and each change to the rule or its config misses its cache for every file. A `--paths` run uses its own cache, JSON report and default output (`<rule>.paths.txt`), so the whole run's files stay as they were.
 
 ### `josh lines`
 

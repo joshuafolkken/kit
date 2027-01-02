@@ -1,14 +1,13 @@
 import { gate_labels } from '#scripts/gate/gate-labels'
 import { gate_static_group } from '#scripts/gate/gate-static-group'
 import { ESLINT_UNTYPED_CACHE_FILE } from '#scripts/josh/josh-command-types'
-import { lint_shard } from '#scripts/lint/lint-shard'
 import { describe, expect, it } from 'vitest'
 import { ci_yml_fixture } from './ci-yml-fixture'
 
 // joshuafolkken/kit#2030 and #2054: each real static-check cache must save a fresh entry on every run
-// instead of freezing on the first content-hash key. The runtime gate writes all three files; the
-// distributed workflow writes only eslint and cspell caches because its strict Svelte check has no
-// safe persistent mode. Assert the writer beside the action so a cache of a file no command produces
+// instead of freezing on the first content-hash key. The runtime gate writes no eslint cache, its lint
+// being Oxlint; the distributed workflow writes only eslint and cspell caches because its strict Svelte
+// check has no safe persistent mode. Assert the writer beside the action so a cache of a file no command produces
 // cannot pass from its key shape alone.
 // joshuafolkken/kit#5116: the runtime gate's `josh lint --changed` writes `.prettiercache` too; the
 // distributed workflow runs `prettier --check .` with no cache flag, so it writes none to restore.
@@ -42,6 +41,7 @@ const RUNTIME_WORKFLOW_CASE: WorkflowCase = {
 	relative_path: ci_yml_fixture.RUNTIME_CI_YML,
 	job_name: 'static-checks',
 	gate_command: 'pnpm josh gate',
+	excluded_step_ids: [ESLINT_CACHE_STEP],
 }
 
 const WORKFLOW_CASES: ReadonlyArray<WorkflowCase> = [RUNTIME_WORKFLOW_CASE, TEMPLATE_WORKFLOW_CASE]
@@ -112,35 +112,14 @@ describe.each(WORKFLOW_CASES)('static-check caches in $relative_path', (workflow
 // joshuafolkken/kit#5215: the runtime job is a matrix of static groups, and a leg that restored a cache
 // its checks never write would save it back unchanged under the same sha key, racing the leg that
 // writes it. So each cache restores only on the legs whose group holds the check that writes the file.
-// joshuafolkken/kit#7108: the lint check runs on two shard legs, and only the formatting shard writes
-// `.prettiercache`, so a step's `if` is read for the legs it holds on rather than matched as text.
 const GROUP_NAMES = Object.keys(gate_static_group.STATIC_GROUPS)
-const GROUP_CONDITION =
-	/^(?:matrix\.group == '(?<name>[^']+)'|startsWith\(matrix\.group, '(?<prefix>[^']+)'\))$/u
-const FIRST_LINT_LEG = "matrix.group == 'lint-1'"
-const ANY_LINT_LEG = "startsWith(matrix.group, 'lint-')"
 
 function groups_holding(label: string): ReadonlyArray<string> {
 	return GROUP_NAMES.filter((group) => gate_static_group.STATIC_GROUPS[group]?.includes(label))
 }
 
-function formatting_groups(): ReadonlyArray<string> {
-	return groups_holding(gate_labels.LINT_LABEL).filter((group) =>
-		lint_shard.checks_formatting(gate_static_group.LINT_SHARD_GROUPS[group]),
-	)
-}
-
-function holds_on(condition: string, group: string): boolean {
-	const { name, prefix } = GROUP_CONDITION.exec(condition)?.groups ?? {}
-
-	if (name !== undefined) return group === name
-
-	return prefix !== undefined && group.startsWith(prefix)
-}
-
 const RUNTIME_CACHE_WRITERS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
-	[ESLINT_CACHE_STEP, groups_holding(gate_labels.LINT_LABEL)],
-	[PRETTIER_CACHE_STEP, formatting_groups()],
+	[PRETTIER_CACHE_STEP, groups_holding(gate_labels.LINT_LABEL)],
 	[TS_BUILD_CACHE_STEP, groups_holding(gate_labels.TYPE_CHECK_LABEL)],
 	[CSPELL_CACHE_STEP, groups_holding(gate_labels.SPELL_CHECK_LABEL)],
 ]
@@ -150,28 +129,22 @@ describe.each(RUNTIME_CACHE_WRITERS)('the runtime %s', (step_id, writer_groups) 
 		const condition = cache_step(RUNTIME_WORKFLOW_CASE, step_id)?.if ?? ''
 
 		expect(writer_groups).not.toEqual([])
-		expect(GROUP_NAMES.filter((group) => holds_on(condition, group))).toEqual(writer_groups)
-	})
-})
-
-// joshuafolkken/kit#10040: `josh gate`'s untyped eslint pass writes a cache of its own beside the typed one.
-describe.each(WORKFLOW_CASES)('the ESLint cache in $relative_path', (workflow_case) => {
-	it('caches the untyped pass’s file too', () => {
-		expect(cache_input(workflow_case, ESLINT_CACHE_STEP, 'path')).toContain(
-			ESLINT_UNTYPED_CACHE_FILE,
+		expect(GROUP_NAMES.filter((group) => condition === `matrix.group == '${group}'`)).toEqual(
+			writer_groups,
 		)
 	})
 })
 
-describe('holds_on', () => {
-	it.each([
-		[FIRST_LINT_LEG, 'lint-1', true],
-		[FIRST_LINT_LEG, 'lint-2', false],
-		[ANY_LINT_LEG, 'lint-2', true],
-		[ANY_LINT_LEG, 'types', false],
-		['always()', 'types', false],
-	])('reads %j on the %j leg as %j', (condition, group, expected) => {
-		expect(holds_on(condition, group)).toBe(expected)
+describe('the ESLint cache', () => {
+	// joshuafolkken/kit#10040: the untyped eslint pass writes a cache of its own beside the typed one.
+	it('caches the untyped pass’s file too in the distributed template', () => {
+		expect(cache_input(TEMPLATE_WORKFLOW_CASE, ESLINT_CACHE_STEP, 'path')).toContain(
+			ESLINT_UNTYPED_CACHE_FILE,
+		)
+	})
+
+	it('is absent from the runtime workflow, whose lint is Oxlint and writes none', () => {
+		expect(cache_step(RUNTIME_WORKFLOW_CASE, ESLINT_CACHE_STEP)).toBeUndefined()
 	})
 })
 

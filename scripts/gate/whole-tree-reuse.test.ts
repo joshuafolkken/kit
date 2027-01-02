@@ -7,7 +7,9 @@ const reusable_mock = vi.hoisted(() =>
 )
 
 vi.mock('./check-reuse', () => ({ check_reuse: { reusable_checks: reusable_mock } }))
-vi.mock('./project-checks', () => ({ project_checks: { is_kit_repository: () => true } }))
+vi.mock('./project-checks', () => ({
+	project_checks: { has_config: () => false, is_kit_repository: () => true },
+}))
 
 const { whole_tree_reuse } = await import('./whole-tree-reuse')
 

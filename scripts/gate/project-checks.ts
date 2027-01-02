@@ -34,6 +34,7 @@ const ESLINT_CONFIGS = [
 	'eslint.config.mts',
 	'eslint.config.cts',
 ]
+const OXLINT_CONFIGS = ['oxlint.config.ts']
 const CSPELL_CONFIGS = [
 	'cspell.config.yaml',
 	'cspell.config.yml',
@@ -186,10 +187,16 @@ function prettier_targets(
 }
 
 // Shared by `josh lint`, `josh lint:related` and `josh format`, so a basic project without ESLint
-// is skipped for the same reason by all three.
+// is skipped for the same reason by all three. An Oxlint configuration asks for linting as an ESLint
+// one does.
 function eslint_skip_reason(directory: string): string | undefined {
 	if (!is_basic(directory)) return undefined
 	if (!has_files(directory, SCRIPT_FILES)) return 'no JavaScript or TypeScript files were found'
+
+	if (has_config(directory, OXLINT_CONFIGS)) {
+		return missing_tool_reason(directory, 'oxlint', 'oxlint')
+	}
+
 	if (!has_config(directory, ESLINT_CONFIGS)) return 'no ESLint configuration was found'
 
 	return missing_tool_reason(directory, 'eslint', 'eslint')
@@ -198,6 +205,7 @@ function eslint_skip_reason(directory: string): string | undefined {
 const project_checks = {
 	CSPELL_CONFIGS,
 	ESLINT_CONFIGS,
+	OXLINT_CONFIGS,
 	TYPE_FILES,
 	WEB_FILES,
 	eslint_skip_reason,

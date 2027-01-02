@@ -1,27 +1,43 @@
 import { core_weights } from '#scripts/gate/core-weights'
 import { lint_rule_arguments } from '#scripts/lint/lint-rule-arguments'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import type { CommandEntry } from './josh-command-types'
 
 // The linters for the fixed-shape artifacts a run writes by hand, plus `lint:rule`. They are
 // `AI tools` by category, like every other automation command. Spread into `COMMAND_MAP` in
 // `josh-command-map.ts` ahead of `CLONE_COMMANDS`.
 
+// ESLint holds its cores and its peak once per worker; Oxlint is one threaded process, so it claims per
+// run.
+function lint_rule_cores(command_arguments: ReadonlyArray<string>): number {
+	if (linter_choice.uses_oxlint()) return core_weights.CORE_WEIGHTS.oxlint
+
+	return (
+		lint_rule_arguments.argument_workers(command_arguments) * core_weights.CORE_WEIGHTS.eslint_scan
+	)
+}
+
+function lint_rule_memory(command_arguments: ReadonlyArray<string>): number {
+	if (linter_choice.uses_oxlint()) return core_weights.MEMORY_MB.oxlint
+
+	return (
+		lint_rule_arguments.argument_workers(command_arguments) * core_weights.MEMORY_MB.eslint_scan
+	)
+}
+
 const LINT_COMMANDS: Record<string, CommandEntry> = {
 	'lint:rule': {
 		script: 'scripts/lint/lint-rule.ts',
 		description:
-			"Run one eslint rule over the whole repository, or with --paths a subset, on a cache of its own and write the rule's violations to a file",
+			"Run one rule of the project's linter over the whole repository, or with --paths a subset, and write the rule's violations to a file",
 		category: 'Development',
 		reference: [
 			'<rule> [--config <path>] [--output <path>] [--paths <path>...]',
 			'developer',
 			['files', 'processes'],
 		],
-		core_weight: (command_arguments) =>
-			lint_rule_arguments.argument_workers(command_arguments) *
-			core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: (command_arguments) =>
-			lint_rule_arguments.argument_workers(command_arguments) * core_weights.MEMORY_MB.eslint_scan,
+		core_weight: lint_rule_cores,
+		memory_mb: lint_rule_memory,
 		usage: {
 			examples: [
 				{ arguments: 'kit/no-measurement-comment' },

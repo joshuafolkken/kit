@@ -13,6 +13,7 @@ import {
 	ESLINT_RELATED_FIX_CACHE_FLAGS,
 	PRETTIER_RELATED_CACHE_FLAGS,
 } from '#scripts/josh/josh-command-types'
+import { linter_choice } from './linter-choice'
 
 // `josh lint` reads the whole repository on every call, and an implementation loop calls it after
 // every few edits — re-reading files the change never touched.
@@ -146,6 +147,17 @@ function eslint_arguments(
 	return [...ESLINT_ARGS, ...files, ...caches.eslint_flags, ...ESLINT_SCOPED_FLAGS]
 }
 
+// The file list for the linter this project runs (`linter-choice.ts`).
+function linter_arguments(
+	files: ReadonlyArray<string>,
+	caches: LintCaches = RELATED_CACHES,
+	directory: string = process.cwd(),
+): ReadonlyArray<string> {
+	return linter_choice.uses_oxlint(directory)
+		? linter_choice.oxlint_arguments(files)
+		: eslint_arguments(files, caches)
+}
+
 const lint_related_scope = {
 	COMMAND_LABEL,
 	NOTHING_LINTABLE_REASON,
@@ -154,6 +166,7 @@ const lint_related_scope = {
 	describe_scope,
 	eslint_arguments,
 	is_lintable,
+	linter_arguments,
 	prettier_arguments,
 	scope_inputs,
 }

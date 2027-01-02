@@ -10,7 +10,7 @@ const kit_mock = vi.hoisted(() => vi.fn(() => true))
 
 vi.mock('#scripts/lane/lane-plan', () => ({ lane_plan: { is_uncleared: uncleared_mock } }))
 vi.mock('#scripts/gate/project-checks', () => ({
-	project_checks: { is_kit_repository: kit_mock },
+	project_checks: { is_kit_repository: kit_mock, has_config: () => false },
 }))
 vi.mock('#scripts/backlog/backlog-plan-comment', () => ({
 	backlog_plan_comment: { plan_paths: plan_paths_mock },

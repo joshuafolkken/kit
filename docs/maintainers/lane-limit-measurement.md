@@ -374,7 +374,7 @@ a ship stage is also inside that stage's duration; this table names the part the
 ## What the load is made of
 
 A `load` sample's `processes` is the machine's process list at that minute, grouped by the kind of
-tool each command line runs — `vitest`, `eslint`, `tsc`, `cspell`, `prettier`, `playwright`, the
+tool each command line runs — `vitest`, `oxlint`, `eslint`, `tsc`, `cspell`, `prettier`, `playwright`, the
 browsers, `claude`, `josh`, `vscode`, `node`, else `other` — with each kind's summed CPU (`ps`'s
 `%cpu`, so 300 is three cores) and resident size, the five heaviest kept. A `ps` that fails or
 overruns the probe budget leaves the field out rather than recording an empty list.
@@ -397,6 +397,10 @@ no-ops and whole-suite fallbacks.
 The first row, `gate (whole)`, is the whole gate. A gate that reused its green record writes a `gate`
 entry with `is_reused: true` and no `checks`: a run and a reuse there, and outside the summary row's
 gate median ([#4397](https://github.com/joshuafolkken/kit/issues/4397)).
+
+The lint row carries `linter`. A gate whose lint ran Oxlint counts under `lint (oxlint)` and
+`gate (whole) (oxlint)`; the plain rows are eslint's, every row without `linter` included, so one
+period compares the two linters.
 
 A unit leg that ran the whole suite carries `fallback`, the reason's stable kind read off the line
 `test:related` printed (`related_scope.fallback_kind`). A table under it counts the fallbacks by kind.

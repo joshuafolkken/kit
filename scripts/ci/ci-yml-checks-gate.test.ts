@@ -38,7 +38,7 @@ function checks_scripts(): ReadonlyArray<string> {
 }
 
 describe('the static-checks job runs the verification gate', () => {
-	it('budgets time for cold linting, setup and cache uploads', () => {
+	it('budgets time for cold checks, setup and cache uploads', () => {
 		const job = ci_yml_fixture.find_job(ci_yml_fixture.RUNTIME_CI_YML, RUNTIME_GATE_JOB)
 
 		expect(ci_yml_fixture.job_timeout_minutes(job)).toBeGreaterThanOrEqual(
@@ -79,7 +79,7 @@ describe('the static-checks job runs the verification gate', () => {
 
 	// joshuafolkken/kit#6684: a lane's gate lints only its changed files, so the whole-tree lint is
 	// the one GitHub's own `CI` variable selects on this job — overriding it would drop the last one.
-	it('leaves GitHub’s CI variable alone, so its lint legs lint their whole shards', () => {
+	it('leaves GitHub’s CI variable alone, so its lint leg lints the whole tree', () => {
 		const workflow = ci_yml_fixture.load_workflow(ci_yml_fixture.RUNTIME_CI_YML)
 		const scopes = [workflow, workflow.jobs[RUNTIME_GATE_JOB], ...checks_steps()]
 

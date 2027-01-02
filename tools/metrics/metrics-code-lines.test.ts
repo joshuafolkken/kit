@@ -2,85 +2,57 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { line_budget } from '#scripts/lines/line-budget'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import type { ESLint } from 'eslint'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { metrics_code_lines } from './metrics-code-lines'
 import type { LineStore } from './metrics-line-cache'
 
 const ROOT = path.resolve('/repository')
 const FILE = path.join(ROOT, 'scripts/example.ts')
 const OPTIONS = { max: 300, skipBlankLines: true, skipComments: true }
 
-const constructed: Array<ESLint.Options> = []
+const COUNTED_LINES = 7
 const linted: Array<string> = []
-const CHECKOUT_CONFIG = path.resolve(import.meta.dirname, '..', '..', 'eslint.config.js')
 
-// The one method the module calls, under eslint's own camelCase name.
-const LINT_FILES = 'lintFiles'
+// Every file Oxlint is asked about reads as `COUNTED_LINES` code lines.
+beforeEach(() => {
+	linted.length = 0
+	vi.spyOn(line_budget, 'oxlint_counts').mockImplementation(async ({ paths }) => {
+		linted.push(...paths)
 
-interface FakeResult {
-	filePath: string
-	messages: []
-}
+		return await new Map(paths.map((file) => [file, COUNTED_LINES]))
+	})
+})
 
-vi.mock('eslint', () => ({
-	ESLint: function fake_eslint(
-		options: ESLint.Options,
-	): Record<string, (paths: Array<string>) => Promise<Array<FakeResult>>> {
-		constructed.push(options)
+afterEach(() => {
+	vi.restoreAllMocks()
+})
 
-		return {
-			[LINT_FILES]: async (paths): Promise<Array<FakeResult>> => {
-				linted.push(...paths)
-
-				return await paths.map((file) => ({ filePath: file, messages: [] }))
-			},
-		}
-	},
-}))
-
-const { metrics_code_lines } = await import('./metrics-code-lines')
-
-// joshuafolkken/kit#1332: eslint deletes `cacheLocation` whenever `cache` is off, and the default is
-// the `.eslintcache` the gate's concurrent lint step relies on.
 describe('metrics_code_lines.code_line_counts', () => {
-	it('points eslint’s cache location outside the checkout so the gate’s lint cache survives', async () => {
-		constructed.length = 0
-		await metrics_code_lines.code_line_counts([FILE], ROOT)
-
-		expect(constructed).toHaveLength(1)
-		const location = constructed[0]?.cacheLocation ?? path.join(ROOT, '.eslintcache')
-
-		expect(path.relative(ROOT, location).startsWith('..')).toBe(true)
-	})
-
-	// joshuafolkken/kit#3644: the merge-base's own configuration is loaded with this checkout's
-	// `node_modules` and stops loading once the branch drops a package it imports.
-	it('asks this checkout’s eslint configuration for the count, whatever tree it measures', async () => {
-		constructed.length = 0
-		await metrics_code_lines.code_line_counts([FILE], ROOT)
-
-		expect(constructed.map((options) => options.overrideConfigFile)).toStrictEqual([
-			CHECKOUT_CONFIG,
-		])
-	})
-
 	// joshuafolkken/kit#9524: the lint config sets no file line limit, so the metric brings its own
 	// ruler — the code-line skips — and counts every file rather than none.
-	it('counts every file with its own code-line ruler while the config sets no max-lines', async () => {
-		constructed.length = 0
-		await metrics_code_lines.code_line_counts([FILE], ROOT)
+	it('counts every file with its own code-line ruler, in the tree it was asked about', async () => {
+		const counts = await metrics_code_lines.code_line_counts([FILE], ROOT)
 
-		expect(constructed[0]?.overrideConfig).toMatchObject({
-			rules: line_budget.probe_rules(OPTIONS),
-		})
+		expect([...counts]).toStrictEqual([[FILE, COUNTED_LINES]])
+		expect(line_budget.oxlint_counts).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ options: OPTIONS, paths: [FILE] }),
+			ROOT,
+		)
 	})
 
 	it('totals nothing for a tree that holds no script file', async () => {
 		expect(await metrics_code_lines.code_line_counts([], ROOT)).toStrictEqual(new Map())
 	})
+
+	it('fails with the run rather than reading it as a tree with no code', async () => {
+		const failure = new Error('no readable report')
+
+		vi.spyOn(line_budget, 'oxlint_counts').mockRejectedValue(failure)
+
+		await expect(metrics_code_lines.code_line_counts([FILE], ROOT)).rejects.toThrow(failure)
+	})
 })
 
-const COUNTED_LINES = 7
 const make_directory = temporary_directory()
 
 function memory_store(): LineStore {
@@ -97,27 +69,13 @@ function memory_store(): LineStore {
 const DIRECTORY_PREFIX = 'josh-metrics-lines-'
 const FIRST_TEXT = 'const a = 1\n'
 
-// Every file eslint linted reads as `COUNTED_LINES` code lines.
-function count_every_linted_file(): void {
-	linted.length = 0
-	vi.spyOn(line_budget, 'counts_from').mockImplementation(
-		(results) => new Map(results.map((result) => [result.filePath, COUNTED_LINES])),
-	)
-}
-
 // joshuafolkken/kit#8205: a file whose text is unchanged since a run counted it is not counted again.
 describe('metrics_code_lines.code_line_counts with a store', () => {
-	afterEach(() => {
-		vi.restoreAllMocks()
-	})
-
 	it('counts a file once and answers the stored count after', async () => {
 		const file = path.join(make_directory(DIRECTORY_PREFIX), 'example.ts')
 
 		writeFileSync(file, FIRST_TEXT)
 		const store = memory_store()
-
-		count_every_linted_file()
 		const first = await metrics_code_lines.code_line_counts([file], ROOT, store)
 		const second = await metrics_code_lines.code_line_counts([file], ROOT, store)
 
@@ -134,7 +92,6 @@ describe('metrics_code_lines.code_line_counts with a store', () => {
 		writeFileSync(edited, FIRST_TEXT.replace('a', 'b'))
 		const store = memory_store()
 
-		count_every_linted_file()
 		await metrics_code_lines.code_line_counts([kept, edited], ROOT, store)
 		writeFileSync(edited, 'const b = 2\n')
 		await metrics_code_lines.code_line_counts([kept, edited], ROOT, store)
@@ -143,18 +100,14 @@ describe('metrics_code_lines.code_line_counts with a store', () => {
 	})
 })
 
-describe('metrics_code_lines.code_line_counts on a file eslint reported no count on', () => {
-	afterEach(() => {
-		vi.restoreAllMocks()
-	})
-
+describe('metrics_code_lines.code_line_counts on a file Oxlint reported no count on', () => {
 	it('leaves the file out and stores nothing for it', async () => {
 		const file = path.join(make_directory(DIRECTORY_PREFIX), 'uncounted.ts')
 
 		writeFileSync(file, FIRST_TEXT)
 		const store = memory_store()
 
-		vi.spyOn(line_budget, 'counts_from').mockImplementation(() => new Map())
+		vi.spyOn(line_budget, 'oxlint_counts').mockResolvedValue(new Map())
 
 		expect(await metrics_code_lines.code_line_counts([file], ROOT, store)).toStrictEqual(new Map())
 		expect(store.load().size).toBe(0)

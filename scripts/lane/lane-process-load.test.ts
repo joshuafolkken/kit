@@ -51,6 +51,8 @@ afterEach(() => {
 const KIND_CASES: Array<[string, string]> = [
 	['node /repo/node_modules/.bin/vitest related a.ts', 'vitest'],
 	['pnpm exec vitest run', 'vitest'],
+	['node /repo/node_modules/oxlint/bin/oxlint eslint/base.js', 'oxlint'],
+	['/repo/node_modules/@oxlint-tsgolint/darwin-arm64/tsgolint headless', 'oxlint'],
 	['node /repo/node_modules/typescript/bin/tsc --noEmit', 'tsc'],
 	['node /repo/node_modules/svelte-check/bin/svelte-check', 'tsc'],
 	['node /repo/node_modules/cspell/bin.mjs lint .', 'cspell'],

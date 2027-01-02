@@ -93,6 +93,8 @@ const lint_related_schema = z.object({
 	lint_ms: z.number().optional(),
 	documents_ms: z.number().optional(),
 	unused_members_ms: z.number().optional(),
+	// Which linter `fix_ms` and `lint_ms` timed — absent on rows written before it, all of them ESLint's.
+	linter: z.enum(['eslint', 'oxlint']).optional(),
 	elapsed_ms: z.number(),
 	exit_code: z.number(),
 })

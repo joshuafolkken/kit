@@ -4,6 +4,7 @@ import { LINT_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eslint_daemon } from './eslint-daemon'
 import { eslint_warm } from './eslint-warm'
+import { linter_choice } from './linter-choice'
 
 // joshuafolkken/kit#4720: a fresh lane's eslint daemon is warmed in the background, through the
 // recorded route, so the first edit hook lints warm and nothing waits for it.
@@ -68,6 +69,14 @@ describe('starting the warm-up', () => {
 		expect(() => {
 			eslint_warm.start(PROJECT_ROOT)
 		}).not.toThrow()
+	})
+
+	it('spawns nothing in a project that lints with Oxlint', () => {
+		vi.spyOn(linter_choice, 'uses_oxlint').mockReturnValueOnce(true)
+
+		eslint_warm.start(PROJECT_ROOT)
+
+		expect(spawn).not.toHaveBeenCalled()
 	})
 
 	// joshuafolkken/kit#5047: suites driving a real `lane open` left a detached warm-up behind.

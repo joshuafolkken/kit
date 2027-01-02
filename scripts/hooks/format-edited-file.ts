@@ -9,6 +9,7 @@ import { eslint_daemon } from '#scripts/lint/eslint-daemon'
 import { eslint_daemon_calls } from '#scripts/lint/eslint-daemon-calls'
 import { eslint_trim } from '#scripts/lint/eslint-trim'
 import { format_steps } from '#scripts/lint/format-steps'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { time_density_hook } from '#scripts/time-runtime/time-density-hook'
 import { execa } from 'execa'
 import { z } from 'zod'
@@ -44,9 +45,9 @@ const PRETTIER_EXTENSIONS = new Set([
 	'.html',
 ])
 
-// eslint only runs where the config has rules to apply. A `--fix` pass on a `.md` or `.yml` file
+// The linter only runs where the config has rules to apply. A `--fix` pass on a `.md` or `.yml` file
 // costs a process start to do nothing.
-const ESLINT_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.svelte'])
+const LINT_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.svelte'])
 
 // Never this project's to format, however the edit reached them. Split in two because depth means
 // different things: an installed package or a git internal is off-limits wherever it sits, while
@@ -88,6 +89,11 @@ const ESLINT_ARGUMENTS: ReadonlyArray<string> = [
 // minutes of inactivity.
 const { ESLINT_DAEMON } = eslint_daemon
 const DAEMON_RESTART = 'restart'
+// Oxlint runs cold on every edit, so its route reads and writes none of the daemon's records.
+const OXLINT_BIN = 'oxlint'
+const LINTER_BINS: ReadonlySet<string> = new Set([ESLINT_BIN, OXLINT_BIN])
+// The `exec oxlint` that `linter_choice.oxlint_arguments` leads with.
+const PNPM_EXEC_LENGTH = 2
 
 // The problems eslint could not auto-fix are handed to the model verbatim from eslint's own stdout —
 // its default formatter already prints the file, the `line:col`, and the rule name. A header names what the block is, since additionalContext arrives
@@ -171,7 +177,19 @@ function is_formattable(file_path: string, project_root: string): boolean {
 	return relative !== undefined && !is_excluded(relative) && existsSync(file_path)
 }
 
-// Returns the commands to run, in order. eslint goes first and prettier last so prettier has the
+// Oxlint where the project configures it, ESLint otherwise (`linter-choice.ts`). Both leave a file
+// their configuration ignores alone and exit zero.
+function lint_command(file_path: string, project_root: string): FormatCommand {
+	if (!linter_choice.uses_oxlint(project_root)) {
+		return { bin: ESLINT_BIN, command_arguments: [...ESLINT_ARGUMENTS, file_path] }
+	}
+
+	const oxlint_arguments = linter_choice.oxlint_arguments([file_path]).slice(PNPM_EXEC_LENGTH)
+
+	return { bin: OXLINT_BIN, command_arguments: [...oxlint_arguments, '--fix'] }
+}
+
+// Returns the commands to run, in order. The linter goes first and prettier last so prettier has the
 // final word: an `--fix` that removes a now-unused disable directive leaves the whitespace behind
 // it, and running in the other order shipped exactly that — a file the hook had just "formatted"
 // that `prettier --check` then rejected. An empty list means the hook has nothing to do: the file is
@@ -182,9 +200,7 @@ function plan_commands(file_path: string, project_root: string): ReadonlyArray<F
 	const extension = path.extname(file_path).toLowerCase()
 	const commands: Array<FormatCommand> = []
 
-	if (ESLINT_EXTENSIONS.has(extension)) {
-		commands.push({ bin: ESLINT_BIN, command_arguments: [...ESLINT_ARGUMENTS, file_path] })
-	}
+	if (LINT_EXTENSIONS.has(extension)) commands.push(lint_command(file_path, project_root))
 
 	if (PRETTIER_EXTENSIONS.has(extension)) {
 		commands.push({ bin: PRETTIER_BIN, command_arguments: [...PRETTIER_ARGUMENTS, file_path] })
@@ -308,11 +324,11 @@ async function run_command(command: FormatCommand, project_root: string): Promis
 	return outcome
 }
 
-// eslint's stdout is diagnostics only when eslint is the command and it exited non-zero with
-// something to say. A start failure (non-zero, empty) has already been retried and carries no
-// problems, and prettier's stdout is the list of files it wrote rather than anything to act on.
-function eslint_unfixed(command: FormatCommand, outcome: CommandOutcome): string | undefined {
-	if (command.bin !== ESLINT_BIN || outcome.exit_code === 0 || outcome.stdout.length === 0) {
+// A linter's stdout is diagnostics only when it exited non-zero with something to say. A start
+// failure (non-zero, empty) has already been retried and carries no problems, and prettier's stdout
+// is the list of files it wrote rather than anything to act on.
+function linter_unfixed(command: FormatCommand, outcome: CommandOutcome): string | undefined {
+	if (!LINTER_BINS.has(command.bin) || outcome.exit_code === 0 || outcome.stdout.length === 0) {
 		return undefined
 	}
 
@@ -337,8 +353,8 @@ function format_diagnostics(unfixed: string | undefined): string | undefined {
 // the model sees it on this edit rather than at the gate. A `PostToolUse`
 // hook still reports no failure — the edit already landed, and returning the problems is not the same
 // as failing the write.
-// Runs the planned commands in order, returning the last unfixed eslint output. Empty until eslint
-// reports something it could not fix; `eslint_unfixed` never returns an empty string, so '' stays the
+// Runs the planned commands in order, returning the linter's last unfixed output. Empty until it
+// reports something it could not fix; `linter_unfixed` never returns an empty string, so '' stays the
 // "nothing to report" sentinel.
 async function collect_unfixed(
 	plan: ReadonlyArray<FormatCommand>,
@@ -347,7 +363,7 @@ async function collect_unfixed(
 ): Promise<string> {
 	const results = await format_steps.in_order(plan, async (command) => {
 		try {
-			return eslint_unfixed(command, await runner(command, project_root))
+			return linter_unfixed(command, await runner(command, project_root))
 		} catch {
 			// One formatter failing to start is not a reason to skip the next: prettier runs last, and
 			// it is the one whose output the project's own lint step checks. The failure is not recorded:
@@ -381,15 +397,11 @@ async function record_lint(project_root: string): Promise<void> {
 	await eslint_trim.trim(project_root)
 }
 
-async function format_edited_file(
-	raw_payload: string,
+async function format_beside_daemon(
+	file_path: string,
 	runner: CommandRunner,
 	project_root: string,
-): Promise<string | undefined> {
-	const file_path = parse_edited_path(raw_payload)
-
-	if (file_path === undefined) return undefined
-
+): Promise<string> {
 	const plan = [
 		...plan_commands(file_path, project_root),
 		...plan_daemon_restart(file_path, project_root),
@@ -400,6 +412,22 @@ async function format_edited_file(
 
 	eslint_daemon.remember_after_edit(project_root, daemon_before, linted)
 	if (linted !== undefined) await record_lint(project_root)
+
+	return unfixed
+}
+
+async function format_edited_file(
+	raw_payload: string,
+	runner: CommandRunner,
+	project_root: string,
+): Promise<string | undefined> {
+	const file_path = parse_edited_path(raw_payload)
+
+	if (file_path === undefined) return undefined
+
+	const unfixed = linter_choice.uses_oxlint(project_root)
+		? await collect_unfixed(plan_commands(file_path, project_root), runner, project_root)
+		: await format_beside_daemon(file_path, runner, project_root)
 
 	return format_diagnostics(unfixed === '' ? undefined : unfixed)
 }

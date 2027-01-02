@@ -8,19 +8,15 @@ import type { BufferedProcessResult } from '#scripts/lib/buffered-process'
 // runs inside `lint --changed`, the `eslint` record answers whether a green it took still holds — the
 // paths eslint itself lints, its configuration, its tools (`verification-inputs.ts`). A whole run and
 // the narrowed `lint --changed` run record their green — the narrowed run reads every changed input, and
-// an unchanged one keeps the green it had; a shard's run read half of them, so it reuses but never
-// records.
+// an unchanged one keeps the green it had.
 //
 // `reusing_stage` is the same reuse for any `lint:related` stage with a declared label — the structural
 // guard tests and the unused members scan (`lint-related-reuse.ts`, joshuafolkken/kit#9499).
 
-interface EslintReuse {
-	record: boolean
-}
-
-interface StageReuse extends EslintReuse {
+interface StageReuse {
 	label: string
 	command: string
+	record: boolean
 }
 
 interface ReuseStore {
@@ -77,10 +73,9 @@ async function reusing_stage<T extends BufferedProcessResult>(
 
 async function reusing<T extends BufferedProcessResult>(
 	run: () => Promise<T>,
-	reuse: EslintReuse,
 	store: ReuseStore = DEFAULT_STORE,
 ): Promise<T | BufferedProcessResult> {
-	const stage = { ...reuse, label: gate_labels.ESLINT_LABEL, command: ESLINT_COMMAND }
+	const stage = { label: gate_labels.ESLINT_LABEL, command: ESLINT_COMMAND, record: true }
 
 	return await reusing_stage(run, stage, store)
 }
@@ -91,4 +86,4 @@ const eslint_reuse = {
 }
 
 export { eslint_reuse }
-export type { EslintReuse, ReuseStore, StageReuse }
+export type { ReuseStore, StageReuse }

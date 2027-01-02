@@ -95,6 +95,21 @@ describe('lane_claim_stats.table on the runs it leaves out', () => {
 	})
 })
 
+describe('lane_claim_stats.table — the two linters', () => {
+	it('keeps the lint claims of each apart', () => {
+		const eslint = check(LINT, { cpu_ms: 40_000, requested: 4 })
+		const oxlint: GateCheckRecord = {
+			...check(LINT, { cpu_ms: 10_000, requested: 2 }),
+			linter: 'oxlint',
+		}
+
+		expect(rows_of([gate([eslint]), gate([oxlint])]).slice(2)).toStrictEqual([
+			[LINT, '4.0', '1', '4.0', '4.0', '4.0', '0.0'],
+			[`${LINT} (oxlint)`, '2.0', '1', '1.0', '1.0', '1.0', '0.0'],
+		])
+	})
+})
+
 describe('lane_claim_stats.table over ten runs', () => {
 	it('takes the nearest-rank 90th percentile, below the maximum', () => {
 		const cores = [1, 1, 1, 1, 1, 2, 2, 2, 3, 4]

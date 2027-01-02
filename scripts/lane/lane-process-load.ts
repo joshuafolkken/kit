@@ -51,6 +51,8 @@ const NAME_SEPARATOR = ','
 const KIND_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
 	['vscode', /Visual Studio Code|Code Helper|\.vscode\/extensions\//u],
 	['vitest', /vitest/u],
+	// Oxlint's own process and the type-aware one it starts.
+	['oxlint', /oxlint|tsgolint/u],
 	['eslint', /eslint/u],
 	['tsc', /\btsc\b|svelte-check|typescript/u],
 	['cspell', /cspell/u],

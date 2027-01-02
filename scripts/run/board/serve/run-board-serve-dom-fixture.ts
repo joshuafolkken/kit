@@ -196,6 +196,7 @@ function attributed(node: StubNode, attributes: string): StubNode {
 }
 
 function child_of(at: StubNode, match: RegExpMatchArray): StubNode {
+	// oxlint-disable-next-line no-magic-numbers -- the groups `TAG` captures
 	const { 2: tag = '', 3: attributes = '' } = match
 	const node = attributed(new StubNode(tag), attributes)
 
@@ -212,6 +213,7 @@ function with_text(at: StubNode, text: string): StubNode {
 
 // The node a markup token leaves open: its text added, a closing tag's parent, a new tag's own node.
 function opened(at: StubNode, match: RegExpMatchArray): StubNode {
+	// oxlint-disable-next-line no-magic-numbers -- the groups `TAG` captures
 	const { 1: closing, 4: text } = match
 
 	if (text !== undefined) return with_text(at, text)

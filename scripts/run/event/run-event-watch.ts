@@ -28,7 +28,7 @@ async function watch(ports: WatchPorts, position: number): Promise<number> {
 
 			for (const event of read.events) ports.write(ports.render(event))
 			// eslint-disable-next-line require-atomic-updates -- poll awaits each callback before starting the next pass
-			next = read.next_position
+			next = read.next_position // oxlint-disable-line eslint-js/require-atomic-updates
 		},
 	})
 

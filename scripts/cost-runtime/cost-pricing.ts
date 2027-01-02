@@ -43,6 +43,7 @@ const LONG_PROMPT_THRESHOLD = 100_000
 // multipliers above rather than listed, because they are defined as multiples of it — writing them
 // out would let the two drift.
 /* eslint-disable @typescript-eslint/naming-convention */
+/* oxlint-disable kit/naming-convention */
 const MODEL_PRICES: Record<string, ModelPrice> = {
 	// platform.claude.com "Model pricing", read 2026-12-22 (joshuafolkken/kit#10029): $8 / $40, a
 	// cache read at 0.025x base input, no prompt-length band.
@@ -86,6 +87,7 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
 	[`claude-haiku-5-5${LONG_PROMPT_SUFFIX}`]: { input: 0.5, output: 2.5 },
 	'claude-haiku-4-5': { input: 1, output: 5 },
 }
+/* oxlint-enable kit/naming-convention */
 /* eslint-enable @typescript-eslint/naming-convention */
 
 // The id each family alias runs today, so a default naming an alias has a price. A transcript records

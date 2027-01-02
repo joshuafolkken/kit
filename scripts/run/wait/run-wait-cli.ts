@@ -192,7 +192,7 @@ function is_launch_gone(directory: string): boolean {
 	if (!existsSync(pid_path)) return false
 	const probe = pid_probe(readFileSync(pid_path, 'utf8'))
 
-	return probe !== undefined && probe() === true
+	return probe?.() === true
 }
 
 function is_finished(directory: string): boolean {

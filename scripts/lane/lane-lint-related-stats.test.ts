@@ -15,6 +15,7 @@ const WINDOW = lane_stats.window_of(1, NOW)
 const TABLE = 'lint:related stage'
 const MEDIAN = 'median (s)'
 const UNUSED_MEMBERS = 'unused members'
+const OXLINT_LINT = 'lint (oxlint)'
 
 const GREEN: LintRelatedRecord = {
 	fix_ms: 1000,
@@ -51,6 +52,22 @@ describe('lane_lint_related_stats.table — one row per lint:related stage', () 
 		expect(cell(entries, UNUSED_MEMBERS)).toBe(4)
 		expect(cell(entries, UNUSED_MEMBERS, 'runs')).toBe(1)
 		expect(cell(entries, 'whole run')).toBe(9)
+	})
+
+	it('keeps the stages the linter decides apart, a row naming no linter counting as ESLint', () => {
+		const entries = [
+			run(GREEN),
+			run({ ...GREEN, linter: 'eslint' }),
+			run({ ...GREEN, linter: 'oxlint', fix_ms: 500, lint_ms: 700, elapsed_ms: 5000 }),
+		]
+
+		expect(cell(entries, 'lint', 'runs')).toBe(2)
+		expect(cell(entries, 'lint')).toBe(2)
+		expect(cell(entries, OXLINT_LINT, 'runs')).toBe(1)
+		expect(cell(entries, OXLINT_LINT)).toBe(0.7)
+		expect(cell(entries, 'fix (oxlint)')).toBe(0.5)
+		expect(cell(entries, 'whole run (oxlint)')).toBe(5)
+		expect(cell(entries, UNUSED_MEMBERS, 'runs')).toBe(3)
 	})
 
 	it('marks a stage no run in the period timed as not measured', () => {

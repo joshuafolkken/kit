@@ -16,7 +16,7 @@ interface RunLabelFlags {
 	defect?: string | undefined
 	verification?: string | undefined
 	// eslint-disable-next-line @typescript-eslint/naming-convention -- CLI flag spelling
-	'every-run'?: string | undefined
+	'every-run'?: string | undefined // oxlint-disable-line kit/naming-convention
 	lane?: boolean | undefined
 	solo?: boolean | undefined
 }

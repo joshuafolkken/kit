@@ -7,7 +7,7 @@ const package_name_schema = z.object({ name: z.string().min(1) })
 // the last check completes (joshuafolkken/kit#4351). Every string field is `nullish` for that reason.
 const rollup_item_schema = z.looseObject({
 	// eslint-disable-next-line @typescript-eslint/naming-convention -- GraphQL field name from GitHub API
-	__typename: z.string().nullish(),
+	__typename: z.string().nullish(), // oxlint-disable-line kit/naming-convention
 	state: z.string().nullish(),
 	status: z.string().nullish(),
 	conclusion: z.string().nullish(),

@@ -1,6 +1,7 @@
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { launch_timing } from '#scripts/lane/launch-timing'
+import { linter_choice } from './linter-choice'
 
 // What one `josh lint:related` run leaves in the lane ledger (joshuafolkken/kit#7827): how long each of
 // its stages took — a stage that did not run is absent — beside the launcher's `dist` rebuild, the wait
@@ -39,6 +40,7 @@ async function record_run(stages: LintStages, end: LintRunEnd, ledger?: string):
 				rebuild_ms: rounded(launch_timing.rebuild_ms()),
 				core_wait_ms: rounded(launch_timing.core_wait_ms()),
 				...stages,
+				linter: linter_choice.linter_of(),
 				elapsed_ms: Math.round(performance.now() - end.started),
 				exit_code: end.exit_code,
 			},

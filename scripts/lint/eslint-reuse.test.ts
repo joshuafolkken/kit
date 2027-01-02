@@ -34,30 +34,15 @@ describe('eslint_reuse.reusing without a record', () => {
 		stub_records(new Map())
 		const run = vi.fn(async () => GREEN)
 
-		await expect(eslint_reuse.reusing(run, { record: false }, STORE)).resolves.toBe(GREEN)
+		await expect(eslint_reuse.reusing(run, STORE)).resolves.toBe(GREEN)
 		expect(run).toHaveBeenCalledTimes(1)
 	})
 
-	it('records nothing from a run that read only part of the inputs', async () => {
+	it('records the run against the tree read before it', async () => {
 		const record = stub_records(new Map())
 
 		await eslint_reuse.reusing(
 			vi.fn(async () => GREEN),
-			{ record: false },
-			STORE,
-		)
-
-		expect(record).not.toHaveBeenCalled()
-	})
-})
-
-describe('eslint_reuse.reusing with a record', () => {
-	it('records a covering run against the tree read before it', async () => {
-		const record = stub_records(new Map())
-
-		await eslint_reuse.reusing(
-			vi.fn(async () => GREEN),
-			{ record: true },
 			STORE,
 		)
 
@@ -67,12 +52,29 @@ describe('eslint_reuse.reusing with a record', () => {
 			STORE.records,
 		)
 	})
+})
 
+describe('eslint_reuse.reusing_stage', () => {
+	it('records nothing from a stage that read only part of the inputs', async () => {
+		const record = stub_records(new Map())
+		const stage = { label: gate_labels.EXPORTS_LABEL, command: 'exports:unused', record: false }
+
+		await eslint_reuse.reusing_stage(
+			vi.fn(async () => GREEN),
+			stage,
+			STORE,
+		)
+
+		expect(record).not.toHaveBeenCalled()
+	})
+})
+
+describe('eslint_reuse.reusing with a record', () => {
 	it('reuses a recorded green without running eslint', async () => {
 		const record = stub_records(new Map([[gate_labels.ESLINT_LABEL, GREEN_AT]]))
 		const run = vi.fn(async () => GREEN)
 
-		const reused = await eslint_reuse.reusing(run, { record: true }, STORE)
+		const reused = await eslint_reuse.reusing(run, STORE)
 
 		expect(run).not.toHaveBeenCalled()
 		expect(record).not.toHaveBeenCalled()

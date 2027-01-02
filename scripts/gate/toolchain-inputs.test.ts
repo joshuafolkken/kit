@@ -21,12 +21,17 @@ const COMMIT = 'base-commit'
 const DAEMON = 'token 1234 99 hash'
 const INSTALL_RECORD = 'node_modules/.modules.yaml'
 const JSON_BODY = '{}\n'
+const OXLINT_CONFIG = 'oxlint.config.ts'
+const OXLINT_PLUGIN = 'tools/oxlint/kit-plugin.ts'
+const OXLINT_TEST = 'tools/oxlint/kit-plugin.test.ts'
 const ADDED_INPUTS = [
 	'pnpm-workspace.yaml',
 	INSTALL_RECORD,
 	'tsconfig.build.json',
 	'eslint/rules/added-rule.js',
 	'tsconfig/strict.json',
+	OXLINT_CONFIG,
+	OXLINT_PLUGIN,
 ]
 
 function file(root: string, relative: string, text: string): void {
@@ -60,8 +65,25 @@ describe('toolchain_inputs.is_input', () => {
 		},
 	)
 
-	it.each(['src/eslint.ts', 'scripts/package.json', RULE_TEST])('leaves %s alone', (relative) => {
+	it.each([
+		'src/eslint.ts',
+		'scripts/package.json',
+		RULE_TEST,
+		OXLINT_TEST,
+		'tools/oxlint-report.ts',
+	])('leaves %s alone', (relative) => {
 		expect(toolchain_inputs.is_input(relative)).toBe(false)
+	})
+})
+
+describe('toolchain_inputs.oxlint_entries', () => {
+	it('names the config and the modules beside its plugin, without their tests', () => {
+		const root = project()
+
+		file(root, OXLINT_PLUGIN, '')
+		file(root, OXLINT_TEST, '')
+
+		expect(toolchain_inputs.oxlint_entries(root)).toStrictEqual([OXLINT_CONFIG, OXLINT_PLUGIN])
 	})
 })
 
