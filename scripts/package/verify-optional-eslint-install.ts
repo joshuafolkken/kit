@@ -8,8 +8,6 @@ import { z } from 'zod'
 const root = process.cwd()
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'kit-eslint-install-'))
 const IGNORE_SCRIPTS = '--ignore-scripts'
-// typescript-eslint refuses to load on TypeScript 7, whichever version kit itself develops with.
-const TYPESCRIPT_VERSION = '^6.0.3'
 const version_map_schema = z.record(z.string(), z.string())
 const manifest = package_manifest.read_manifest(
 	root,
@@ -35,7 +33,7 @@ try {
 	)
 	writeFileSync(path.join(scratch, PACKAGE_JSON), '{"private":true,"type":"module"}\n')
 	const peer_specs = eslint_peers.map((name) => {
-		const version = name === 'typescript' ? TYPESCRIPT_VERSION : manifest.devDependencies[name]
+		const version = manifest.devDependencies[name]
 
 		if (version === undefined) throw new Error(`Missing development dependency for ${name}`)
 
