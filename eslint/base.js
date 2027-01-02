@@ -4,7 +4,7 @@ import js from '@eslint/js'
 import stylistic from '@stylistic/eslint-plugin'
 import prettier from 'eslint-config-prettier'
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
-import importPlugin, { createNodeResolver } from 'eslint-plugin-import-x'
+import importPlugin, { createNodeResolver, flatConfigs } from 'eslint-plugin-import-x'
 import promise from 'eslint-plugin-promise'
 import sonarjs from 'eslint-plugin-sonarjs'
 import unicorn from 'eslint-plugin-unicorn'
@@ -137,7 +137,7 @@ export function create_base_config({ gitignore_path, tsconfig_root_dir }) {
 		unicorn.configs.recommended,
 		sonarjs.configs.recommended,
 		{ plugins: { promise }, rules: { ...promise.configs.recommended.rules } },
-		importPlugin.flatConfigs.recommended,
+		flatConfigs.recommended,
 		{
 			plugins: { import: importPlugin },
 			settings: {
@@ -155,7 +155,7 @@ export function create_base_config({ gitignore_path, tsconfig_root_dir }) {
 				// extension is listed here, and its default list is JavaScript-only. A `.ts` import
 				// that resolves but is not listed is skipped just as silently as one that never
 				// resolved. The list is the plugin's own TypeScript preset's.
-				'import-x/extensions': importPlugin.flatConfigs.typescript.settings['import-x/extensions'],
+				'import-x/extensions': flatConfigs.typescript.settings['import-x/extensions'],
 				'import-x/ignore': ['node_modules'],
 			},
 		},

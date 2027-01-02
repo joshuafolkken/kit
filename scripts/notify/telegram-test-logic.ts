@@ -4,6 +4,7 @@ import { confirmation_options } from './confirmation-options'
 import type { TelegramSendInput, TelegramTaskType } from './telegram-notify'
 
 /* eslint-disable @typescript-eslint/naming-convention */
+/* oxlint-disable kit/naming-convention */
 interface CliValues {
 	'task-type'?: string
 	'repo-name'?: string
@@ -16,6 +17,7 @@ interface CliValues {
 	alternative?: Array<string>
 	reason?: string
 }
+/* oxlint-enable kit/naming-convention */
 /* eslint-enable @typescript-eslint/naming-convention */
 
 interface ResolvedContext {

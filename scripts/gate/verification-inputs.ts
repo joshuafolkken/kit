@@ -57,11 +57,16 @@ const PRETTIER_CONFIG_PREFIX = '.prettierrc'
 const COMPILER_CONFIG_PREFIXES = ['tsconfig', 'svelte.config.'] as const
 const TEST_CONFIG_PREFIXES = [...COMPILER_CONFIG_PREFIXES, ...test_runner_config.PREFIXES]
 
-// A file name starting with one of these, a path under one of the directories, or a module the eslint
-// config imports configures prettier, eslint or the TypeScript program its type-aware rules read.
+// A file name starting with one of these, a path under one of the directories, or a module a linter's
+// config loads configures prettier, the linter or the TypeScript program its type-aware rules read.
 // Prettier keys its cache on the options too, so a changed `prettier.config.*` re-checks every file
 // the whole-tree run reads.
-const LINT_CONFIG_PREFIXES = ['eslint.config.', 'prettier.config.', ...COMPILER_CONFIG_PREFIXES]
+const LINT_CONFIG_PREFIXES = [
+	'eslint.config.',
+	'oxlint.config.',
+	'prettier.config.',
+	...COMPILER_CONFIG_PREFIXES,
+]
 const LINT_CONFIG_DIRECTORIES: ReadonlySet<string> = new Set(['prettier', 'tsconfig'])
 
 const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -143,7 +148,10 @@ function configures_tests(relative: string): boolean {
 }
 
 function read_lint_config_modules(root: string): ReadonlySet<string> {
-	const entries = config_fingerprint.list_config_entries(root)
+	const oxlint_entries = toolchain_inputs
+		.oxlint_entries(root)
+		.map((relative) => path.join(root, relative))
+	const entries = [...config_fingerprint.list_config_entries(root), ...oxlint_entries]
 	const modules = [...config_fingerprint.list_reachable_modules(entries)]
 
 	return new Set(modules.map((file) => path.relative(root, file).split(path.sep).join('/')))
@@ -151,8 +159,9 @@ function read_lint_config_modules(root: string): ReadonlySet<string> {
 
 const lint_config_modules_by_root = new Map<string, ReadonlySet<string>>()
 
-// joshuafolkken/kit#5380: the modules an import chain from the project's `eslint.config.*` reaches —
-// the reach the config fingerprint hashes (`eslint/config-fingerprint.js`). A rule module not wired in
+// joshuafolkken/kit#5380: the modules an import chain from the project's `eslint.config.*` or Oxlint
+// config reaches — for ESLint, what the config fingerprint hashes (`eslint/config-fingerprint.js`). A
+// rule module not wired in
 // yet changes no lint result, so a change to it alone keeps `lint --changed` scoped. Read once per
 // root: one narrowing asks it for every moved path.
 function lint_config_modules(root: string): ReadonlySet<string> {
@@ -175,11 +184,12 @@ function configures_lint(relative: string, root: string): boolean {
 	return lint_config_modules(root).has(relative)
 }
 
+// Both linters' packages, whichever one runs: an uninstalled one reads as `absent` and never moves.
 const LINT: InputDeclaration = {
 	is_input: is_lint_input,
 	reads: 'matched',
 	is_config: configures_lint,
-	tools: ['prettier', 'eslint', 'typescript'],
+	tools: ['prettier', 'eslint', 'oxlint', 'oxlint-plugin-eslint', 'oxlint-tsgolint', 'typescript'],
 	env: COMMON_ENV,
 }
 

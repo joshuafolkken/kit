@@ -2,6 +2,7 @@ import { ports } from '#ports'
 import { core_weights } from '#scripts/gate/core-weights'
 import { gate_plan } from '#scripts/gate/gate-plan'
 import { project_checks } from '#scripts/gate/project-checks'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { GATE_COMMAND, type CommandEntry } from './josh-command-types'
 import { AGENT_HOOK_COMMANDS } from './josh-commands-agent-hooks'
 import { TEST_CHECK_COMMANDS } from './josh-commands-test-check'
@@ -50,16 +51,16 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 	},
 	lint: {
 		script: 'scripts/lint/lint-parallel-main.ts',
-		description: 'Check code with prettier and eslint (skips a tool a basic project lacks)',
+		description:
+			'Check code with prettier and eslint, or Oxlint where configured (skips a tool a basic project lacks)',
 		category: 'Development',
-		reference: ['[--changed] [--shard=<n>]', 'developer', ['processes']],
-		core_weight: core_weights.CORE_WEIGHTS.lint,
-		memory_mb: core_weights.MEMORY_MB.lint,
+		reference: ['[--changed]', 'developer', ['processes']],
+		core_weight: () => linter_choice.core_weight(),
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: {
 			examples: [
 				{ arguments: '' },
 				{ arguments: '--changed', note: "the branch's changed files — the gate's form" },
-				{ arguments: '--shard=1', note: 'one of two fixed halves of the tree (1 or 2) — a CI leg' },
 			],
 		},
 	},
@@ -71,7 +72,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: [FILE_ARGUMENTS, 'developer', ['processes']],
 		core_weight: core_weights.LINT_RELATED_CORES,
-		memory_mb: core_weights.MEMORY_MB.lint_related,
+		memory_mb: () => linter_choice.related_memory_mb(),
 		usage: { examples: [{ arguments: '' }, NARROWED] },
 	},
 	lines: {
@@ -80,7 +81,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: [REQUIRED_FILE_ARGUMENTS, 'developer', ['none']],
 		core_weight: core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: core_weights.MEMORY_MB.eslint_scan,
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: {
 			examples: [{ arguments: 'scripts/hooks/format-edited-file.ts scripts/josh/josh-logic.ts' }],
 		},
@@ -116,7 +117,7 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Development',
 		reference: ['', 'automation', ['processes']],
 		core_weight: core_weights.CORE_WEIGHTS.eslint_scan,
-		memory_mb: core_weights.MEMORY_MB.eslint_scan,
+		memory_mb: () => linter_choice.memory_mb(),
 		usage: { examples: [{ arguments: '' }] },
 	},
 	'refactor:single-importer': {

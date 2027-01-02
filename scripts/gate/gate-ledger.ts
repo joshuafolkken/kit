@@ -3,6 +3,7 @@ import type { GateCheckRecord } from '#scripts/lane/lane-ledger-schema'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { lint_cache_fact } from '#scripts/lint/lint-cache-fact'
+import { linter_choice } from '#scripts/lint/linter-choice'
 import { related_scope } from '#scripts/test/test-related-scope'
 import { core_admission } from './core-admission'
 import { core_budget } from './core-budget'
@@ -110,11 +111,13 @@ function unit_facts(result: GateStepResult): Pick<GateCheckRecord, 'fallback' | 
 	}
 }
 
-// A lint that ran from an empty cache: `josh metrics` counts no gate that held one.
-function lint_facts(result: GateStepResult): Pick<GateCheckRecord, 'is_cold'> {
-	const is_run_lint = result.label === gate_labels.LINT_LABEL && result.reused_at === undefined
+// The linter `josh lane:stats` compares gates by, and a run from an empty cache: `josh metrics` counts
+// no gate that held one.
+function lint_facts(result: GateStepResult): Pick<GateCheckRecord, 'is_cold' | 'linter'> {
+	if (result.label !== gate_labels.LINT_LABEL) return {}
+	const is_cold = result.reused_at === undefined && lint_cache_fact.is_cold(result.output)
 
-	return is_run_lint && lint_cache_fact.is_cold(result.output) ? { is_cold: true } : {}
+	return { linter: linter_choice.linter_of(), ...(is_cold && { is_cold }) }
 }
 
 function check_records(results: ReadonlyArray<GateStepResult>): Array<GateCheckRecord> {

@@ -5,6 +5,7 @@ import { resolve_tsx_runner } from '#scripts/josh/josh-logic'
 import { LINT_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { eslint_daemon } from './eslint-daemon'
 import { eslint_daemon_calls } from './eslint-daemon-calls'
+import { linter_choice } from './linter-choice'
 
 // Warms a fresh checkout's eslint daemon before its first edit (joshuafolkken/kit#4720). A cold
 // daemon took 5–8 s on the first edit hook's lint and 0.1–1.3 s once warm; `eslint_d start` alone
@@ -49,8 +50,9 @@ function ignore_error(): void {
 //
 // **A test run starts none** (joshuafolkken/kit#5047): suites drive a real `lane open` in scratch
 // trees, and one that forgot to mock this module left a detached warm-up behind each time.
+// **Nor does a project that lints with Oxlint**: nothing there reads the daemon.
 function start(project_root: string): void {
-	if (process.env['VITEST'] !== undefined) return
+	if (process.env['VITEST'] !== undefined || linter_choice.uses_oxlint(project_root)) return
 
 	try {
 		const runner = resolve_tsx_runner()

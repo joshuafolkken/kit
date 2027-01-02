@@ -266,7 +266,7 @@ const TSV_ESCAPES: ReadonlyMap<string, string> = new Map([
 	['\t', String.raw`\t`],
 	['\n', String.raw`\n`],
 	['\r', String.raw`\r`],
-	['\\', '\\\\'],
+	['\\', String.raw`\\`],
 ])
 
 function tsv_cell(item: unknown): string {

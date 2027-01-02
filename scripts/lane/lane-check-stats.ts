@@ -24,8 +24,13 @@ import { lane_stats, type StatsWindow } from './lane-stats'
 // **The fallbacks are broken down by why** in a second table, one row per reason kind, so a slow unit
 // leg can be read as the full suite it ran and the reason it had to. A pre-push hook that ran a suite
 // over a record it could not reuse joins it, prefixed `pre-push <scope>:`.
+//
+// **The lint row and the whole gate's are kept per linter**, so one period compares the two: the plain
+// name is ESLint's, which every row recorded before Oxlint counts under, and `(oxlint)` marks the other.
+// A gate reused whole names no linter, so it stays under the plain name.
 
 const DECIMALS = 1
+const OXLINT_MARK = ' (oxlint)'
 const WHOLE_GATE_LABEL = 'gate (whole)'
 const COLUMNS = ['check', 'median (s)', 'max (s)', 'runs', 'reused', 'no-op', 'fallback'] as const
 const FALLBACK_COLUMNS = ['fallback reason', 'runs'] as const
@@ -72,14 +77,24 @@ function check_row(label: string, checks: ReadonlyArray<CheckTiming>): string {
 	])
 }
 
+function under_linter(check: GateCheckRecord): GateCheckRecord {
+	return check.linter === 'oxlint' ? { ...check, label: `${check.label}${OXLINT_MARK}` } : check
+}
+
+// The gates' checks, labelled by the linter that ran them, for every table with one row per check.
+function labelled_checks(gates: ReadonlyArray<GateEntry>): Array<GateCheckRecord> {
+	return gates.flatMap((gate) => gate.checks ?? []).map((check) => under_linter(check))
+}
+
 // The whole gate read as one more check, so its reuse is counted the way a check's is.
 function whole_gate(gate: GateEntry): GateCheckRecord {
-	return {
+	return under_linter({
 		label: WHOLE_GATE_LABEL,
 		elapsed_ms: gate.elapsed_ms,
 		is_passed: gate.is_passed,
 		is_reused: gate.is_reused,
-	}
+		linter: gate.checks?.find((check) => check.linter !== undefined)?.linter,
+	})
 }
 
 function is_push_miss(entry: LedgerEntry): entry is PushMissEntry {
@@ -123,7 +138,7 @@ function fallback_table(
 function table(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): string {
 	const windowed = lane_stats.in_window(entries, window)
 	const gates = windowed.filter(is_gate)
-	const checks = [...gates.flatMap((gate) => gate.checks ?? []), ...related_checks(windowed)]
+	const checks = [...labelled_checks(gates), ...related_checks(windowed)]
 	const rows = [...gates.map((gate) => whole_gate(gate)), ...checks]
 	const labels = [...new Set(rows.map((row) => row.label))]
 
@@ -133,6 +148,6 @@ function table(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): string
 	].join('\n\n')
 }
 
-const lane_check_stats = { WHOLE_GATE_LABEL, cell, header, table }
+const lane_check_stats = { WHOLE_GATE_LABEL, cell, header, labelled_checks, table }
 
 export { lane_check_stats }

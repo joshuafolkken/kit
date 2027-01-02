@@ -15,6 +15,8 @@ type DiffKind = 'code' | 'config' | 'doc' | 'test' | 'ui'
 // `test/` directory also holds shipped commands (`scripts/test/`), which need every code category.
 const KIND_RULES: ReadonlyArray<{ kind: DiffKind; pattern: RegExp }> = [
 	{ kind: 'test', pattern: /\.(?:test|spec)\.[cm]?[jt]sx?$/u },
+	// A `.txt` golden is a test's expected value, not a document.
+	{ kind: 'test', pattern: /(?:(?:^|\/)__snapshots__\/[^/]+|\.golden)\.txt$/u },
 	{ kind: 'ui', pattern: /\.svelte$/u },
 	{ kind: 'ui', pattern: /(?:^|\/)(?:messages|locales?|i18n)\//u },
 	{ kind: 'ui', pattern: /^src\/.*\.[cm]?[jt]sx?$/u },

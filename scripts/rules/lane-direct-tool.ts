@@ -13,7 +13,7 @@ import { standalone_gh_call } from './standalone-gh-call'
 import { timed_rerun } from './timed-rerun'
 
 // A dispatched lane child is stopped from running a heavy tool directly. The core budget
-// (`scripts/gate/core-budget.ts`) counts only what a `josh` command reserves, so an `eslint`, `vitest`,
+// (`scripts/gate/core-budget.ts`) counts only what a `josh` command reserves, so an `eslint`, `oxlint`, `vitest`,
 // `cspell` or `tsc` a lane agent launches itself is neither refused nor counted: it overlaps the other
 // lanes' gates and shows up only as unexplained load to whatever is admitted next.
 //
@@ -47,9 +47,10 @@ import { timed_rerun } from './timed-rerun'
 
 const ESLINT = 'eslint'
 const VITEST = 'vitest'
-const HEAVY_TOOLS: ReadonlySet<string> = new Set([ESLINT, VITEST, 'cspell', 'tsc'])
+const HEAVY_TOOLS: ReadonlySet<string> = new Set([ESLINT, 'oxlint', VITEST, 'cspell', 'tsc'])
 const TOOL_WEIGHTS: Readonly<Partial<Record<string, number>>> = {
 	[ESLINT]: core_weights.CORE_WEIGHTS.lint,
+	oxlint: core_weights.CORE_WEIGHTS.oxlint,
 	tsc: core_weights.CORE_WEIGHTS.type_check,
 	cspell: core_weights.CORE_WEIGHTS.spell_check,
 }
@@ -210,8 +211,8 @@ function is_lane_direct_tool_in(command: string, context: HookContext): boolean 
 }
 
 const LANE_DIRECT_TOOL_REASON =
-	'⛔ lane direct tool: a lane child running `eslint` / `vitest` / `cspell` / `tsc` directly, ' +
-	'or multi-worker eslint, overlaps other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates too), ' +
+	'⛔ lane direct tool: a lane running `eslint` / `oxlint` / `vitest` / `cspell` / `tsc` directly, ' +
+	'or multi-worker eslint, overlaps other lanes. Run `pnpm josh test:related <file>… [-u]` (snapshot updates), ' +
 	'`pnpm josh lint:related`, `pnpm josh cspell:dot` or `pnpm josh reserved-run <weight> -- <command>`, ' +
 	'eslint `--concurrency off`. One-command lines are rewritten for you. Refused on every occurrence.'
 
@@ -230,10 +231,10 @@ const ROW = {
 	about: {
 		title: 'Lane child running a heavy tool directly',
 		brief:
-			'lane `eslint` / `vitest` / `cspell` / `tsc` → `pnpm josh lint:related` / `test:related` / `cspell:dot` / `reserved-run`',
+			'lane `eslint` / `oxlint` / `vitest` / `cspell` / `tsc` → `pnpm josh lint:related` / `test:related` / `cspell:dot` / `reserved-run`',
 		topic: '`docs/josh-commands-automation.md` → `josh reserved-run`',
 		fires:
-			"a dispatched lane child launching `eslint` / `vitest` / `cspell` / `tsc` (bare, `pnpm exec`, `npx`, inside `sh -c`), or eslint with `--concurrency` other than `off` / `1` by any path, `reserved-run` included. A one-command line is rewritten: a vitest run `test:related` can carry to `pnpm josh test:related <file>… [-u]`, anything else behind `pnpm josh reserved-run <weight> --` at the gate's weight; a chained, piped, redirected or env-prefixed line and a multi-worker eslint are refused, every occurrence",
+			"a dispatched lane child launching `eslint` / `oxlint` / `vitest` / `cspell` / `tsc` (bare, `pnpm exec`, `npx`, inside `sh -c`), or eslint with `--concurrency` other than `off` / `1` by any path, `reserved-run` included. A one-command line is rewritten: a vitest run `test:related` can carry to `pnpm josh test:related <file>… [-u]`, anything else behind `pnpm josh reserved-run <weight> --` at the gate's weight; a chained, piped, redirected or env-prefixed line and a multi-worker eslint are refused, every occurrence",
 		quiet: 'not a lane child, or the run goes through `pnpm josh` with single-worker eslint',
 	},
 }

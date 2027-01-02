@@ -129,19 +129,20 @@ describe('josh gate --whole-tree', () => {
 
 // joshuafolkken/kit#5215: a CI matrix leg names one static group, and the group implies `--no-unit`, so
 // a leg run without that flag still makes none of the claims below.
-const LINT_GROUP: ReadonlyArray<string> = [`${gate_static_group.STATIC_GROUP_FLAG_PREFIX}lint-1`]
+const TYPES_GROUP: ReadonlyArray<string> = [`${gate_static_group.STATIC_GROUP_FLAG_PREFIX}types`]
 
 describe('josh gate --static-group', () => {
 	it('starts only the named group', async () => {
-		await run_gate(LINT_GROUP)
+		await run_gate(TYPES_GROUP)
 
-		expect(spawned_checks()).toEqual([expect.stringMatching(/^josh lint\b/u)])
+		expect(spawned_checks().join('\n')).toContain(EXPORTS_COMMAND)
+		expect(spawned_checks().join('\n')).not.toMatch(/josh (?:lint|cspell:dot|metrics)\b/u)
 	})
 
 	it('writes no green-gate record, as `--no-unit` does', async () => {
 		const write = vi.spyOn(review_stamps.gate_stamp, 'write')
 
-		await run_gate(LINT_GROUP)
+		await run_gate(TYPES_GROUP)
 
 		expect(write).not.toHaveBeenCalled()
 	})

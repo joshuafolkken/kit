@@ -95,6 +95,7 @@ function drawn(work: ThemeValue, board: StressBoard, at_ms: number): Drawn {
 function level_end(text: string, label: RegExp): number | undefined {
 	const match = label.exec(text)
 
+	// oxlint-disable-next-line unicorn/no-useless-spread -- the spread counts code points, `length` UTF-16 units
 	return match ? [...text.slice(0, match.index + match[0].length)].length : undefined
 }
 

@@ -31,7 +31,7 @@ import { lint_related_scope, type LintCaches } from './lint-related-scope'
 
 interface NarrowedLint {
 	prettier: ReadonlyArray<string>
-	eslint: ReadonlyArray<string>
+	linter: ReadonlyArray<string>
 	eslint_cache_file: string
 }
 
@@ -82,7 +82,7 @@ function resolve_gate_scope(
 function narrowed_run(files: ReadonlyArray<string>): NarrowedLint {
 	return {
 		prettier: lint_related_scope.prettier_arguments(files, GATE_CACHES),
-		eslint: lint_related_scope.eslint_arguments(files, GATE_CACHES),
+		linter: lint_related_scope.linter_arguments(files, GATE_CACHES),
 		eslint_cache_file: GATE_CACHES.eslint_file,
 	}
 }

@@ -110,6 +110,7 @@ async function run_workflow_steps(
 }
 
 /* eslint-disable @typescript-eslint/naming-convention */
+/* oxlint-disable kit/naming-convention */
 interface CliArguments {
 	values: {
 		'skip-commit'?: boolean
@@ -122,6 +123,7 @@ interface CliArguments {
 	}
 	positionals: Array<string>
 }
+/* oxlint-enable kit/naming-convention */
 /* eslint-enable @typescript-eslint/naming-convention */
 
 function parse_cli_arguments(): CliArguments {

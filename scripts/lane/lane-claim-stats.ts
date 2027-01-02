@@ -1,4 +1,5 @@
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
+import { lane_check_stats } from './lane-check-stats'
 import { lane_ledger, type GateCheckRecord, type GateEntry, type LedgerEntry } from './lane-ledger'
 import { lane_stage_stats } from './lane-stage-stats'
 import { lane_stats, type StatsWindow } from './lane-stats'
@@ -72,7 +73,7 @@ function check_row(label: string, checks: ReadonlyArray<MeasuredCheck>): string 
 // The period's table: `entries` is the whole ledger, filtered here to `window`.
 function table(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): string {
 	const gates = lane_stats.in_window(entries, window).filter(is_gate)
-	const checks = gates.flatMap((gate) => gate.checks ?? []).filter(is_measured)
+	const checks = lane_check_stats.labelled_checks(gates).filter(is_measured)
 	const labels = [...new Set(checks.map((check) => check.label))]
 	const header = [lane_stats.to_row(COLUMNS), lane_stats.to_row(COLUMNS.map(() => '---'))]
 

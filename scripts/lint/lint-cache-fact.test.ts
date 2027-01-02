@@ -14,7 +14,8 @@ function output_of(
 ): string {
 	const drop = dropped === undefined ? undefined : { dropped, total }
 	const facts = [lint_cache_fact.describe(is_cached, drop), ...later_facts]
-	const line = lint_timing.line({ label: 'lint', prettier_ms: 1, eslint_ms: 1, facts })
+	const timing = { label: 'lint', prettier_ms: 1, linter: 'eslint', linter_ms: 1 } as const
+	const line = lint_timing.line({ ...timing, facts })
 
 	return `All matched files use Prettier code style!\n${line}`
 }

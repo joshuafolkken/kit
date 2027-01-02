@@ -89,6 +89,9 @@ async function execute_check(
 	}
 }
 
+// eslint-disable-next-line unicorn/no-null -- a Node-style callback's own value for no error
+const NO_ERROR = null
+
 async function start_check(
 	command: string,
 	execute: CheckExecutor,
@@ -97,9 +100,9 @@ async function start_check(
 	try {
 		const result = await execute(command)
 
-		complete(null, result)
+		complete(NO_ERROR, result)
 	} catch (error) {
-		complete(null, failed_result(command, error))
+		complete(NO_ERROR, failed_result(command, error))
 	}
 }
 

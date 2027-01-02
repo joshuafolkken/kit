@@ -7,6 +7,8 @@ import { toolchain_inputs } from './toolchain-inputs'
 const MANIFEST = 'package.json'
 const RULE = 'eslint/rule.js'
 const CONFIG = 'tsconfig.json'
+const OXLINT_MODULE = 'tools/oxlint/plugin.ts'
+const EMPTY_MODULE = 'export default {}\n'
 
 function inputs(): string {
 	// Distributed tests cannot import kit's unpublished tools/test helper; cleanup is registered below.
@@ -14,7 +16,7 @@ function inputs(): string {
 
 	onTestFinished(() => rmSync(root, { recursive: true, force: true }))
 	mkdirSync(path.join(root, 'eslint'))
-	writeFileSync(path.join(root, RULE), 'export default {}\n')
+	writeFileSync(path.join(root, RULE), EMPTY_MODULE)
 	writeFileSync(path.join(root, MANIFEST), '{}\n')
 	symlinkSync(path.join(root, 'missing.json'), path.join(root, CONFIG))
 
@@ -32,4 +34,13 @@ it('verifies every distributed toolchain operation without kit internals (ac-07c
 
 	writeFileSync(path.join(root, RULE), 'export default { changed: true }\n')
 	expect(toolchain_inputs.digest(root)).not.toBe(before)
+})
+
+it('names the Oxlint config and the modules beside it in a consumer tree', () => {
+	const root = inputs()
+
+	mkdirSync(path.join(root, 'tools/oxlint'), { recursive: true })
+	writeFileSync(path.join(root, OXLINT_MODULE), EMPTY_MODULE)
+
+	expect(toolchain_inputs.oxlint_entries(root)).toEqual(['oxlint.config.ts', OXLINT_MODULE])
 })

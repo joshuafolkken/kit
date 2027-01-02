@@ -41,6 +41,17 @@ function repeated(count: number, entry: LedgerEntry): Array<LedgerEntry> {
 	return Array.from({ length: count }, () => entry)
 }
 
+describe('lane_catch_rate_stats.table — the two linters', () => {
+	it('keeps the catches of each apart', () => {
+		const checks = [check('lint'), check('lint', { is_passed: false, linter: 'oxlint' })]
+
+		expect(rows_of([gate(checks)])).toStrictEqual([
+			'| lint | 1 | 0 | 0.0 | 1.0 | 0 |',
+			'| lint (oxlint) | 1 | 1 | 100.0 | 1.0 | 0 |',
+		])
+	})
+})
+
 describe('lane_catch_rate_stats.table', () => {
 	it('prints a none row and no candidates for a period with no record', () => {
 		const output = output_of([gate([check('lint')], OUTSIDE_AT)])
