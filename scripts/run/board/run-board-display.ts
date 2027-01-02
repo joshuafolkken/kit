@@ -149,7 +149,14 @@ function local_header(local: LocalRead): LocalHeader {
 
 type Gauges = Pick<
 	BoardHeader,
-	'machine' | 'usages' | 'budget_waits' | 'quotas' | 'quota_hold' | 'rate_limit' | 'issue_count'
+	| 'machine'
+	| 'usages'
+	| 'budget_waits'
+	| 'quotas'
+	| 'sessions'
+	| 'quota_hold'
+	| 'rate_limit'
+	| 'issue_count'
 >
 
 // The machine's gauges and the usage-limit windows, with the limit that holds the run's launches.
@@ -165,6 +172,7 @@ function gauges_of(state: BoardState, local: LocalRead): Gauges {
 		usages: state.usages,
 		budget_waits: state.budget_waits,
 		quotas: state.quotas,
+		sessions: state.sessions,
 		quota_hold,
 		rate_limit: state.rate_limit,
 		issue_count: state.issue_count,

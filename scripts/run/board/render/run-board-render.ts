@@ -25,6 +25,7 @@ import type { Thanks } from '#scripts/run/board/run-board-thanks-csv'
 import type { ThroughputRow } from '#scripts/run/board/run-board-throughput'
 import { run_board_watch_panel } from '#scripts/run/board/run-board-watch-panel'
 import { run_board_watch_row } from '#scripts/run/board/run-board-watch-row'
+import { run_board_render_agents } from './run-board-render-agents'
 import { run_board_render_condition } from './run-board-render-condition'
 import { run_board_render_foot } from './run-board-render-foot'
 import { run_board_render_lanes } from './run-board-render-lanes'
@@ -307,6 +308,7 @@ function render(view: BoardView): Array<string> {
 		above: above_of(view, plan.rule_width),
 		...figure_parts(view),
 		...plan,
+		agents: run_board_render_agents.agents_part({ ...header, columns: view.size?.columns }),
 		processes: run_board_render_processes.processes_part(header),
 		notes: run_board_render_notes.notes_part(notes, { ...header, columns: view.size?.columns }),
 		thanks: thanks_part(view.thanks, view.link, view.size?.columns),

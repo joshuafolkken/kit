@@ -42,6 +42,8 @@ interface WireFast extends Partial<MachineGauges> {
 	usages?: WireUsages | undefined
 	budget_waits: ReadonlyArray<BudgetWait>
 	quotas?: GatherRead['quotas']
+	// Sent whole: the sessions' names and what their agents were asked reach every viewer.
+	sessions?: GatherRead['sessions']
 }
 
 // The rest: whether the worker posted and drew a frame, the run it is for, the reads' failure, the cue.
@@ -92,10 +94,10 @@ function masked(text: string | undefined, mask: Mask): string | undefined {
 }
 
 function fast_of(round: GatherRead): WireFast {
-	const { usages, budget_waits, quotas } = round
+	const { usages, budget_waits, quotas, sessions } = round
 	const gauges = run_board_machine_line.carried(round.gauges)
 
-	return { ...gauges, usages: maps.usages_out(usages), budget_waits, quotas }
+	return { ...gauges, usages: maps.usages_out(usages), budget_waits, quotas, sessions }
 }
 
 function frame_part(round: BoardGather, mask: Mask): Partial<WireRound> {
@@ -147,13 +149,14 @@ function read_of(wire: WireRound): GatherRead {
 		usages: maps.usages_in(wire.usages),
 		budget_waits: wire.budget_waits,
 		quotas: wire.quotas,
+		sessions: wire.sessions,
 		read_failed_ms: wire.read_failed_ms,
 		read_error: wire.read_error,
 	}
 }
 
 function header_of(header: SentHeader, read: GatherRead): DisplayHeader {
-	const { usages, budget_waits, quotas, read_failed_ms, read_error } = read
+	const { usages, budget_waits, quotas, sessions, read_failed_ms, read_error } = read
 
 	return {
 		...header,
@@ -162,6 +165,7 @@ function header_of(header: SentHeader, read: GatherRead): DisplayHeader {
 		usages,
 		budget_waits,
 		quotas,
+		sessions,
 		read_failed_ms,
 		read_error,
 	}

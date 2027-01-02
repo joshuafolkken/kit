@@ -30,12 +30,14 @@ const TEXT = {
 	decision: 'decision row',
 	throughput: 'throughput row',
 	usage: 'usage row',
+	agents: 'agent session',
 	lane: 'lane row',
 	thanks: 'THANKS',
 } as const
 const HEADER = 'HEADER'
 const FOLDED_THROUGHPUT = '▸ THROUGHPUT'
 const QUEUED_HEAD = 'QUEUED'
+const AGENTS_HEAD = 'AGENTS'
 const FOLDED_LANES = '▸ LANES'
 const FOLDED_DECISION = '▸ DECISION'
 
@@ -81,6 +83,7 @@ function parts_of(): FrameParts {
 		throughput: detail('THROUGHPUT', [TEXT.throughput]),
 		usage: detail('USAGE', [TEXT.usage]),
 		plan: plan_of(),
+		agents: detail(AGENTS_HEAD, [TEXT.agents]),
 		processes: {
 			...processes,
 			lines: [...processes.lines, { text: TEXT.detail, is_detail: true }],
@@ -133,10 +136,21 @@ describe('run_board_fit.fit give-way order', () => {
 		[TEXT.group, TEXT.throughput],
 		[TEXT.decision, TEXT.throughput],
 		[TEXT.throughput, TEXT.usage],
-		[TEXT.usage, TEXT.lane],
+		[TEXT.usage, TEXT.agents],
+		[TEXT.agents, TEXT.lane],
 		[TEXT.lane, TEXT.thanks],
 	])('cuts %s before %s', (first, then) => {
 		expect(gone_at(parts, first)).toBeGreaterThan(gone_at(parts, then))
+	})
+
+	it('stands the agents right under the lanes', () => {
+		const lines = whole(parts)
+
+		expect(lines.slice(lines.indexOf(TEXT.seat_two) + 1).slice(0, 3)).toStrictEqual([
+			'',
+			AGENTS_HEAD,
+			TEXT.agents,
+		])
 	})
 
 	it('keeps the thanks while any lane row is drawn', () => {

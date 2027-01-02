@@ -59,10 +59,10 @@ function is_unchanged(
 // Recorded frames include the samples the live board draws on its own thread.
 function samples_of(
 	data: BoardData,
-): Pick<BoardData, 'gauges' | 'usages' | 'quotas' | 'budget_waits'> {
-	const { gauges, usages, quotas, budget_waits } = data
+): Pick<BoardData, 'gauges' | 'usages' | 'quotas' | 'budget_waits' | 'sessions'> {
+	const { gauges, usages, quotas, budget_waits, sessions } = data
 
-	return { gauges, usages, quotas, budget_waits }
+	return { gauges, usages, quotas, budget_waits, sessions }
 }
 
 function is_record_unchanged(

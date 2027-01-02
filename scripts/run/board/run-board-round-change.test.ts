@@ -15,7 +15,7 @@ import type { Pending } from './sound/run-board-sound-repeat'
 // joshuafolkken/kit#8330: a worker round whose data is the last hand-over's is not assembled or posted.
 
 const { FIRST_ROUND, LOCAL, START, harness, round_ports } = run_board_fixture
-const { inputs_of, is_unchanged } = run_board_round_change
+const { inputs_of, is_record_unchanged, is_unchanged } = run_board_round_change
 const { gather_round, worker_gatherer } = run_board_gather_thread
 
 const GAUGES: MachineGauges = {
@@ -29,6 +29,7 @@ const DATA: BoardData = { ...FIRST_ROUND.data, local: LOCAL, read_ms: START, gau
 const BOARD: BoardState = FIRST_ROUND.board
 const LAST = inputs_of(DATA, START)
 const SECOND_MS = 1000
+const SESSION = { id: 's1', name: 'kit-main', status: 'busy', status_ms: START, agents: [] }
 const PENDING: Pending = {
 	cause: { cue: 'human', word: 'human', issue: 1 },
 	since_ms: START,
@@ -74,6 +75,21 @@ describe('run_board_round_change.is_unchanged', () => {
 
 		expect(is_unchanged(LAST, LAST, pending)).toBe(false)
 		expect(is_unchanged(LAST, LAST, replayed)).toBe(true)
+	})
+})
+
+describe('run_board_round_change, sessions', () => {
+	const moved = inputs_of({ ...DATA, sessions: [SESSION] }, START)
+
+	it('is unchanged when only the sessions move, drawn by the board itself', () => {
+		expect(is_unchanged(LAST, moved, BOARD)).toBe(true)
+	})
+
+	it('records a frame again when the sessions move, not when they are read the same', () => {
+		const same = inputs_of({ ...DATA, sessions: [{ ...SESSION }] }, START)
+
+		expect(is_record_unchanged(LAST, moved, BOARD)).toBe(false)
+		expect(is_record_unchanged(moved, same, BOARD)).toBe(true)
 	})
 })
 

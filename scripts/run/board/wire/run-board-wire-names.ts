@@ -18,6 +18,7 @@ const FAST_NAMES: Names<WireFast> = {
 	usages: true,
 	budget_waits: true,
 	quotas: true,
+	sessions: true,
 }
 
 // A round field named as a message's own fails here until it is renamed.

@@ -13,6 +13,8 @@ const { bare, framed_round } = run_board_wire_fixture
 const CUE_ROUND = 7
 const SECRET = '/Users/someone/kit'
 const MASKED = '~/kit'
+const AGENT = { id: 'a1', type: 'producer', description: 'Build it', started_ms: 2, wrote_ms: 3 }
+const SESSIONS = [{ id: 's1', name: 'kit-main', status: 'busy', status_ms: 1, agents: [AGENT] }]
 
 function across(round: BoardGather, cue?: WireRound['cue']): WireRound {
 	const text = JSON.stringify(run_board_wire.project(round, cue, bare))
@@ -50,6 +52,16 @@ describe('run_board_wire — the display data comes back as it went', () => {
 		expect(shown(back).header.machine).toEqual(shown(round).header.machine)
 		expect(back.budget_waits).toStrictEqual(round.budget_waits)
 		expect(back.data?.run_started_ms).toBe(round.data?.run_started_ms)
+	})
+
+	it('carries the sessions and their agents, on the round and its frame', async () => {
+		const back = run_board_wire.reassemble(
+			across({ ...(await framed_round()), sessions: SESSIONS }),
+			undefined,
+		)
+
+		expect(back.sessions).toStrictEqual(SESSIONS)
+		expect(shown(back).header.sessions).toStrictEqual(SESSIONS)
 	})
 
 	it('carries no moment: the reassembled header waits for the draw to stamp one', async () => {

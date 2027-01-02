@@ -41,6 +41,9 @@ const MORE = `${run_board_fit.ROW_INDENT}more 1`
 // The notes down to their last, which every open section is cut to before the processes give way.
 const LAST_NOTE = [...NOTES.head, '  new', MORE]
 const LEGEND_ROWS = 2
+const SESSION = '  🔄      22″  kit-main'
+const SESSION_CUT = `${SESSION}  ×1`
+const AGENT = '    🔨 producer'
 
 function fitted(rows: number): Array<string> {
 	return fit(PARTS, { columns: WIDE, rows })
@@ -73,5 +76,31 @@ describe('run_board_fit.fit processes', () => {
 		const kept = [...HEADER, '', '  1', MORE, ...LAST_NOTE]
 
 		expect(fitted(kept.length)).toStrictEqual(kept)
+	})
+})
+
+describe('run_board_fit.fit agents', () => {
+	const agents: DetailPart = {
+		head: ['', 'A'],
+		lines: [
+			{ text: SESSION, is_detail: false, cut: SESSION_CUT },
+			{ text: AGENT, is_detail: true },
+		],
+	}
+	const parts: FrameParts = { ...PARTS, processes: undefined, agents }
+
+	it('draws each agent, and no count, while the pane holds them', () => {
+		const lines = fit(parts, { columns: WIDE, rows: whole(parts).length })
+
+		expect(lines).toStrictEqual(expect.arrayContaining([SESSION, AGENT]))
+		expect(lines).not.toContain(SESSION_CUT)
+	})
+
+	it('counts a session’s agents on its own line once theirs are cut', () => {
+		const lines = fit(parts, { columns: WIDE, rows: whole(parts).length - LEGEND_ROWS - 1 })
+
+		expect(lines).toContain(SESSION_CUT)
+		expect(lines).not.toContain(AGENT)
+		expect(lines).not.toContain(SESSION)
 	})
 })

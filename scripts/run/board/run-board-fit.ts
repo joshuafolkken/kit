@@ -131,13 +131,18 @@ function sections_pieces(
 	return sections.map((section) => piece_of(section_lines(section, cut), section))
 }
 
+// A detail part's lines; once its details are cut the rest alone, each as it reads without them.
+function detail_lines(part: DetailPart, is_cut: boolean): Array<string> {
+	if (!is_cut) return part.lines.map((line) => line.text)
+
+	return part.lines.filter((line) => !line.is_detail).map((line) => line.cut ?? line.text)
+}
+
 // The processes under their heading, the groups alone once their details are cut.
 function detail_piece(part: DetailPart | undefined, is_cut: boolean): Piece {
 	if (part === undefined) return piece_of([])
 
-	const kept = part.lines.filter((line) => !is_cut || !line.is_detail)
-
-	return piece_of([...part.head, ...kept.map((line) => line.text)], part)
+	return piece_of([...part.head, ...detail_lines(part, is_cut)], part)
 }
 
 // Whether a part giving way whole is left out: cut whole, or its folded heading given way.
@@ -151,6 +156,19 @@ function processes_of(parts: FrameParts, cut: Cut): DetailPart | undefined {
 	return is_dropped(parts.processes, cut.processes, cut) ? undefined : parts.processes
 }
 
+// The plan's sections with the agents right under the lanes, or first where no lanes are drawn.
+function plan_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
+	const plan = shown(parts.plan, cut)
+	const at = plan.findLastIndex((section) => section.key === 'lanes') + 1
+	const agents = is_dropped(parts.agents, cut.agents, cut) ? undefined : parts.agents
+
+	return [
+		...sections_pieces(plan.slice(0, at), cut.rows),
+		detail_piece(agents, cut.details),
+		...sections_pieces(plan.slice(at), cut.rows),
+	]
+}
+
 // Whether the plan's `more` is led by a blank: it is drawn while no plan section is.
 function is_led(plan: ReadonlyArray<Piece>, more: Piece): boolean {
 	return more.lines.length > 0 && plan.every((piece) => piece.lines.length === 0)
@@ -162,7 +180,7 @@ function is_led(plan: ReadonlyArray<Piece>, more: Piece): boolean {
 function body_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
 	const below = shown(parts.below ?? [], cut)
 	const [plan, notes, under] = [
-		sections_pieces(shown(parts.plan, cut), cut.rows),
+		plan_pieces(parts, cut),
 		[detail_piece(processes_of(parts, cut), cut.details), notes_piece(parts.notes, cut)],
 		sections_pieces(below, cut.rows),
 	]
