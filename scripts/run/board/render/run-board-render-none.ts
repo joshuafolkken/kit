@@ -23,6 +23,7 @@ interface NoRunOptions {
 	failure?: ReadFailure
 	theme?: Theme | undefined
 	sessions?: AgentsView['sessions']
+	spinner?: string | undefined
 }
 
 // No run read here — or the reads failed, which the line says, and why, in place of `no run`: a read
@@ -59,10 +60,10 @@ function bounded_lines(
 
 function render_no_run(
 	now_ms: number,
-	{ bounds = {}, failure = {}, theme, sessions }: NoRunOptions = {},
+	{ bounds = {}, failure = {}, theme, sessions, spinner }: NoRunOptions = {},
 ): Array<string> {
 	const above = [no_run_line(now_ms, failure, theme)]
-	const view = { sessions, now_ms, columns: bounds.size?.columns }
+	const view = { sessions, now_ms, columns: bounds.size?.columns, spinner }
 	const agents = run_board_render_agents.agents_part(view)
 	const lines = bounded_lines(above, agents, bounds)
 

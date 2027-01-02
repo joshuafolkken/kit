@@ -1,0 +1,7 @@
+{
+	"reason": "The agents section gains a status icon, a turning spinner with no run live and times to the second; the code is that feature's own, with no duplicate left to remove",
+	"date": "2027-01-02",
+	"growth": {
+		"scripts.code_lines": 15
+	}
+}

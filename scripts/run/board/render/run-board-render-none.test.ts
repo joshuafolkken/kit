@@ -55,6 +55,14 @@ describe('run_board_render_none.render_no_run agents', () => {
 		expect(at).toBeLessThan(lines.indexOf('footer'))
 	})
 
+	it('leads a busy session with the spinner it is given, 🔄 without one', () => {
+		const turning = render_no_run(NOW, { sessions, spinner: '⠋' }).join('\n')
+		const still = render_no_run(NOW, { sessions }).join('\n')
+
+		expect(turning).toMatch(/⠋ +0″ {2}kit-main/u)
+		expect(still).toMatch(/🔄 +0″ {2}kit-main/u)
+	})
+
 	it('draws no heading with no session at work', () => {
 		expect(render_no_run(NOW, { sessions: [] }).join('\n')).not.toContain(HEADING)
 	})
