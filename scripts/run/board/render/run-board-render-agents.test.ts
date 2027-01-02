@@ -17,11 +17,13 @@ const { agents_part } = run_board_render_agents
 const { width_of } = run_board_fit
 const HOUR = 60 * MS_PER_MINUTE
 const NARROW = 50
-// The indent, `▶ ` and the 50 columns of the name, then the gap.
-const STATUS_START = run_board_fit.ROW_INDENT.length + 2 + 50 + 2
+const INDENT = run_board_fit.ROW_INDENT
+// The indent, the icon's two columns and a blank, the time's eight, then the gap.
+const NAME_START = INDENT.length + 2 + 1 + 8 + 2
 const JAPANESE = '起票しない相談の続き'
 const ASKED = 'Build the section'
-const HOUR_SPAN = '1°12′'
+const LONG_NAME = 'a name far longer than a pane of fifty columns has room for'
+const HOUR_SPAN = '1°12′00″'
 const LONG_SPAN = '12°34′'
 
 function agent(extra: Partial<SessionAgent> = {}): SessionAgent {
@@ -51,8 +53,15 @@ function session(name: string, agents: ReadonlyArray<SessionAgent> = []): AgentS
 const SESSIONS: ReadonlyArray<AgentSession> = [
 	session(JAPANESE, [agent(), REVIEWER]),
 	{ ...session('kit-main', [LONG]), status: 'shell' },
-	session('a name far longer than the fifty columns a session name is given at most'),
+	session(LONG_NAME),
 ]
+
+// The line of one session with `status` since `ago_ms`, drawn with `spinner`.
+function line_of(status: string, ago_ms: number, spinner?: string): string | undefined {
+	const sessions = [{ ...session('kit-main'), status, status_ms: NOW - ago_ms }]
+
+	return agents_part({ sessions, now_ms: NOW, spinner })?.lines[0]?.text
+}
 
 function part_of(columns?: number, sessions = SESSIONS): DetailPart {
 	const part = agents_part({ sessions, now_ms: NOW, columns })
@@ -105,12 +114,12 @@ describe('run_board_render_agents.agents_part', () => {
 		])
 
 		expect(leads).toStrictEqual([
-			['▶', false],
+			['🔄', false],
 			['🔨', true],
 			['👀', true],
-			['▶', false],
+			['❔', false],
 			['🔍', true],
-			['▶', false],
+			['🔄', false],
 		])
 	})
 
@@ -144,27 +153,47 @@ describe('run_board_render_agents.agents_part icons', () => {
 	})
 })
 
+describe('run_board_render_agents.agents_part session line', () => {
+	it.each([
+		['busy', undefined, '🔄 2°00′05″  kit-main'],
+		['busy', '⠋', '⠋  2°00′05″  kit-main'],
+		['idle', '⠋', '⏳ 2°00′05″  kit-main'],
+		['shell', '⠋', '❔ 2°00′05″  shell  kit-main'],
+	])('draws a %s session with the spinner %s', (status, spinner, line) => {
+		const since = 2 * HOUR + 5 * MS_PER_SECOND
+
+		expect(line_of(status, since, spinner)).toBe(`${INDENT}${line}`)
+	})
+
+	it.each([
+		[22 * MS_PER_SECOND, '     22″'],
+		[12 * MS_PER_MINUTE + 34 * MS_PER_SECOND, '  12′34″'],
+		[17 * HOUR + 3 * MS_PER_MINUTE + 4 * MS_PER_SECOND, '  17°03′'],
+	])('draws the time since its status began, %i ms, right-aligned', (since, time) => {
+		expect(line_of('busy', since)).toBe(`${INDENT}🔄 ${time}  kit-main`)
+	})
+})
+
 describe('run_board_render_agents.agents_part columns', () => {
-	it('starts every status in one column, its name Japanese or ASCII, short or cut', () => {
+	it('starts every name, or the status word before it, in one column', () => {
 		const [first, second, third] = texts(false)
 
 		expect([
-			column_of(first, 'busy'),
-			column_of(second, 'shell'),
-			column_of(third, 'busy'),
-		]).toStrictEqual([STATUS_START, STATUS_START, STATUS_START])
-		expect(third).toContain('…')
+			column_of(first, JAPANESE),
+			column_of(second, 'shell  kit-main'),
+			column_of(third, LONG_NAME),
+		]).toStrictEqual([NAME_START, NAME_START, NAME_START])
 	})
 
-	it('ends every elapsed time in one column, `1°12′`, `32′` and `12°34′`', () => {
-		const ends = agent_ends([HOUR_SPAN, '32′', LONG_SPAN])
+	it('ends every elapsed time in one column, `1°12′00″`, `32′00″` and `12°34′`', () => {
+		const ends = agent_ends([HOUR_SPAN, '32′00″', LONG_SPAN])
 
 		expect(ends[0]).toBeGreaterThan(0)
 		expect(new Set(ends).size).toBe(1)
 	})
 
 	it('ends every quiet time in one column, seconds and minutes', () => {
-		expect(new Set(agent_ends(['16″', '14′', '16″'])).size).toBe(1)
+		expect(new Set(agent_ends(['16″', '14′00″', '16″'])).size).toBe(1)
 	})
 
 	it('starts what each agent was asked in one column, its type short or long', () => {
@@ -182,21 +211,26 @@ describe('run_board_render_agents.agents_part on a pane of 50 columns', () => {
 		expect(Math.max(...widths(drawn))).toBeLessThanOrEqual(NARROW)
 	})
 
-	it('keeps two blanks before the status and the whole time after it, lined up', () => {
-		const sessions = texts(false, NARROW)
+	it('keeps each icon and whole time, cutting only the name too long for the pane', () => {
+		const [first, second, third] = texts(false, NARROW)
 
-		expect(sessions.filter((text) => / {2}(?:busy |shell) {2}2°00′$/u.test(text))).toHaveLength(3)
-		expect(new Set(widths(sessions)).size).toBe(1)
+		expect(first?.endsWith(`🔄 2°00′00″  ${JAPANESE}`)).toBe(true)
+		expect(second?.endsWith('❔ 2°00′00″  shell  kit-main')).toBe(true)
+		expect(third).toMatch(/🔄 2°00′00″ {2}a name far .*…$/u)
 	})
 
-	it('keeps the count where the name gave up its columns', () => {
-		expect(part_of(NARROW).lines[0]?.cut?.endsWith('  ×2')).toBe(true)
+	it('keeps the count two blanks after a name cut to make room for it', () => {
+		const { lines } = part_of(NARROW, [session(LONG_NAME, [agent(), REVIEWER])])
+
+		expect(lines[0]?.cut).toMatch(/🔄 2°00′00″ {2}a name far .*… {2}×2$/u)
+		expect(width_of(lines[0]?.cut ?? '')).toBeLessThanOrEqual(NARROW)
 	})
 })
 
 describe('run_board_render_agents.agents_part in every theme', () => {
 	it.each(run_board_theme_defs.THEMES)('keeps every line its width in %s', (theme) => {
-		const lines = part_of().lines.map((line) => line.text)
+		const idle = { ...session('idle one', [agent()]), status: 'idle' }
+		const lines = part_of(undefined, [...SESSIONS, idle]).lines.map((line) => line.text)
 		const drawn = lines.map((line) =>
 			stripVTControlCharacters(run_board_theme.restyle(theme, line)),
 		)

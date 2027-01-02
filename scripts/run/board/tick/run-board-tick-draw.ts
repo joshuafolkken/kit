@@ -83,6 +83,11 @@ function demo_of(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): DemoShown | unde
 	return ports.demo ?? run_board_demo_footer.shown_of(ports.theme_run)
 }
 
+// The placeholder a terminal's frame draws each spinner as; none where the output is not one.
+function spinner_of(ports: Pick<DrawPorts, 'is_tty'>): string | undefined {
+	return ports.is_tty ? SPOT : undefined
+}
+
 // What the header reads off the board's own ports: only a live board reads the sound switch, and only
 // one that reads clicks marks it for one; demo mode's PROGRESS on the board in no theme
 // (`run-board-demo-typed.ts`).
@@ -91,7 +96,7 @@ function port_header(ports: DrawPorts): PortHeader {
 
 	return {
 		form: ports.form,
-		spinner: ports.is_tty ? SPOT : undefined,
+		spinner: spinner_of(ports),
 		is_keyed,
 		is_clickable: ports.hits !== undefined,
 		theme: ports.theme,
@@ -354,6 +359,7 @@ const run_board_tick_draw = {
 	draw,
 	draw_display,
 	has_lamps,
+	spinner_of,
 	spun_of,
 }
 

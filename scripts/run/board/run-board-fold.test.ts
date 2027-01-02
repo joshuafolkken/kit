@@ -229,7 +229,7 @@ describe('run_board_fold.fold_parts agents', () => {
 	it('folds the agents section to its count of sessions, and opens it led by ▾', () => {
 		const agents: DetailPart = {
 			head: heading_lines(`${AGENTS} 3`),
-			lines: [{ text: '  ▶ kit-main', is_detail: false }],
+			lines: [{ text: '  🔄      22″  kit-main', is_detail: false }],
 			label: AGENTS,
 			summary: '3',
 		}

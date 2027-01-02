@@ -41,7 +41,7 @@ const MORE = `${run_board_fit.ROW_INDENT}more 1`
 // The notes down to their last, which every open section is cut to before the processes give way.
 const LAST_NOTE = [...NOTES.head, '  new', MORE]
 const LEGEND_ROWS = 2
-const SESSION = '  ▶ kit-main'
+const SESSION = '  🔄      22″  kit-main'
 const SESSION_CUT = `${SESSION}  ×1`
 const AGENT = '    🔨 producer'
 
